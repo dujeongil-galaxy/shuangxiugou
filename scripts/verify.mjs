@@ -7225,6 +7225,28 @@ section('21c. 首页滑到底部按钮');
         && /找工作相关的问题/.test(workerKv) && /找工作相关的问题/.test(aliPrompt),
         '§21h-10 三条线路提示词都开放找工作支持（选 offer/谈薪/背调/试用期等）',
         '提示词只写简历不写找工作 → 用户问选 offer 被拒，能力名不副实');
+      // §21h-19（2026-11-29 站长指令）：三线路喂入劳动法法条知识库（劳动法 2018 修正 +
+      // 劳动合同法 + 实施条例，来源全国人大网/人社部官网），让 AI 引用条文时「有理有据」、
+      // 不编造条号。三处文本必须逐字一致，防止某条线路引用的条号与其他线路不一致。
+      function lawBlockOf(src) {
+        const m = src.match(/['"]([^'"]*【法条知识库·[^'"]*)['"]/);
+        return m ? m[1] : null;
+      }
+      const lawLa = lawBlockOf(la), lawCf = lawBlockOf(workerKv), lawAli = lawBlockOf(aliPrompt);
+      check(lawLa && lawCf && lawAli && lawLa === lawCf && lawCf === lawAli,
+        '§21h-19 三线路法条知识库逐字一致（劳动法/劳动合同法/实施条例，2026-11-29 喂入）',
+        '某条线路缺法条库或措辞漂移 → 换个线路引用的条号不一致，AI 失去依据');
+      check([lawLa, lawCf, lawAli].every((s) => s && s.includes('劳动法》第44条')
+        && s.includes('劳动合同法》第47条') && s.includes('实施条例》第27条')
+        && s.includes('每月不得超过三十六小时') && s.includes('百分之三百')
+        && s.includes('每满一年支付一个月工资') && s.includes('每月支付二倍工资')
+        && s.includes('【法条引用纪律】')),
+        '§21h-19 法条库覆盖关键条号：加班费 150/200/300（劳动法 44）、经济补偿与三倍封顶（劳动合同法 47）、月工资口径（实施条例 27）、二倍工资（82）、引用纪律收尾',
+        '关键条号缺失 → AI 引用条文时又凭记忆编条号');
+      const tamperedLaw = lawCf ? lawCf.replace('百分之三百', '百分之二百') : null;
+      check(tamperedLaw && tamperedLaw !== lawLa && tamperedLaw !== lawAli,
+        '§21h-19 故障注入：篡改法条库一个数字后逐字比对判不一致',
+        '比对失效 → 法条库漂移也全绿，等于没校验');
       // 三处快照逐字一致：从 brand/*.html 提取的 190 行数据，一处过期就判红。
       function brandSnippetOf(src) {
         const i = src.indexOf('const BRAND_DATA_SNIPPET = [');
