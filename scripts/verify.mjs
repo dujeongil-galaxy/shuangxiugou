@@ -9086,7 +9086,7 @@ section('23. README 长段落摘要化（摘要 + 独立页面）');
   const rules23 = exists('README-细则.md') ? read('README-细则.md') : '';
   const anchors23 = ['pitfalls-react', 'adslot', 'byd', 'evidence', 'batch-1110',
     'brand-scope', 'assets-blob', 'notes-style', 'header', 'share', 'bookkeeping',
-    'import-brands', 'doc-split', 'ai-rules', 'u-grade', 'rate-zero'];
+    'import-brands', 'doc-split', 'evidence-scope', 'ai-rules', 'u-grade', 'rate-zero'];
   const noAnchor23 = anchors23.filter(a => !rules23.includes('<a id="' + a + '"></a>'));
   const noLink23 = anchors23.filter(a => !rd23.includes('./README-细则.md#' + a));
   check(anchors23.length >= 12 && noAnchor23.length === 0 && noLink23.length === 0,
@@ -12990,6 +12990,42 @@ section('43. 公益广告位恢复胖东来 + 新增星巴克 App 卡');
     'SEO 摘要仍是旧口径 → 搜索结果里第一句话就与页内口径打架');
 }
 
+// ---------- §49 fix 前缀必须用 ASCII 冒号，否则 §21n 三处留痕反查整条失效 ----------
+// 2026-11-28：§21n 取「最近一次 fix 提交」靠正则 /^fix(\([^)]*\))?:/ —— 只认 ASCII 冒号。
+// 用中文全角「：」写的 fix 提交匹配不上，反查基准就停在前一笔，于是三处留痕的机器强制
+// 对本次修复整体失效：README 摘要 / 最近更新 / BUG 专文一个字没写，verify 照样全绿。
+// 本节按提交信息逐条扫，把「中文冒号版 fix」判红；历史遗留逐条写明理由，不作新写法示范。
+{
+  let log49 = [];
+  try {
+    log49 = execSync('git log --pretty=format:%s', {
+      cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024
+    }).toString().split('\n');
+  } catch (e) { /* 非 git 环境：下面走空集判红 */ }
+  // 历史遗留：写下时 §49 尚未建立，规则不追溯改历史；逐条写明原因，不作新写法示范。
+  // 这几次修复涉及的三处留痕已由随后的 docs 提交统一补齐（README 摘要 /
+  // BUG 专文章节 / 最近更新条目均引用 f6620e0b）。
+  const LEGACY49 = {
+    'fix：小鹏页 SEO 摘要与正文同口径（meta/og/JSON-LD 三处），补 §48e 断言':
+      '2026-11-28 §49 建立前写下，当时不知道 §21n 只认 ASCII 冒号；该次三处留痕已由随后的 docs 提交补记（README 摘要 / BUG 专文章节 / 最近更新条目均引用 f6620e0b），仅作历史遗留登记。',
+    'fix：回填记账哈希并补回 §46 / §48 两节断言（rebase 后编号与远端 §47 错开）':
+      '同上：该次修复内容有效（断言两节补回、编号与远端 §47 错开），三处留痕已由随后的 docs 提交补齐，仅作历史遗留登记。',
+    'fix：小鹏「大小周」口径补录公司层面已取消这条':
+      '同上：口径补录内容有效（公司层面已取消大小周、工厂一线 JD 仍写大小周），三处留痕已由随后的 docs 提交补齐，仅作历史遗留登记。',
+    'fix：车外费用备注文案改为第三人称要点句，补丁缓存号升 v2':
+      '同上：该次修复内容有效（§23l 措辞合规、补丁缓存号同步升版），三处留痕已由随后的 docs 提交补齐，仅作历史遗留登记。'
+  };
+  const recent49 = log49.slice(0, 200);
+  const bad49 = recent49.filter((s) => /^\s*fix\s*[（(：:]/.test(s)
+    && !/^\s*fix(\([^)]*\))?:/.test(s) && !LEGACY49[s]);
+  const stale49 = Object.keys(LEGACY49).filter((k) => !log49.includes(k));
+  check(log49.length >= 20 && bad49.length === 0,
+    '§49a 提交信息的 fix 前缀用 ASCII 冒号（中文全角会让 §21n 反查整条失效）',
+    '这些提交用了中文冒号：' + bad49.slice(0, 3).join(' / '));
+  check(stale49.length === 0,
+    '§49b 历史遗留白名单里的条目仍真实存在于提交历史（防白名单悬空）',
+    '白名单条目已不在历史里：' + stale49.join(' / '));
+}
 // ---------- 汇总 ----------
 console.log('\n' + '='.repeat(60));
 if (QUIET === false) {
