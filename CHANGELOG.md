@@ -4,7 +4,7 @@
 
 ---
 
-### feat：友链区重排 + down 按钮改「友情链接」+ 删页面 Star 警示语（2026-11-29 · 提交 `64d80fe0`）
+### feat：友链区重排 + down 按钮改「友情链接」+ 删页面 Star 警示语（2026-11-29 · 提交 `ba0143e9`）
 
 - 站长指令三件套：
   ① friend-links-footer.js 友链重排：各行业双休公司（.top）置顶 → 三个法规链接（按 .top 站「相关法律法规链接」区顺序）→ dating-data-factcheck → a-reason-for-korea → 其余仓库按建仓时间（putian-hospital-list 09-30 / etc-fee-comparison 10-05 / chengdu-metro-16-years 11-28）→ 投资理财最后（站长「放这个链接吧，暂时」，挂 formulas.md，恢复 2026-11-19 撤下的链）；qpet（QPetGamesWeb）、根域名仓库不放；JEV 插件维持撤下。
