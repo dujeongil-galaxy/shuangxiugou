@@ -12117,8 +12117,8 @@ section('38. QQ 浏览器 UA 拦截扩围 + 李跳跳微信文章存档');
   check(/keywords: \['问界（赛力斯）', '华为汽车', '华为问界'/.test(idxWj)
       && /"wenjie-card": \[[^\]]*"华为汽车"[^\]]*"华为问界"/.test(aliasFile39)
       && /"id":"wenjie-card"[\s\S]{0,900}"华为汽车"/.test(pinyinIdx39)
-      && /pinyin-index\.js\?v=23/.test(idxWj),
-    '§39n 问界卡关键词与拼音别名含「华为汽车/华为问界」，索引已重建且 ?v=23 破缓存',
+      && /pinyin-index\.js\?v=24/.test(idxWj),
+    '§39n 问界卡关键词与拼音别名含「华为汽车/华为问界」，索引已重建且 ?v=24 破缓存',
     '别名或重建缺失 → 搜「华为汽车」「华为问界」命中不了问界卡，站长说的「不智能」重现');
 
   // 2026-11-20 站长提供 @界面新闻 长城落实双休抖音视频，去核实后登记进长城汽车卡。
@@ -12747,6 +12747,151 @@ section('43. 公益广告位恢复胖东来 + 新增星巴克 App 卡');
       && read('.github/workflows/verify.yml').includes('test-etc-fee-note.cjs'),
     '§46d 详情页注入脚本与回归测试在位，且测试已挂 CI',
     '注入脚本/测试缺失，或测试没挂进 CI（未挂 CI 的测试须显式标「本机专用」）');
+}
+
+// ---------- 47. 品类体系（2026-11-28 站长「优化分类、有些未正确归类」） ----------
+// 背景：筛选栏那 15 颗品类按钮写死在 bundle 里（压缩包只读），而数据侧一度有
+// 19 个品类——其中 12 个在按钮集合之外，导致 65 个品牌在筛选栏里**一个都点不到**
+// （只出现在「全部」）。本轮把体系收敛为「15 原有 + 4 新增（按钮由补丁注入）」，
+// 并让每个品牌都能被自己的品类筛到。下面几条把它钉死，防止以后又长出体系外品类。
+{
+  const BUTTON_CATS = ['全部', '数码外设', '数码3C', '户外服饰', '个人护理', '运动器材', '零食饮料',
+    '汽车用品', '互联网软件', '家电数码', '物流服务', '汽车生活', '食品饮品', '互联网服务', '服装饰品'];
+  // 四颗新增按钮由 category-filter-patch.js 注入（bundle 只读，不能改按钮集合本身）
+  const EXTRA_CATS = ['家居日用', '餐饮连锁', '医药健康', '金融保险'];
+  const ALL_CATS = BUTTON_CATS.concat(EXTRA_CATS);
+
+  const impPath = 'data/imported-brands.json';
+  let impBrands = [];
+  try { impBrands = JSON.parse(read(impPath)).brands || []; } catch (e) { impBrands = []; }
+  check(impBrands.length > 100,
+    '§47a 品类真相源读到了（data/imported-brands.json）',
+    '只读到 ' + impBrands.length + ' 条 → 断言在空跑');
+
+  // ① 数据里不许再有按钮集合之外的品类
+  const orphanCats = [...new Set(impBrands.map(b => b.category).filter(c => !ALL_CATS.includes(c)))];
+  check(orphanCats.length === 0,
+    '§47b 数据里每个品牌的品类都在「15 原有 + 4 新增」之内（不会有品牌点不到自己的品类）',
+    '体系外品类：' + orphanCats.join('、') + ' → 这些品类在筛选栏里没有对应按钮');
+
+  // ② 四个新增品类必须真有品牌（否则是空按钮）
+  const emptyExtra = EXTRA_CATS.filter(c => !impBrands.some(b => b.category === c));
+  check(emptyExtra.length === 0,
+    '§47c 四个新增品类都真的有品牌（家居日用/餐饮连锁/医药健康/金融保险）',
+    '空品类：' + emptyExtra.join('、') + ' → 按钮点了是空的');
+
+  // ③ index.html 的卡片配置必须与真相源一致（生成器跑不得：它会把手工校订字段清空，
+  //    所以品类靠精确替换同步，这条断言就是防漂移的网）
+  const idxCat = read('index.html');
+  const cfgMiss = [];
+  for (const b of impBrands) {
+    const i = idxCat.indexOf(`id: '${b.slug}-card'`);
+    if (i < 0) { cfgMiss.push(`${b.slug} 缺卡片块`); continue; }
+    const j = idxCat.indexOf("id: '", i + 20);
+    const blk = idxCat.slice(i, j < 0 ? idxCat.length : j);
+    const m = blk.match(/category: '([^']+)'/);
+    if (!m) cfgMiss.push(`${b.slug} 块内无 category`);
+    else if (m[1] !== b.category) cfgMiss.push(`${b.slug} 卡片 ${m[1]} ≠ 数据 ${b.category}`);
+  }
+  check(cfgMiss.length === 0,
+    '§47d 首页卡片配置的品类与真相源逐条一致',
+    cfgMiss.slice(0, 5).join('；'));
+
+  // ④ 详情页副标题的品类也要跟着换
+  const detailMiss = [];
+  for (const b of impBrands) {
+    const f = 'brand/' + b.slug + '.html';
+    if (!exists(f)) { detailMiss.push(`${b.slug} 详情页缺失`); continue; }
+    const t = read(f);
+    if (!t.includes(`· ${b.category} ·`)) detailMiss.push(`${b.slug} 详情页未写「· ${b.category} ·」`);
+  }
+  check(detailMiss.length === 0,
+    '§47e 每个品牌详情页副标题的品类与真相源一致',
+    detailMiss.slice(0, 5).join('；'));
+
+  // ⑤ 补丁脚本挂上了、四个新品类在它的按钮表里
+  const patchPath = 'category-filter-patch.js';
+  check(exists(patchPath) && idxCat.includes('./category-filter-patch.js'),
+    '§47f 品类补丁脚本存在且已挂到首页',
+    '补丁脚本缺失或没挂载 → 四颗新品类按钮不会出现');
+  if (exists(patchPath)) {
+    const pf = read(patchPath);
+    const missBtn = EXTRA_CATS.filter(c => !pf.includes(`name: '${c}'`));
+    check(missBtn.length === 0,
+      '§47g 补丁脚本的按钮表含四个新增品类',
+      '缺：' + missBtn.join('、'));
+    // ⑥ 补丁的「内置卡 → 品类」映射表必须与 bundle 逐条一致（bundle 升级后不同步就判红）
+    // ⚠️ 解析 bundle 的品牌表要**按对象块配平**，不能拿 name:`x`[^}]*?category:`y` 这种
+    //    跨对象的贪婪正则——那会把证据链条目、讨论广场配对里的字段错配成「品牌卡」，
+    //    凭空多出几十个「未登记」假警报（2026-11-28 首次写这条时踩过）。
+    const bundle = read('assets/index-YthXZ9eP.js');
+    const bi = bundle.indexOf('brands:[');
+    let bundleBrands = [];
+    if (bi >= 0) {
+      const bs = bundle.indexOf('[', bi);
+      let depth = 0, be = -1;
+      for (let k = bs; k < bundle.length; k++) {
+        if (bundle[k] === '[') depth++;
+        else if (bundle[k] === ']') { depth--; if (depth === 0) { be = k; break; } }
+      }
+      if (be > 0) {
+        const seg = bundle.slice(bs + 1, be);
+        let buf = '', d = 0, inStr = false, q = '';
+        const blocks = [];
+        for (let k = 0; k < seg.length; k++) {
+          const c = seg[k];
+          if (inStr) {
+            buf += c;
+            if (c === q && seg[k - 1] !== '\\') inStr = false;
+            continue;
+          }
+          if (c === '`' || c === '"' || c === "'") { inStr = true; q = c; buf += c; continue; }
+          if (c === '{') { d++; buf += c; continue; }
+          if (c === '}') { d--; buf += c; if (d === 0) { blocks.push(buf); buf = ''; } continue; }
+          if (d > 0) buf += c;
+        }
+        for (const blk of blocks) {
+          const nm2 = blk.match(/name:`([^`]+)`/);
+          const ct2 = blk.match(/category:`([^`]+)`/);
+          if (nm2 && ct2) bundleBrands.push({ name: nm2[1], category: ct2[1] });
+        }
+      }
+    }
+    const tbl = (pf.match(/var BUILTIN_CAT = \{([\s\S]*?)\n  \};/) || [, ''])[1];
+    const map = new Map([...tbl.matchAll(/"((?:[^"\\]|\\.)*)":\s*"((?:[^"\\]|\\.)*)"/g)]
+      .map(m => [JSON.parse('"' + m[1] + '"'), JSON.parse('"' + m[2] + '"')]));
+    const drift = [];
+    for (const [name, cat] of map) {
+      const hit = bundleBrands.find(b => b.name === name);
+      if (!hit) drift.push(name + ' 在 bundle 的品牌表里找不到');
+      else if (hit.category !== cat) drift.push(`${name}: 补丁 ${cat} ≠ bundle ${hit.category}`);
+    }
+    check(bundleBrands.length > 20 && drift.length === 0,
+      `§47h 补丁的 ${map.size} 条内置卡品类映射与 bundle 逐条一致`,
+      (bundleBrands.length <= 20 ? 'bundle 品牌表解析异常（只读到 ' + bundleBrands.length + ' 条）→ ' : '') + drift.slice(0, 5).join('；'));
+    // ⑦ bundle 里的内置卡不能有落进映射表之外的新卡（否则点新按钮时它不会被正确隐藏）
+    const notMapped = bundleBrands.map(b => b.name).filter(n => !map.has(n));
+    check(notMapped.length === 0,
+      '§47i bundle 里每张内置卡都在补丁映射表里（点新品类按钮时不会漏网）',
+      '未登记：' + notMapped.slice(0, 5).join('、'));
+  }
+
+  // ⑧ 自定义卡那侧的名单也要认这四个新品类（index.html 的 filterCustomCards 硬编码列表）
+  check(EXTRA_CATS.every(c => idxCat.includes(`'${c}'`)),
+    '§47j 自定义卡的品类过滤名单认得四个新增品类',
+    'filterCustomCards 的硬编码名单没同步 → 自定义卡在新品类下不会被筛出');
+
+  // ⑨ 拼音索引里不该再有旧品类残留。
+  //    判据只查「不可能是产品词」的旧品类名——「新能源车」放过（它是合法的产品词，
+  //    比亚迪等品牌的产品列表里就有），其余旧品类一旦出现在索引里就是没归位。
+  if (exists('pinyin-index.js')) {
+    const py = read('pinyin-index.js');
+    const stale = ['半导体制造', '精密制造', '安防监控', '美妆日化', '运动服饰',
+      '母婴用品', '家居建材', '商超零售'].filter(c => py.includes(c));
+    check(py.length > 10000 && stale.length === 0,
+      '§47k 拼音索引里没有旧品类残留（品类归位后已重建索引）',
+      (py.length <= 10000 ? '拼音索引体量异常 → ' : '') + stale.join('、'));
+  }
 }
 
 // ---------- 汇总 ----------

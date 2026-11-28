@@ -20,7 +20,7 @@
     {
       "slug": "ant",
       "name": "蚂蚁集团",
-      "category": "互联网软件",
+      "category": "金融保险",
       "grade": "A",
       "policy": "名义双休 / 强度看部门",
       "overtime": "工作日长，项目期加班",
@@ -60,7 +60,7 @@
     {
       "slug": "dewu",
       "name": "得物",
-      "category": "互联网软件",
+      "category": "互联网服务",
       "grade": "A",
       "policy": "双休（2022 年废大小周）",
       "overtime": "大促期加班",
@@ -240,7 +240,7 @@
     {
       "slug": "naura",
       "name": "北方华创",
-      "category": "半导体制造",
+      "category": "数码3C",
       "grade": "A",
       "policy": "双休为主",
       "overtime": "产线交付期偏忙",
@@ -250,7 +250,7 @@
     {
       "slug": "will",
       "name": "韦尔股份",
-      "category": "半导体制造",
+      "category": "数码3C",
       "grade": "A",
       "policy": "双休为主",
       "overtime": "交付期偏忙",
@@ -260,7 +260,7 @@
     {
       "slug": "tianma",
       "name": "天马微电子",
-      "category": "半导体制造",
+      "category": "数码3C",
       "grade": "A",
       "policy": "职能岗双休",
       "overtime": "产线倒班另计",
@@ -363,7 +363,7 @@
     {
       "slug": "proya",
       "name": "珀莱雅",
-      "category": "美妆日化",
+      "category": "个人护理",
       "grade": "A",
       "policy": "设每月最长工时 / 拒绝规模内卷",
       "overtime": "大促期加班",
@@ -373,7 +373,7 @@
     {
       "slug": "bluemoon",
       "name": "蓝月亮",
-      "category": "美妆日化",
+      "category": "个人护理",
       "grade": "A",
       "policy": "职能岗双休",
       "overtime": "大促与旺季加班",
@@ -383,7 +383,7 @@
     {
       "slug": "jahwa",
       "name": "上海家化",
-      "category": "美妆日化",
+      "category": "个人护理",
       "grade": "A",
       "policy": "职能岗双休",
       "overtime": "大促期加班",
@@ -393,7 +393,7 @@
     {
       "slug": "maogeping",
       "name": "毛戈平",
-      "category": "美妆日化",
+      "category": "个人护理",
       "grade": "A",
       "policy": "总部双休",
       "overtime": "门店与直播岗另计",
@@ -403,7 +403,7 @@
     {
       "slug": "lining",
       "name": "李宁",
-      "category": "运动服饰",
+      "category": "运动器材",
       "grade": "A",
       "policy": "双休为主",
       "overtime": "门店与电商岗另计",
@@ -413,7 +413,7 @@
     {
       "slug": "361du",
       "name": "361 度",
-      "category": "运动服饰",
+      "category": "运动器材",
       "grade": "A",
       "policy": "双休为主",
       "overtime": "门店与电商岗另计",
@@ -463,7 +463,7 @@
     {
       "slug": "goodbaby",
       "name": "好孩子",
-      "category": "母婴用品",
+      "category": "家居日用",
       "grade": "A",
       "policy": "办公岗双休 / 基本准点",
       "overtime": "旺季排班另计",
@@ -473,7 +473,7 @@
     {
       "slug": "musie",
       "name": "慕思股份",
-      "category": "家居建材",
+      "category": "家居日用",
       "grade": "A",
       "policy": "总部双休",
       "overtime": "门店与营销岗另计",
@@ -483,7 +483,7 @@
     {
       "slug": "oppein",
       "name": "欧派家居",
-      "category": "家居建材",
+      "category": "家居日用",
       "grade": "A",
       "policy": "总部双休",
       "overtime": "营销岗另计",
@@ -493,7 +493,7 @@
     {
       "slug": "sofia",
       "name": "索菲亚",
-      "category": "家居建材",
+      "category": "家居日用",
       "grade": "A",
       "policy": "总部双休",
       "overtime": "营销岗另计",
@@ -633,7 +633,7 @@
     {
       "slug": "hikvision",
       "name": "海康威视",
-      "category": "安防监控",
+      "category": "数码3C",
       "grade": "B",
       "policy": "大小周（长期 995.5）",
       "overtime": "小周无加班费，多次传取消未落地",
@@ -643,7 +643,7 @@
     {
       "slug": "dahua",
       "name": "大华股份",
-      "category": "安防监控",
+      "category": "数码3C",
       "grade": "B",
       "policy": "大小周（长期 995.5）",
       "overtime": "小周无加班费",
@@ -653,7 +653,7 @@
     {
       "slug": "lixiang",
       "name": "理想汽车",
-      "category": "新能源车",
+      "category": "汽车生活",
       "grade": "B",
       "policy": "名义双休但加班重",
       "overtime": "新势力月均加班 70-100h",
@@ -663,7 +663,7 @@
     {
       "slug": "nio",
       "name": "蔚来",
-      "category": "新能源车",
+      "category": "汽车生活",
       "grade": "B",
       "policy": "名义双休但加班重",
       "overtime": "新势力月均加班 70-100h",
@@ -673,7 +673,7 @@
     {
       "slug": "anta",
       "name": "安踏",
-      "category": "运动服饰",
+      "category": "运动器材",
       "grade": "B",
       "policy": "名义双休",
       "overtime": "周末带电脑加班",
@@ -693,7 +693,7 @@
     {
       "slug": "yatsen",
       "name": "逸仙电商",
-      "category": "美妆日化",
+      "category": "个人护理",
       "grade": "B",
       "policy": "大小周",
       "overtime": "广州总部大小周、节假日变单休",
@@ -783,7 +783,7 @@
     {
       "slug": "wentai",
       "name": "闻泰科技",
-      "category": "精密制造",
+      "category": "数码3C",
       "grade": "C",
       "policy": "单休 / 倒班",
       "overtime": "产线月工时 120-350h",
@@ -793,7 +793,7 @@
     {
       "slug": "luxshare",
       "name": "立讯精密",
-      "category": "精密制造",
+      "category": "数码3C",
       "grade": "C",
       "policy": "单休 / 倒班",
       "overtime": "产线月工时 120-350h",
@@ -803,7 +803,7 @@
     {
       "slug": "foxconn",
       "name": "富士康",
-      "category": "精密制造",
+      "category": "数码3C",
       "grade": "C",
       "policy": "单休 / 倒班",
       "overtime": "产线月工时 120-350h",
@@ -813,7 +813,7 @@
     {
       "slug": "lens",
       "name": "蓝思科技",
-      "category": "精密制造",
+      "category": "数码3C",
       "grade": "C",
       "policy": "单休 / 倒班",
       "overtime": "产线月工时 120-350h",
@@ -823,7 +823,7 @@
     {
       "slug": "goertek",
       "name": "歌尔股份",
-      "category": "精密制造",
+      "category": "数码3C",
       "grade": "C",
       "policy": "单休 / 倒班",
       "overtime": "产线月工时 120-350h",
@@ -833,7 +833,7 @@
     {
       "slug": "smic",
       "name": "中芯国际",
-      "category": "半导体制造",
+      "category": "数码3C",
       "grade": "C",
       "policy": "四休二 12 小时倒班",
       "overtime": "核心产线倒班",
@@ -843,7 +843,7 @@
     {
       "slug": "ymttc",
       "name": "长江存储",
-      "category": "半导体制造",
+      "category": "数码3C",
       "grade": "C",
       "policy": "四休二 12 小时倒班",
       "overtime": "核心产线倒班",
@@ -853,7 +853,7 @@
     {
       "slug": "boe",
       "name": "京东方",
-      "category": "半导体制造",
+      "category": "数码3C",
       "grade": "C",
       "policy": "四休二 12 小时倒班",
       "overtime": "核心产线倒班",
@@ -863,7 +863,7 @@
     {
       "slug": "csot",
       "name": "TCL 华星",
-      "category": "半导体制造",
+      "category": "数码3C",
       "grade": "C",
       "policy": "四休二 12 小时倒班",
       "overtime": "核心产线倒班",
@@ -873,7 +873,7 @@
     {
       "slug": "kuka",
       "name": "顾家家居",
-      "category": "家居建材",
+      "category": "家居日用",
       "grade": "C",
       "policy": "单休",
       "overtime": "门店/总部部分岗月休 4 天",
@@ -973,7 +973,7 @@
     {
       "slug": "wumart",
       "name": "物美",
-      "category": "商超零售",
+      "category": "互联网服务",
       "grade": "C",
       "policy": "单休 / 一线排班",
       "overtime": "活动期加班，多为月休 4 天",
@@ -1023,7 +1023,7 @@
     {
       "slug": "xtep",
       "name": "特步",
-      "category": "运动服饰",
+      "category": "运动器材",
       "grade": "C",
       "policy": "6 天工作制",
       "overtime": "周六正常上班",
@@ -1083,7 +1083,7 @@
     {
       "slug": "luxiyi",
       "name": "陆喜依",
-      "category": "食品饮品",
+      "category": "零食饮料",
       "grade": "S",
       "policy": "双休 + 弹性打卡（公司负责人受访口径）；2026 年中秋国庆连休 13 天，不调休、不补班",
       "overtime": "录用通知写明「不提倡加班」「不在休息日举办团建活动」；提前超额完成任务可获「带薪养生假」",
@@ -1276,7 +1276,7 @@
     {
       "slug": "xiaopeng",
       "name": "小鹏汽车",
-      "category": "新能源车",
+      "category": "汽车生活",
       "grade": "B",
       "policy": "岗位分化：研发/白领口径双休但常加班至 21 点；肇庆工厂招聘 JD 写「大小周、月休 6 天」。无全员官宣双休",
       "overtime": "公司设「周末加班餐补」侧面印证周末加班常态；生产一线招聘 JD 写每天 10–12 小时",
@@ -1348,7 +1348,7 @@
     {
       "slug": "wenjie",
       "name": "问界（赛力斯）",
-      "category": "新能源车",
+      "category": "汽车生活",
       "grade": "C",
       "policy": "重庆沙坪坝区人社局回复：凤凰工厂生产/检验/配送/库管等岗实行综合计算工时，轮班+淡季集中调休，「平均每周至少休息一天」；无双休保障证据",
       "overtime": "人社局口径单日工时基本控制在 11 小时内；多份一线招聘 JD 写 5 天 8 小时 + 加班费（劳务派遣发布）",
@@ -1416,7 +1416,7 @@
     {
       "slug": "jike",
       "name": "极氪",
-      "category": "新能源车",
+      "category": "汽车生活",
       "grade": "B",
       "policy": "吉利体系内执行加班打卡：工作日加班做满可周末双休、未完成需周末补足；IT 岗匿名称双休相对有保障但强制打卡。属岗位分化 + 双休需兑换",
       "overtime": "界面新闻转载报道称极氪员工「一年多要完成新车研发」；虎嗅引艾睿铂数据称吉利员工月加班 40–70 小时",
@@ -1484,7 +1484,7 @@
     {
       "slug": "aion",
       "name": "广汽埃安",
-      "category": "新能源车",
+      "category": "汽车生活",
       "grade": "B",
       "policy": "职能岗口径双休（9:00–18:00），一线生产岗两班/三班倒；2024 年多名员工反映取消加班费、到手工资降至少 10%。无全员双休官宣",
       "overtime": "研发岗关键节点加班但称依法算加班费、调休平衡；一线 JD 写早班 7:30–16:15、中班 17:15–次日 2:05",
@@ -1556,7 +1556,7 @@
     {
       "slug": "shenlan",
       "name": "深蓝汽车",
-      "category": "新能源车",
+      "category": "汽车生活",
       "grade": "B",
       "policy": "企业公示口径「周末双休、弹性工作（08:30–18:00）」；生产端为综合工时、两班倒。职能/研发双休、产线综合工时",
       "overtime": "南京长安（产深蓝 S07）校招 JD 写综合工时、8 小时制、按生产需要延班与休息日加班、两班倒、付法定加班工资；匿名员工称加班增至约 19 点但双休保留",
@@ -1624,7 +1624,7 @@
     {
       "slug": "lantu",
       "name": "岚图",
-      "category": "新能源车",
+      "category": "汽车生活",
       "grade": "C",
       "policy": "一线生产岗多份招聘 JD 明确「上六休一」（8:00–20:30 约 12 小时），长白班或倒班；另有 JD 写 8:00–17:30 长白班。职能/研发口径称双休但无一手证据",
       "overtime": "一线 JD 写补贴含加班费 1.5–3 倍；就业指导类文称东风岚图双休、加班较多、有加班费",
@@ -1692,7 +1692,7 @@
     {
       "slug": "wuling",
       "name": "上汽通用五菱",
-      "category": "新能源车",
+      "category": "汽车生活",
       "grade": "B",
       "policy": "官方招聘 JD：5 天 8 小时、加班每日不超 2.5 小时、每周至少保证休息一天、基本长白班（年底 2–3 个月倒班）；一线普工两班倒。研发/职能较规范，无全员双休官宣",
       "overtime": "就业网整理称研发/职能接近大小周或双休，工厂制造/项目 SOP 非铁双休；一线 JD 加班费 1.5/2/3 倍",
@@ -1760,7 +1760,7 @@
     {
       "slug": "changan-qiyuan",
       "name": "长安启源",
-      "category": "新能源车",
+      "category": "汽车生活",
       "grade": "B",
       "policy": "无「长安启源」品牌专门的一手作息公示；按长安汽车整体口径：员工评价「双休基本能保证」，但存在周六固定加班与周末偶尔加班，新车上市前加班明显",
       "overtime": "有驾网职场文称长安整体 55% 准时下班、23% 周六固定加班、45% 周末偶尔加班；网友称研发双休、月加班 20–30 小时（网传未核实）",
