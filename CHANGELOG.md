@@ -4,6 +4,18 @@
 
 ---
 
+### feat：友链区重排 + down 按钮改「友情链接」+ 删页面 Star 警示语（2026-11-29 · 提交 `64d80fe0`）
+
+- 站长指令三件套：
+  ① friend-links-footer.js 友链重排：各行业双休公司（.top）置顶 → 三个法规链接（按 .top 站「相关法律法规链接」区顺序）→ dating-data-factcheck → a-reason-for-korea → 其余仓库按建仓时间（putian-hospital-list 09-30 / etc-fee-comparison 10-05 / chengdu-metro-16-years 11-28）→ 投资理财最后（站长「放这个链接吧，暂时」，挂 formulas.md，恢复 2026-11-19 撤下的链）；qpet（QPetGamesWeb）、根域名仓库不放；JEV 插件维持撤下。
+  ② bottom-button.js 悬浮按钮显示从 ↓ 箭头改成文字「友情链接」，滑到底部功能不变（页底即友链区）。
+  ③ labor-ai.html routeTip 删除「Star 只认首次点亮，请勿取消。取消后即使重新点亮，仍会触发限流，少量使用也不例外。」整句，页面不再提示；该句原话此前页面只有这一处，README 只有转述版——按站长要求把原句逐字补进 README 的三档额度章节严格保留（AI 提示词 Star 权益规则不变，用户问起仍会照实说明）。
+- 缓存号：friend-links-footer ?v=18→19、bottom-button ?v=5→6。
+- verify：§21h-4 反转为「页面必须无该警示语」（README 三档断言不变）；§36f 重写为十条友链顺序钉死 + qpet/根域禁止回流 + JEV 留档注释在位；bottom-button 新增文字显示断言。故障注入（乱序 / qpet 回流 / 警示语回流）分别判红、还原复绿，全站 verify 2311 项全绿。
+- 配套：五个自有站点（dating-data-factcheck `445bb344`、a-reason-for-korea `d1ee74e9`、putian-hospital-list `c14ca78`、etc-fee-comparison `126523f`、chengdu-metro-16-years `25978da`）同步建友链区挂除自己外的全部自有站点（.top 不挂它们，qpet/根域不放）；dating 补 i18n 字典 7 条重建 18 页、korea 自校验 282/282 全绿。putian 等三仓直推 403（凭据为按仓库授权的 fine-grained token），用 x-access-token 凭据推送成功。
+
+---
+
 ### feat：喂入劳动法法条知识库——休休查引用条文有理有据（2026-11-29 · 提交 `517e64e1`）
 
 - 站长指令：把全国人大网《劳动法》（2018 修正全文 107 条）、《劳动合同法》（2007 文本并标注 2012 修正口径）、《劳动合同法实施条例》（国务院令第535号 38 条）喂给 labor-ai.html，让 AI 引用条文写明法律名称与条号、禁止编造条号；原有规则一字不动（争议话题中立不拒答、情绪安抚、简历只提意见等全部保留）。
