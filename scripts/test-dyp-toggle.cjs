@@ -203,13 +203,13 @@ function injectFactcheck(w) {
   // 2026-11-16 站长指令（5c3fbc3）：最早的旧版存档整体不要，换成《买车之前…》第二篇 →
   // CALL_HTML 只剩定义 + 新版文末一处使用（共 2 处）；旧版签名也随 11-16/11-17 两次指令
   // 变为「公益提醒」且标题带日期（dcc3fa0）。断言对齐这两次站长指令后的现实。
-  check('号召语单一真相源 CALL_HTML：定义+新版文末一处，逐字站长原话',
-    (dpj.match(/CALL_HTML/g) || []).length === 2
+  check('号召语单一真相源 CALL_HTML：定义 + 两篇各一处，逐字站长原话',
+    (dpj.match(/CALL_HTML/g) || []).length === 3
     && /在此广纳贤言并期待听到你的声音；对，别回头，说的就是你！/.test(dpj));
-  check('新版签名带日期；第二篇签名「公益提醒」且标题带 2026-11-16 日期',
-    /<p class="dyp__sign">双休购站长 dujeongil-galaxy<br>2026 年 11 月 14 日<\/p>/.test(dpj)
-    && /<p class="dyp__sign">双休购 · 公益提醒<\/p>/.test(dpj)
-    && /买车之前，先看清谁在替比亚迪说话（2026-11-16 晚）/.test(dpj)
+  check('当前篇签名带 2026-11-28；前篇沿用 11-14 署名；旧《买车之前…》已退场',
+    /<p class="dyp__sign">双休购 · 公益提醒<br>2026 年 11 月 28 日<\/p>/.test(dpj)
+    && /<p class="dyp__sign">双休购站长 dujeongil-galaxy<br>2026 年 11 月 14 日<\/p>/.test(dpj)
+    && !/买车之前，先看清谁在替比亚迪说话/.test(dpj)
     && !/2026-11-13 之前/.test(dpj));
 
   setTimeout(function () {

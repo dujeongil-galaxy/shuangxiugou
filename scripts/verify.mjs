@@ -585,7 +585,7 @@ check(virtual2e === 1, '虚拟对比卡恰 1 张（口径排除依据，id 变�
 // 2026-11-19 新增 8 家国产新能源车企（小鹏/问界/极氪/埃安/深蓝/岚图/五菱/长安启源）→ 116 张导入卡。
 // 这个数不是「随便写死」：它同时被 §2e 的四格统计、brand/ 页数、公告栏数字三处引用，
 // 任何一处生成器漏跑都会在这里对不上，所以必须保留为硬断言。
-const IMPORTED_CARD_COUNT = 116;
+const IMPORTED_CARD_COUNT = 117;
 check(customPairs2e.length === 22 + IMPORTED_CARD_COUNT,
   `能解析全部自定义卡（${22 + IMPORTED_CARD_COUNT} 张 = 22 张手工卡含联通/小米汽车/广汽丰田/网易游戏 + ${IMPORTED_CARD_COUNT} 张导入卡（104 榜单 + 陆喜依 / 沪上阿姨等独立来源））`,
   '实际 ' + customPairs2e.length);
@@ -884,9 +884,21 @@ brandCards.forEach((c, i) => {
 const patchSrc = readFileSync(join(ROOT, 'u-grade-patch.js'), 'utf8');
 const patchList = (patchSrc.match(/U_BRANDS\s*=\s*\[([^\]]*)\]/) || [])[1] || '';
 const patchCount = (patchList.match(/'/g) || []).length / 2;
-check(patchCount === bundleTierU.length,
-  'u-grade-patch.js 的 U_BRANDS 条数 = bundle 内 U 档卡数（漏一条 = 该卡徽标空白）',
-  '清单 ' + patchCount + ' 条 / bundle U 档 ' + bundleTierU.length + ' 张（' + bundleTierU.join(',') + '）');
+// 名单可以多于 bundle：自定义卡的 U 级（2026-11-28 新增的「三只松鼠」）不在 bundle 里，
+// 但同样要补 U 徽章、也要进 U 级视图。判据改成三条：
+//   ① bundle 里每张 U 档卡的名字都在名单里（漏一条 = 徽标空白）；
+//   ② 名单里每一条都能在页面卡片里找到同名卡（不许写幽灵名）；
+//   ③ 名单条数 = bundle U 档数 + 自定义 U 卡数（多退少进都要看见）。
+const patchNames = (patchList.match(/'([^']+)'/g) || []).map((s) => s.slice(1, -1));
+const bundleUNames = [...new Set([...bundle.matchAll(/name:`([^`]+)`[\s\S]{0,400}?tier:`U`/g)].map((m) => m[1]))];
+const bundleUMissed = bundleUNames.filter((n) => !patchNames.some((p) => n.indexOf(p) !== -1));
+const patchGhost = patchNames.filter((n) => !html.includes(n));
+const customUCount = (html.match(/grade: 'U级'/g) || []).length;
+check(bundleUMissed.length === 0 && patchGhost.length === 0
+  && patchCount === bundleUNames.length + customUCount,
+  'u-grade-patch.js 的 U_BRANDS 覆盖 bundle 全部 U 档卡 + 全部自定义 U 卡，无幽灵名',
+  'bundle U 档漏登记：' + bundleUMissed.join(',') + ' / 幽灵名：' + patchGhost.join(',')
+  + ' / 名单 ' + patchCount + ' 条 vs 期望 ' + (bundleUNames.length + customUCount) + ' 条');
 // ---- 2e-2. 月休口径落地断言（2026-10-31 站长口径）----
 // 防两类回退：① 口径区文字被改回「无双休证据即判 C」旧口径；
 // ② 数据层改档但 brand/ 详情页徽章没跟着改（首页 A、详情页 C 的自相矛盾）。
@@ -2154,9 +2166,18 @@ if (exists('notes.html')) {
   check(/dyp--article/.test(dp) && /dyp__article/.test(dp),
     '弹窗为文章版（.dyp--article 标记 + 正文容器，旧版抖音按钮不再注入）',
     '缺文章版标记 → 旧版抖音按钮会重新注入弹窗');
+  check(/别让["“]三电终身质保/.test(dp) && /海豹 08EV/.test(dp),
+    '弹窗当前篇为海豹 08EV 失速事件（标题 + 车型）',
+    '当前篇不是新文章 → 换篇没落地');
   check(/别让["“]跟风买车/.test(dp) && /比亚迪轮毂/.test(dp),
-    '弹窗正文已替换为新文章（标题 + 比亚迪轮毂事件）',
-    '正文不是新文章 → 替换没落地');
+    '上一版《别让“跟风买车”…》整篇保留为「看回前篇」',
+    '前篇丢失 → 换篇时把旧文冲掉了');
+  // 站内硬性要求：点名媒体必须同屏给可点原文链接，只写媒体名等于没给证据。
+  const artSec49 = (dp.match(/var ARTICLE_HTML = \[([\s\S]*?)\n  \]\.join\('\'\);/) || [, ''])[1];
+  const artLinks49 = (artSec49.match(/<a href="https?:\/\//g) || []).length;
+  check(artLinks49 >= 4,
+    '弹窗当前篇正文给出 ≥4 条可点原文来源（点名媒体必须同屏给链接）',
+    '正文里只找到 ' + artLinks49 + ' 条可点来源链接');
   // 2026-11-14 17:00 站长最新口径「至于新网站，保持旧版本那样，但是这一次注意
   // 一下，无论是否向下滚动，原本那句话（绿色）都会显示在文章下方，两个按钮的上方」：
   // 绿色推荐语恢复，且必须挂在 .dyp__article 滚动容器之外（DOM 顺序在正文之后、
@@ -2204,16 +2225,16 @@ if (exists('notes.html')) {
     '旧版被一起改绿 / 覆盖规则丢失 → 站长明确要求「这里红色」没落地');
   // 2026-11-16：旧版存档整篇换成 Hy4 的第二篇文章，签名改「双休购 · 公益提醒」，
   // 不再有「存档」字样；新版署名日期仍保留。
-  check(/<p class="dyp__sign">双休购 · 公益提醒<\/p>/.test(dp)
+  check(/<p class="dyp__sign">双休购 · 公益提醒<br>2026 年 11 月 28 日<\/p>/.test(dp)
     && !/旧版弹窗存档/.test(dp) && !/仓库留存/.test(dp)
     && /2026 年 11 月 14 日/.test(dp),
-    '旧版签名已随内容替换改为「双休购 · 公益提醒」，无存档字样；新版署名日期不受影响',
+    '当前篇签名为「双休购 · 公益提醒」+ 2026-11-28 日期；前篇沿用 11-14 署名，无存档字样',
     '又写回存档签名 / 连新版日期一起删 → 旧版替换或站长 20:28 的删改要求没落地');
   check(/我要分享此文章/.test(dp) && /VIDEO_BTN_TEXT/.test(dp)
-    && /https:\/\/v\.douyin\.com\/uBwf2Fbt0d8\//.test(dp)
+    && /https:\/\/v\.douyin\.com\/uCDNzE9Dti4\//.test(dp)
     && /video\.href = VIDEO_LINK/.test(dp)
     && /dyp__video/.test(dp),
-    '弹窗底部两枚按钮：第一枚改挂轮毂事件抖音视频，第二枚仍是「我要分享此文章」',
+    '弹窗底部两枚按钮：第一枚改挂海豹失速事件抖音视频，第二枚仍是「我要分享此文章」',
     '视频按钮缺失 / 短链写错 → 站长指定的视频没挂到首页第一个按钮');
   check(/dyp__video[\s\S]{0,300}dyp__share/.test(dp),
     '视频按钮排在分享按钮之前（第一个按钮是视频）',
@@ -2228,14 +2249,15 @@ if (exists('notes.html')) {
   // 2026-11-16：最早那份「压榨员工」旧存档整篇删除，槽位换成 Hy4 的
   // 《买车之前，先看清谁在替比亚迪说话》；站长澄清不是朋友分享、是自己刷到的。
   check(/LEGACY_HTML/.test(dp) && /currentVersion = 'new'/.test(dp)
-    && /买车之前，先看清谁在替比亚迪说话/.test(dp)
-    && /最近我自己刷到一个抖音号/.test(dp)
+    && /别让“跟风买车”，变成我们为“傲慢”买单/.test(dp)
+    && /别把“跟风”当“靠谱”/.test(dp)
     && !/压榨员工的产品/.test(dp) && !/LEGACY_NOTE/.test(dp),
-    '第二篇公益文章进旧槽位（标题 + 「自己刷到」澄清），最早旧存档已彻底删除，默认仍从新版开始',
+    '上一版《别让“跟风买车”…》进旧槽位（整篇保留，含「跟风的几种形态」提醒），最早那篇《买车之前…》退出两态，默认仍从新版开始',
     '文章没换 / 仍写「朋友发我」/ 旧存档没删 / 默认版本不对 → 站长本轮指令没落地');
-  check(/买车之前，先看清谁在替比亚迪说话（2026-11-16 晚）<\/h1>/.test(dp),
-    '第二篇文章标题带日期与「（晚）」标记（2026-11-16 站长指令）',
-    '标题没打日期 / 漏「（晚）」→ 站长要求没落地');
+  check(/别让“三电终身质保”，变成我们为“安全感”买单<\/h1>/.test(dp)
+    && /别让“跟风买车”，变成我们为“傲慢”买单<\/h1>/.test(dp),
+    '当前篇与前篇标题都在（当前《别让“三电终身质保”…》／前篇《别让“跟风买车”…》）',
+    '两篇标题缺一 → 版本切换会指错方向');
   check(!/本版本已下线/.test(dp) && !/GitHub 仓库留存/.test(dp) && !/随时清理/.test(dp)
     && !/此版本已删除，你现在看见的是GitHub仓库存档/.test(dp),
     '旧槽位已无「仓库留存 / 随时清理」存档说明（现在是正式第二篇，不是临时存档）',
@@ -3062,7 +3084,7 @@ let descOwnedPages = 0;
     }
   }
 })('.');
-check(descScannedPages >= 200 && descOwnedPages >= 190 && descDupPages.length === 0,
+check(descScannedPages >= 200 && descOwnedPages >= 191 && descDupPages.length === 0,
   `SEO 写死：全站 ${descScannedPages} 个 HTML 中有 description 的 ${descOwnedPages} 页都恰好一个（重复会让搜索引擎抓错摘要）`,
   descDupPages.length ? '重复页：' + descDupPages.slice(0, 8).join(', ')
     : '扫描异常（页面<200 或有描述页<190）');
@@ -6468,9 +6490,9 @@ section('21b-2. 安全事件默认收起 + 分享弹窗接线');
     'README 留痕一句话略过且不提对方名称',
     '留痕缺失或写出对方名称 → 不符合「直接一句话略过」的最新指令');
   // 脚本缓存号：改 u-grade-patch.js 必须同步 ?v=，否则线上仍是旧抵制区
-  check(/u-grade-patch\.js\?v=22/.test(idxUgp)
+  check(/u-grade-patch\.js\?v=23/.test(idxUgp)
     && !/u-grade-patch\.js\?v=21/.test(idxUgp),
-    'index.html 引用 u-grade-patch.js?v=22（缓存号已随改动同步 +1）',
+    'index.html 引用 u-grade-patch.js?v=23（缓存号已随改动同步 +1）',
     '漏 bump ?v 或仍写旧值 → 浏览器命中旧缓存，新抵制区不生效');
 }
 
@@ -7226,9 +7248,9 @@ section('21c. 首页滑到底部按钮');
         '隐私页写回档位 → 对外文档仍公开内部规则');
       // §21h-10（2026-11-22 站长扩容）：AI 支持双休查询（引用本站 190 家数据快照）与找工作；
       // 三处快照（labor-ai / CF worker / 阿里云 worker）必须完全一致，防止某条线路答出的评级和站点不一致。
-      check(/【双休数据查询】/.test(la) && /收录 190 家企业/.test(la)
+      check(/【双休数据查询】/.test(la) && /收录 191 家企业/.test(la)
         && /BRAND_DATA_SNIPPET/.test(workerKv) && /BRAND_DATA_SNIPPET/.test(aliPrompt),
-        '§21h-10 三条线路都带「双休数据查询」能力（页面 190 家 + 两端 BRAND_DATA_SNIPPET）',
+        '§21h-10 三条线路都带「双休数据查询」能力（页面 191 家 + 两端 BRAND_DATA_SNIPPET）',
         '某条线路没带快照 → 同一个问题换个线路 AI 就答不出评级，体验不一致');
       check(/【求职与找工作】/.test(la)
         && /找工作相关的问题/.test(workerKv) && /找工作相关的问题/.test(aliPrompt),
@@ -7283,10 +7305,10 @@ section('21c. 首页滑到底部按钮');
       const laSnap = laborBrandBlockOf(stripComments(la));
       check(cfSnap && aliSnap && laSnap
         && cfSnap === aliSnap && cfSnap === laSnap
-        && cfSnap.split('\n').length === 190
+        && cfSnap.split('\n').length === 191
         && cfSnap.includes('蜜雪冰城 (MIXUE)：C级')
         && cfSnap.includes('苹果 (Apple)：S级'),
-        '§21h-10 三处双休快照逐字一致且为 190 家（含蜜雪冰城 C 级、苹果 S 级样本）',
+        '§21h-10 三处双休快照逐字一致且为 191 家（含蜜雪冰城 C 级、苹果 S 级样本）',
         '快照三处不一致或缺样本 → 用户在不同线路得到不同评级答案，或站点改档后 AI 仍旧口径');
       check(/双休率[0-9]+%/.test(cfSnap) && /下班[0-9]{1,2}:[0-9]{2}/.test(cfSnap),
         '§21h-10 快照含双休率与下班时间字段（AI 可答「XX 几点下班」）',
@@ -7300,14 +7322,14 @@ section('21c. 首页滑到底部按钮');
       }
       check(/extract-brand-prompt/.test(read('CHANGELOG.md')) || existsSync('scripts/extract-brand-prompt.mjs'),
         '§21h-10 快照有再生成脚本（extract-brand-prompt.mjs），站点改档后可一键同步',
-        '没有脚本 → 下次改档只能手抄 190 行，必然漂移');
+        '没有脚本 → 下次改档只能手抄 191 行，必然漂移');
       // §21h-10a（2026-11-22 站长要求）：用户问具体品牌要给该品牌专属页链接，不是首页。
       // 快照每行带 ｜页:slug（让 AI 照抄、不按中文名自拼），三线路各有一条一致的规则。
       {
         const slugLines = cfSnap.split('\n').filter(l => /｜页:[a-z0-9-]+$/.test(l));
-        check(slugLines.length === 190,
-          '§21h-10a 190 行快照每行都带品牌页 slug（｜页:xxx）',
-          `只有 ${slugLines.length}/190 行带 slug → AI 无从给出品牌专属页链接`);
+        check(slugLines.length === 191,
+          '§21h-10a 191 行快照每行都带品牌页 slug（｜页:xxx）',
+          `只有 ${slugLines.length}/191 行带 slug → AI 无从给出品牌专属页链接`);
         // 抽查 slug 与真实品牌页文件一一对应（避免 slug 写错导致链接 404）
         const brandDir = 'brand';
         const slugOf = (nameFrag) => {
@@ -7494,7 +7516,7 @@ section('21c. 首页滑到底部按钮');
       // 敏感话题锁死/网址/双休快照：流式改动不得碰这些（逐字比对三线路体系仍生效）
       check(/【争议与公共话题·中立不站队/.test(workerS) && /dujeongil-galaxy\.github\.io\/shuangxiugou/.test(workerS)
         && /BRAND_DATA_SNIPPET/.test(workerS),
-        '§21h-13 Worker 敏感话题锁死规则/官方网址/190 家快照未被流式改动破坏',
+        '§21h-13 Worker 敏感话题锁死规则/官方网址/191 家快照未被流式改动破坏',
         '改流式顺手动了提示词 → 刚调好的话题边界回退');
 
       // 双格式兼容：Workers AI 老式 response 帧 + OpenAI choices[].delta.content 帧都要认
@@ -8319,8 +8341,8 @@ section('21c. 首页滑到底部按钮');
   check(/'D 级'/.test(rowTexts) && /'U 级'/.test(rowTexts),
     'stat-filter.js 评级行互斥枚举含「D 级」「U 级」（点 D/U 清五格筛选）',
     'stat-filter 没跟上 → 点 D/U 不清四格筛选，两套过滤层互相覆盖出现空面板');
-  check(/u-grade-patch\.js\?v=22/.test(idx) && /stat-filter\.js\?v=9/.test(idx),
-    'u-grade-patch.js?v=22 / stat-filter.js?v=9（缓存号已随内容 bump；11-16 锚点直达站长备注）',
+  check(/u-grade-patch\.js\?v=23/.test(idx) && /stat-filter\.js\?v=9/.test(idx),
+    'u-grade-patch.js?v=23 / stat-filter.js?v=9（缓存号已随内容 bump；11-16 锚点直达站长备注）',
     '缓存号没 bump → 用户拿旧补丁，D/U 按钮注入不生效（2026-11-01 拼音索引同类事故）');
   // 2026-11-03 站长实测 bug：点「D 级 / U 级」后拼音搜索框整块消失。
   // 根因：CARD_SEL（div.bg-white.rounded-2xl.border）命中面比品牌卡宽，
@@ -8757,7 +8779,7 @@ section('21c. 首页滑到底部按钮');
 // 无一手可核验证据，按「员工自述、待核实」单列登记，不替换西南已核实口径，
 // 也不据此单独改判 C 级。蜜雪是内置卡（bundle 不可改），故独立补丁
 // mixue-region-note.js 在渲染层挂红框；详情页是真相源，证据公示区由生成器同步
-// （ev-mixue 5 条、全站 516 条）。
+// （ev-mixue 5 条、全站 527 条）。
 // 隐私红线：不展示聊天截图，不记录昵称/账号/城市/门店等可识别信息。
 // 三层强制：静态断言 + 故障注入（全判红）+ CHANGELOG / 最近更新 / README 三处记账。
 {
@@ -8795,8 +8817,8 @@ section('21c. 首页滑到底部按钮');
     && /员工自述、待核实/.test(detailT),
     '§21t 详情页写明西南 4 天 / 华北员工自述 2 天且华北标为待核实');
   const evMixueT = idxT.slice(idxT.indexOf('id="ev-mixue"'), idxT.indexOf('id="ev-mixue"') + 240);
-  check(/data-n="5" data-l="3"/.test(evMixueT) && /data-ev-total="516"/.test(idxT),
-    '§21t 公示区由生成器同步：ev-mixue 5 条证据 / 全站 516 条');
+  check(/data-n="5" data-l="3"/.test(evMixueT) && /data-ev-total="527"/.test(idxT),
+    '§21t 公示区由生成器同步：ev-mixue 5 条证据 / 全站 527 条');
   check(/华北地区门店员工自述：两天公休（月休 2 天）（待核实）/.test(detailT)
     && /华北地区门店员工自述：两天公休（月休 2 天）（待核实）/.test(idxT)
     && /华北月休 2 天口径更紧/.test(detailT),
@@ -8829,7 +8851,7 @@ section('21c. 首页滑到底部按钮');
 // 未限定地区，易被读成全国核实结论。本次统一加「西南地区」限定，只加地区，
 // 不动已确证的月休 4 天 / 淡季 8 天数值，也不改 C 级与双休率换算值。
 // 内置卡数据在压缩 bundle 不能改 → 独立 DOM 补丁 tea-region-note.js + 复用
-// luckin-note-patch.js；详情页是真相源，证据公示区由生成器同步（516 条不变）。
+// luckin-note-patch.js；详情页是真相源，证据公示区由生成器同步（527 条）。
 {
   const idxU = read('index.html');
   const bundleU = read('assets/index-YthXZ9eP.js');
@@ -8876,9 +8898,9 @@ section('21c. 首页滑到底部按钮');
     '§21u 瑞幸补丁工时政策栏同步加西南地区限定');
 
   // ④ 公示区由生成器同步：证据总数不变，喜茶证据标题带地区
-  check(/data-ev-total="516"/.test(idxU)
+  check(/data-ev-total="527"/.test(idxU)
     && /站长线下核实：西南地区门店月休 4 天/.test(idxU),
-    '§21u 证据公示区已同步：516 条不变且喜茶证据标题带地区');
+    '§21u 证据公示区已同步：527 条且喜茶证据标题带地区');
   // ⑤ 铁律：压缩 bundle 里旧文案一字未动（新口径全在渲染层/详情页）
   check(/站长线下核实六休一（月休 4 天）/.test(bundleU)
     && !/西南地区门店线下一手核实：月休 4 天/.test(bundleU),
@@ -10115,7 +10137,7 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
   check(/z-index:9995/.test(ad32) && /padding:7px 0 14px/.test(ad32)
     && /background: rgba\(24, 20, 16, 0\.22\)/.test(dyp32)
     && /backdrop-filter: none/.test(dyp32)
-    && /douyin-prompt\.css\?v=26/.test(idx32),
+    && /douyin-prompt\.css\?v=27/.test(idx32),
     '§32d 广告位层级 9995 / 底部留白 14px；.dyp 遮罩减淡去模糊，弹窗引流功能原样保留');
 
   check(/var SEARCH_DURATION = 6000/.test(ff32)
@@ -11420,11 +11442,11 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
       && /if \(seChoice !== 'yes'\) jumpToBingGuide\(\)/.test(dpCode36x),
     '§36x-2 落点按选择走：「是的」关闭后停原地，选「不是」才滚到 Bing 教程（带重试）',
     '无条件跳转 → 明明是 Bing 用户，关掉弹窗还被往下拽');
-  check(/<script defer src="\.\/douyin-prompt\.js\?v=33"><\/script>/.test(idx36x)
+  check(/<script defer src="\.\/douyin-prompt\.js\?v=34"><\/script>/.test(idx36x)
     && !/douyin-prompt\.js\?v=32/.test(idx36x)
-    && /douyin-prompt\.css\?v=26/.test(idx36x)
+    && /douyin-prompt\.css\?v=27/.test(idx36x)
     && !/douyin-prompt\.css\?v=25/.test(idx36x),
-    '§36x index.html 挂载 douyin-prompt.js?v=33 与 css?v=26（JS/CSS 都改了，缓存号都 bump）',
+    '§36x index.html 挂载 douyin-prompt.js?v=34 与 css?v=27（JS/CSS 都改了，缓存号都 bump）',
     '?v 没 bump → 线上仍跑旧脚本/旧样式，改动等于没发');
 
   // 2026-11-21 手机端「右上角 × 溢出屏幕、无法关闭」兜底：
@@ -11444,9 +11466,9 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
       && /addEventListener\('resize',\s*keepCloseVisible\)/.test(dpCode36x),
     '§36x-3 × 越界自愈：弹出后/resize 实测越界则 position:fixed 钉回视口右上角',
     '无自愈 → 手机横竖屏切换或 layout viewport 撑宽后 × 溢出且无法关闭');
-  check(/<link rel="stylesheet" href="\.\/douyin-prompt\.css\?v=26">/.test(idx36x)
+  check(/<link rel="stylesheet" href="\.\/douyin-prompt\.css\?v=27">/.test(idx36x)
     && !/douyin-prompt\.css\?v=25/.test(idx36x),
-    '§36x-4 douyin-prompt.css?v=26（CSS 也改了，必须 bump）',
+    '§36x-4 douyin-prompt.css?v=27（CSS 也改了，必须 bump）',
     'CSS 改了不 bump → 线上仍用旧样式，× 溢出照旧');
 
   // 2026-11-13 站长追加：「不要 15 分钟冷却，刷新首页必弹」。
@@ -12171,8 +12193,8 @@ section('38. QQ 浏览器 UA 拦截扩围 + 李跳跳微信文章存档');
   check(/keywords: \['问界（赛力斯）', '华为汽车', '华为问界'/.test(idxWj)
       && /"wenjie-card": \[[^\]]*"华为汽车"[^\]]*"华为问界"/.test(aliasFile39)
       && /"id":"wenjie-card"[\s\S]{0,900}"华为汽车"/.test(pinyinIdx39)
-      && /pinyin-index\.js\?v=24/.test(idxWj),
-    '§39n 问界卡关键词与拼音别名含「华为汽车/华为问界」，索引已重建且 ?v=24 破缓存',
+      && /pinyin-index\.js\?v=25/.test(idxWj),
+    '§39n 问界卡关键词与拼音别名含「华为汽车/华为问界」，索引已重建且 ?v=25 破缓存',
     '别名或重建缺失 → 搜「华为汽车」「华为问界」命中不了问界卡，站长说的「不智能」重现');
 
   // 2026-11-20 站长提供 @界面新闻 长城落实双休抖音视频，去核实后登记进长城汽车卡。

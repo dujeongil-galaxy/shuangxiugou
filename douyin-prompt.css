@@ -524,6 +524,22 @@
   color: #2e8b6f;
 }
 
+/* 2026-11-28：当前篇改为《别让“三电终身质保”…》后，正文里第一次出现可点原文链接
+   （站内纪律：点名媒体必须同屏给可点链接，不能只留媒体名）。原来正文全是纯文本，
+   没有 a 的样式，落进浏览器默认蓝链接会破坏整篇排版，这里按正文色系写死：
+   品牌绿 + 下划线，hover 加深。 */
+.dyp__article a {
+  color: #2e8b6f;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  word-break: break-all;
+}
+
+.dyp__article a:hover {
+  color: #1f6b55;
+}
+
 .dyp__article p {
   margin: 0 0 11px;
   font-size: 14px;

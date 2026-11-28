@@ -39,14 +39,18 @@ SRC_URL = 'https://interviewasssistant.com/zh/blog/company-work-schedule-2026'
 SRC_TITLE = '双休公司推荐名单 2026（270+ 家持续更新）· 即答侠编辑部（HireMe AI）'
 SRC_DATE = '2026-07-11'
 
-GRADE_COLOR = {'S': '#7c3aed', 'A': '#0f766e', 'B': '#b45309', 'C': '#be123c'}
+GRADE_COLOR = {'S': '#7c3aed', 'A': '#0f766e', 'B': '#b45309', 'C': '#be123c',
+               'U': '#64748b'}
 GRADE_DESC = {'S': '模范标杆，严格双休', 'A': '合规双休，接近 965',
-              'B': '大小周或双休不稳', 'C': '月休不足 6 天或严重超时'}
+              'B': '大小周或双休不稳', 'C': '月休不足 6 天或严重超时',
+              'U': '证据不足（双休口径未核实）'}
 GRADE_ADVICE = {
     'S': '制度层面严格落实双休，加班极少。',
     'A': '按榜单口径为双休／职能岗双休，个别部门项目期可能加班。',
     'B': '存在大小周或「纸面双休」情况，入职前建议核实所在部门真实作息。',
     'C': '按榜单口径为单休／月休不足 6 天／严重超时，求职与消费时建议谨慎。',
+    'U': '双休与工时口径零可采信公开证据，按本站「证据缺失即 U 级」口径记 U 级；'
+         '补齐员工侧反馈、考勤记录或企业公开承诺后重新核实改档。',
 }
 
 EVID_KIND = '公开汇总（二手，未抓原文）'   # → gen-evidence-board 归到「旁证/二手汇总」
@@ -343,6 +347,19 @@ def apply_source_override(page, so, grade):
                   '  <ol style="margin:0;padding-left:20px;font-size:14px;line-height:1.7">\n'
                   '%s\n  </ol>\n</div>\n\n' % (grade, chain))
     rep('<h2>证据来源</h2>', chain_html + '<h2>证据来源</h2>', '证据链插入点')
+
+    # U 级硬规则（README-细则 §15 第 ① 条，verify §2d 机器强制）：
+    # 标 U 的详情页必须带「证据缺失说明」区块（id="evidence-gap"），
+    # 写明检索了哪些渠道、为何无任何可采信证据——无说明 = 无效 U = 判红。
+    # 只对 grade == 'U' 的卡片输出，普通档位逐字不变。
+    if grade == 'U':
+        gap = so.get('gapNote')
+        assert gap, 'U 级品牌缺少 gapNote（证据缺失说明），按 §15 第 ① 条不得生成'
+        gap_html = ('<div class="box" id="evidence-gap" data-evgap="1" style="margin:14px 0">\n'
+                    '  <p style="margin:0 0 8px"><strong>证据缺失说明（为什么是 U 级）</strong></p>\n'
+                    '  <p style="margin:0">%s</p>\n'
+                    '</div>\n\n' % esc(gap))
+        rep('<h2>证据来源</h2>', gap_html + '<h2>证据来源</h2>', '证据缺失说明插入点')
     return page
 
 
@@ -363,7 +380,12 @@ def build_card(b, anchor):
     tip = {'S': '✅ 公开双休制度 · 站长指定 S 级（员工实测待补）',
            'A': '✅ 榜单口径双休（待独立复核）',
            'B': '⚠️ 大小周 / 双休不稳',
-           'C': '⚠️ 单休或严重超时'}[b['grade']]
+           'C': '⚠️ 单休或严重超时',
+           # U 级（证据缺失）不归红也不归绿：徽标由 u-grade-patch.js 补 U 章，
+           # 这里只给中性提示，避免卡片先被染成「单休」的红色。
+           'U': '⚪ 证据不足 · 双休口径未核实'}[b['grade']]
+    if b['grade'] == 'U':
+        color = 'gray'
     if so:
         desc = so['cardDesc']
         company = so.get('company', b['name'])
