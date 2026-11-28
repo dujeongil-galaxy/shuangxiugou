@@ -1,11 +1,19 @@
-/* ua-guard.js — 浏览器分流：拦截页只针对微信 · 独立 QQ 浏览器跳专题页 · QQ 客户端放行 · App 内嵌只提示 · 厂商浏览器页头横幅
+/* ua-guard.js — 浏览器分流：微信与 QQ 客户端全屏硬拦截 · 独立 QQ 浏览器跳专题页 · App 内嵌只提示 · 厂商浏览器页头横幅
  *
- * v21（2026-11-23，现行口径，只加一条白名单）：
+ * v22（2026-11-29，现行口径，站长指令「主动拦截微信、QQ」）：
+ *   QQ 客户端（手机 QQ、电脑 QQ、TIM）不再放行——v20 的 pass 分支删除，
+ *   action 判定改为 `if (isWeChat || isQQ) action = 'hard-block'`，QQ 访客与微信访客
+ *   看到同一个「复制地址到系统浏览器打开」全屏拦截层。独立 QQ 浏览器仍跳专题页（不变）。
+ *   背景：根域落地页（dujeongil-galaxy.github.io 仓库）挂的旧版脚本一直是
+ *   「微信 / QQ 内置一律全屏拦」，主站 v21 却放行 QQ——两个入口行为不一致，
+ *   同一个访客从落地页点进主站会「先被拦、再放行」。v22 统一成「都拦」。
+ *
+ * v21（2026-11-23，历史口径，其中「QQ 客户端放行」已被 v22 撤销）：
  *   悟空浏览器（字节系）自身也是 WebView 内核，UA 带 `; wv)` 与壳指纹，被误判成「App 内嵌」
  *   而弹了「别在 App 内打开」。v21 新增已知独立浏览器白名单（UA 尾部 `wkbrowser <版本号>`）：
  *   命中后按普通浏览器放行——不弹 App 提示、不算非标准壳（壳指纹分归零），也不进厂商横幅。
  *
- * v20（2026-11-23，拦截页只留给微信）：
+ * v20（2026-11-23，历史口径：拦截页只留给微信；QQ 客户端放行一条已被 v22 撤销）：
  *   → ① 微信 / 企业微信 → 全屏硬拦截（复制地址到系统浏览器打开）；
  *     ② 独立 QQ 浏览器（手机 MQQBrowser / 电脑 QQBrowser 新内核）→ 自动跳 qq-browser-report.html；
  *     ③ QQ 客户端（手机 QQ、电脑 QQ、TIM）→ 正常放行，不拦、不提示、不跳专题页；
@@ -93,7 +101,7 @@
  *   1. <head> 内同步 <script> 引入（无 defer/async），解析到即执行。
  *   2. 微信 / 企业微信 → <html> 打 data-sxg-ua-block + 注入 <style>，正文一个字不闪现。
  *   3. 独立 QQ 浏览器 → 立即 location.replace 到专题页（专题页自身不跳，只亮顶部说明条）。
- *   4. QQ 客户端（手机 QQ / 电脑 QQ / TIM）→ 直接放行，不拦不提示。
+ *   4. QQ 客户端（手机 QQ / 电脑 QQ / TIM）→ v22 起与微信同一个全屏硬拦截层，不再放行。
  *   5. App 内嵌 → 文档流顶部一条黄色提示（sticky，无按钮、不拦内容）。
  *   6. 拦截层 DOM 在 DOMContentLoaded 挂到 body（#sxg-ua-guard 豁免），z-index 满级。
  *   7. 复制按钮优先 navigator.clipboard，失败降级 textarea + execCommand。
@@ -118,7 +126,7 @@
     // 电脑 QQ 与电脑版 QQ 浏览器同源（同为 QBCore），UA 只差内核年代：客户端长期停在
     // Core/1.53~1.86（Chromium 53~86），独立 QQ 浏览器 12/13 已是 Core/1.94 以上，
     // 故电脑端按 Core 内核版本兜底，旧内核的 QQBrowser 归到 QQ 客户端。
-    // v20 口径：拦截页只针对微信；QQ（含 TIM）与电脑 QQ 一律正常放行，
+    // v22 口径：拦截页覆盖微信与 QQ 客户端（手机 QQ / 电脑 QQ / TIM），
     // 只有独立 QQ 浏览器跳专题页。
     // 纯函数，便于自检脚本原样抠出来做判定矩阵。
     function sxgQQClassify(ua) {
@@ -349,21 +357,19 @@
     var debugOn = /[?&]ua-debug(?:=1)?(?:&|$)/.test(location.search);
 
     // 最终动作（诊断面板要用）
-    // v20 口径（2026-11-23 站长定稿）：拦截页**只针对微信**；QQ（手机 QQ、电脑 QQ、TIM）
-    // 一律正常放行，不拦不提示；只有独立 QQ 浏览器跳专题页。
-    //   ① 微信 / 企业微信 → hard-block（复制地址到系统浏览器打开的全屏拦截层）；
+    // v22 口径（2026-11-29 站长指令「主动拦截微信、QQ」）：QQ 客户端不再放行，
+    // 与微信并入同一个全屏硬拦截层；独立 QQ 浏览器仍跳专题页。
+    //   ① 微信 / 企业微信 / QQ 客户端（手机 QQ、电脑 QQ、TIM）→ hard-block（全屏拦截层）；
     //   ② 独立 QQ 浏览器 → qq-report-redirect：立即跳 qq-browser-report.html；
     //      已经在专题页上 → qq-report-page：不跳，只亮顶部说明条；
-    //   ③ QQ 客户端（含电脑 QQ）→ pass：不拦、不弹提示、不跳专题页；
-    //   ④ App 内嵌 WebView → app-notice（一定弹提示，但不拦内容）；
-    //   ⑤ **能检测到的其它浏览器**（UC/夸克/360/搜狗/百度/2345/傲游 + 硬核联盟各家自带浏览器
+    //   ③ App 内嵌 WebView → app-notice（一定弹提示，但不拦内容）；
+    //   ④ **能检测到的其它浏览器**（UC/夸克/360/搜狗/百度/2345/傲游 + 硬核联盟各家自带浏览器
     //      + 华为·荣耀·OPPO·vivo·小米·联想·魅族·金立·酷派·努比亚）→ notice：
     //      在页头 <header> 下方加一条黄色横幅，正文整体下移，不遮挡；
-    //   ⑥ 识别不出（如新版 360 把 UA 洗成标准 Chrome）→ 什么都弹不出来，靠公告栏兜底。
+    //   ⑤ 识别不出（如新版 360 把 UA 洗成标准 Chrome）→ 什么都弹不出来，靠公告栏兜底。
     var action = 'pass';
-    if (isWeChat) action = 'hard-block';
+    if (isWeChat || isQQ) action = 'hard-block';
     else if (isQQBrowser) action = onReportPage ? 'qq-report-page' : 'qq-report-redirect';
-    else if (isQQ) action = 'pass';
     else if (isInAppWebView) action = 'app-notice';
     else if (forceDomestic || shellScore >= 3 || is360UA || domesticHits.length > 0) action = 'notice';
 
@@ -658,22 +664,18 @@
       return;
     }
 
-    // 2) QQ 客户端（手机 QQ / 电脑 QQ / TIM）：v20 起一律正常放行——不拦、不弹提示、
-    //    不跳专题页，站点内容原样展示；debug 模式仍可看判定依据。
-    if (isQQ) {
-      if (debugOn) sxgDrawDebug();
-      return;
-    }
+    // 2) QQ 客户端（手机 QQ / 电脑 QQ / TIM）：v22 起并入微信的全屏硬拦截，
+    //    不再单独放行（v20 的 pass 分支已删）——直接落到下方硬拦截分支。
 
     // 3) 其余浏览器：App 壳只提示「别在 App 内打开」；自助声明 / 非标准壳才弹提示条。
-    if (!isWeChat) {
+    if (!isWeChat && !isQQ) {
       if (isInAppWebView) sxgShowAppNotice();
       else if (forceDomestic || sxgIsDomesticBrowser(ua) || shellScore >= 3 || is360UA) sxgShowBrowserNotice();
       if (debugOn) sxgDrawDebug();
       return;
     }
 
-    // 4) 微信 / 企业微信：全屏硬拦截（v20 起拦截页只留给微信，QQ 浏览器与 QQ 已在上游分流）
+    // 4) 微信 / 企业微信 / QQ 客户端：全屏硬拦截（独立 QQ 浏览器已在上游跳专题页）
     if (root.getAttribute('data-sxg-ua-block')) return;
     root.setAttribute('data-sxg-ua-block', '1');
 

@@ -38,14 +38,14 @@ a{color:#0F766E}
 <body>
 <div class="wrap">
   <h1>浏览器自检 · 双休购</h1>
-  <p class="sub">这一页只做一件事：把你当前浏览器<strong>真实的身份</strong>显示出来，并按 <strong>ua-guard v17</strong> 的口径告诉你<strong>会看到什么</strong>（硬拦截 / App 内提示 / 页头黄条 / 什么都不弹）。判错就把它发我。</p>
+  <p class="sub">这一页只做一件事：把你当前浏览器<strong>真实的身份</strong>显示出来，并按 <strong>ua-guard v22</strong> 的口径告诉你<strong>会看到什么</strong>（硬拦截 / 跳 QQ 专题页 / App 内提示 / 页头黄条 / 什么都不弹）。判错就把它发我。</p>
 
   <div id="verdict" class="verdict">正在检测…</div>
 
   <button id="copyBtn" class="btn" type="button">① 一键复制全部诊断信息</button>
   <button class="btn ghost" type="button" onclick="location.href='./?force-domestic=1'">② 强制显示横幅（点一次，全站生效）</button>
   <button class="btn ghost" type="button" onclick="location.href='./?force-domestic=0'">③ 撤销强制显示（恢复自动判定）</button>
-  <p class="tip">v17 口径（2026-11-20 定稿）：<strong>微信 / QQ 内置 / QQ 浏览器</strong>一律全屏拦截；<strong>App 内嵌</strong>（安卓 <code>; wv)</code> 壳、iOS 无 Safari 尾巴的 WKWebView）一定弹提示但不拦内容；<strong>能识别出的厂商浏览器</strong>（华为、荣耀、OPPO·一加·realme、vivo·iQOO、小米、联想、魅族、金立、酷派、努比亚·红魔，以及 360、UC、夸克、百度、搜狗、2345、傲游等）在页头下方插一条黄色横幅、正文整体下移，<strong>只提示不拦截</strong>，建议改用 Chrome / Edge / Safari / Firefox；<strong>标准 Chrome、Edge、Safari、Firefox、三星浏览器不弹</strong>。名单只认浏览器标识串、不认机型号——装了真 Chrome 的小米 / OPPO / vivo 手机不会误弹。</p>
+  <p class="tip">v22 口径（2026-11-29 定稿）：<strong>微信 / 企业微信 / QQ 客户端（手机 QQ、电脑 QQ、TIM）</strong>一律全屏硬拦截；<strong>独立 QQ 浏览器</strong>自动跳专题页 <code>qq-browser-report.html</code>；<strong>App 内嵌</strong>（安卓 <code>; wv)</code> 壳、iOS 无 Safari 尾巴的 WKWebView）一定弹提示但不拦内容；<strong>能识别出的厂商浏览器</strong>（华为、荣耀、OPPO·一加·realme、vivo·iQOO、小米、联想、魅族、金立、酷派、努比亚·红魔，以及 360、UC、夸克、百度、搜狗、2345、傲游等）在页头下方插一条黄色横幅、正文整体下移，<strong>只提示不拦截</strong>，建议改用 Chrome / Edge / Safari / Firefox；<strong>标准 Chrome、Edge、Safari、Firefox、三星浏览器不弹</strong>。名单只认浏览器标识串、不认机型号——装了真 Chrome 的小米 / OPPO / vivo 手机不会误弹。</p>
 
   <h2>浏览器发出的原始 UA</h2>
   <textarea id="uaBox" class="ua-box" readonly></textarea>
@@ -59,7 +59,7 @@ a{color:#0F766E}
 <script>
 (function () {
   'use strict';
-  // 与 ua-guard.js v17 同源的判定逻辑，逐项对照用
+  // 与 ua-guard.js v22 同源的判定逻辑，逐项对照用
   var ua = navigator.userAgent || '';
 
   // 厂商浏览器特征表（与 ua-guard.js 的 DOMESTIC_TOKENS 一一对应）
@@ -90,7 +90,13 @@ a{color:#0F766E}
   for (var i = 0; i < TOKENS.length; i++) if (TOKENS[i][1].test(ua)) hits.push(TOKENS[i][0]);
 
   var isWeChat = /MicroMessenger|wxwork/i.test(ua);
-  var isQQInApp = /\bQQ\/[\d.]+/.test(ua) || /\/Tim\//.test(ua);
+  var isQQInApp = /\bV1_[A-Z]+_SQ_/i.test(ua) || /\bQQ\/[\d.]+/.test(ua) || /\bTim\//.test(ua)
+    || /MQQBrowser\/6\.2/i.test(ua) || /\bTBS\/[\d.]+/i.test(ua);
+  // 电脑 QQ 与电脑版 QQ 浏览器同源（QBCore），按内核年代兜底区分（与 ua-guard 同源）
+  var qqCoreNum = 0;
+  var qqCoreM = ua.match(/Core\/1\.(\d{2,3})/);
+  if (qqCoreM) qqCoreNum = parseInt(qqCoreM[1], 10);
+  if (/Windows NT|Macintosh/i.test(ua) && /QQBrowser/i.test(ua) && qqCoreNum > 0 && qqCoreNum <= 90) isQQInApp = true;
   var isQQBrowserUA = /MQQBrowser|QQBrowser/i.test(ua);
   var is360UA = /360SE|360Chrome|360EE|360browser|360Browser|360Safe|360安全|QIHU|360 Aphone|Safari\/537\.36\/\d/i.test(ua);
 
@@ -137,17 +143,18 @@ a{color:#0F766E}
   });
 
   var action = 'pass';
-  if (isWeChat || isQQInApp || isQQBrowserUA) action = 'hard-block';
+  if (isWeChat || isQQInApp) action = 'hard-block';
+  else if (isQQBrowserUA) action = 'qq-report-redirect';
   else if (isInAppWebView) action = 'app-notice';
   else if (forceDomestic || shellScore >= 3 || vendorHits.length > 0) action = 'notice';
 
   function yesNo(v) { return v ? '<span class="yes">存在 ✓</span>' : '<span class="no">不存在</span>'; }
 
   var rows = [
-    ['最终动作（ua-guard v17）', '<span class="' + (action === 'pass' ? 'no' : 'yes') + '">' + action + '</span>'],
+    ['最终动作（ua-guard v22）', '<span class="' + (action === 'pass' ? 'no' : 'yes') + '">' + action + '</span>'],
     ['微信 / 企业微信', isWeChat ? '<span class="yes">是 → 全屏拦截</span>' : '<span class="no">否</span>'],
-    ['QQ 内置（QQ/ 或 Tim/）', isQQInApp ? '<span class="yes">是 → 全屏拦截</span>' : '<span class="no">否</span>'],
-    ['QQ 浏览器（或反伪装分 ≥3 并入）', isQQBrowserUA ? '<span class="yes">是 → 全屏拦截</span>' : '<span class="no">否</span>'],
+    ['QQ 客户端（QQ/ 或 Tim/）', isQQInApp ? '<span class="yes">是 → 全屏拦截</span>' : '<span class="no">否</span>'],
+    ['QQ 浏览器（或反伪装分 ≥3 并入）', isQQBrowserUA ? '<span class="yes">是 → 自动跳专题页</span>' : '<span class="no">否</span>'],
     ['反伪装分', spoofScore],
     ['App 内嵌 WebView', isInAppWebView
       ? '<span class="yes">是 → 只提示，不拦截</span>'
@@ -181,9 +188,9 @@ a{color:#0F766E}
   function setVerdict(cls, html) { v.className = 'verdict ' + cls; v.innerHTML = html; }
   var brand = vendorHits[0] || (is360UA ? '360 浏览器' : '非标准 Chromium 内核浏览器');
   if (isWeChat || isQQInApp) {
-    setVerdict('dom', '判定：<span>微信 / QQ 内置浏览器</span> —— 全屏拦截层，要求复制地址到系统浏览器打开。');
+    setVerdict('dom', '判定：<span>微信 / QQ 客户端内置浏览器</span> —— 全屏拦截层，要求复制地址到系统浏览器打开。');
   } else if (isQQBrowserUA) {
-    setVerdict('dom', '判定：<span>QQ 浏览器</span> —— <strong>直接硬拦截，不放行</strong>（原来的「跳专题页」已撤销）。');
+    setVerdict('dom', '判定：<span>QQ 浏览器</span> —— 自动跳转到 <code>qq-browser-report.html</code> 专题页（说明页放行正文，顶部亮说明条）。');
   } else if (isInAppWebView) {
     setVerdict('dom', '判定：<span>App 内嵌 WebView</span> —— 只弹一句「别在 App 内打开」，不拦截内容、无按钮。');
   } else if (vendorHits.length > 0) {

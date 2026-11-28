@@ -11607,7 +11607,7 @@ section('38. QQ 浏览器 UA 拦截扩围 + 李跳跳微信文章存档');
     '§38b 微信/QQ 内置浏览器硬拦截层文案保留（口径未回退）',
     '内置浏览器文案丢失 → 硬拦截层成了无说明的空壳');
 
-  // 38j. QQ 浏览器分流：v20（2026-11-23）命中即跳专题页；拦截页只留给微信，QQ 客户端放行。
+  // 38j. QQ 浏览器分流：v20 起命中即跳专题页；拦截页 v22 起覆盖微信与 QQ 客户端。
   //      专题页自身不再跳（防自我循环），只按 UA 属性亮顶部说明条。
   {
     var rpt38src = exists('qq-browser-report.html') ? read('qq-browser-report.html') : '';
@@ -11615,9 +11615,9 @@ section('38. QQ 浏览器 UA 拦截扩围 + 李跳跳微信文章存档');
         && /if \(isQQBrowser && !isWeChat && !isQQ\)/.test(ug38)
         && /if \(!onReportPage\)/.test(ug38)
         && /var REPORT_NAME = 'qq-browser-report\.html';/.test(ug38)
-        && /if \(isWeChat\) action = 'hard-block';/.test(ug38),
-      '§38j 独立 QQ 浏览器命中后自动跳专题页，拦截页只针对微信（2026-11-23 v20 口径）',
-      '跳转丢失 → QQ 浏览器又落到拦截页；硬拦截误挂到 QQ → QQ 访客被挡在站外');
+        && /if \(isWeChat \|\| isQQ\) action = 'hard-block';/.test(ug38),
+      '§38j 独立 QQ 浏览器命中后自动跳专题页；拦截页覆盖微信与 QQ 客户端（2026-11-29 v22 口径）',
+      '跳转丢失 → QQ 浏览器又落到拦截页；硬拦截漏挂 QQ → QQ 访客又被放进正站，v22 口径回退');
     check(!/location\.replace\(base \+ 'qq-browser-report\.html'\)/.test(ug38)
         && /data-sxg-ua-block/.test(ug38)
         && /qq-browser-report\.html/.test(rpt38src),
@@ -11686,15 +11686,15 @@ section('38. QQ 浏览器 UA 拦截扩围 + 李跳跳微信文章存档');
       && m38n.pcQQClient.desktopApp === true && m38n.pcQQClient.qqClient === true
       && m38n.pcQQClient.browser === false;
     check(ok38n,
-      '§38n 真代码沙箱：QQ（安卓/苹果/无 QQ 版本号/TIM/电脑旧内核）归客户端不跳；微信（安卓/电脑）判微信；手机版与电脑版独立 QQ 浏览器判为浏览器跳专题页',
+      '§38n 真代码沙箱：QQ（安卓/苹果/无 QQ 版本号/TIM/电脑旧内核）归客户端（v22 起硬拦截不跳专题页）；微信（安卓/电脑）判微信；手机版与电脑版独立 QQ 浏览器判为浏览器跳专题页',
       `实判定 ${JSON.stringify(m38n)}`);
-    check(/if \(isWeChat\) action = 'hard-block';/.test(ug38)
-        && /else if \(isQQ\) action = 'pass';/.test(ug38)
+    check(/if \(isWeChat \|\| isQQ\) action = 'hard-block';/.test(ug38)
+        && !/else if \(isQQ\) action = 'pass';/.test(ug38)
         && /if \(isQQBrowser && !isWeChat && !isQQ\) \{/.test(ug38)
-        && /if \(isQQ\) \{/.test(ug38)
+        && /if \(!isWeChat && !isQQ\) \{/.test(ug38)
         && /qqBrowserToken: qqBrowserToken/.test(ug38),
-      '§38n 分流顺序：拦截页只针对微信；QQ 浏览器先跳专题页；QQ 客户端直接放行',
-      '顺序颠倒或排除条件被删 → QQ 又被拦/被跳，v20 的口径回退');
+      '§38n 分流顺序：QQ 浏览器先跳专题页；微信与 QQ 客户端并入同一个全屏硬拦截（v22 起 QQ 客户端不再放行）',
+      'QQ pass 分支残留 → QQ 访客又被放进正站；顺序颠倒 → 微信落到提示分支');
     // 悟空浏览器（字节系）自带 WebView 内核，UA 带 `; wv)`，必须按独立浏览器放行
     check(/isKnownBrowserApp/.test(ug38)
         && /wkbrowser\|wukong/.test(ug38)
@@ -11877,15 +11877,15 @@ section('38. QQ 浏览器 UA 拦截扩围 + 李跳跳微信文章存档');
     const withGuard38 = htmlRefs38.filter((p) => {
       try { return /ua-guard\.js\?v=/.test(readFileSync(join(ROOT, p), 'utf8')); } catch { return false; }
     });
-    const oldV38 = withGuard38.filter((p) => /ua-guard\.js\?v=(?:[1-9]|1[0-9]|20)\b/.test(readFileSync(join(ROOT, p), 'utf8')));
-    const newV38 = withGuard38.filter((p) => /ua-guard\.js\?v=21\b/.test(readFileSync(join(ROOT, p), 'utf8')));
+    const oldV38 = withGuard38.filter((p) => /ua-guard\.js\?v=(?:[1-9]|1[0-9]|2[01])\b/.test(readFileSync(join(ROOT, p), 'utf8')));
+    const newV38 = withGuard38.filter((p) => /ua-guard\.js\?v=22\b/.test(readFileSync(join(ROOT, p), 'utf8')));
     check(withGuard38.length >= 199 && oldV38.length === 0 && newV38.length === withGuard38.length,
-      `§38c 全站 ${withGuard38.length} 页 ua-guard 引用统一 v=19、无残留 v=1~18`,
+      `§38c 全站 ${withGuard38.length} 页 ua-guard 引用统一 v=22、无残留 v=1~21`,
       `旧版 ${oldV38.length} 页 / 新版 ${newV38.length} 页 → 缓存不刷新，用户拿到旧拦截脚本`);
     const notes38 = exists('notes.html') ? read('notes.html') : '';
     const notesAt38 = notes38.indexOf('ua-guard.js');
     const bodyAt38 = notes38.indexOf('<body');
-    check(notesAt38 > 0 && /ua-guard\.js\?v=21/.test(notes38) && bodyAt38 > 0 && notesAt38 < bodyAt38,
+    check(notesAt38 > 0 && /ua-guard\.js\?v=22/.test(notes38) && bodyAt38 > 0 && notesAt38 < bodyAt38,
       '§38c notes.html 已挂 ua-guard 且引用位于 body 之前（全站无例外、同步生效）',
       'notes 未挂 / 版本不对 / 放到 body 之后 → 加密笔记页在 QQ 浏览器里正文先闪现');
   }
@@ -12013,7 +12013,7 @@ section('38. QQ 浏览器 UA 拦截扩围 + 李跳跳微信文章存档');
   const sm38 = exists('sitemap.xml') ? read('sitemap.xml') : '';
   const nav38 = exists('nav-menu.js') ? read('nav-menu.js') : '';
   check(rpt38.length > 0
-      && /ua-guard\.js\?v=21/.test(rpt38)
+      && /ua-guard\.js\?v=22/.test(rpt38)
       && /ai-link\.js\?v=\d+/.test(rpt38)
       && /sxg-legal/.test(rpt38)
       && /<title>[^<]*QQ 浏览器[^<]*<\/title>/.test(rpt38),
