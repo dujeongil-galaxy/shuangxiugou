@@ -591,12 +591,12 @@ function renderRoute(){
   btnCN.classList.remove('locked');
   btnCN.textContent = '国内直连';
   /* 2026-11-26 站长改口径：三档额度规则不在页面公开，只提示去 GitHub 仓库 README 阅读。
-     页面保留统一话术「登录GitHub并Star可获取更多额度」（SEO / 弹窗同口径），
-     另留一条必经警告：Star 只认首次，取消后再次点亮仍会触发限流，小额使用也不例外。 */
+     页面保留统一话术「登录GitHub并Star可获取更多额度」（SEO / 弹窗同口径）。
+     2026-11-29 站长指令：原「Star 只认首次点亮，请勿取消……」警示语从页面删除
+     （README 仍严格保留原句；AI 提示词里的 Star 权益规则不变，用户问起仍会照实说明）。 */
   routeTip.innerHTML = '两条线路均可直接提问；<a href="' + AUTH_URL
     + '" target="_blank" rel="noopener noreferrer">登录GitHub并Star可获取更多额度</a>。'
-    + '<br>具体额度规则请到 GitHub 仓库的 README 中阅读。'
-    + '<br>Star 只认首次点亮，请勿取消。取消后即使重新点亮，仍会触发限流，少量使用也不例外。';
+    + '<br>具体额度规则请到 GitHub 仓库的 README 中阅读。';
   /* 模型公开（2026-11-26 去重）：此处显示当前线路当前档位的模型。
      Star 相关警告统一由上方 routeTip 承担，本行不再复述取消后果。 */
   modelLine.innerHTML = '当前模型：<b>' + currentModelLabel() + '</b>';

@@ -2,12 +2,15 @@
    首页悬浮「滑到底部」按钮（全新 UI）
    --------------------------------------------------------------------------
    需求（2026-10-25 站长）：首页右下角新增一个按钮，一键滑动到网页底部。
+   改版（2026-11-29 站长）：显示从 ↓ 箭头图标改成文字「友情链接」——
+   页面底部即友情链接区，按钮语义更直白；**功能不变**（仍是一键滑到页底，
+   近底部自动隐藏、幂等、避让等实现纪律全部保留）。
 
-   原图标用的是 Unicode 字符「⤓」，偏简陋。本次重做：
-   - 用一支「向下箭头落到底线」的内联 SVG 替换字符图标，语义清晰、矢量清晰、
-     在任意分辨率/暗色下都干净；
-   - 按钮观感升级：圆润描边、悬停渐变填充 + 轻微上浮、按压回弹、聚焦光圈；
-   - 默认白底青描边青图标，悬停翻转成青渐变底白图标，和「回到顶部」按钮同族但更精致。
+   原图标用的是 Unicode 字符「⤓」，偏简陋。2026-10-25 曾重做为内联 SVG，
+   2026-11-29 按站长指令改为文字标签，滑到页底即落在友情链接卡片上。
+   - 文字按钮观感：胶囊形（不再是正圆）、圆润描边、悬停渐变填充 + 轻微上浮、
+     按压回弹、聚焦光圈；
+   - 默认白底青描边青字，悬停翻转成青渐变底白字，和「回到顶部」按钮同族但更精致。
 
    实现约束（照抄 top-button.js 的既有纪律，见 AGENTS.md / PITFALLS.md）：
    - 不用 Tailwind 类，样式自带 <style>，选择器用 sxg- 前缀避免冲突；
@@ -17,7 +20,7 @@
      小屏时 TOP 因吸底广告抬到 96px，本按钮跟随加一档间距；
    - 近底部自动隐藏：已在底部时按钮无意义，opacity 0 + 不可点，
      滚回上方再恢复；prefers-reduced-motion 时不过渡、不位移。
-   - 暗色适配：深色下用深色圆底 + 青图标，悬停翻转成青底白图标。
+   - 暗色适配：深色下用深色胶囊底 + 青字，悬停翻转成青底白字。
    ========================================================================== */
 (function () {
   'use strict';
@@ -25,16 +28,9 @@
   var BTN_ID = 'sxg-bottom-btn';
   var STYLE_ID = 'sxg-bottom-btn-style';
 
-  /* 全新 SVG 图标：一支向下箭头落到底线，一眼即知「滑到页面最底部」。
-     用 currentColor 跟随按钮文字色，hover/暗色时自动反色。 */
-  var ICON_SVG =
-    '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" style="display:block">' +
-      '<g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
-        '<line x1="12" y1="3" x2="12" y2="13"/>' +
-        '<polyline points="6 8 12 14 18 8"/>' +
-        '<line x1="5" y1="20" x2="19" y2="20"/>' +
-      '</g>' +
-    '</svg>';
+  /* 2026-11-29 站长指令：按钮显示改成文字「友情链接」。
+     底部就是友链区，点它滑过去即到；功能与箭头版完全一致。 */
+  var BTN_LABEL = '友情链接';
 
   function build() {
     if (document.getElementById(BTN_ID)) return;
@@ -46,8 +42,9 @@
         '#' + BTN_ID + '{' +
           'position:fixed;right:14px;' +
           'bottom:calc(var(--sxg-bar-h, 0px) + 154px + env(safe-area-inset-bottom, 0px));' +
-          'width:46px;height:46px;padding:0;border-radius:50%;' +
+          'width:auto;height:46px;padding:0 15px;border-radius:23px;' +
           'display:flex;align-items:center;justify-content:center;' +
+          'font-size:13px;font-weight:700;letter-spacing:1px;line-height:1;' +
           'background:#ffffff;color:#0F766E;border:1.5px solid #0F766E;' +
           'cursor:pointer;' +
           'box-shadow:0 6px 18px rgba(15,118,110,.22);z-index:9000;' +
@@ -88,9 +85,9 @@
     var btn = document.createElement('button');
     btn.id = BTN_ID;
     btn.type = 'button';
-    btn.setAttribute('aria-label', '滑动到底部');
-    btn.title = '滑动到底部';
-    btn.innerHTML = ICON_SVG;
+    btn.setAttribute('aria-label', '友情链接');
+    btn.title = '友情链接';
+    btn.textContent = BTN_LABEL;
     btn.addEventListener('click', function () {
       var reduce = window.matchMedia &&
         window.matchMedia('(prefers-reduced-motion: reduce)').matches;

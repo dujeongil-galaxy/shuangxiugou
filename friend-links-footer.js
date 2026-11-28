@@ -15,16 +15,70 @@
  * 幂等：用 data 标记避免 MutationObserver 反复触发时重复插入。
  */
 (function () {
+  /* 友链清单（2026-11-29 站长指令重排，顺序不许乱）：
+     ① 各行业双休公司（shuangxiugou.top）置顶；
+     ② 三个法规链接按 .top 站「相关法律法规链接」区的顺序，从第二位开始；
+     ③ dating-data-factcheck、④ a-reason-for-korea；
+     ⑤ 其余仓库按建仓时间排（GitHub API created_at）：
+        putian-hospital-list 2026-09-30 → etc-fee-comparison 2026-10-05 →
+        chengdu-metro-16-years 2026-11-28；
+     ⑥ 投资理财最后（站长 2026-11-29 指令「放这个链接吧，暂时」，挂 formulas.md）。
+     不放：QPetGamesWeb（qpet）、根域名 dujeongil-galaxy.github.io、JEV 插件
+     （2026-11-19 撤下，站长未要求恢复）。 */
   var LINKS = [
     {
       href: 'https://shuangxiugou.top/',
       text: '各行业双休公司',
       desc: '按行业分类的双休企业名录，可与本站的品牌评级交叉比对',
     },
-    // 2026-11-19 站长指令：「这两个撤了，现在先不挂」——JEV 双休购 Chrome 插件
-    // 与投资理财公式两条友链整体下架（原本分别挂于 2026-11-11 / 2026-11-14）。
+    {
+      href: 'http://www.npc.gov.cn/npc/c2/c30834/201905/t20190521_296651.html',
+      text: '中华人民共和国劳动法',
+      desc: '全国人大网公布文本（2018 年修正）',
+    },
+    {
+      href: 'http://www.npc.gov.cn/zgrdw/huiyi/lfzt/zybfzfxzaca/2011-06/24/content_1660113.htm',
+      text: '中华人民共和国劳动合同法',
+      desc: '全国人大网公布文本',
+    },
+    {
+      href: 'https://www.mohrss.gov.cn/xxgk2020/fdzdgknr/zcfg/fg/202011/t20201103_394939.html',
+      text: '中华人民共和国劳动合同法实施条例',
+      desc: '人力资源社会保障部官网公布文本（国务院令第535号）',
+    },
+    {
+      href: 'https://dujeongil-galaxy.github.io/dating-data-factcheck/',
+      text: '婚恋数据溯源核查',
+      desc: '婚恋数据核查 + 防骗钱指南 + 行动守则，恋爱前先看清数据',
+    },
+    {
+      href: 'https://dujeongil-galaxy.github.io/a-reason-for-korea/',
+      text: '哈韩的一个理由',
+      desc: '关于猫、善意与清醒的喜欢',
+    },
+    {
+      href: 'https://dujeongil-galaxy.github.io/putian-hospital-list/',
+      text: '莆田系医院名单查询',
+      desc: '公开数据整理的莆田系医院名单，就医前参考',
+    },
+    {
+      href: 'https://dujeongil-galaxy.github.io/etc-fee-comparison/',
+      text: '车企 ETC 费用对比',
+      desc: '买车前算清这笔账：各车企 ETC 与智驾订阅的公开收费口径对比',
+    },
+    {
+      href: 'https://dujeongil-galaxy.github.io/chengdu-metro-16-years/',
+      text: '成都地铁16年',
+      desc: '从 1 条线到 758 公里的线网生长可视化',
+    },
+    {
+      href: 'https://github.com/dujeongil-galaxy/investment-formulas/blob/main/formulas.md',
+      text: '投资理财五个公式笔记',
+      desc: '投资理财五个公式的整理笔记（暂挂 GitHub 笔记页）',
+    },
+    // JEV 双休购 Chrome 插件仍维持撤下（2026-11-19 站长指令，未恢复）。
     // 数据留档：JEV = github.com/littlewindy123/jev-weekend-shopping-chrome，
-    // 投资理财 = github.com/dujeongil-galaxy/investment-formulas，后续要挂回直接恢复。
+    // 后续要挂回直接恢复。
   ];
 
   var FOOTER_ID = 'related-sites-footer';

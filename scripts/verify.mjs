@@ -6492,6 +6492,14 @@ section('21c. 首页滑到底部按钮');
   // 近底部隐藏逻辑：监听 scroll + 切换 class，删掉即判红
   check(/addEventListener\('scroll'/.test(bb) && /sxg-at-bottom/.test(bb),
     'bottom-button.js 有近底部自动隐藏逻辑（scroll 监提 + class 切换）');
+  // 2026-11-29 站长指令：按钮显示从 ↓ 箭头改成文字「友情链接」，功能（滑到底部）不变。
+  check(/BTN_LABEL = '友情链接'/.test(bb)
+    && /textContent = BTN_LABEL/.test(bb)
+    && /aria-label', '友情链接'/.test(bb)
+    && !/ICON_SVG/.test(bb)
+    && /scrollTo\(\{ top: target/.test(bb),
+    'bottom-button.js 显示为文字「友情链接」且滚动功能保留（2026-11-29 指令）',
+    '箭头回流或 scrollTo 丢失 → 显示口径回退 / 功能被破坏');
 }
 
 // ---------- 21d. 申诉入口政策确认弹窗 ----------
@@ -7006,15 +7014,16 @@ section('21c. 首页滑到底部按钮');
       }
       const routeBody = (stripComments(la).match(/function renderRoute\(\)\{[\s\S]*?\n\}/) || [''])[0];
       // §21h-4（2026-11-26 站长改口径）：三档额度数字不在页面公开，改在 README 公开。
-      // 页面只保留统一话术 PUBLIC_QUOTA_LINE + 指向 README 的提示 + Star 只认首次/取消后限流警告。
+      // 2026-11-29 站长指令：原页面警示语「Star 只认首次点亮，请勿取消……」整句删除
+      // （README 严格保留原句；AI 提示词 Star 权益规则不变）。断言从「必须有」反转为「必须无」。
       check(routeBody.includes(PUBLIC_QUOTA_LINE)
         && /README/.test(routeBody)
-        && /只认首次/.test(routeBody)
-        && /请勿取消/.test(routeBody)
-        && /仍会触发限流/.test(routeBody)
+        && !/只认首次/.test(routeBody)
+        && !/请勿取消/.test(routeBody)
+        && !/仍会触发限流/.test(routeBody)
         && !/额度规则（公开）|未登录访客 24 小时内 5 次|首次 Star 每小时 20 次|取消每小时 5 次/.test(routeBody),
-        '§21h-4 页面不公开三档数字，只提示读 README 并保留 Star 只认首次/取消后限流警告',
-        '把三档数字写回页面 → 站长「不在页面公开」口径失守；删掉 README 指引或 Star 警告 → 访客看不到规则入口与后果');
+        '§21h-4 页面不公开三档数字、只提示读 README，且 Star 只认首次警示语已删（2026-11-29 指令，README 保留）',
+        '把三档数字写回页面 → 站长「不在页面公开」口径失守；警示语回流到页面 → 与删除指令冲突');
       // §21h-4（2026-11-26）：Star 入口必须走 OAuth 登录，回调才签发 sxg_star_session 令牌；
       // 指向纯仓库页时点 Star 无任何回调，本页 verifyStarSession 无令牌直接 return，刷新也检测不到。
       check(/var AUTH_URL = "https:\/\/shuangxiugou-ai-worker\.ovpj01-hk\.workers\.dev\/auth\/github"/.test(la)
@@ -10410,21 +10419,43 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     '§36f 公益广告位标题标注「排名不分先后」（文案内单空格，装饰圆点靠 flex gap 分隔）',
     '标题没加「排名不分先后」或空格不对 → 站长要求失守');
 
-  // ② 友链区两条已撤（站长 2026-11-19：「这两个撤了，现在先不挂」）：
-  //    JEV 双休购 Chrome 插件（2026-11-11 挂）与投资理财公式（2026-11-14 挂）整体下架，
-  //    友链区只留「各行业双休公司」一条。断言从「必须有」反转为「必须无」，
-  //    并钉住撤链留档注释仍在（防后续想挂回时找不到出处）。
-  check(flf36f.indexOf('https://github.com/littlewindy123/jev-weekend-shopping-chrome') === -1
-    && flf36f.indexOf('https://github.com/dujeongil-galaxy/investment-formulas') === -1,
-    '§36f JEV 插件与投资理财公式两条友链已撤下（站长 2026-11-19 指令：先不挂）',
-    '两条友链仍出现在脚本里（活数据或残留 href）→ 撤链未生效');
-  check(/这两个撤了，现在先不挂/.test(flf36f) && /jev-weekend-shopping-chrome/.test(flf36f)
-    && /investment-formulas/.test(flf36f),
-    '§36f 撤链留档注释在位（记录原 URL 与站长指令，便于日后挂回；URL 不带 https:// 不会成为活链接）',
+  // ② JEV 插件仍维持撤下（站长 2026-11-19：「这两个撤了，现在先不挂」，2026-11-29 未恢复）：
+  //    断言保持「必须无」，撤链留档注释仍要在（防后续想挂回时找不到出处）。
+  //    投资理财公式已于 2026-11-29 按站长指令恢复挂回（挂 formulas.md，见 ②a 顺序断言）。
+  check(flf36f.indexOf('https://github.com/littlewindy123/jev-weekend-shopping-chrome') === -1,
+    '§36f JEV 插件友链维持撤下（站长 2026-11-19 指令，2026-11-29 仍未恢复）',
+    'JEV 友链出现在脚本里（活数据或残留 href）→ 撤链未生效');
+  check(/仍维持撤下/.test(flf36f) && /jev-weekend-shopping-chrome/.test(flf36f),
+    '§36f 撤链留档注释在位（记录 JEV 原 URL 与站长指令，便于日后挂回；URL 不带 https:// 不会成为活链接）',
     '留档注释被删 → 日后挂回无出处可查');
 
-  // ③ 该友链为单向（对方无 Website，不要求互挂）；JEV 条目本身不写互惠/互挂口径。
-  //    注意：friend-links-footer.js 第 83 行有一段历史注释「互惠链接」（解释源码块为何单放，
+  // ②a 友链顺序（2026-11-29 站长指令，钉死不许乱）：
+  //    ①各行业双休公司置顶 → ②劳动法 ③劳动合同法 ④实施条例（按 .top 顺序）→
+  //    ⑤dating-data-factcheck ⑥a-reason-for-korea → ⑦putian ⑧etc-fee ⑨chengdu（建仓时间）→
+  //    ⑩投资理财最后（挂 formulas.md）。qpet、根域名不放。
+  //    注意：脚本头部有长注释提及各仓库名，先剥掉 JS 注释再比对，防止注释干扰顺序。
+  {
+    const flfBody36f = flf36f
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      // 只剥整行注释：URL 里的 https:// 不能按 // 砍，否则法条锚点被剥没
+      .replace(/^[ \t]*\/\/[^\n]*/gm, '');
+    const idxOf = (s) => flfBody36f.indexOf(s);
+    const anchor36f = ['shuangxiugou.top', 't20190521_296651', 'content_1660113', 't20201103_394939',
+      'dating-data-factcheck', 'a-reason-for-korea', 'putian-hospital-list',
+      'etc-fee-comparison', 'chengdu-metro-16-years', 'investment-formulas/blob/main/formulas.md'];
+    const orderedOk = anchor36f.every((s, i) => idxOf(s) !== -1
+      && (i === 0 || anchor36f.slice(0, i).every((p) => idxOf(p) < idxOf(s))));
+    check(orderedOk,
+      '§36f 友链顺序钉死：双休.top 置顶 → 三法规（.top 顺序）→ dating → korea → putian → etc → chengdu → 投资理财最后（formulas.md）',
+      '顺序错乱或某条缺失 → 与站长 2026-11-29 指定的排布不一致');
+    check(!/QPetGamesWeb|qpetlover\.cn/.test(flfBody36f)
+      && !/'https:\/\/dujeongil-galaxy\.github\.io\/'/.test(flfBody36f),
+      '§36f qpet 与根域名仓库不放友链（站长 2026-11-29 指令）',
+      'qpet/根域名回流 → 与站长指令冲突');
+  }
+
+  // ③ JEV 条目本身不写互惠/互挂口径。
+  //    注意：friend-links-footer.js 有一段历史注释「互惠链接」（解释源码块为何单放，
   //    与本站单向友链政策一致，不是互挂口径），所以只扫描 JEV 条目自身窗口，不扫全文件。
   const jevIdx36f = flf36f.indexOf('jev-weekend-shopping-chrome');
   const jevBlock36f = jevIdx36f === -1 ? '' : flf36f.slice(Math.max(0, jevIdx36f - 400), jevIdx36f + 400);
@@ -10432,11 +10463,12 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     '§36f 友链为单向（对方无 Website，不要求互挂），JEV 条目不写互惠口径',
     'JEV 条目写成互惠/互挂 → 与「不要求互挂」矛盾');
 
-  // ④ 脚本在 index.html 的 ?v 随内容变更 bump，否则浏览器缓存旧脚本（撤链看不到）
+  // ④ 脚本在 index.html 的 ?v 随内容变更 bump，否则浏览器缓存旧脚本（新友链看不到）
   check(/black-card-adslot\.js\?v=26/.test(idx36f)
-    && /friend-links-footer\.js\?v=18/.test(idx36f),
-    '§36f friend-links-footer.js 在 index.html 的 ?v 已随撤链 bump 到 18',
-    '?v 没 bump → 浏览器缓存旧脚本，已撤的两条友链仍显示给访客');
+    && /friend-links-footer\.js\?v=19/.test(idx36f)
+    && /bottom-button\.js\?v=6/.test(idx36f),
+    '§36f friend-links-footer.js ?v 已随重排 bump 到 19、bottom-button.js 随改字 bump 到 6',
+    '?v 没 bump → 浏览器缓存旧脚本，新友链与「友情链接」按钮文字不生效');
 }
 
 // ---------- 36g. 手机端：内容避让右侧悬浮按钮组（穿模规则写死，2026-11-11 站长） ----------
