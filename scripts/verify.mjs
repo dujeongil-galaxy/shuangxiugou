@@ -13162,6 +13162,33 @@ section('50. 京东外卖建卡与外卖平台卡面视频备注');
     '首页无老版内嵌挂件 ai-chat.js（全站零引用硬规则）', '首页仍引用 ai-chat.js');
 }
 
+// ---------- 51. 小米汽车卡：召回短信诈骗辟谣视频备注（2026-11-29）----------
+section('51. 小米汽车卡辟谣视频备注');
+{
+  const XM_VIDEO = 'bPd01wiByb0';   // 抖音《小米紧急辟谣：汽车召回短信是诈骗》
+  const xmStart = html.indexOf("id: 'xiaomi-auto-card'");
+  const xmEnd = html.indexOf('// ==IMPORTED-CARDS-END==');
+  const xmBlock = xmStart >= 0 && xmEnd > xmStart ? html.slice(xmStart, xmEnd) : '';
+  check(xmStart >= 0, '小米汽车自定义卡存在', 'index.html 未发现 xiaomi-auto-card');
+  check(/grade:\s*'B级'/.test(xmBlock),
+    '小米汽车仍为 B 级（加备注不改评级，站长 2026-11-13 人工介入口径）',
+    'grade 被改动 → 备注不应影响评级');
+  check(/cardNote:/.test(xmBlock) && xmBlock.includes(XM_VIDEO),
+    '小米汽车卡带该抖音辟谣视频备注（站长 2026-11-29 指令）',
+    '备注或链接缺失');
+  check(/辟谣线索/.test(xmBlock),
+    '小米汽车备注标题标明「辟谣线索登记、不作评级依据」',
+    '备注标题缺免责口径');
+  check(/不进入本卡证据链/.test(xmBlock) && /不改变本卡评级/.test(xmBlock),
+    '小米汽车备注写明「不进证据链、不改评级」',
+    '备注没写清证据链与评级边界');
+  // 视频只作备注，不得混进证据链
+  const xmPage = exists('brand/xiaomi-auto.html') ? read('brand/xiaomi-auto.html') : '';
+  check(!xmPage.includes(XM_VIDEO),
+    '该视频未混进小米汽车详情页证据链（线索登记与证据链分开）',
+    '视频链接出现在详情页 → 越界进证据链了');
+}
+
 // ---------- 汇总 ----------
 console.log('\n' + '='.repeat(60));
 if (QUIET === false) {
