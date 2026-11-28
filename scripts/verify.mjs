@@ -12892,50 +12892,93 @@ section('43. 公益广告位恢复胖东来 + 新增星巴克 App 卡');
       '§47k 拼音索引里没有旧品类残留（品类归位后已重建索引）',
       (py.length <= 10000 ? '拼音索引体量异常 → ' : '') + stale.join('、'));
   }
+}
+
+// ---------- §46 车企品牌卡的「车外费用」备注（etc-fee-note-patch）----------
+// 2026-11-28：给站内 8 个新能源车品牌卡统一挂一条备注，指向站长的
+// 「各车企 ETC / 城市 NOA / 附加费用对比」站——买车的人除了看双休与工时，
+// 还要看车外要掏的钱（ETC 开通费、城市 NOA 是买断还是订阅、座椅加热等附加费用）。
+// 首页走 DOM 补丁（内置卡数据打包在 bundle 里，仓库铁律是不改 bundle），
+// 品牌详情页走 scripts/seo/inject-etc-fee-note.mjs 定点注入，不碰生成脚本。
+// 为什么用机器强制：这条备注被误删后站内就少了一处引流位，而既有断言全都发现不了
+// ——所以把「脚本在位 + 首页挂了 + 8 个品牌页都有链接」钉死。
+{
+  const ETC_URL = 'https://dujeongil-galaxy.github.io/etc-fee-comparison/';
+  const ETC_PAGES = ['xiaomi-auto', 'wenjie', 'jike', 'byd', 'lixiang', 'nio', 'xiaopeng', 'leapmotor'];
+  const ETC_CARDS = ['小米汽车', '问界', '极氪', 'BYD', '理想汽车', '蔚来', '小鹏汽车', '零跑汽车'];
+  const patchSrc = exists('etc-fee-note-patch.js') ? read('etc-fee-note-patch.js') : '';
+  const homeSrc = read('index.html');
+
+  check(patchSrc.includes(ETC_URL) && /etc-fee-note-patch\.js\?v=\d+/.test(homeSrc),
+    '§46a 首页挂了车外费用备注补丁，且指向费用对比站',
+    '首页没挂 etc-fee-note-patch.js，或补丁里的站点地址不对');
+
+  const missingCards = ETC_CARDS.filter((k) => !patchSrc.includes(k));
+  check(missingCards.length === 0,
+    '§46b 备注补丁覆盖 8 个车企品牌卡',
+    '补丁里少了这些目标卡：' + missingCards.join('、'));
+
+  const missingPages = ETC_PAGES.filter((slug) => {
+    const f = 'brand/' + slug + '.html';
+    if (!exists(f)) return true;
+    const p = read(f);
+    return !p.includes('data-sxg-etc-fee-note') || !p.includes(ETC_URL);
+  });
+  check(missingPages.length === 0,
+    '§46c 8 个品牌详情页都带车外费用备注与站点链接',
+    '这些页缺备注或缺链接：' + missingPages.join('、'));
+
+  check(exists('scripts/seo/inject-etc-fee-note.mjs')
+      && exists('scripts/test-etc-fee-note.cjs')
+      && read('.github/workflows/verify.yml').includes('test-etc-fee-note.cjs'),
+    '§46d 详情页注入脚本与回归测试在位，且测试已挂 CI',
+    '注入脚本/测试缺失，或测试没挂进 CI（未挂 CI 的测试须显式标「本机专用」）');
+}
+
 // ---------- §48 小鹏「大小周」口径：公司层面已取消，与工厂 JD 并存 ----------
 // 2026-11-28：补录前发现小鹏页只登记了 2024-08 肇庆工厂招聘 JD（第三方人力公司
 // 发布，写「大小周、月休 6 天」），而澎湃新闻 2021-09-02 已报道小鹏内部宣布取消
-// 「大小周」工作制、工作时间前移半小时——这条只出现在**理想**页作背景，小鹏自己的
+// 「大小周」工作制、工作时间前移半小时——那条只出现在**理想**页作背景，小鹏自己的
 // 证据链里没有。读者只看小鹏页会误以为公司层面仍是大小周，故补录并把口径改成
 // 「公司层面已取消、工厂一线 JD 仍写大小周」= 岗位分化。
 // 评级不动：工厂 JD 的月休 6 天落在 B 档，研发口白加班重，B 级成立。
 // 断言写成通用正则，不写死整句文案。
 {
-  const xp47 = exists('brand/xiaopeng.html') ? read('brand/xiaopeng.html') : '';
-  const idx47 = read('index.html');
-  const cardStart47 = idx47.indexOf("id: 'xiaopeng-card'");
-  const card47 = cardStart47 >= 0 ? idx47.slice(cardStart47, cardStart47 + 2200) : '';
+  const xp48 = exists('brand/xiaopeng.html') ? read('brand/xiaopeng.html') : '';
+  const idx48 = read('index.html');
+  const cardStart48 = idx48.indexOf("id: 'xiaopeng-card'");
+  const card48 = cardStart48 >= 0 ? idx48.slice(cardStart48, cardStart48 + 2200) : '';
   // ⚠️ 逐字段取，别扫整段卡片段：workPolicy / desc / 休息制度 / 评级理由四处
   //    都含同一批关键词，只查其中一处时，另几处会把断言「救绿」，
   //    破坏其中一处也判不了红（故障注入就是这么发现的）。
-  const wp47 = (card47.match(/workPolicy: '([^']*)'/) || [])[1] || '';
-  const desc47 = (card47.match(/desc: '([^']*)'/) || [])[1] || '';
-  const rest47 = (xp47.match(/休息制度<\/p><p class="v"[^>]*>([^<]*)</) || [])[1] || '';
-  const reason47 = (xp47.match(/<h2>为什么给出这个评级<\/h2>([\s\S]*?)<\/ul>/) || [])[1] || '';
+  const wp48 = (card48.match(/workPolicy: '([^']*)'/) || [])[1] || '';
+  const desc48 = (card48.match(/desc: '([^']*)'/) || [])[1] || '';
+  const rest48 = (xp48.match(/休息制度<\/p><p class="v"[^>]*>([^<]*)</) || [])[1] || '';
+  const reason48 = (xp48.match(/<h2>为什么给出这个评级<\/h2>([\s\S]*?)<\/ul>/) || [])[1] || '';
 
-  check(/2021-09-02/.test(xp47) && /newsDetail_forward_14324352/.test(xp47)
-    && /公司层面/.test(xp47) && /取消/.test(xp47),
+  check(/2021-09-02/.test(xp48) && /newsDetail_forward_14324352/.test(xp48)
+    && /公司层面/.test(xp48) && /取消/.test(xp48),
     '§48a 小鹏详情页登记了 2021-09-02 取消大小周（澎湃原文链接在册）',
     '小鹏页缺公司层面口径变更这条来源 → 读者会误以为公司仍实行大小周');
 
-  check(/公司层面/.test(wp47) && /2021-09/.test(wp47) && /大小周/.test(wp47)
-    && /岗位分化/.test(wp47),
+  check(/公司层面/.test(wp48) && /2021-09/.test(wp48) && /大小周/.test(wp48)
+    && /岗位分化/.test(wp48),
     '§48b 首页小鹏卡面 workPolicy 写明「公司层面已取消大小周」且按岗位分化表述',
     '卡面 workPolicy 未写公司层面口径 → 与详情页不一致');
 
-  check(/公司层面/.test(desc47) && /2021-09/.test(desc47) && /岗位分化/.test(desc47),
+  check(/公司层面/.test(desc48) && /2021-09/.test(desc48) && /岗位分化/.test(desc48),
     '§48b2 首页小鹏卡面 desc 同样写明公司层面口径与岗位分化',
     '卡面 desc 与 workPolicy 口径不一致 → 展开详情后口径又变了');
 
-  check(/公司层面/.test(rest47) && /大小周/.test(rest47) && /岗位分化/.test(rest47),
+  check(/公司层面/.test(rest48) && /大小周/.test(rest48) && /岗位分化/.test(rest48),
     '§48c 小鹏详情页「休息制度」按「公司层面已取消 + 岗位分化」表述',
     '详情页仍只写工厂 JD 的大小周 → 口径与卡面打架');
 
-  check(/公司层面口径变更/.test(reason47) && /2021-09-02/.test(reason47),
+  check(/公司层面口径变更/.test(reason48) && /2021-09-02/.test(reason48),
     '§48c2 小鹏详情页「为什么给出这个评级」列了公司层面口径变更这条',
     '评级理由里没有公司层面口径变更 → 读者只看到工厂 JD 的口径');
 
-  check(/grade:\s*'B级'/.test(card47),
+  check(/grade:\s*'B级'/.test(card48),
     '§48d 小鹏评级仍为 B 级（补录来源不改档，只改口径表述）',
     '补录后评级被改动 → 与岗位分化口径不一致');
 }
