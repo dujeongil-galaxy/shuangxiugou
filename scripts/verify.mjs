@@ -8779,7 +8779,7 @@ section('21c. 首页滑到底部按钮');
 // 无一手可核验证据，按「员工自述、待核实」单列登记，不替换西南已核实口径，
 // 也不据此单独改判 C 级。蜜雪是内置卡（bundle 不可改），故独立补丁
 // mixue-region-note.js 在渲染层挂红框；详情页是真相源，证据公示区由生成器同步
-// （ev-mixue 5 条、全站 534 条）。
+// （ev-mixue 5 条、全站 535 条）。
 // 隐私红线：不展示聊天截图，不记录昵称/账号/城市/门店等可识别信息。
 // 三层强制：静态断言 + 故障注入（全判红）+ CHANGELOG / 最近更新 / README 三处记账。
 {
@@ -8817,8 +8817,8 @@ section('21c. 首页滑到底部按钮');
     && /员工自述、待核实/.test(detailT),
     '§21t 详情页写明西南 4 天 / 华北员工自述 2 天且华北标为待核实');
   const evMixueT = idxT.slice(idxT.indexOf('id="ev-mixue"'), idxT.indexOf('id="ev-mixue"') + 240);
-  check(/data-n="5" data-l="3"/.test(evMixueT) && /data-ev-total="534"/.test(idxT),
-    '§21t 公示区由生成器同步：ev-mixue 5 条证据 / 全站 534 条');
+  check(/data-n="5" data-l="3"/.test(evMixueT) && /data-ev-total="535"/.test(idxT),
+    '§21t 公示区由生成器同步：ev-mixue 5 条证据 / 全站 535 条');
   check(/华北地区门店员工自述：两天公休（月休 2 天）（待核实）/.test(detailT)
     && /华北地区门店员工自述：两天公休（月休 2 天）（待核实）/.test(idxT)
     && /华北月休 2 天口径更紧/.test(detailT),
@@ -8851,7 +8851,7 @@ section('21c. 首页滑到底部按钮');
 // 未限定地区，易被读成全国核实结论。本次统一加「西南地区」限定，只加地区，
 // 不动已确证的月休 4 天 / 淡季 8 天数值，也不改 C 级与双休率换算值。
 // 内置卡数据在压缩 bundle 不能改 → 独立 DOM 补丁 tea-region-note.js + 复用
-// luckin-note-patch.js；详情页是真相源，证据公示区由生成器同步（534 条）。
+// luckin-note-patch.js；详情页是真相源，证据公示区由生成器同步（535 条）。
 {
   const idxU = read('index.html');
   const bundleU = read('assets/index-YthXZ9eP.js');
@@ -8898,9 +8898,9 @@ section('21c. 首页滑到底部按钮');
     '§21u 瑞幸补丁工时政策栏同步加西南地区限定');
 
   // ④ 公示区由生成器同步：证据总数不变，喜茶证据标题带地区
-  check(/data-ev-total="534"/.test(idxU)
+  check(/data-ev-total="535"/.test(idxU)
     && /站长线下核实：西南地区门店月休 4 天/.test(idxU),
-    '§21u 证据公示区已同步：534 条且喜茶证据标题带地区');
+    '§21u 证据公示区已同步：535 条且喜茶证据标题带地区');
   // ⑤ 铁律：压缩 bundle 里旧文案一字未动（新口径全在渲染层/详情页）
   check(/站长线下核实六休一（月休 4 天）/.test(bundleU)
     && !/西南地区门店线下一手核实：月休 4 天/.test(bundleU),
@@ -13187,6 +13187,43 @@ section('51. 小米汽车卡辟谣视频备注');
   check(!xmPage.includes(XM_VIDEO),
     '该视频未混进小米汽车详情页证据链（线索登记与证据链分开）',
     '视频链接出现在详情页 → 越界进证据链了');
+}
+
+// ---------- 52. 广汽丰田卡：三条品牌动态线索 + 召回口径更正（2026-11-29）----------
+section('52. 广汽丰田卡品牌动态线索与召回口径');
+{
+  const GAC_VIDEOS = ['SPKiXyFXG-U', 'nTyi4ixLoYc', 'H742Wuj2a8k'];
+  const gacStart = html.indexOf("id: 'gac-toyota-card'");
+  const gacEnd = html.indexOf('// ==IMPORTED-CARDS-END==');
+  const gacBlock = gacStart >= 0 && gacEnd > gacStart ? html.slice(gacStart, gacEnd) : '';
+  check(gacStart >= 0, '广汽丰田自定义卡存在', 'index.html 未发现 gac-toyota-card');
+  check(/grade:\s*'B级'/.test(gacBlock),
+    '广汽丰田仍为 B 级（召回属产品质量范畴，不改双休定档）',
+    '评级被改动 → 召回事件不应影响定档');
+  check(/cardNote:/.test(gacBlock) && GAC_VIDEOS.every((v) => gacBlock.includes(v)),
+    '广汽丰田卡备注含站长提供的三条抖音线索链接',
+    '备注或链接缺失：' + GAC_VIDEOS.filter((v) => !gacBlock.includes(v)).join(' / '));
+  check(/厂家安全检验自查发现/.test(gacBlock) && /不是被监管强制召回/.test(gacBlock),
+    '广汽丰田备注写明召回口径：厂家自查发现、主动备案召回，非监管强制召回',
+    '召回口径说明缺失 → 读者可能误解为被监管强制召回');
+  check(/S2026M0124V/.test(gacBlock) && /100,175/.test(gacBlock),
+    '广汽丰田备注写明召回编号与三批数量（铂智 3X 100,175 辆等）',
+    '召回编号或数量缺失');
+  check(/finance\.sina\.com\.cn\/tech\/digi\/2026-11-04/.test(gacBlock),
+    '广汽丰田备注给出官方召回公告的可点来源',
+    '未给可点来源 → 点名事件缺链接');
+
+  // 详情页证据来源同步（备注栏内容同步证据链的既有站规）
+  const gacPage = exists('brand/gac-toyota.html') ? read('brand/gac-toyota.html') : '';
+  check(GAC_VIDEOS.every((v) => gacPage.includes(v)),
+    '广汽丰田详情页证据来源同步三条抖音线索链接',
+    '缺：' + GAC_VIDEOS.filter((v) => !gacPage.includes(v)).join(' / '));
+  check(/S2026M0124V/.test(gacPage) && /不是被监管强制召回/.test(gacPage),
+    '广汽丰田详情页同步召回口径更正',
+    '详情页口径未同步');
+  check(/与工时、双休数据无关，不参与定档/.test(gacPage),
+    '广汽丰田详情页三条品牌动态线索均标注「与工时无关、不参与定档」',
+    '缺免责标注');
 }
 
 // ---------- 汇总 ----------
