@@ -12,7 +12,7 @@
   ③ labor-ai.html routeTip 删除「Star 只认首次点亮，请勿取消。取消后即使重新点亮，仍会触发限流，少量使用也不例外。」整句，页面不再提示；该句原话此前页面只有这一处，README 只有转述版——按站长要求把原句逐字补进 README 的三档额度章节严格保留（AI 提示词 Star 权益规则不变，用户问起仍会照实说明）。
 - 缓存号：friend-links-footer ?v=18→19、bottom-button ?v=5→6。
 - verify：§21h-4 反转为「页面必须无该警示语」（README 三档断言不变）；§36f 重写为十条友链顺序钉死 + qpet/根域禁止回流 + JEV 留档注释在位；bottom-button 新增文字显示断言。故障注入（乱序 / qpet 回流 / 警示语回流）分别判红、还原复绿，全站 verify 2311 项全绿。
-- 配套：五个自有站点（dating-data-factcheck `445bb344`、a-reason-for-korea `d1ee74e9`、putian-hospital-list `c14ca78`、etc-fee-comparison `126523f`、chengdu-metro-16-years `25978da`）同步建友链区挂除自己外的全部自有站点（.top 不挂它们，qpet/根域不放）；dating 补 i18n 字典 7 条重建 18 页、korea 自校验 282/282 全绿。putian 等三仓直推 403（凭据为按仓库授权的 fine-grained token），用 x-access-token 凭据推送成功。
+- 配套：五个自有站点同步建友链区挂除自己外的全部自有站点（.top 不挂它们，qpet/根域不放）——dating-data-factcheck `445bb344`（外部仓不可核验）、a-reason-for-korea `d1ee74e9`（外部仓不可核验）、putian-hospital-list `c14ca78`（外部仓不可核验）、etc-fee-comparison `126523f`（外部仓不可核验）、chengdu-metro-16-years `25978da`（外部仓不可核验）；dating 补 i18n 字典 7 条重建 18 页、korea 自校验 282/282 全绿。putian 等三仓直推 403（凭据为按仓库授权的 fine-grained token），用 x-access-token 凭据推送成功。
 
 ---
 
