@@ -38,7 +38,7 @@
     <!-- preload 的 credentials 模式必须与真正的 <script crossorigin> / <link rel=stylesheet crossorigin>
          完全一致，否则浏览器认为是两个不同请求：主包 434KB 和 CSS 53KB 会各下载两遍（实测慢网多花 5 秒）。
          加 crossorigin 前请勿删——verify §33a 有断言。 -->
-    <link rel="preload" as="script" crossorigin href="./assets/index-YthXZ9eP.js?v=54" />
+    <link rel="preload" as="script" crossorigin href="./assets/index-YthXZ9eP.js?v=55" />
     <link rel="preload" as="style" crossorigin href="./assets/index-BgVofs0W.css" />
     <!-- 广告位四张设计图在首屏，提前预热：慢网下广告位被补丁插入时图已在缓存里，
          不会出现「卡片出来了图还是空的」那种半截状态（站长 2026-11-10）。
@@ -123,7 +123,7 @@
   ]
 }
     </script>
-    <script type="module" crossorigin src="./assets/index-YthXZ9eP.js?v=54"></script>
+    <script type="module" crossorigin src="./assets/index-YthXZ9eP.js?v=55"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-BgVofs0W.css">
     <!-- 预加载关键补丁脚本（与 HTML 解析并行下载，减少隐私窗口无缓存时 RTT 等待） -->
     <link rel="preload" href="./custom-card-actions.js?v=24" as="script">
@@ -131,7 +131,7 @@
     <link rel="preload" href="./search-clear-order-fix.js?v=3" as="script">
     <link rel="preload" href="./logo-vault.js?v=1" as="script">
     <link rel="preload" href="./stat-filter.js?v=9" as="script">
-    <link rel="preload" href="./pinyin-index.js?v=25" as="script">
+    <link rel="preload" href="./pinyin-index.js?v=26" as="script">
     <link rel="preload" href="./nav-menu.js?v=13" as="script">
     <!-- 良配 · 限时推广广告位（独立文件，改文案/样式不必动主页面；改完请把 ?v=N 的 N +1 防缓存） -->
     <!-- 2026-11-18 恢复上线：星巴克 × WorkBuddy 活动 11/16 已到期，其推广代码已彻底删除。
@@ -192,7 +192,7 @@
          → 12px/600 定稿改成 13px/700。中文系统字体大多只有 400/700 两档，
            写 600 常被回落到 400，看着就是又细又小；verify §9b 有下限断言锁着。 -->
     <div id="site-notice" style="background:#ffffff;color:#dc2626;text-align:left;font-size:13px;line-height:1.5;padding:6px 12px;border-bottom:1px solid #fee2e2;font-weight:700;position:relative;z-index:999;display:flex;align-items:center;gap:8px;">
-      <span class="notice-viewport" id="notice-viewport"><span class="notice-track" id="notice-track"><span id="evidence-notice">本站全部数据均附公开证据链：191 家企业 527 条证据已在本页完整公示（招聘口径、员工反馈与官方通报分项标注，来源可查可溯；其中 5 家暂无可点公开链接，已在公示区如实单列），欢迎核实纠错</span><!-- /notice --><span id="sxg-vote-notice">&nbsp;&nbsp;为什么不买比呼吁有用：1. 企业的账本先算成本&nbsp;&nbsp;2. 你的钱就是投票&nbsp;&nbsp;3. 一个人不买没用，一批人有用&nbsp;&nbsp;4. 投票的前提是看得见——本站做的事就是把他们摊在阳光下</span><span id="sxg-360-notice">&nbsp;&nbsp;关于 360 浏览器：它把 UA 伪装成 Chrome，本站是 GitHub 纯静态页、没有服务端，识不破它 —— 只提示、不拦截；建议改用 Chrome、Edge、Safari 或 Firefox。</span></span></span>
+      <span class="notice-viewport" id="notice-viewport"><span class="notice-track" id="notice-track"><span id="evidence-notice">本站全部数据均附公开证据链：192 家企业 534 条证据已在本页完整公示（招聘口径、员工反馈与官方通报分项标注，来源可查可溯；其中 5 家暂无可点公开链接，已在公示区如实单列），欢迎核实纠错</span><!-- /notice --><span id="sxg-vote-notice">&nbsp;&nbsp;为什么不买比呼吁有用：1. 企业的账本先算成本&nbsp;&nbsp;2. 你的钱就是投票&nbsp;&nbsp;3. 一个人不买没用，一批人有用&nbsp;&nbsp;4. 投票的前提是看得见——本站做的事就是把他们摊在阳光下</span><span id="sxg-360-notice">&nbsp;&nbsp;关于 360 浏览器：它把 UA 伪装成 Chrome，本站是 GitHub 纯静态页、没有服务端，识不破它 —— 只提示、不拦截；建议改用 Chrome、Edge、Safari 或 Firefox。</span></span></span>
       <span id="sxg-recent-slot"></span>
     </div>
     <!-- 版本号唯一真相源（2026-11-02 第五轮，站长：「版本号不要写这里了，加入三横菜单吧」）
@@ -219,7 +219,7 @@
      本区块由 scripts/gen-evidence-board.py 自动生成，请勿手改。
      改证据请改 brand/*.html 详情页，然后重跑：python scripts/gen-evidence-board.py
      单一真相源在 brand/ 页；scripts/verify.mjs 有防漂移断言逐条比对。
-     由 scripts/gen-evidence-board.py 从 brand/*.html 自动汇总：191 家企业 / 527 条证据 / 468 条带原始链接 / 5 家证据薄弱。 -->
+     由 scripts/gen-evidence-board.py 从 brand/*.html 自动汇总：192 家企业 / 534 条证据 / 475 条带原始链接 / 5 家证据薄弱。 -->
 <style>#evidence-board{max-width:960px;margin:0 auto;padding:28px 16px 40px;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;line-height:1.75;color:#1f2937;font-size:14px}
 #evidence-board h2{font-size:20px;font-weight:700;margin:0 0 6px;color:#0f172a;line-height:1.4}
 #evidence-board a{color:#0f766e}
@@ -268,15 +268,15 @@
 #evidence-board .ev-more{margin-top:10px;font-size:12px}
 #evidence-board .ev-foot{margin:16px 0 0;font-size:12.5px;color:#64748b}
 @media(max-width:640px){#evidence-board{padding:20px 12px 32px}#evidence-board .ev-stat{flex:1 1 44%}#evidence-board .ct{margin-left:0;width:100%}}</style>
-<section id="evidence-board" data-ev-brands="191" data-ev-total="527" data-ev-linked="468" data-ev-weak="5">
-  <h2>全站证据链公示（191 家企业 · 527 条证据）</h2>
+<section id="evidence-board" data-ev-brands="192" data-ev-total="534" data-ev-linked="475" data-ev-weak="5">
+  <h2>全站证据链公示（192 家企业 · 534 条证据）</h2>
   <p class="ev-lead">站长要求「证据链必须首页完整公示，口说无凭」——以下是站内每一条评级的取证清单，含证据类型、取证日期、文书编号与可点击的原始来源链接。数据由各品牌详情页（<code>brand/*.html</code>）自动汇总生成，两处不一致会被 <code>scripts/verify.mjs</code> 判红。</p>
   <p class="ev-lead" style="margin:-8px 0 16px;font-size:13px">其中 <strong>41 家</strong>目前仅有一条来源（第三方榜单聚合，2026-07-11，二手、未抓原文），属<strong>榜单口径换算</strong>而非实测：这些企业的真实双休率未核实，详情页已逐家公示「证据链」——来源、日期、原话、以及尚缺哪几类证据。补齐任一类证据后即重新核实改档。</p>
   <div class="ev-stats">
-    <div class="ev-stat"><b style="color:#0f766e">527</b><i>证据总条数</i></div>
-    <div class="ev-stat"><b style="color:#1d4ed8">468</b><i>带原始链接</i></div>
+    <div class="ev-stat"><b style="color:#0f766e">534</b><i>证据总条数</i></div>
+    <div class="ev-stat"><b style="color:#1d4ed8">475</b><i>带原始链接</i></div>
     <div class="ev-stat"><b style="color:#b45309">59</b><i>无可点链接</i></div>
-    <div class="ev-stat"><b style="color:#475569">7/78/42/60/1</b><i>S/A/B/C/D 家数</i></div>
+    <div class="ev-stat"><b style="color:#475569">7/78/42/61/1</b><i>S/A/B/C/D 家数</i></div>
     <div class="ev-stat"><b style="color:#450a0a">1 家</b><i>D 级（站长强制降级）</i></div>
     <div class="ev-stat"><b style="color:#64748b">3 家</b><i>U 级（证据不足）</i></div>
     <div class="ev-stat"><b style="color:#be123c">5 家</b><i>证据薄弱企业</i></div>
@@ -318,6 +318,7 @@
       <span class="ev-pill" style="border-color:#94a3b8;color:#475569">未归类（媒体报道（含员工爆料，二手）） <b>1</b></span>
       <span class="ev-pill" style="border-color:#94a3b8;color:#475569">未归类（媒体报道（多源交叉 + 企业官方声明）） <b>1</b></span>
       <span class="ev-pill" style="border-color:#94a3b8;color:#475569">未归类（媒体报道（引第三方数据）） <b>1</b></span>
+      <span class="ev-pill" style="border-color:#94a3b8;color:#475569">未归类（媒体报道（转述京东黑板报官方消息）） <b>1</b></span>
       <span class="ev-pill" style="border-color:#94a3b8;color:#475569">未归类（媒体报道（转述员工说法）） <b>1</b></span>
       <span class="ev-pill" style="border-color:#94a3b8;color:#475569">未归类（媒体评论（附法条对照）） <b>1</b></span>
       <span class="ev-pill" style="border-color:#94a3b8;color:#475569">未归类（媒体评论） <b>1</b></span>
@@ -325,11 +326,15 @@
       <span class="ev-pill" style="border-color:#94a3b8;color:#475569">未归类（官方媒体报道（抖音视频，站长提供）） <b>1</b></span>
       <span class="ev-pill" style="border-color:#94a3b8;color:#475569">未归类（官方校招 JD（一手）） <b>1</b></span>
       <span class="ev-pill" style="border-color:#94a3b8;color:#475569">未归类（就业网整理（二手）） <b>1</b></span>
+      <span class="ev-pill" style="border-color:#94a3b8;color:#475569">未归类（平台官方口径 + 权威媒体报道） <b>1</b></span>
       <span class="ev-pill" style="border-color:#94a3b8;color:#475569">未归类（招聘 JD（劳务派遣/中介发布，降级采信）） <b>6</b></span>
       <span class="ev-pill" style="border-color:#94a3b8;color:#475569">未归类（招聘 JD（院校审核发布）） <b>1</b></span>
       <span class="ev-pill" style="border-color:#94a3b8;color:#475569">未归类（招聘平台口径） <b>86</b></span>
       <span class="ev-pill" style="border-color:#94a3b8;color:#475569">未归类（招聘自述（二手，未抓原文）） <b>1</b></span>
       <span class="ev-pill" style="border-color:#94a3b8;color:#475569">未归类（暗访） <b>1</b></span>
+      <span class="ev-pill" style="border-color:#94a3b8;color:#475569">未归类（权威媒体报道（中央级媒体）） <b>3</b></span>
+      <span class="ev-pill" style="border-color:#94a3b8;color:#475569">未归类（权威媒体报道（人民日报社《民生周刊》）） <b>1</b></span>
+      <span class="ev-pill" style="border-color:#94a3b8;color:#475569">未归类（权威媒体报道（含平台负责人具名口径）） <b>1</b></span>
       <span class="ev-pill" style="border-color:#94a3b8;color:#475569">未归类（法律解读（律师观点，非认定）） <b>1</b></span>
       <span class="ev-pill" style="border-color:#94a3b8;color:#475569">未归类（法规原文） <b>1</b></span>
       <span class="ev-pill" style="border-color:#94a3b8;color:#475569">未归类（职场体验文（二手，未核实）） <b>1</b></span>
@@ -363,7 +368,7 @@
     </ul>
   </div>
   <div class="ev-list">
-    <div class="ev-listhead">按档位排列 · 点击企业名展开该企业的全部证据条目（共 191 家）</div>
+    <div class="ev-listhead">按档位排列 · 点击企业名展开该企业的全部证据条目（共 192 家）</div>
     <details id="ev-luxiyi" data-b="luxiyi" data-g="S" data-n="5" data-l="5">
       <summary><span class="g" style="background:#7c3aed">S</span><span class="bn">陆喜依</span><span class="co">陆喜依</span><span class="ct">5 条证据</span></summary>
       <div class="ev-body">
@@ -3742,6 +3747,56 @@
         <div class="ev-more"><a href="./brand/chagee.html">查看 霸王茶姬 (CHAGEE) 完整详情页 →</a></div>
       </div>
     </details>
+    <details id="ev-jd-waimai" data-b="jd-waimai" data-g="C" data-n="7" data-l="7">
+      <summary><span class="g" style="background:#be123c">C</span><span class="bn">京东外卖</span><span class="co">京东外卖</span><span class="ct">7 条证据</span></summary>
+      <div class="ev-body">
+        <ol class="ev-items">
+          <li>
+            <div class="t">京东外卖骑手用工与休息口径：15 万全职骑手签劳动合同，官方口径每月休 4 天</div>
+            <div class="m"><span class="k" style="border-color:#94a3b8;color:#475569">未归类（平台官方口径 + 权威媒体报道）</span> <span class="raw">原标注：平台官方口径 + 权威媒体报道</span> <span class="d">2026-11-29</span></div>
+            <div class="s">2025-02 京东外卖上线。2025-03 起与全职骑手签订正式劳动合同，并由公司承担全部五险一金（人均约 2000 元/月）；截至 2026-07，官方称全职骑手超 15 万人…</div>
+            <div class="u"><a href="http://xm.cnr.cn/yw/20251210/t20251210_527454466.shtml" rel="nofollow noopener" target="_blank">xm.cnr.cn/yw/20251210/t20251210_527454466.shtml</a></div>
+          </li>
+          <li>
+            <div class="t">厦门打出&quot;组合拳&quot;保障外卖骑手休息权：京东外卖全职骑手每月有 4 天休息时间（央广网／厦门日报）</div>
+            <div class="m"><span class="k" style="border-color:#94a3b8;color:#475569">未归类（权威媒体报道（含平台负责人具名口径））</span> <span class="raw">原标注：权威媒体报道（含平台负责人具名口径）</span> <span class="d">2025-12-10</span></div>
+            <div class="s">京东外卖厦门城市站负责人张衡：目前京东外卖全职骑手已超过 15 万人，全部签订劳动合同、享有五险一金劳动保障；「我们很关注骑手的劳动权益和休息时间。全职骑手每月有 4 天休息时间，…</div>
+            <div class="u"><a href="http://xm.cnr.cn/yw/20251210/t20251210_527454466.shtml" rel="nofollow noopener" target="_blank">xm.cnr.cn/yw/20251210/t20251210_527454466.shtml</a></div>
+          </li>
+          <li>
+            <div class="t">京东秒送签订 2026 年度平台劳动规则和算法协议（工人日报／中工网）</div>
+            <div class="m"><span class="k" style="border-color:#94a3b8;color:#475569">未归类（权威媒体报道（中央级媒体））</span> <span class="raw">原标注：权威媒体报道（中央级媒体）</span> <span class="d">2026-10-29</span></div>
+            <div class="s">2026-10-28 在全总权益保障部等指导下，京东秒送与全国多地骑手代表围绕收入保障、保险保障、休息休假、劳动保护、技能提升等议题协商，签订《2026 年度&quot;京东秒送&quot;平台劳动规…</div>
+            <div class="u"><a href="https://www.workercn.cn/c/2026-10-29/8927889.shtml" rel="nofollow noopener" target="_blank">workercn.cn/c/2026-10-29/8927889.shtml</a></div>
+          </li>
+          <li>
+            <div class="t">京东：年投入超百亿为全职骑手、快递小哥等缴纳五险一金（央广网）</div>
+            <div class="m"><span class="k" style="border-color:#94a3b8;color:#475569">未归类（权威媒体报道（中央级媒体））</span> <span class="raw">原标注：权威媒体报道（中央级媒体）</span> <span class="d">2026-07-17</span></div>
+            <div class="s">京东宣布每年投入超百亿为全职骑手、快递小哥等缴纳五险一金，坚持自营直签、100% 签劳动合同／100% 交齐五险一金／100% 正式员工福利；自 2025-03 进入外卖行业以来已…</div>
+            <div class="u"><a href="http://tech.cnr.cn/techph/20260717/t20260717_527715593.shtml" rel="nofollow noopener" target="_blank">tech.cnr.cn/techph/20260717/t20260717_527715593.shtml</a></div>
+          </li>
+          <li>
+            <div class="t">刘强东请 15 万全职骑手吃肯德基——京东外卖全职骑手超 15 万，三个 100%（新华网）</div>
+            <div class="m"><span class="k" style="border-color:#94a3b8;color:#475569">未归类（权威媒体报道（中央级媒体））</span> <span class="raw">原标注：权威媒体报道（中央级媒体）</span> <span class="d">2025-10-30</span></div>
+            <div class="s">新华网报道京东黑板报消息：今年 3 月以来京东率先与全职骑手签订正式劳动合同、为其缴纳五险一金并全额承担个人部分，京东外卖全职骑手超 15 万人，坚持 3 个 100%；全职骑手可…</div>
+            <div class="u"><a href="http://www.news.cn/enterprise/20251030/81fd975c99504fc1b8297dc429a87792/c.html" rel="nofollow noopener" target="_blank">news.cn/enterprise/20251030/81fd975c99504fc1b8297dc429a87792/c…</a></div>
+          </li>
+          <li>
+            <div class="t">最高法明确社保底线，京东 3 个 100% 升级全职骑手福利保障（民生网／《民生周刊》）</div>
+            <div class="m"><span class="k" style="border-color:#94a3b8;color:#475569">未归类（权威媒体报道（人民日报社《民生周刊》））</span> <span class="raw">原标注：权威媒体报道（人民日报社《民生周刊》）</span> <span class="d">2025-08-22</span></div>
+            <div class="s">报道京东公布五险一金缴纳进展：超 15 万全职骑手五险一金全部由京东承担，100% 签订劳动合同、100% 交齐五险一金、100% 正式员工福利；并记录全职骑手休 20 多天陪产假…</div>
+            <div class="u"><a href="https://www.msweekly.com/show.html?id=174669" rel="nofollow noopener" target="_blank">msweekly.com/show.html?id=174669</a></div>
+          </li>
+          <li>
+            <div class="t">京东宣布已为 15 万全职外卖骑手缴纳五险一金，每人每月平均约 2000 元（川观新闻／青岛日报）</div>
+            <div class="m"><span class="k" style="border-color:#94a3b8;color:#475569">未归类（媒体报道（转述京东黑板报官方消息））</span> <span class="raw">原标注：媒体报道（转述京东黑板报官方消息）</span> <span class="d">2025-08-19</span></div>
+            <div class="s">转述「京东黑板报」2025-08-19 消息：自 2025-03-01 以来京东率先为外卖骑手缴纳五险一金，全职骑手突破 15 万人，公司承担全部费用、人均每月约 2000 元；全…</div>
+            <div class="u"><a href="https://cbgc.scol.com.cn/news/6648526" rel="nofollow noopener" target="_blank">cbgc.scol.com.cn/news/6648526</a></div>
+          </li>
+        </ol>
+        <div class="ev-more"><a href="./brand/jd-waimai.html">查看 京东外卖 完整详情页 →</a></div>
+      </div>
+    </details>
     <details id="ev-catl" data-b="catl" data-g="C" data-n="7" data-l="7">
       <summary><span class="g" style="background:#be123c">C</span><span class="bn">宁德时代 (CATL)</span><span class="co">宁德时代新能源科技股份有限公司</span><span class="ct">7 条证据</span></summary>
       <div class="ev-body">
@@ -5121,7 +5176,7 @@
           <strong>U 级（证据不足）</strong>：已尽合理检索仍无可采信证据时使用，卡面标「U级 · 证据不足」。它不评级、不猜测，<strong>不以「查不到」代替「没有」</strong>；单独列示、不并入上方四格统计，且必须附证据缺失说明（该企业查过哪些渠道、缺哪一类证据）。企业公开披露休息制度后即可重新核实改档。
         </p>
 
-        <h2 style="font-size:18px;font-weight:600;margin:24px 0 8px">已收录企业双休评级与平均下班时间（共 191 家）</h2>
+        <h2 style="font-size:18px;font-weight:600;margin:24px 0 8px">已收录企业双休评级与平均下班时间（共 192 家）</h2>
         <p style="margin:0 0 8px">
           下表按评级与真实双休率列出。判定口径是「每周能完整休满两天的员工占比」；
           平均下班时间取员工实际离岗点的众数，连锁门店取晚班打烊／交班点，不以门店营业时间代替。
@@ -5263,7 +5318,7 @@
           按证据强度分项标注。本站数据仅供个人择业与消费偏好参考，不构成商业背书或法律定性。
         </p>
 
-                <h2 style="font-size:18px;font-weight:600;margin:24px 0 8px">全部品牌详细页（191 个）</h2>
+                <h2 style="font-size:18px;font-weight:600;margin:24px 0 8px">全部品牌详细页（192 个）</h2>
         <p style="margin:0 0 8px">每个品牌都有独立页面，含完整评级说明、判定依据与证据来源链接：</p>
         <ul style="margin:0 0 16px;padding-left:22px">
           <li><a href="./brand/patagonia.html">Patagonia (巴塔哥尼亚)</a> —— S 级 · 双休率 98% · 平均下班 17:45</li>
@@ -5459,6 +5514,7 @@
           <li><strong><a href="./brand/changan-qiyuan.html">长安启源</a></strong>：B 级 · 真实双休率 未核实 · 平均下班 —</li> <a href="./brand/changan-qiyuan.html" style="color:#0F766E">详细→</a>
           <li><strong><a href="./brand/netease-games.html">网易游戏</a></strong>：B 级 · 真实双休率 未核实 · 平均下班 —</li> <a href="./brand/netease-games.html" style="color:#0F766E">详细→</a>
           <li><strong><a href="./brand/threesquirrel.html">三只松鼠</a></strong>：U 级 · 真实双休率 未核实 · 平均下班 —</li> <a href="./brand/threesquirrel.html" style="color:#0F766E">详细→</a>
+          <li><strong><a href="./brand/jd-waimai.html">京东外卖</a></strong>：C 级 · 真实双休率 未核实 · 平均下班 —</li> <a href="./brand/jd-waimai.html" style="color:#0F766E">详细→</a>
 <!-- IMPORTED-NOSCRIPT-END -->
         </ul>
 
@@ -6101,6 +6157,8 @@
           dislikeCount: '0',
           recommendText: '⚠️ C 级 · 客服拒答双休问题，按无双休判（站长实测）',
           recommendColor: 'red',
+          cardNoteTitle: '站长备注（新业态劳动者权益科普线索，非评级依据）',
+          cardNote: '站长提供的抖音科普视频：《骑了 3 年外卖，你连“员工”都不是》（法律科普 · 新业态劳动者权益），视频链接 https://v.douyin.com/RpEtHDEdmeg/ ，复制到抖音打开即可观看。该视频未点名本站收录的任何平台，本站仅按线索如实登记在此备注栏，不进入本卡证据链，也不构成对任何企业的法律定性；骑手是否构成劳动关系、社保与休息权如何落地，以官方公告与各地法规为准。本站已核实并登记的事实以「证据来源」为准。',
           insertAfter: 'Meituan (美团)',
           keywords: ['淘宝闪购', '饿了么', 'Eleme', 'eleme', '即时零售', '外卖', '配送', '骑手', '拉扎斯', '闪购'],
           category: '互联网平台',
@@ -8797,6 +8855,28 @@
           keywords: ['三只松鼠', '零食饮料'],
           category: '零食饮料',
           grade: 'U级'
+        },
+        {
+          id: 'jd-waimai-card',
+          name: '京东外卖',
+          company: '京东外卖／京东秒送（平台与全职骑手用工）、达达集团（众包运力）',
+          logo: null,
+          logoAlt: '京东外卖',
+          workPolicy: '官方口径：全职骑手每月 4 天休息（可自行选择）；众包骑手接单制、无固定排班',
+          overtime: '骑手日均在线普遍 10-12 小时；平台对连续接单设 4 小时熔断（2025-12 起国标）',
+          doubleRestRate: null,
+          offWorkTime: null,
+          voteCount: '0',
+          desc: '京东外卖（京东秒送／达达秒送）平台方与骑手用工口径：2025-02 上线；自 2025-03 起与全职骑手签正式劳动合同、公司承担全部五险一金（人均约 2000 元/月），2026-07 官方称全职骑手超 15 万人、三个 100%（签劳动合同／交齐五险一金／享正式员工福利，含年假、带薪病假、陪产假与陪护津贴、免费体检、骑手学院与晋升通道、2.8 万套住房）。休息口径：官方明确「全职骑手每月有 4 天休息时间，可根据需要自行选择」——达不到每周两天的双休标准，按本站口径判 C 级。工时侧：骑手日均在线普遍 10-12 小时，月均工作时长超 300 小时；2025-12 起《外卖配送服务规范》国家标准要求连续接单超 4 小时自动暂停派单 20 分钟。众包骑手（达达秒送骑士）接单制、无固定工作时间，平台自 2026-07 起为其缴纳新就业形态职业伤害保障（全国所有省份覆盖）。真实双休率与平均下班时间未核实、不估算（按单计酬口径下在岗时长≠工时）。',
+          tags: ['互联网服务', '京东外卖', '待复核'],
+          likeCount: '0',
+          dislikeCount: '0',
+          recommendText: '⚠️ 单休或严重超时',
+          recommendColor: 'red',
+          insertAfter: 'threesquirrel-card',
+          keywords: ['京东外卖', '互联网服务'],
+          category: '互联网服务',
+          grade: 'C级'
         }
         // ==IMPORTED-CARDS-END==
       ];
@@ -10351,6 +10431,7 @@
   <script defer src="./share-modal.js?v=12"></script>
   <script defer src="./u-grade-patch.js?v=23"></script>
   <script defer src="./luckin-note-patch.js?v=2"></script>
+<script defer src="./rider-douyin-note-patch.js?v=1"></script>
   <!-- 蜜雪冰城地区差异（2026-11-20 站长补充：西南月休 4 天 / 华北员工自述 2024-06 聊天记录月休 2 天，脱敏登记、待核实）：内置卡数据在压缩 bundle 里不能改，独立 DOM 补丁挂红框。 -->
   <script defer src="./mixue-region-note.js?v=3"></script>
   <!-- 奶茶/咖啡内置卡（喜茶/库迪/肯悦）工时政策栏统一加「西南地区」限定：站长仅西南一手核实；内置卡数据在压缩 bundle 不能改，独立 DOM 补丁。 -->
@@ -10371,7 +10452,7 @@
   <!-- 奶茶／新茶饮类 B/C 级平替统一推荐陆喜依（2026-11-08 站长指定） -->
   <script defer src="./luxiyi-alt-patch.js?v=2"></script>
   <script defer src="./search-clear-order-fix.js?v=3"></script>
-  <script defer src="./rating-stats-patch.js?v=16"></script>
+  <script defer src="./rating-stats-patch.js?v=17"></script>
   <script defer src="./ai-notice-patch.js?v=4"></script>
   <!-- 2026-11-14：第三方推广文案整段撤下（对方不希望继续推广），
        仅为该推广服务的排版补丁与首页挂载同步移除。 -->
@@ -10382,7 +10463,7 @@
        所以这里只做「输入联想 + 回填」：给出候选，用户点了回填中文名，
        后续过滤仍走 React 原生搜索路径，渲染逻辑零改动。
        索引数据在 pinyin-index.js，必须先于本脚本加载。 -->
-  <script defer src="./pinyin-index.js?v=25"></script>
+  <script defer src="./pinyin-index.js?v=26"></script>
   <script defer src="./pinyin-search.js?v=6"></script>
   <!-- 顶部公告栏正文单行无缝滚动（2026-11-15）：运行时克隆一份同源副本做循环，
        脚本没加载时退化为可手动横滑的一行，不会出现半截空白。

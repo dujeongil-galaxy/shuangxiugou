@@ -585,7 +585,7 @@ check(virtual2e === 1, '虚拟对比卡恰 1 张（口径排除依据，id 变�
 // 2026-11-19 新增 8 家国产新能源车企（小鹏/问界/极氪/埃安/深蓝/岚图/五菱/长安启源）→ 116 张导入卡。
 // 这个数不是「随便写死」：它同时被 §2e 的四格统计、brand/ 页数、公告栏数字三处引用，
 // 任何一处生成器漏跑都会在这里对不上，所以必须保留为硬断言。
-const IMPORTED_CARD_COUNT = 117;
+const IMPORTED_CARD_COUNT = 118;
 check(customPairs2e.length === 22 + IMPORTED_CARD_COUNT,
   `能解析全部自定义卡（${22 + IMPORTED_CARD_COUNT} 张 = 22 张手工卡含联通/小米汽车/广汽丰田/网易游戏 + ${IMPORTED_CARD_COUNT} 张导入卡（104 榜单 + 陆喜依 / 沪上阿姨等独立来源））`,
   '实际 ' + customPairs2e.length);
@@ -655,8 +655,8 @@ check(locked2e.length === 11,
 check(byGrade2e('A级') === 7 + 58,
   '自定义卡 A 级共 65 张（工/建/中/成都/农行 5 家银行 + 2026-11-12 广发银行/四川天府银行 2 家 + 榜单导入 58 张；小米 2026-11-05 B→A、2026-11-13 站长要求下调回 B）',
   '实际 ' + byGrade2e('A级'));
-check(byGrade2e('C级') === 10 + 29 + 4,
-  '自定义卡 C 级共 41 张（手工 10 张 + 榜单导入 29 张 + 2026-11-12 新增零跑汽车 C 级；小米汽车 2026-11-13 建卡 C 级、同日站长人工介入上调 B 级；农行 2026-11-04 由 C 转 A；BOSS直聘 2026-11-03 转入 D 级；2026-11-11 新增吉利汽车 C 级；2026-11-15 新增沪上阿姨 C 级（门店招聘月休 2 天））',
+check(byGrade2e('C级') === 10 + 29 + 5,
+  '自定义卡 C 级共 44 张（手工 10 张 + 榜单导入 29 张 + 2026-11-12 新增零跑汽车 C 级；小米汽车 2026-11-13 建卡 C 级、同日站长人工介入上调 B 级；农行 2026-11-04 由 C 转 A；BOSS直聘 2026-11-03 转入 D 级；2026-11-11 新增吉利汽车 C 级；2026-11-15 新增沪上阿姨 C 级（门店招聘月休 2 天）；2026-11-29 新增京东外卖 C 级（全职骑手官方口径每月休 4 天））',
   '实际 ' + byGrade2e('C级'));
 // 2026-11-12 新增「零跑汽车」自定义卡（站长指令：新增品牌、证据链由联网核实公开报道；
 // 两条抖音短视频线索归属首页弹窗新版入口、不挂本卡证据链；备注栏必须注明内容存疑）。
@@ -3084,7 +3084,7 @@ let descOwnedPages = 0;
     }
   }
 })('.');
-check(descScannedPages >= 200 && descOwnedPages >= 191 && descDupPages.length === 0,
+check(descScannedPages >= 200 && descOwnedPages >= 192 && descDupPages.length === 0,
   `SEO 写死：全站 ${descScannedPages} 个 HTML 中有 description 的 ${descOwnedPages} 页都恰好一个（重复会让搜索引擎抓错摘要）`,
   descDupPages.length ? '重复页：' + descDupPages.slice(0, 8).join(', ')
     : '扫描异常（页面<200 或有描述页<190）');
@@ -7248,9 +7248,9 @@ section('21c. 首页滑到底部按钮');
         '隐私页写回档位 → 对外文档仍公开内部规则');
       // §21h-10（2026-11-22 站长扩容）：AI 支持双休查询（引用本站 190 家数据快照）与找工作；
       // 三处快照（labor-ai / CF worker / 阿里云 worker）必须完全一致，防止某条线路答出的评级和站点不一致。
-      check(/【双休数据查询】/.test(la) && /收录 191 家企业/.test(la)
+      check(/【双休数据查询】/.test(la) && /收录 192 家企业/.test(la)
         && /BRAND_DATA_SNIPPET/.test(workerKv) && /BRAND_DATA_SNIPPET/.test(aliPrompt),
-        '§21h-10 三条线路都带「双休数据查询」能力（页面 191 家 + 两端 BRAND_DATA_SNIPPET）',
+        '§21h-10 三条线路都带「双休数据查询」能力（页面 192 家 + 两端 BRAND_DATA_SNIPPET）',
         '某条线路没带快照 → 同一个问题换个线路 AI 就答不出评级，体验不一致');
       check(/【求职与找工作】/.test(la)
         && /找工作相关的问题/.test(workerKv) && /找工作相关的问题/.test(aliPrompt),
@@ -7305,10 +7305,10 @@ section('21c. 首页滑到底部按钮');
       const laSnap = laborBrandBlockOf(stripComments(la));
       check(cfSnap && aliSnap && laSnap
         && cfSnap === aliSnap && cfSnap === laSnap
-        && cfSnap.split('\n').length === 191
+        && cfSnap.split('\n').length === 192
         && cfSnap.includes('蜜雪冰城 (MIXUE)：C级')
         && cfSnap.includes('苹果 (Apple)：S级'),
-        '§21h-10 三处双休快照逐字一致且为 191 家（含蜜雪冰城 C 级、苹果 S 级样本）',
+        '§21h-10 三处双休快照逐字一致且为 192 家（含蜜雪冰城 C 级、苹果 S 级样本）',
         '快照三处不一致或缺样本 → 用户在不同线路得到不同评级答案，或站点改档后 AI 仍旧口径');
       check(/双休率[0-9]+%/.test(cfSnap) && /下班[0-9]{1,2}:[0-9]{2}/.test(cfSnap),
         '§21h-10 快照含双休率与下班时间字段（AI 可答「XX 几点下班」）',
@@ -7327,9 +7327,9 @@ section('21c. 首页滑到底部按钮');
       // 快照每行带 ｜页:slug（让 AI 照抄、不按中文名自拼），三线路各有一条一致的规则。
       {
         const slugLines = cfSnap.split('\n').filter(l => /｜页:[a-z0-9-]+$/.test(l));
-        check(slugLines.length === 191,
-          '§21h-10a 191 行快照每行都带品牌页 slug（｜页:xxx）',
-          `只有 ${slugLines.length}/191 行带 slug → AI 无从给出品牌专属页链接`);
+        check(slugLines.length === 192,
+          '§21h-10a 192 行快照每行都带品牌页 slug（｜页:xxx）',
+          `只有 ${slugLines.length}/192 行带 slug → AI 无从给出品牌专属页链接`);
         // 抽查 slug 与真实品牌页文件一一对应（避免 slug 写错导致链接 404）
         const brandDir = 'brand';
         const slugOf = (nameFrag) => {
@@ -8779,7 +8779,7 @@ section('21c. 首页滑到底部按钮');
 // 无一手可核验证据，按「员工自述、待核实」单列登记，不替换西南已核实口径，
 // 也不据此单独改判 C 级。蜜雪是内置卡（bundle 不可改），故独立补丁
 // mixue-region-note.js 在渲染层挂红框；详情页是真相源，证据公示区由生成器同步
-// （ev-mixue 5 条、全站 527 条）。
+// （ev-mixue 5 条、全站 534 条）。
 // 隐私红线：不展示聊天截图，不记录昵称/账号/城市/门店等可识别信息。
 // 三层强制：静态断言 + 故障注入（全判红）+ CHANGELOG / 最近更新 / README 三处记账。
 {
@@ -8817,8 +8817,8 @@ section('21c. 首页滑到底部按钮');
     && /员工自述、待核实/.test(detailT),
     '§21t 详情页写明西南 4 天 / 华北员工自述 2 天且华北标为待核实');
   const evMixueT = idxT.slice(idxT.indexOf('id="ev-mixue"'), idxT.indexOf('id="ev-mixue"') + 240);
-  check(/data-n="5" data-l="3"/.test(evMixueT) && /data-ev-total="527"/.test(idxT),
-    '§21t 公示区由生成器同步：ev-mixue 5 条证据 / 全站 527 条');
+  check(/data-n="5" data-l="3"/.test(evMixueT) && /data-ev-total="534"/.test(idxT),
+    '§21t 公示区由生成器同步：ev-mixue 5 条证据 / 全站 534 条');
   check(/华北地区门店员工自述：两天公休（月休 2 天）（待核实）/.test(detailT)
     && /华北地区门店员工自述：两天公休（月休 2 天）（待核实）/.test(idxT)
     && /华北月休 2 天口径更紧/.test(detailT),
@@ -8851,7 +8851,7 @@ section('21c. 首页滑到底部按钮');
 // 未限定地区，易被读成全国核实结论。本次统一加「西南地区」限定，只加地区，
 // 不动已确证的月休 4 天 / 淡季 8 天数值，也不改 C 级与双休率换算值。
 // 内置卡数据在压缩 bundle 不能改 → 独立 DOM 补丁 tea-region-note.js + 复用
-// luckin-note-patch.js；详情页是真相源，证据公示区由生成器同步（527 条）。
+// luckin-note-patch.js；详情页是真相源，证据公示区由生成器同步（534 条）。
 {
   const idxU = read('index.html');
   const bundleU = read('assets/index-YthXZ9eP.js');
@@ -8898,9 +8898,9 @@ section('21c. 首页滑到底部按钮');
     '§21u 瑞幸补丁工时政策栏同步加西南地区限定');
 
   // ④ 公示区由生成器同步：证据总数不变，喜茶证据标题带地区
-  check(/data-ev-total="527"/.test(idxU)
+  check(/data-ev-total="534"/.test(idxU)
     && /站长线下核实：西南地区门店月休 4 天/.test(idxU),
-    '§21u 证据公示区已同步：527 条且喜茶证据标题带地区');
+    '§21u 证据公示区已同步：534 条且喜茶证据标题带地区');
   // ⑤ 铁律：压缩 bundle 里旧文案一字未动（新口径全在渲染层/详情页）
   check(/站长线下核实六休一（月休 4 天）/.test(bundleU)
     && !/西南地区门店线下一手核实：月休 4 天/.test(bundleU),
@@ -12193,8 +12193,8 @@ section('38. QQ 浏览器 UA 拦截扩围 + 李跳跳微信文章存档');
   check(/keywords: \['问界（赛力斯）', '华为汽车', '华为问界'/.test(idxWj)
       && /"wenjie-card": \[[^\]]*"华为汽车"[^\]]*"华为问界"/.test(aliasFile39)
       && /"id":"wenjie-card"[\s\S]{0,900}"华为汽车"/.test(pinyinIdx39)
-      && /pinyin-index\.js\?v=25/.test(idxWj),
-    '§39n 问界卡关键词与拼音别名含「华为汽车/华为问界」，索引已重建且 ?v=25 破缓存',
+      && /pinyin-index\.js\?v=26/.test(idxWj),
+    '§39n 问界卡关键词与拼音别名含「华为汽车/华为问界」，索引已重建且 ?v=26 破缓存',
     '别名或重建缺失 → 搜「华为汽车」「华为问界」命中不了问界卡，站长说的「不智能」重现');
 
   // 2026-11-20 站长提供 @界面新闻 长城落实双休抖音视频，去核实后登记进长城汽车卡。
@@ -13102,6 +13102,66 @@ section('43. 公益广告位恢复胖东来 + 新增星巴克 App 卡');
     '§49b 历史遗留白名单里的条目仍真实存在于提交历史（防白名单悬空）',
     '白名单条目已不在历史里：' + stale49.join(' / '));
 }
+// ---------- 50. 京东外卖建卡 + 外卖平台卡面视频备注（2026-11-29）----------
+section('50. 京东外卖建卡与外卖平台卡面视频备注');
+{
+  const JD_VIDEO = 'RpEtHDEdmeg';           // 抖音科普视频《骑了 3 年外卖，你连"员工"都不是》
+  const JD_SNAP = '京东外卖：C级，全职骑手官方口径月休 4 天｜页:jd-waimai';
+
+  // ① 京东外卖自定义卡：存在 + C 级 + 口径写明官方月休 4 天
+  const jdStart = html.indexOf("id: 'jd-waimai-card'");
+  const cardsEnd = html.indexOf('// ==IMPORTED-CARDS-END==');
+  const jdBlock = jdStart >= 0 && cardsEnd > jdStart ? html.slice(jdStart, cardsEnd) : '';
+  check(jdStart >= 0, '京东外卖自定义卡存在（2026-11-29 建卡）', 'index.html 未发现 jd-waimai-card');
+  check(/grade:\s*'C级'/.test(jdBlock),
+    '京东外卖判 C 级（官方口径全职骑手每月休 4 天，不足 6 天）',
+    'grade 不是 C 级 → 档位被改动');
+  check(/每月\s*4\s*天休息/.test(jdBlock),
+    '京东外卖卡面写明官方口径「每月 4 天休息」',
+    '卡面没写月休 4 天 → 读者看不到判档依据');
+  check(/jd-waimai/.test(html), '首页引用 jd-waimai（详情页链接已挂）', '首页找不到 jd-waimai 引用');
+
+  // ② 详情页：存在 + 月休口径 + 两条权威来源 + 无老版内嵌挂件
+  const jdPage = exists('brand/jd-waimai.html') ? read('brand/jd-waimai.html') : '';
+  check(!!jdPage, '京东外卖详情页 brand/jd-waimai.html 存在', '详情页缺失');
+  check(/每月有\s*4\s*天休息时间|每月\s*4\s*天休息/.test(jdPage),
+    '京东外卖详情页写明月休 4 天官方口径', '详情页没写月休 4 天');
+  check(/xm\.cnr\.cn\/yw\/20251210/.test(jdPage) && /workercn\.cn/.test(jdPage),
+    '京东外卖详情页含央广网与工人日报两条一手来源', '关键来源链接缺失');
+  check(!/ai-chat\.js/.test(jdPage),
+    '京东外卖详情页无老版内嵌挂件 ai-chat.js（全站零引用硬规则）', '详情页仍引用 ai-chat.js');
+
+  // ③ 三处双休快照逐字一致且都含京东外卖这一行
+  const snapFiles = ['ai-worker/src/worker.js', 'ai-worker-aliyun/index.mjs', 'labor-ai.html'];
+  const snapMiss = snapFiles.filter((f) => !exists(f) || !read(f).includes(JD_SNAP));
+  check(snapMiss.length === 0,
+    '三处双休快照都含「京东外卖」行（AI 回答口径与首页一致）',
+    '缺：' + snapMiss.join(' / '));
+
+  // ④ 淘宝闪购（饿了么）卡：卡面备注框 + 该抖音链接（走 config.cardNote）
+  const tsStart = html.indexOf("id: 'taobao-shanguang-card'");
+  const tsEnd = html.indexOf('// ==IMPORTED-CARDS-END==');
+  const tsBlock = tsStart >= 0 && tsEnd > tsStart ? html.slice(tsStart, tsEnd) : '';
+  check(tsStart >= 0, '淘宝闪购（饿了么）卡存在', 'index.html 未发现 taobao-shanguang-card');
+  check(/cardNote:/.test(tsBlock) && tsBlock.includes(JD_VIDEO),
+    '淘宝闪购（饿了么）卡带该抖音视频备注（站长 2026-11-29 指令）',
+    '备注或链接缺失');
+  check(/新业态劳动者权益科普线索/.test(tsBlock),
+    '淘宝闪购备注标题标明「科普线索、不作评级依据」',
+    '备注标题缺免责口径');
+
+  // ⑤ 美团卡：内置卡不能改 bundle → 用补丁脚本注入同一条备注
+  check(exists('rider-douyin-note-patch.js'),
+    '美团卡面备注补丁脚本存在（bundle 零改动）', 'rider-douyin-note-patch.js 缺失');
+  const rider = exists('rider-douyin-note-patch.js') ? read('rider-douyin-note-patch.js') : '';
+  check(rider.includes(JD_VIDEO) && /Meituan/.test(rider),
+    '美团补丁脚本锁定美团卡与该抖音链接', '补丁脚本没锁定美团或链接写错');
+  check(/rider-douyin-note-patch\.js\?v=\d+/.test(html),
+    'index.html 挂载美团卡面备注补丁', 'index.html 没挂 rider-douyin-note-patch.js');
+  check(/rider-douyin-note-patch\.js/.test(html) && !/ai-chat\.js/.test(html),
+    '首页无老版内嵌挂件 ai-chat.js（全站零引用硬规则）', '首页仍引用 ai-chat.js');
+}
+
 // ---------- 汇总 ----------
 console.log('\n' + '='.repeat(60));
 if (QUIET === false) {
