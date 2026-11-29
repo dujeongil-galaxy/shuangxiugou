@@ -252,6 +252,125 @@ async function main() {
     }
   }
 
+  console.log('== ⑧c 多模态 parts：带图切视觉模型、白名单清洗、档位不受影响（2026-11-30）==');
+  {
+    const REAL_FETCH = globalThis.fetch;
+    let starred = true;
+    globalThis.fetch = async function (url, opts) {
+      const u = String(url && url.url || url);
+      if (u.includes('api.github.com/user/starred/')) return { status: starred ? 204 : 404, ok: starred };
+      return REAL_FETCH(url, opts);
+    };
+    const SECRET = 'cn-vision-unit-secret';
+    function b64urlEncode(bytes) {
+      let s = ''; for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+      return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+    const sat = await (async () => {
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(SECRET));
+      const key = await crypto.subtle.importKey('raw', digest, { name: 'AES-GCM' }, false, ['encrypt']);
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const data = new TextEncoder().encode(JSON.stringify({ u: 'cn-vision', uid: 43, t: 'gho_cn_token', exp: Date.now() + 3600000 }));
+      const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, data));
+      const merged = new Uint8Array(iv.length + ct.length); merged.set(iv, 0); merged.set(ct, iv.length);
+      return b64urlEncode(merged);
+    })();
+    const prevSecret = process.env.STAR_SESSION_SECRET;
+    const prevVision = process.env.DASHSCOPE_MODEL_VISION;
+    process.env.STAR_SESSION_SECRET = SECRET;
+    delete process.env.DASHSCOPE_MODEL_VISION;
+    const respond = () => { nextResponse = { status: 200, body: { choices: [{ message: { content: '图答' } }] } }; };
+    const validImg = 'data:image/png;base64,iVBORw0KGgo=';
+    try {
+      // ① 正常带图：切视觉模型、content 为 parts 数组、max_tokens 压到 1200，档位仍 full
+      fetchCalls.length = 0; respond();
+      const r1 = await handler(ev('POST', {
+        question: '这图是什么', sat, route: 'cn',
+        parts: [{ type: 'text', text: '这图是什么' }, { type: 'image_url', image_url: { url: validImg } }],
+        model: 'qwen-plus', modelTier: 5,
+      }, SITE_ORIGIN, '203.0.113.101'));
+      check('带图 → 200', r1.statusCode === 200, r1.body);
+      const call1 = fetchCalls.filter(c => String(c.url).includes('dashscope')).pop();
+      const sent1 = JSON.parse(call1.opts.body);
+      check('带图用服务端白名单视觉模型（默认 qwen3-vl-plus，无视前端 model/modelTier）',
+        sent1.model === 'qwen3-vl-plus', sent1.model);
+      check('带图 content 为 parts 数组', Array.isArray(sent1.messages[sent1.messages.length - 1].content));
+      check('图片 data URL 透传给百炼',
+        sent1.messages[sent1.messages.length - 1].content.some(p => p.type === 'image_url' && p.image_url.url === validImg));
+      check('带图 max_tokens 压到 1200（视觉模型省额度）', sent1.max_tokens === 1200, sent1.max_tokens);
+      check('带图不改档位：仍按 sat 判 full，未被前端 modelTier 拉低',
+        JSON.parse(call1.opts.body).model === 'qwen3-vl-plus' && starred === true);
+
+      // ② 环境变量可覆盖视觉模型白名单
+      process.env.DASHSCOPE_MODEL_VISION = 'qwen-vl-max-custom';
+      fetchCalls.length = 0; respond();
+      await handler(ev('POST', {
+        question: '图', sat, route: 'cn',
+        parts: [{ type: 'image_url', image_url: { url: validImg } }],
+      }, SITE_ORIGIN, '203.0.113.102'));
+      const call2 = fetchCalls.filter(c => String(c.url).includes('dashscope')).pop();
+      check('DASHSCOPE_MODEL_VISION 可覆盖视觉模型白名单',
+        JSON.parse(call2.opts.body).model === 'qwen-vl-max-custom');
+      delete process.env.DASHSCOPE_MODEL_VISION;
+
+      // ③ 外链图片被丢弃 → parts 为空 → 回落纯文本模型 + 纯文本 content
+      fetchCalls.length = 0; respond();
+      const r3 = await handler(ev('POST', {
+        question: '外链图', sat, route: 'cn',
+        parts: [{ type: 'text', text: '外链图' }, { type: 'image_url', image_url: { url: 'https://evil.example.com/x.png' } }],
+      }, SITE_ORIGIN, '203.0.113.103'));
+      check('外链图片被清洗后请求仍 200', r3.statusCode === 200, r3.body);
+      const call3 = fetchCalls.filter(c => String(c.url).includes('dashscope')).pop();
+      const sent3 = JSON.parse(call3.opts.body);
+      check('外链图片被丢弃 → 不切视觉模型（用 full 文本模型）', sent3.model === 'qwen-plus', sent3.model);
+      check('外链图片被丢弃 → content 数组里不再有 image_url（保留 text，与 CF 一致）',
+        Array.isArray(sent3.messages[sent3.messages.length - 1].content)
+        && !sent3.messages[sent3.messages.length - 1].content.some(p => p.type === 'image_url'));
+      check('外链图片被丢弃 → max_tokens 回到 3000', sent3.max_tokens === 3000, sent3.max_tokens);
+
+      // ④ 取消 Star 后带图：档位掉 guest，但视觉模型固定（与 CF 版一致，不参与分级）
+      starred = false;
+      fetchCalls.length = 0; respond();
+      await handler(ev('POST', {
+        question: '图', sat, route: 'cn',
+        parts: [{ type: 'image_url', image_url: { url: validImg } }],
+      }, SITE_ORIGIN, '203.0.113.104'));
+      const call4 = fetchCalls.filter(c => String(c.url).includes('dashscope')).pop();
+      check('取消 Star 后带图仍是视觉模型（带图不参与档位分级）',
+        JSON.parse(call4.opts.body).model === 'qwen3-vl-plus');
+
+      // ⑤ 清洗上限：8 条 / 文本 4000（合法图放首位，确保在 8 条截断点内）
+      fetchCalls.length = 0; respond();
+      const many = [{ type: 'image_url', image_url: { url: validImg } }];
+      for (let i = 0; i < 12; i++) many.push({ type: 'text', text: '段' + i });
+      many.push({ type: 'text', text: '长'.repeat(5000) });
+      await handler(ev('POST', { question: '上限', sat, route: 'cn', parts: many }, SITE_ORIGIN, '203.0.113.105'));
+      const call5 = fetchCalls.filter(c => String(c.url).includes('dashscope')).pop();
+      const content5 = JSON.parse(call5.opts.body).messages.slice(-1)[0].content;
+      check('parts 截到 8 条', Array.isArray(content5) && content5.length === 8, content5 && content5.length);
+      check('单条文本截到 4000 字', content5.every(p => p.type !== 'text' || p.text.length <= 4000));
+      check('清洗后仍有合法图 → 走视觉模型', JSON.parse(call5.opts.body).model === 'qwen3-vl-plus');
+
+      // ⑥ 单图超 7MB 直接丢弃 → 无合法图时回落文本模型
+      fetchCalls.length = 0; respond();
+      await handler(ev('POST', {
+        question: '过大', sat, route: 'cn',
+        parts: [{ type: 'image_url', image_url: { url: 'data:image/png;base64,' + 'A'.repeat(7 * 1024 * 1024 + 10) } }],
+      }, SITE_ORIGIN, '203.0.113.106'));
+      const call6 = fetchCalls.filter(c => String(c.url).includes('dashscope')).pop();
+      const sent6 = JSON.parse(call6.opts.body);
+      check('超 7MB 图片被丢弃 → 不切视觉模型（回落到当前档位文本模型）',
+        sent6.model === 'qwen-plus' || sent6.model === 'qwen-turbo', sent6.model);
+      check('超 7MB 图片被丢弃 → content 无 image_url',
+        typeof sent6.messages[sent6.messages.length - 1].content === 'string'
+        || !sent6.messages[sent6.messages.length - 1].content.some(p => p.type === 'image_url'));
+    } finally {
+      globalThis.fetch = REAL_FETCH;
+      if (prevSecret === undefined) delete process.env.STAR_SESSION_SECRET; else process.env.STAR_SESSION_SECRET = prevSecret;
+      if (prevVision === undefined) delete process.env.DASHSCOPE_MODEL_VISION; else process.env.DASHSCOPE_MODEL_VISION = prevVision;
+    }
+  }
+
   console.log('== ⑨ 与 Cloudflare 版契约对齐 ==');
   {
     const keys = [
@@ -261,10 +380,9 @@ async function main() {
     const aliyunSrc = fs.readFileSync(path.join(ROOT, 'ai-worker-aliyun/index.mjs'), 'utf8');
     keys.forEach(k => check('CF 版用到的 error 串「' + k + '」本实现也有', aliyunSrc.includes("'" + k + "'")));
     check('CF 版本身仍含 daily-quota-exhausted 口径', CF_WORKER_SRC.includes('daily-quota-exhausted'));
-    // 2026-11-23：纯文本抬到 3000（争议话题留足正文空间）/ 带图 1200；
-    // 阿里云线路仍为纯文本 3000，所以用「保留 3000 这个值」对齐，而不是要求两端写法逐字相同。
-    check('两端纯文本 max_tokens 同为 3000（CF 带图另压到 1200）',
-      /max_tokens: 3000/.test(aliyunSrc) && /1200 : 3000/.test(CF_WORKER_SRC));
+    // 2026-11-30 补齐附件后：两端都按「带图 1200 / 纯文本 3000」三元表达式对齐。
+    check('两端 max_tokens 同为 hasImage ? 1200 : 3000（CF 与阿里云一致）',
+      /max_tokens: hasImage \? 1200 : 3000/.test(aliyunSrc) && /max_tokens: hasImage \? 1200 : 3000/.test(CF_WORKER_SRC));
   }
 
   console.log('\n========== 结果：' + passed + ' 项通过，' + failed + ' 项失败 ==========');

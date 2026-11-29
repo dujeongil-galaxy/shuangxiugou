@@ -7746,6 +7746,30 @@ section('21c. 首页滑到底部按钮');
         && /伪造 full\+999天无 sat/.test(aliTest),
         '§21h-3a CN 单测覆盖伪造档位/篡改令牌/取消 Star 三条降级路径',
         'CN 验签无单测 → 后端改坏无人发现，绕过口子回归');
+      // §21h-3b（2026-11-30）：CN 网关补齐附件支持，但安全口径不能退化。
+      // 前端必须把 parts 一并发出去；服务端必须白名单清洗 + 服务端定视觉模型，档位判定保持独立。
+      check(/body: JSON\.stringify\(\{ question: q0, history: hist, route: 'cn', sat: sat, parts: parts \}\)/.test(la)
+        && /last\.content\.filter\(function\(p\)\{ return p && \(p\.type === 'text' \|\| p\.type === 'image_url'\); \}\)/.test(la),
+        '§21h-3b CN 网关请求带 parts（含图片），不再只抽纯文本：加固后附件能力不退化',
+        '只发 question 不发 parts → 用户传了图服务端却收不到，白丢附件权限');
+      check(/function sanitizeParts\(input\)/.test(aliSrc)
+        && /\^data:image\\\/\(jpeg\|png\|webp\);base64,\[A-Za-z0-9\+\/\=\]\+\$/.test(aliSrc)
+        && /\.slice\(0, 8\)/.test(aliSrc)
+        && /url\.length > 7 \* 1024 \* 1024/.test(aliSrc)
+        && /const hasImage = parts\.some\(\(p\) => p\.type === 'image_url'\)/.test(aliSrc)
+        && /const userContent = parts\.length \? parts : question/.test(aliSrc),
+        '§21h-3b 阿里云 parts 白名单清洗（仅 data URL / 8 条 / 7MB / 4000 字），外链图片进不来',
+        '收 http(s) 图片 URL → SSRF 通道；不设上限 → 超大 payload 打爆函数');
+      check(/const visionModel = process\.env\.DASHSCOPE_MODEL_VISION \|\| DEFAULT_VISION_MODEL/.test(aliSrc)
+        && /const model = hasImage \? visionModel : \(quotaTier === 'full' \? fullModel : guestModel\)/.test(aliSrc)
+        && /max_tokens: hasImage \? 1200 : 3000/.test(aliSrc)
+        && /DASHSCOPE_MODEL_VISION/.test(aliReadme),
+        '§21h-3b 视觉模型由服务端白名单定（可 env 覆盖），前端 model/modelTier 不参与；带图压 1200 tokens',
+        '前端能指定视觉模型 → 绕过模型门禁刷高价模型；文档漏写 env → 站长不知怎么配');
+      check(/带图用服务端白名单视觉模型/.test(aliTest) && /外链图片被丢弃/.test(aliTest)
+        && /超 7MB 图片被丢弃/.test(aliTest) && /DASHSCOPE_MODEL_VISION 可覆盖/.test(aliTest),
+        '§21h-3b CN 单测覆盖带图切模型/外链清洗/超限/档位不受影响四条',
+        '带图链路无单测 → 视觉模型或清洗规则改坏无人发现');
     }
     check(/IPIP_ENDPOINT = 'https:\/\/myip\.ipip\.net\/json'/.test(la)
       && /IPIFY_ENDPOINT = 'https:\/\/api\.ipify\.org\?format=json'/.test(la)

@@ -23,9 +23,17 @@
 {
   "question": "1~500 字的提问",
   "history": [{ "role": "user", "content": "≤200 字" }],
-  "route": "cn"
+  "route": "cn",
+  "sat": "<OAuth 回调签发的加密会话令牌，服务端据此实时判档>",
+  "parts": [
+    { "type": "text", "text": "这张图几点下班" },
+    { "type": "image_url", "image_url": { "url": "data:image/png;base64,..." } }
+  ]
 }
 ```
+
+`sat` 与 `parts` 都是可选字段：不带 `sat` 按 guest 档；不带 `parts` 走纯文本。带图时服务端
+自动切 `DASHSCOPE_MODEL_VISION` 白名单视觉模型，前端传的 `model` / `modelTier` 一律不采信。
 
 响应：
 
@@ -40,8 +48,10 @@
 | 502 | `{ "error": "ai-upstream-error" }` / `{ "error": "empty-answer" }` | 上游异常 |
 
 安全口径与 Worker 版一致：CORS 白名单只放 github.io 子域 + `localhost:18970`；`question` 1~500 字；
-`history` 只收 user/assistant、最多 8 条、单条截 200 字；每 IP 滑窗按档位限（登录 20 次/小时、
-未登录减半 10 次/小时，前端传 `quotaTier: full|half`）；`max_tokens: 2000`。
+`history` 只收 user/assistant、最多 8 条、单条截 200 字；每 IP 滑窗按服务端 `sat` 判出的档位限
+（full 20 次/小时、guest 5 次/24 小时、revoked 5 次/小时，前端传的 `quotaTier` 一律作废）；
+`parts` 只收 `data:image/(jpeg|png|webp);base64`，禁 http(s) 外链防 SSRF，最多 8 条、单图 7MB、
+单条文本 4000 字；`max_tokens` 带图 1200、纯文本 3000。
 
 > 已知限制（说实话）：FC 实例会被回收、多实例内存不共享，内存限流只是「够用的粗限流」，
 > 与 Worker 版同级，防单 IP 脚本刷而非精确配额。要精确配额把 `checkRate()` 换成 Redis / Tablestore 计数即可。
@@ -89,6 +99,7 @@ s deploy                         # 部署，输出里会给出 HTTP 触发器的
 | `DASHSCOPE_API_KEY` | `sk-...` | 必填，第 1 步拿的 Key |
 | `DASHSCOPE_MODEL` | `qwen-plus` | 可选，不填默认 `qwen-plus`（full 档用） |
 | `DASHSCOPE_MODEL_GUEST` | `qwen-turbo` | 可选，guest 档用的便宜模型 |
+| `DASHSCOPE_MODEL_VISION` | `qwen3-vl-plus` | 可选（2026-11-30 补回附件），带图时服务端白名单视觉模型；不填默认百炼现行 `qwen3-vl-plus`。前端无法指定此项，想换模型只改这里。 |
 | `STAR_SESSION_SECRET` | 与 CF Worker 的**同一个值** | 必填（2026-11-29 服务端验签）；在 Cloudflare Worker 的 Settings → Secrets 里读不到明文，用你当初 `wrangler secret put STAR_SESSION_SECRET` 设的那个值原样填进来。本函数用它解开 OAuth 签发的 sat 令牌，实时查 GitHub 判档；配错/不配则所有用户按 guest 处理，功能仍可用但拿不到 full 额度。 |
 
 保存后**重新部署/发布一次版本**环境变量才生效（控制台改完点「部署」，`s deploy` 的话再跑一次即可）。
@@ -141,8 +152,10 @@ window.SXG_AI_CONFIG = {
    `node scripts/verify.mjs` + `node scripts/test-ai-worker-aliyun.cjs`，全绿再提交。
    `gateway` 留空时 CN 仍走旧的硅基流动直连（部署前不破坏现有用户）；填上才切服务端。
 
-**行为差异（如实说明）**：走网关后 CN 由服务端按档位选百炼模型（full=`qwen-plus`、
-guest=`qwen-turbo`），**暂不支持图片附件**（百炼文本模型）；要看图请走 CF 线路。
+**行为差异（如实说明）**：走网关后 CN 由服务端按档位选百炼文本模型（full=`qwen-plus`、
+guest=`qwen-turbo`）；**图片附件已支持**（2026-11-30）：带图时服务端自动切白名单视觉模型
+`DASHSCOPE_MODEL_VISION`（默认 `qwen3-vl-plus`），并压低输出到 1200 tokens。与 CF 线路一样，
+网关模式仍是**一次性返回**，不会逐字流式显示。附件门禁仍由前端按 Star 状态控制，服务端不另开口子。
 永久撤销（撤 Star 后即使再点回来也不恢复）依赖 CF 的 `STAR_RECORD` KV，本函数
 没有等价 KV，降级为实时验签（取消即锁、再点回来会恢复）——CF 线路不受影响。
 

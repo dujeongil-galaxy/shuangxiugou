@@ -1156,22 +1156,25 @@ function textOf(content){
 
 /* 国内线路：硅基流动 OpenAI 兼容，SSE 流式；content 为 parts 数组（多模态） */
 async function askCN(log, bub, onPiece){
-  /* 服务端网关模式（2026-11-29）：走阿里云函数，Key 在函数里、档位服务端按 sat 判。
-     请求契约与 CF Worker 一致（question/history/route/sat），前端不再传 Key/模型/档位。
-     服务端纯文本返回（qwen-plus/qwen-turbo，暂不支持看图），逐字效果退化为一次性显示。 */
+  /* 服务端网关模式（2026-11-29，2026-11-30 补回附件）：走阿里云函数，Key 在函数里、档位服务端按 sat 判。
+     请求契约与 CF Worker 一致（question/history/route/sat/parts），前端不再传 Key/模型/档位。
+     2026-11-30：带图时把 OpenAI 兼容的 parts（含 image_url data URL）一起发给服务端，
+     由服务端白名单切 qwen3-vl-plus 视觉模型；逐字效果仍退化为一次性显示。 */
   if (CFG.cn.gateway){
     var sat = '';
     try { sat = localStorage.getItem('sxg_star_session') || ''; } catch(e){}
     var q0 = '';
+    var parts = [];
     var last = log[log.length-1];
     if (last && Array.isArray(last.content)){
-      q0 = last.content.filter(function(p){ return p && p.type === 'text'; }).map(function(p){ return p.text; }).join('\n');
+      parts = last.content.filter(function(p){ return p && (p.type === 'text' || p.type === 'image_url'); });
+      q0 = parts.filter(function(p){ return p.type === 'text'; }).map(function(p){ return p.text; }).join('\n');
     } else if (last) { q0 = textOf(last.content); }
     var hist = log.slice(0, -1).slice(-8).map(function(m){ return { role: m.role, content: textOf(m.content).slice(0,200) }; });
     var res = await fetch(CFG.cn.gateway.replace(/\/$/, ''), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question: q0, history: hist, route: 'cn', sat: sat })
+      body: JSON.stringify({ question: q0, history: hist, route: 'cn', sat: sat, parts: parts })
     });
     if (!res.ok){ var et = await res.text(); throw new Error('国内服务端返回 ' + res.status + '：' + et.slice(0,180)); }
     var d = await res.json();

@@ -16,7 +16,9 @@
    接口（与 Cloudflare 版完全一致）
    --------------------------------
    请求 POST application/json：
-     { "question": "1~500 字", "history": [{"role":"user|assistant","content":"≤200字"}], "route": "cn", "quotaTier": "full|guest|revoked" }
+     { "question": "1~500 字", "history": [{"role":"user|assistant","content":"≤200字"}],
+       "route": "cn", "sat": "<OAuth 加密令牌>",
+       "parts": [{"type":"text","text":"…"}|{"type":"image_url","image_url":{"url":"data:image/...;base64,..."}}] }
    响应：
      200 { "answer": "…", "route": "cn" }
      400 { "error": "question-required-1-to-500-chars" | "invalid-json" }
@@ -35,6 +37,9 @@
    ⑤ max_tokens 限制输出
    ⑥ 每 IP 分档限流（2026-11-26）：full 20 次/小时、guest 5 次/24 小时、revoked 5 次/小时（内存版，见下方「已知限制」）
    ⑦ API Key 只从环境变量读：DASHSCOPE_API_KEY，代码与仓库里绝不落明文
+   ⑧ 多模态 parts（2026-11-30）：只收 data:image/(jpeg|png|webp);base64 白名单，
+      禁 http(s) 外链防 SSRF，8 条 / 单图 7MB / 文本 4000 字上限；带图服务端切
+      DASHSCOPE_MODEL_VISION 白名单模型，前端传的 model/modelTier 一律不看
 
    已知限制（诚实说明，别当它能扛量）
    ----------------------------------
@@ -52,6 +57,9 @@ const SITE_ORIGIN = 'https://dujeongil-galaxy.github.io';
 
 const DASHSCOPE_URL = 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions';
 const DEFAULT_MODEL = 'qwen-plus'; // 可在环境变量 DASHSCOPE_MODEL 覆盖
+// 2026-11-30 补回附件：带图走服务端白名单视觉模型（百炼 OpenAI 兼容模式现行示例 qwen3-vl-plus），
+// 前端传的 model/modelTier 一律不看——视觉模型不参与档位分级，与 CF 线路「带图固定视觉模型」对齐。
+const DEFAULT_VISION_MODEL = 'qwen3-vl-plus'; // 可在环境变量 DASHSCOPE_MODEL_VISION 覆盖
 // 每 IP 分档限流（2026-11-26 站长改版，与 Cloudflare 版逐档对齐）：
 //   full    登录 + 首次 Star 有效 → 20 次 / 1 小时
 //   guest   未登录访客（从未 Star）→ 5 次 / 24 小时
@@ -209,6 +217,25 @@ function clientIp(event) {
   return (ctx.sourceIp || ctx.identity && ctx.identity.sourceIp) || 'unknown';
 }
 
+// ---------- 多模态 parts 清洗（2026-11-30 补回附件，与 CF Worker 同规则）----------
+// 前端把 JPG/PNG/WEBP 与 PDF 扫描页解析成 data URL，DOCX/PDF 文本层抽成 text；
+// 这里只收 OpenAI 兼容的 {type:'text'|'image_url'} 数组。安全：禁 http(s) 外链
+// （会被当成 SSRF 通道）、限制条数与 base64 体积，与 CF 版逐条对齐。
+function sanitizeParts(input) {
+  if (!Array.isArray(input)) return [];
+  return input
+    .filter((p) => p && (p.type === 'text' || p.type === 'image_url'))
+    .slice(0, 8)
+    .map((p) => {
+      if (p.type === 'text') return { type: 'text', text: String(p.text || '').slice(0, 4000) };
+      const url = p.image_url && typeof p.image_url.url === 'string' ? p.image_url.url : '';
+      // 只接受 data:image/(jpeg|png|webp);base64,...；其它一律丢弃（含 http 外链）
+      if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(url) || url.length > 7 * 1024 * 1024) return null;
+      return { type: 'image_url', image_url: { url } };
+    })
+    .filter(Boolean);
+}
+
 // 限流：内存滑窗（单函数隔离，方便日后换 Redis）
 // 窗口按档位传进来（guest 24 小时 / full、revoked 1 小时），上限同理。
 const rateBuckets = new Map();
@@ -268,6 +295,11 @@ export async function handler(event, context) {
     .slice(-8)
     .map((m) => ({ role: m.role, content: m.content.slice(0, 200) }));
 
+  // 多模态 parts（2026-11-30）：与 CF 同一套白名单清洗，hasImage 只决定模型/输出长度，
+  // 不参与档位判定——附件门禁在前端已按 starStatus().attachUnlocked 锁死，服务端不另开口子。
+  const parts = sanitizeParts(body.parts);
+  const hasImage = parts.some((p) => p.type === 'image_url');
+
   // 线路标识：本函数天然是 cn；若前端误传 cf 也如实保留，只做说明用途
   const route = (body.route === 'cf' || body.route === 'cn') ? body.route : 'cn';
 
@@ -295,15 +327,20 @@ export async function handler(event, context) {
   if (!apiKey) return jsonResponse({ error: 'missing-api-key' }, 500, echoOrigin);
   // 模型也按服务端档位选（2026-11-29）：full 用配置模型，guest 用便宜模型压成本。
   // 前端传的 modelTier / model 一律不看——跟 CF 线路「服务端白名单定 model」对齐。
+  // 2026-11-30：带图固定走服务端白名单视觉模型，不参与档位分级（与 CF 版一致）；
+  // 只有 parts 全被丢弃（如外链图片）时才回落纯文本模型。
   const fullModel = process.env.DASHSCOPE_MODEL || DEFAULT_MODEL;
   const guestModel = process.env.DASHSCOPE_MODEL_GUEST || 'qwen-turbo';
-  const model = quotaTier === 'full' ? fullModel : guestModel;
+  const visionModel = process.env.DASHSCOPE_MODEL_VISION || DEFAULT_VISION_MODEL;
+  const model = hasImage ? visionModel : (quotaTier === 'full' ? fullModel : guestModel);
 
   // ---------- 调百炼（OpenAI 兼容模式）----------
+  // 有 parts 时 user content 传数组（多模态）；否则退回纯文本 question，保持老契约。
+  const userContent = parts.length ? parts : question;
   const messages = [
     { role: 'system', content: SYSTEM_PROMPT + routeNotice(route) },
     ...history,
-    { role: 'user', content: question },
+    { role: 'user', content: userContent },
   ];
 
   try {
@@ -316,7 +353,8 @@ export async function handler(event, context) {
       body: JSON.stringify({
         model: model,
         messages: messages,
-        max_tokens: 3000,
+        // 视觉模型单价更高，带图时压低输出省额度（与 CF 版 1200/3000 口径对齐）
+        max_tokens: hasImage ? 1200 : 3000,
         temperature: 0.3,
       }),
     });
