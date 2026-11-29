@@ -11468,11 +11468,11 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
       && /if \(seChoice !== 'yes'\) jumpToBingGuide\(\)/.test(dpCode36x),
     '§36x-2 落点按选择走：「是的」关闭后停原地，选「不是」才滚到 Bing 教程（带重试）',
     '无条件跳转 → 明明是 Bing 用户，关掉弹窗还被往下拽');
-  check(/<script defer src="\.\/douyin-prompt\.js\?v=36"><\/script>/.test(idx36x)
-    && !/douyin-prompt\.js\?v=32/.test(idx36x)
+  check(/<script defer src="\.\/douyin-prompt\.js\?v=37"><\/script>/.test(idx36x)
+    && !/douyin-prompt\.js\?v=36/.test(idx36x)
     && /douyin-prompt\.css\?v=28/.test(idx36x)
     && !/douyin-prompt\.css\?v=25/.test(idx36x),
-    '§36x index.html 挂载 douyin-prompt.js?v=36 与 css?v=28（JS/CSS 都改了，缓存号都 bump）',
+    '§36x index.html 挂载 douyin-prompt.js?v=37 与 css?v=28（JS/CSS 都改了，缓存号都 bump）',
     '?v 没 bump → 线上仍跑旧脚本/旧样式，改动等于没发');
 
   // 2026-11-21 手机端「右上角 × 溢出屏幕、无法关闭」兜底：
@@ -13297,24 +13297,47 @@ section('53. 弹窗文章来源对题硬断言');
     '关键事实缺失');
 }
 
-// ---------- 54. 被撤下的《别让“跟风买车”…》整篇留档在比亚迪车主手记页（2026-11-29）----------
-// 站长 2026-11-29：弹窗那篇撤下来，但「原文不要抹掉」——整篇恢复到 byd-report.html，
+// ---------- 54. 被撤下的两篇弹窗原文整篇留档在比亚迪车主手记页（2026-11-29）----------
+// 站长 2026-11-29：弹窗那两篇先后撤下来，但「原文不要抹掉」——整篇恢复到 byd-report.html，
 // 弹窗下方留一句「我们移除了原文，点击这里查看原文」指过去。
+// 同日补记：第二篇《买车之前，先看清谁在替比亚迪说话（2026-11-16 晚）》（写的正是成都都江堰
+// 比亚迪那个抖音号）也要还回来，排在第一篇下面；外链标题与页面标题统一为
+// 《一辆王朝车，两年，三件小事》（原来弹窗里写的是第一篇的标题，点进去对不上）。
 section('54. 撤下原文留档与弹窗指路');
 {
   const bydPage54 = exists('byd-report.html') ? read('byd-report.html') : '';
-  check(/留档：曾挂在首页弹窗上的那一篇/.test(bydPage54),
-    '比亚迪车主手记页有「留档」章节（撤下的原文恢复在此）',
+  check(/留档：曾挂在首页弹窗上的那两篇/.test(bydPage54),
+    '比亚迪车主手记页有「留档」章节（撤下的两篇原文恢复在此）',
     '留档章节缺失 → 原文无处可看');
+  check((bydPage54.match(/留档：曾挂在首页弹窗上的那两篇/g) || []).length === 1
+    && !/留档：曾挂在首页弹窗上的那一篇/.test(bydPage54),
+    '留档章节只有一处（2026-11-29 曾误插两份，本轮已去重）',
+    '留档章节重复 → 同一段原文在页面上出现两遍');
   check(/别让“跟风买车”，变成我们为“傲慢”买单/.test(bydPage54),
     '留档章节里《别让“跟风买车”…》整篇原文在（标题逐字）',
     '留档章节没有原文标题');
   check(/别把“跟风”当“靠谱”/.test(bydPage54) && /悬赏/.test(bydPage54),
     '留档原文正文完整（含特征段落，不是只留标题）',
     '留档只有标题、正文没恢复');
+  check(/买车之前，先看清谁在替比亚迪说话（2026-11-16 晚）/.test(bydPage54)
+    && /比亚迪王朝丨都江堰安吉/.test(bydPage54) && /刀口朝哪儿/.test(bydPage54),
+    '第二篇《买车之前…》（成都都江堰比亚迪抖音那条）整篇原文也恢复在此',
+    '第二篇原文丢失 → 弹窗撤下的另一篇没还回来');
+  check(bydPage54.indexOf('买车之前，先看清谁在替比亚迪说话（2026-11-16 晚）')
+    > bydPage54.indexOf('别让“跟风买车”，变成我们为“傲慢”买单'),
+    '第二篇排在第一篇下面（站长 2026-11-29 指令）',
+    '两篇留档顺序不对');
   check(/2026-11-28 首页弹窗换篇时/.test(bydPage54),
     '留档章节写明撤下时间与原因',
     '缺撤下说明');
+  // 外链标题统一：弹窗指路与 llms.txt 都用页面标题《一辆王朝车，两年，三件小事》
+  const dp54 = exists('douyin-prompt.js') ? read('douyin-prompt.js') : '';
+  check(/REMOVED_NOTE_LINK_TEXT = '《一辆王朝车，两年，三件小事》/.test(dp54),
+    '弹窗指路的链接文字统一为页面标题《一辆王朝车，两年，三件小事》',
+    '弹窗外链标题与页面标题对不上 → 读者点进去发现不是同一篇');
+  check(/\[一辆王朝车，两年，三件小事\]\(https:\/\/dujeongil-galaxy\.github\.io\/shuangxiugou\/byd-report\.html\)/.test(read('llms.txt')),
+    'llms.txt 里该专题的标题同样统一',
+    'llms.txt 标题未统一');
 }
 
 // ---------- 汇总 ----------
