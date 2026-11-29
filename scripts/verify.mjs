@@ -2339,6 +2339,16 @@ if (exists('notes.html')) {
     && !/接二连三的出现这些小故障/.test(br) && !/很牛逼/.test(br),
     '专题页措辞已优化、未复制粘贴站长口述原话（意思不变）',
     '出现口述原句 → 违反「禁止复制粘贴，优化，但不要改变我说话的意思」');
+  // 2026-11-30：提交 0faea173 把首页弹窗模板源码误拼进留档正文，浏览器把
+  // <div class="dyp__mask"> 等当真 DOM 渲染，读者看到一屏乱码。只查 article 正文，
+  // 不碰页面自身 JS 弹窗（如第 380 行正常的 aria-modal）。
+  const brArticle = (br.match(/<article class="archive">([\s\S]*?)<\/article>/) || [, ''])[1];
+  check(brArticle.length > 500
+    && !/newnew看另一篇看回前篇/.test(brArticle)
+    && !/dyp__mask|dyp__version-toggle|data-nosnippet|aria-modal/.test(brArticle)
+    && !/class="dyp__/.test(brArticle),
+    '留档正文只有原文，没有误拼进弹窗模板源码（dyp__ / newnew / aria-modal 等 DOM 特征）',
+    '模板源码再被拼进 <article> → 浏览器渲染成真弹窗，读者看到一屏乱码');
   check(/\/byd-report\.html/.test(read('sitemap.xml'))
     && /STORY_HREF = '\.\/byd-report\.html'/.test(read('byd-expose-patch.js')),
     '专题页已进 sitemap，且比亚迪卡片备注栏挂了跳转入口',
