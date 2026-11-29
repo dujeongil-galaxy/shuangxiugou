@@ -285,7 +285,8 @@ Star 只认第一次点亮。系统检测到取消后，即便重新点亮也不
 
 ### 加品牌的数据链（摘要）
 
-真相源只有 `data/imported-brands.json`：改它 → `python scripts/import-brands.py` 生成详情页 / 卡片配置 / noscript / 品牌索引 / sitemap → 重建拼音索引并 bump `?v` → 重建证据链公示 → 跑 verify 与三个相关测试。卡片锚点必须指向上一张卡的 **id**，不许指 h3 文本。完整五步与 16 张早期手工卡说明见 [细则：加品牌的数据链](./README-细则.md#import-brands)。
+真相源只有 `data/imported-brands.json`：改它 → `python scripts/import-brands.py` 生成详情页 / 卡片配置 / noscript / 品牌索引 / sitemap → 重建拼音索引并 bump `?v` → 重建证据链公示 → 跑 verify 与三个相关测试。
+- **新增品牌卡必须同时登记「最新新增的企业」（2026-11-29 定规，长期有效）**：新卡要①在品牌数据里写 `registeredAt`（详情页副标题会显示「登记于 YYYY-MM-DD」）②在 `data/recent-brands.json` 的 `entries` 追加一条（slug / name / date / kind / grade / note / href，`date` 与 `registeredAt` 一致）③重跑 `python scripts/gen-recent-brands.py` 并把首页 `recent-brands-data.js?v=N` 的 N +1。首页公告栏右侧「最新新增的企业」面板展示的就是这份登记，**只建卡不登记 = 新卡在首页这个入口里根本不存在**。**这条对任何建卡方一视同仁**（站长本人、任何 AI 助手、手工建卡都一样），verify §55 机器强制。完整条款见 [细则：加品牌的数据链](./README-细则.md#加品牌的数据链)。卡片锚点必须指向上一张卡的 **id**，不许指 h3 文本。完整五步与 16 张早期手工卡说明见 [细则：加品牌的数据链](./README-细则.md#import-brands)。
 
 ### 文档分工（别写错地方）
 

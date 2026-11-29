@@ -11585,7 +11585,7 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     '§37a 数据文件与 JSON 完全一致（最新 5 条、顺序一致）',
     '改了 JSON 没重跑生成器 → 面板展示的还是旧清单');
 
-  check(/<script defer src="\.\/recent-brands-data\.js\?v=1"><\/script>/.test(idx37a)
+  check(/<script defer src="\.\/recent-brands-data\.js\?v=2"><\/script>/.test(idx37a)
     && /<script defer src="\.\/recent-brands\.js\?v=3"><\/script>/.test(idx37a),
     '§37a 首页按序挂载数据文件与补丁脚本（data ?v=1 / 补丁 ?v=3）',
     '脚本没挂或顺序反了 → 补丁读不到数据，按钮静默不出现');
@@ -13338,6 +13338,110 @@ section('54. 撤下原文留档与弹窗指路');
   check(/\[一辆王朝车，两年，三件小事\]\(https:\/\/dujeongil-galaxy\.github\.io\/shuangxiugou\/byd-report\.html\)/.test(read('llms.txt')),
     'llms.txt 里该专题的标题同样统一',
     'llms.txt 标题未统一');
+}
+
+// ---------- 55. 新增品牌卡必须登记「最新新增的企业」（2026-11-29 定规，长期有效） ----------
+// 站长 2026-11-29：三张新卡（三只松鼠 / 京东外卖 / 铂智）建完没有登记到
+// data/recent-brands.json，首页公告栏右侧「最新新增的企业」面板还停在 11-15 的两条，
+// 新卡在首页根本看不到。定规：新增品牌卡必须同时留痕 + 登记，规则写进
+// README / README-细则 / AGENTS.md，并对**任何建卡方（站长本人、任何 AI 助手、手工建卡）**一视同仁。
+// 本节把它变成机器强制：留痕 → 必须已登记；登记 → 必须对得上真实卡；规则文本必须在三处。
+section('55. 新增品牌卡必须登记「最新新增的企业」');
+{
+  const regPath = 'data/recent-brands.json';
+  const regTxt = exists(regPath) ? read(regPath) : '';
+  let reg = null;
+  try { reg = JSON.parse(regTxt); } catch (e) { reg = null; }
+  check(!!reg && Array.isArray(reg.entries) && reg.entries.length > 0,
+    '§55a 登记列表 data/recent-brands.json 可解析且非空',
+    '登记列表缺失或解析失败 → 首页「最新新增的企业」面板无从生成');
+  const regList = reg && Array.isArray(reg.entries) ? reg.entries : [];
+
+  // ① 登记每条都要对得上真实卡：详情页存在 + 档位徽标一致 + href 有效
+  const badReg = [];
+  for (const e of regList) {
+    const rel = 'brand/' + e.slug + '.html';
+    if (!exists(rel)) { badReg.push(e.slug + '（详情页不存在）'); continue; }
+    const page = read(rel);
+    const g = (page.match(/class="badge"[^>]*>([A-Z])\s*级/) || [])[1];
+    if (!g) { badReg.push(e.slug + '（详情页无档位徽标）'); continue; }
+    if (g !== e.grade) badReg.push(e.slug + '（登记 ' + e.grade + ' ≠ 页面 ' + g + '）');
+    const hrefFile = String(e.href || '').split('#')[0].replace(/^\.\//, '');
+    if (!hrefFile || !exists(hrefFile)) badReg.push(e.slug + '（href 无效）');
+  }
+  check(badReg.length === 0,
+    '§55b 登记列表每条都对得上真实卡（详情页存在 + 档位徽标一致 + href 有效）',
+    badReg.join('；'));
+
+  // ② 数据里留了 registeredAt 的新卡，必须已登记且日期一致
+  let dataBrands = [];
+  try { dataBrands = JSON.parse(read('data/imported-brands.json')).brands || []; } catch (e) { dataBrands = []; }
+  const missed = [];
+  for (const b of dataBrands) {
+    if (!b || !b.registeredAt) continue;
+    const hit = regList.find(e => e.slug === b.slug);
+    if (!hit) { missed.push(b.slug + '（有 registeredAt 但未登记）'); continue; }
+    if (hit.date !== b.registeredAt) missed.push(b.slug + '（登记 ' + hit.date + ' ≠ registeredAt ' + b.registeredAt + '）');
+  }
+  check(missed.length === 0,
+    '§55c 留了 registeredAt 的新卡都在登记列表里（漏登即判红）',
+    missed.join('；'));
+
+  // ③ 详情页副标题标了「登记于」的卡（手写卡同样适用），必须已登记且日期一致
+  const missed2 = [];
+  const missingMark = [];
+  let brandFiles = [];
+  try { brandFiles = readdirSync(ROOT + '/brand').filter(f => f.endsWith('.html')); } catch (e) { brandFiles = []; }
+  for (const f of brandFiles) {
+    const slug = f.replace(/\.html$/, '');
+    const page = read('brand/' + f);
+    const m = page.match(/<p class="sub">([^<]*)<\/p>/);
+    const dm = m ? m[1].match(/登记于\s*(\d{4}-\d{2}-\d{2})/) : null;
+    const b = dataBrands.find(x => x && x.slug === slug);
+    // 数据里留了登记日期 → 详情页必须把「登记于」显示出来，且与数据一致（留痕要可见，不能只藏在数据里）
+    if (b && b.registeredAt) {
+      if (!dm) missingMark.push(slug + '（数据有 registeredAt 但详情页没显示「登记于」）');
+      else if (dm[1] !== b.registeredAt) missingMark.push(slug + '（页面 ' + dm[1] + ' ≠ 数据 ' + b.registeredAt + '）');
+    }
+    if (!dm) continue;
+    const hit = regList.find(e => e.slug === slug);
+    if (!hit) { missed2.push(slug + '（详情页写了登记于但未登记）'); continue; }
+    if (hit.date !== dm[1]) missed2.push(slug + '（登记 ' + hit.date + ' ≠ 页面 ' + dm[1] + '）');
+  }
+  check(missed2.length === 0,
+    '§55d 详情页标了「登记于」的卡都在登记列表里（手写卡同样适用）',
+    missed2.join('；'));
+  check(missingMark.length === 0,
+    '§55d-2 数据里有 registeredAt 的卡，详情页副标题必须显示「登记于」且日期一致',
+    missingMark.join('；'));
+
+  // ④ 面板产物与登记列表重算结果逐字一致
+  const dyTxt = exists('recent-brands-data.js') ? read('recent-brands-data.js') : '';
+  const mm = dyTxt.match(/window\.__SXG_RECENT__\s*=\s*([\s\S]*?);\s*$/m);
+  let payload = null;
+  try { payload = JSON.parse(mm ? mm[1] : 'null'); } catch (e) { payload = null; }
+  const nShow = reg && typeof reg.displayCount === 'number' ? reg.displayCount : 5;
+  const expect = regList.slice()
+    .sort((a, b) => (a.date === b.date ? 0 : (a.date < b.date ? 1 : -1)))
+    .slice(0, nShow)
+    .map(e => ({ slug: e.slug, name: e.name, date: e.date, kind: e.kind, grade: e.grade, note: e.note, href: e.href }));
+  check(!!payload && payload.total === regList.length && JSON.stringify(payload.items) === JSON.stringify(expect),
+    '§55e 面板展示 = 登记列表按日期倒序的前 N 条（产物与真相源一致）',
+    '产物与 data/recent-brands.json 对不上 → 面板显示的是过期登记');
+
+  // ⑤ 规则文本必须在 README / 细则 / AGENTS 三处在位
+  const rd55 = exists('README.md') ? read('README.md') : '';
+  const xd55 = exists('README-细则.md') ? read('README-细则.md') : '';
+  const ag55 = exists('AGENTS.md') ? read('AGENTS.md') : '';
+  check(/最新新增的企业/.test(rd55) && /registeredAt/.test(rd55),
+    '§55f README 写明新卡必须登记「最新新增的企业」（规则不写进文档等于没有）',
+    'README 规则缺失');
+  check(/最新新增的企业/.test(xd55) && /registeredAt/.test(xd55),
+    '§55g 细则里有完整条款',
+    '细则条款缺失');
+  check(/最新新增的企业/.test(ag55) && /registeredAt/.test(ag55),
+    '§55h AGENTS.md 里有给所有 AI 助手的同一条规则',
+    'AGENTS.md 缺规则 → 换一个 AI 助手就会重犯');
 }
 
 // ---------- 汇总 ----------

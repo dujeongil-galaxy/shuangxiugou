@@ -2,8 +2,35 @@
    真相源：data/recent-brands.json（新增登记后重跑生成器）。*/
 window.__SXG_RECENT__ = {
   "displayCount": 5,
-  "total": 6,
+  "total": 9,
   "items": [
+    {
+      "slug": "threesquirrel",
+      "name": "三只松鼠",
+      "date": "2026-11-29",
+      "kind": "新增品牌卡（证据不足）",
+      "grade": "U",
+      "note": "员工宿舍住宿保障争议、企业已致歉；双休口径零可采信证据，判 U 级",
+      "href": "brand/threesquirrel.html"
+    },
+    {
+      "slug": "bozhi",
+      "name": "铂智",
+      "date": "2026-11-29",
+      "kind": "新增品牌卡",
+      "grade": "C",
+      "note": "制造端两班倒、做六休一（月休 4 天）；销售端 4S 店接受晚间与周末工作",
+      "href": "brand/bozhi.html"
+    },
+    {
+      "slug": "jd-waimai",
+      "name": "京东外卖",
+      "date": "2026-11-29",
+      "kind": "新增品牌卡",
+      "grade": "C",
+      "note": "平台方口径：全职骑手每月休 4 天，签劳动合同 + 五险一金",
+      "href": "brand/jd-waimai.html"
+    },
     {
       "slug": "hikvision",
       "name": "海康威视",
@@ -21,33 +48,6 @@ window.__SXG_RECENT__ = {
       "grade": "C",
       "note": "五地门店招聘 JD 交叉：月休 2 天、班次 10–12 小时；加盟门店口径，非总部统一制度",
       "href": "brand/hushangayi.html"
-    },
-    {
-      "slug": "gac-toyota",
-      "name": "广汽丰田",
-      "date": "2026-11-13",
-      "kind": "新增品牌卡",
-      "grade": "B",
-      "note": "按公开口径建卡，卡面备注栏挂两条公开视频线索并同步证据链",
-      "href": "brand/gac-toyota.html"
-    },
-    {
-      "slug": "xiaomi-auto",
-      "name": "小米汽车",
-      "date": "2026-11-13",
-      "kind": "新增品牌卡",
-      "grade": "B",
-      "note": "建卡初评 C 级，站长当日人工介入上调 B 级（双休不稳 · 大小周观察）",
-      "href": "brand/xiaomi-auto.html"
-    },
-    {
-      "slug": "leapmotor",
-      "name": "零跑汽车",
-      "date": "2026-11-12",
-      "kind": "新增品牌卡",
-      "grade": "C",
-      "note": "新增 C 级自定义卡；卡面备注注明「内容真实性存疑，请注意甄别」",
-      "href": "brand/leapmotor.html"
     }
   ]
 };

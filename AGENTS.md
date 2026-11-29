@@ -33,6 +33,24 @@
 
 ---
 
+## 新增品牌卡：必须登记「最新新增的企业」（硬规则，任何 AI 同样适用）
+
+在本站**新增一张品牌卡**，除了建卡本身，还必须同步做三件事，否则 verify §55 直接判红：
+
+1. `data/imported-brands.json` 对应条目写 `"registeredAt": "YYYY-MM-DD"`；
+2. `data/recent-brands.json` 的 `entries` 追加一条登记（`slug / name / date / kind / grade / note / href`），
+   `date` 与 `registeredAt` 一致；
+3. 重跑 `python scripts/gen-recent-brands.py`，并把首页 `recent-brands-data.js?v=N` 的 N +1。
+
+**为什么**：首页公告栏右侧「最新新增的企业」面板展示的就是这份登记列表；
+只建卡不登记，新卡在首页这个入口里就不存在，读者看不到。
+
+**这条规则对所有 AI 助手一视同仁**（Claude Code / Cursor / Copilot / …）：
+不要因为「指令只说了建卡」就跳过登记，也不要留「下次再补」。
+完整条款见 [README-细则.md](./README-细则.md)。
+
+---
+
 ## 自定义品牌卡的技术约束（改前必读）
 
 首页品牌卡分两种，**行为不一样**：

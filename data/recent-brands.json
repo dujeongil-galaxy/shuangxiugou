@@ -1,7 +1,34 @@
 {
-  "_note": "首页「最新新增的企业」面板的单一真相源。按 date 倒序取 displayCount 条展示（同日保持本文件顺序）。新增品牌卡或登记重要动态后，请在 entries 追加一条并重跑 python scripts/gen-recent-brands.py。",
+  "_note": "首页「最新新增的企业」面板的单一真相源。按 date 倒序取 displayCount 条展示（同日保持本文件顺序）。【硬规则 2026-11-29】新增品牌卡（无论谁建、用哪个工具建）必须同时做两件事：① 在品牌数据里写 registeredAt（详情页副标题会显示「登记于 YYYY-MM-DD」）；② 在本文件 entries 追加一条登记并重跑 python scripts/gen-recent-brands.py。漏登 = 新卡在首页面板里看不到；verify §55 会判红。",
   "displayCount": 5,
   "entries": [
+    {
+      "slug": "threesquirrel",
+      "name": "三只松鼠",
+      "date": "2026-11-29",
+      "kind": "新增品牌卡（证据不足）",
+      "grade": "U",
+      "note": "员工宿舍住宿保障争议、企业已致歉；双休口径零可采信证据，判 U 级",
+      "href": "brand/threesquirrel.html"
+    },
+    {
+      "slug": "bozhi",
+      "name": "铂智",
+      "date": "2026-11-29",
+      "kind": "新增品牌卡",
+      "grade": "C",
+      "note": "制造端两班倒、做六休一（月休 4 天）；销售端 4S 店接受晚间与周末工作",
+      "href": "brand/bozhi.html"
+    },
+    {
+      "slug": "jd-waimai",
+      "name": "京东外卖",
+      "date": "2026-11-29",
+      "kind": "新增品牌卡",
+      "grade": "C",
+      "note": "平台方口径：全职骑手每月休 4 天，签劳动合同 + 五险一金",
+      "href": "brand/jd-waimai.html"
+    },
     {
       "slug": "hikvision",
       "name": "海康威视",
