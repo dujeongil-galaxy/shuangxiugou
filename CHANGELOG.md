@@ -4,6 +4,16 @@
 
 ---
 
+### fix：CN 网关改用智谱零费率模型，撤销百炼 90 天一次性额度（2026-11-30 · 提交 `ab44aa47`）
+
+- **背景**：站长明确不付费、不想周期性回来改配置。CN 网关原用百炼，但其免费是「新人额度」——每模型 100 万 token、90 天作废、不补发不重置、同一实名主体不能重领，到期要么按量付费要么停服。与诉求冲突。
+- **改动**：
+  - `ai-worker-aliyun/index.mjs`：端点 `dashscope.aliyuncs.com/compatible-mode/v1` → `open.bigmodel.cn/api/paas/v4/chat/completions`；模型 `qwen-plus`/`qwen-turbo`/`qwen3-vl-plus` → 零费率 `glm-4.7-flash`/`glm-4.6v-flash`；环境变量 `DASHSCOPE_*` → `ZHIPU_*`（full/guest 同为免费模型，不再分档降模型）；`sanitizeParts()` 在白名单校验后剥 `data:` 前缀，按裸 base64 转发（智谱视觉模型明确支持裸 base64、未声明 data: 前缀）。
+  - `scripts/test-ai-worker-aliyun.cjs`：mock 端点/模型名改智谱，新增裸 base64 断言，70 项全绿。
+  - `scripts/verify.mjs`：§21h-3c 新增两条（智谱端点+零费率模型+无百炼残留、图片剥前缀）；8042/8050 口径断言改智谱。
+  - `ai-worker-aliyun/README.md`：整段改写——开通智谱拿 Key、零费率口径、环境变量表、费用段删掉「额度用完转按量付费」。
+- **验证**：阿里云 70 项 + CF 99 项全绿；verify 全绿；故障注入写回百炼端点/模型判红两条，还原复绿。sat 验签、服务端判档、CORS 白名单、限流口径均未改动。
+
 ### fix：删除留档正文误拼的弹窗模板乱码，加断言防回归（2026-11-30 · 提交 `6dda581a`）
 
 - **背景**：用户截图反馈 `byd-report.html#archive-20261116` 留档正文末尾是一屏乱码，问「为什么还不删除」。核实为提交 `0faea173` 把首页弹窗模板源码当正文拼进了 `<article>`，浏览器把其中真实标签当 DOM 渲染出「看另一篇 / 公益提醒 / 8秒后可关闭」等按钮。
