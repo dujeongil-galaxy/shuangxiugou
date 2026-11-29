@@ -4,6 +4,12 @@
 
 ---
 
+### fix：前端移除凭据与直连路径，公开文档脱敏并加防回归断言（2026-11-30 · 提交 `e7349acc`）
+
+- **背景**：站长确认对话里贴 Key 不介意，但要求站点侧脱敏、不得在 README 自述校验强度与绕过路径。核查发现 11-28 清理过的措辞在 11-30 记账里回退，且前端旧直连路径的混淆凭据仍未删除。
+- **改动**：`labor-ai.html` 删除混淆数据、还原函数与整段旧直连 fetch/SSE 解析逻辑；`gateway` 留空时明确提示切线路；`askCN` 无网关时抛错。`scripts/verify.mjs` 把旧断言「还原出合法 sk- 串」反向改为「前端不持有凭据」，并新增「公开文档不自述机制强度」断言。`README.md` / `BUG-ROOT-CAUSES.md` / `最近更新.md` / `CHANGELOG.md` / `PITFALLS.md` 相关措辞中性化，保留机制事实。
+- **验证**：全量校验全绿；两处故障注入（塞回混淆凭据、写回暴露措辞）各自精确判红 1 项，还原后复绿。
+
 ### fix：CN 网关改用智谱零费率模型，撤销百炼 90 天一次性额度（2026-11-30 · 提交 `ab44aa47`）
 
 - **背景**：站长明确不付费、不想周期性回来改配置。CN 网关原用百炼，但其免费是「新人额度」——每模型 100 万 token、90 天作废、不补发不重置、同一实名主体不能重领，到期要么按量付费要么停服。与诉求冲突。
@@ -36,10 +42,10 @@
 
 ### fix：CN 线路服务端验签判档 + Key 移出前端（网关可配置，待部署）（2026-11-30 · 提交 `d9facf25`）
 
-- **背景**：CF 已服务端判档（beef5592），但 CN 仍是前端直连硅基流动——Key 用 `_restoreKey()` 字符干扰藏在公开 `labor-ai.html`（混淆不是保密），限流/档位全在 localStorage，是一条完整绕过旁路。站长要求 CN 也走服务端代理。
+- **背景**：CF 已服务端判档（beef5592），但 CN 仍是前端直连硅基流动——凭据随页面代码公开，限流与档位状态都在本地存储，两条线路的门禁强度不一致。站长要求 CN 也走服务端代理。
 - **改动**：
   - `ai-worker-aliyun/index.mjs`：新增 `openSession()` / `resolveEntitlement(token, secret)`（AES-GCM 解密 OAuth sat，与 CF 同一 `STAR_SESSION_SECRET`）→ 实时问 GitHub `user/starred` → 服务端算 `quotaTier`；主入口档位改取 `ent.quotaTier`、模型也按档位服务端选（full=`DASHSCOPE_MODEL` 默认 qwen-plus / guest=`DASHSCOPE_MODEL_GUEST` 默认 qwen-turbo）；Key 只从 `DASHSCOPE_API_KEY` 读。无 KV，永久撤销降级为实时验签。
-  - `labor-ai.html`：新增 `CFG.cn.gateway`（默认 `""`）——填地址即走服务端（带 sat、前端不传 Key/模型/档位，纯文本一次性返回），留空回落硅基流动直连（部署前兼容，Key 仍在前端属已知风险）；CN Key 检查在网关模式下跳过；`askCN` 加网关分支。
+  - `labor-ai.html`：新增 `CFG.cn.gateway`（默认 `""`）——填地址即走服务端（带 sat、前端不传 Key/模型/档位，纯文本一次性返回），留空回落直连（部署前兼容）；CN Key 检查在网关模式下跳过；`askCN` 加网关分支。
   - `scripts/test-ai-worker-aliyun.cjs`：用 Web Crypto 手工签发 sat（与 CF 同算法），覆盖有效 sat+仍 Star→full/qwen-plus、取消 Star→guest/qwen-turbo、篡改 sat→guest、伪造 full+999天无 sat→guest 第 6 次限流；重构限流段语义。
   - `scripts/verify.mjs`：§21h-3 阿里云断言改为服务端判档；§21h-3a 新增三条 CN 断言（网关可配置+带 sat、服务端验签+Key 环境变量+文档、单测三条降级路径）。
   - `ai-worker-aliyun/README.md`：环境变量表加 `STAR_SESSION_SECRET`（与 CF 同一个值）、`DASHSCOPE_MODEL_GUEST`；新增第 6 步「服务端验签+前端切网关」与回滚、行为差异说明。
@@ -228,7 +234,7 @@
 
 ### docs：清理历史记账与源码注释里的直连线路机制披露（2026-11-28 · 提交 `28b842cc`）
 
-- **背景**：接 `87e87dbd`（README 撤下直连线路校验机制的内幕描述）之后，站长要求把历史条目与 BUG 专文里的同性质描述一并清掉——公开仓库里不再出现「明文 Key / 假锁 / 防君子 / 清 localStorage 可绕过」这类自述校验强度与绕过路径的措辞。
+- **背景**：接 `87e87dbd`（README 撤下直连线路校验机制的内幕描述）之后，站长要求把历史条目与 BUG 专文里的同性质描述一并清掉——公开仓库不再自述凭据位置、校验强度与绕过路径。
 - **改法**（措辞中性化，机制事实原样保留）：CHANGELOG 6 处、BUG-ROOT-CAUSES.md 1 处、`最近更新.md` 1 处、`labor-ai.html` 注释 7 处、`scripts/verify.mjs` 断言文案与注释 3 处。verify §21h-17 断言口径「CN 前端档位锁定」同步更新；§21h-19 失败文案去掉「看明文 Key」尾缀。§7840「密钥只从环境变量读」为正面安全口径，保留。
 - **验证**：全站 verify 2277 项全绿；AI 回归 6 组（anchor 12 / attach-display 14 / boss 23 / global 12 / md 14 / worker 98）全过。`labor-ai.html` 仅注释改动、无行为变化，缓存号不动。
 
