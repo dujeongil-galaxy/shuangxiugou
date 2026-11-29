@@ -5980,8 +5980,16 @@ section('20i. 星巴克公告框注入闸门（与苹果同构）');
     && /\.gate-unlocked-note\[hidden\]\s*\{\s*display:\s*none/.test(why),
     '解锁提示条存在且有 [hidden] 显示兜底',
     '提示条目前没有 display 规则，但兜底先写上，防哪天加了 display 盖掉 hidden');
-  check(/note\.hidden = false/.test(pg) && /请勿取消 Star/.test(why) && /更多福利/.test(why),
-    '解锁后显示「别取消 Star / 不定期更新更多福利」提示');
+  // 2026-11-29 站长指令：页面 Star 警示语全部下线（labor-ai routeTip 与 why 解锁提示条），
+  // 页面只提示去 GitHub 仓库 README 阅读规则；README 原句严格保留。
+  check(/note\.hidden = false/.test(pg)
+    && /已解锁/.test(why)
+    && /README/.test(why)
+    && !/请勿取消 Star/.test(why)
+    && !/不定期更新更多福利/.test(why)
+    && !/取消后再次访问会重新上锁/.test(why),
+    'why 页解锁提示条只提示 README 阅读规则，不再有「请勿取消 Star / 取消后重新上锁」警示',
+    '警示语回流 → 站长 2026-11-29「页面删警示、仅提示 README」口径失守');
   check(exists('scripts/test-photo-gate.cjs'),
     '存在门禁行为测试（jsdom + 桩 fetch，66 项）');
   // ---- 2026-10-26 站长指令：验证失败与 VPN 的关系要提示 ----

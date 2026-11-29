@@ -225,7 +225,8 @@
       .gate-msg--warn { color: #b45309; }
       .gate-msg--check { color: #0f766e; }
       .gate-unlock:disabled { opacity: .6; cursor: default; }
-      /* 解锁后的常驻提示（别取消 Star / 不定期更新福利）。
+      /* 解锁后的常驻提示（2026-11-29 站长指令：原「别取消 Star / 取消后果」类警示语
+         整句下线，只提示去 GitHub 仓库 README 阅读规则；README 原句严格保留）。
          这个类目前没有 display 规则，hidden 靠 UA 生效；但哪天加了 display
          就会盖掉它（photo-grid 同款坑）——兜底先写上，verify 有断言盯着。 */
       .gate-unlocked-note {
@@ -534,7 +535,7 @@
           </p>
         </div>
         <p class="gate-unlocked-note" id="sxg-gate-unlocked-note" hidden>
-          已解锁：请勿取消 Star，不定期更新更多福利。取消后再次访问会重新上锁。<br>
+          已解锁。Star 权益与额度规则请到 <a href="https://github.com/dujeongil-galaxy/shuangxiugou#readme" target="_blank" rel="noopener noreferrer">GitHub 仓库的 README</a> 中阅读。<br>
           <a href="https://pan.quark.cn/s/b998efeb7659" target="_blank" rel="noopener noreferrer">https://pan.quark.cn/s/b998efeb7659</a>
         </p>
         <p class="photo-status" id="sxg-photo-status" hidden></p>

@@ -26,7 +26,7 @@
 //   19. 限流 → 提示带重置时刻 → 到点自动重试 → 解锁
 //   20. 限流但读不到重置时刻 → 普通提示，不挂自动重试
 //   21. mount 层网络断 → 自动重试 2 次才报错
-//   22. 解锁后出现「别取消 Star / 更多福利」提示条；解锁前是藏的
+//   22. 解锁后出现「已解锁 + README 规则入口」提示条；解锁前是藏的
 //   23. 同一用户并发验证只打一次 API（防刷限流）
 //   24. 用户名带 @ 前缀也按裸名存储、也能解锁
 //   25. Cookie 记忆（localStorage 空）→ 再次访问自动验证解锁
@@ -237,7 +237,7 @@ const GATE_HTML = `
     </form>
     <p class="gate-msg" id="sxg-gate-msg" hidden></p>
   </div>
-  <p class="gate-unlocked-note" id="sxg-gate-unlocked-note" hidden>已解锁：请勿取消 Star，不定期更新更多福利。取消后再次访问会重新上锁。<br><a href="https://pan.quark.cn/s/b998efeb7659" target="_blank" rel="noopener noreferrer">https://pan.quark.cn/s/b998efeb7659</a></p>
+  <p class="gate-unlocked-note" id="sxg-gate-unlocked-note" hidden>已解锁。Star 权益与额度规则请到 <a href="https://github.com/dujeongil-galaxy/shuangxiugou#readme" target="_blank" rel="noopener noreferrer">GitHub 仓库的 README</a> 中阅读。<br><a href="https://pan.quark.cn/s/b998efeb7659" target="_blank" rel="noopener noreferrer">https://pan.quark.cn/s/b998efeb7659</a></p>
   <p class="photo-status" id="sxg-photo-status" hidden></p>
   <div class="photo-grid" id="sxg-photo-grid" hidden>
     <img data-enc="./photo-kuromi.jpg.enc" alt="a" />
@@ -516,8 +516,9 @@ function type(env, value) {
   api.verify('starfan', false);
   return wait(40).then(() => {
     const note = el(env, 'sxg-gate-unlocked-note');
-    check('解锁后提示条显示（别取消 Star / 更多福利）',
-      note.hidden === false && /请勿取消 Star/.test(note.textContent) && /更多福利/.test(note.textContent),
+    check('解锁后提示条显示（已解锁 + README 规则入口）',
+      note.hidden === false && /已解锁/.test(note.textContent) && /README/.test(note.textContent)
+        && !/请勿取消/.test(note.textContent) && !/更多福利/.test(note.textContent),
       note.textContent);
   });
 })();
