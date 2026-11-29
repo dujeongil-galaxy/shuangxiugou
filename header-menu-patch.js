@@ -150,7 +150,7 @@
     // 内容
     var p = document.createElement('p');
     p.style.cssText = 'margin:0 0 20px 0;font-size:14px;line-height:1.6;color:#475569;white-space:pre-line;';
-    p.innerHTML = 'GitHub 在大陆可能无法直接访问，如遇打不开请先开启 VPN。\n\n站长推荐：<a href="https://47.112.97.173:8000/register?aff=v17mHNYv" target="_blank" style="color:#0F766E;">点此购买</a>';
+    p.innerHTML = 'GitHub 在大陆可能无法直接访问，如遇打不开请先开启 VPN。\n\n站长推荐：<a href="https://47.112.97.173:8000/register?aff=v17mHNYv" target="_blank" style="color:#0F766E;">点此购买</a>\n\n新用户可享 1 元 1G 试用，先体验后付费，不满意随时停。';
     modal.appendChild(p);
     
     // 按钮容器
@@ -227,6 +227,43 @@
   // 拦截 Login GitHub 按钮点击：统一弹网络提示，确认后走 OAuth。
   // 不再用 localStorage 里的旧快照拦截状态弹窗：快照会过期、会与 GitHub 实际状态不一致，
   // 用户点「登录」就必须能重新登录，否则令牌过期 / 取消授权后无法恢复。
+  /* 2026-11-29 站长反馈：顶栏那颗 GitHub 按钮，即使已登录也一直显示「未知」。
+     原因：sxg_star_date 只在 OAuth 回调那一次写入——回调发生在本次修复之前时，
+     写进去的就是「未知」，本地快照再也没人更新。
+     修法：已登录的访客进站时用会话令牌向 /api/check-star 复核一次，拿到服务端
+     现查的 starred_at 就地更新；网络失败/令牌失效一律静默降级，不打断首屏。 */
+  var STAR_CHECK_ENDPOINT = 'https://shuangxiugou-ai-worker.ovpj01-hk.workers.dev/api/check-star';
+  function refreshStarState() {
+    var sat = '';
+    try { sat = localStorage.getItem('sxg_star_session') || ''; } catch (e) { return; }
+    if (!sat) return; // 未登录/老访客：没有令牌，维持原行为
+    var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { ctl.abort(); }, 6000) : null;
+    fetch(STAR_CHECK_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sat: sat }),
+      signal: ctl ? ctl.signal : undefined
+    }).then(function (res) {
+      if (!res.ok) return null;
+      return res.json();
+    }).then(function (d) {
+      if (!d) return;
+      if (d.status !== 'starred' && d.status !== 'not-starred') return;
+      try {
+        localStorage.setItem('sxg_github_logged_in', '1');
+        localStorage.setItem('sxg_github_has_star', d.status === 'starred' ? '1' : '0');
+        if (d.starRevoked) localStorage.setItem('sxg_star_revoked', '1');
+        if (typeof d.starDays === 'number') localStorage.setItem('sxg_star_days', String(d.starDays));
+        if (d.starredAtDate) localStorage.setItem('sxg_star_date', d.starredAtDate);
+      } catch (e) {}
+    }).catch(function () {
+      /* 断网/超时：静默降级，保持首屏快照 */
+    }).then(function () {
+      if (timer) clearTimeout(timer);
+    });
+  }
+
   function interceptLoginButton() {
     const loginBtn = document.querySelector('a[href*="/auth/github"]');
     if (loginBtn) {
@@ -243,11 +280,14 @@
 
   // 页面加载时检查登录状态
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', checkLoginStatusOnLoad);
+    document.addEventListener('DOMContentLoaded', function () {
+      checkLoginStatusOnLoad();
+      refreshStarState(); // 进站复核一次 Star 日期（已登录才有）
+    });
   } else {
     checkLoginStatusOnLoad();
+    refreshStarState();
   }
-
   // 等按钮加载出来后拦截点击
   setTimeout(interceptLoginButton, 1000);
   setTimeout(interceptLoginButton, 2000);

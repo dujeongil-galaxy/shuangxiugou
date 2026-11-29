@@ -221,6 +221,7 @@ footer{text-align:center;font-size:11px;color:#98a1b2;padding:10px 12px 16px;fle
     }
   ]
 }
+
 </script>
 <!-- SXG-AISEO:END -->
 </head>
@@ -483,7 +484,10 @@ function starStatus(){
   var date = localStorage.getItem('sxg_star_date') || '';
   var snap = parseInt(localStorage.getItem('sxg_star_days') || '0', 10) || 0;
   var live = starDaysFromDate(date);
-  var days = live >= 0 ? live : snap;
+  // 2026-11-29：Star 日期缺失/不可解析时**按 0 天算**，不再用快照天数兜底。
+  // 快照只是「上一次回调时服务器算出来的天数」，不是「Star 了几天」的证据；
+  // 拿它给档位，等于把「取不到日期」变成「白送 1 天 / 3 天模型」。
+  var days = live >= 0 ? live : 0;
   var tier, quotaLimit, windowMs, attachUnlocked;
   if (revoked){
     tier = 'revoked'; quotaLimit = RATE_REVOKED; windowMs = RATE_WINDOW_MS; attachUnlocked = true;
@@ -499,6 +503,7 @@ function starStatus(){
     attachUnlocked: attachUnlocked,
   };
 }
+
 
 /* 模型档位解锁：Star 天数决定能选到第几档，未 Star / 取消过锁死第 0 档。
    days 由 Star 日期（localStorage 的 sxg_star_date）配合当前时间实时算出，不用会冻结的快照；
@@ -1292,6 +1297,48 @@ async function askCF(question, history, parts, onPiece){
   if (!obj2.answer) throw new Error("Cloudflare 线路未返回内容：" + JSON.stringify(obj2).slice(0,120));
   return obj2.answer;
 }
+
+/* 2026-11-29：GitHub 在大陆直连常常打不开/很慢 —— 点 GitHub 链接前先说清楚，
+   别让人点过去才发现打不开。站长推荐的 VPN 新用户可享 1 元 1G 试用，先体验后付费。
+   弹窗给「继续前往 / 取消」两个出口，不替访客做决定。 */
+var SXG_VPN_ENTRY = 'https://47.112.97.173:8000/register?aff=v17mHNYv';
+function sxgShowVpnModal(url) {
+  if (document.getElementById('sxg-vpn-modal')) return;
+  var overlay = document.createElement('div');
+  overlay.id = 'sxg-vpn-modal';
+  overlay.style.cssText = 'position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:20px;';
+  var box = document.createElement('div');
+  box.style.cssText = 'background:#fff;border-radius:16px;max-width:420px;width:100%;padding:22px;box-shadow:0 20px 60px rgba(15,23,42,.3);color:#1e293b;font-size:14px;line-height:1.7;';
+  var h = document.createElement('div');
+  h.style.cssText = 'font-size:16px;font-weight:700;margin:0 0 10px;';
+  h.textContent = '⚠️ GitHub 在大陆地区可能无法直接访问';
+  box.appendChild(h);
+  var p = document.createElement('div');
+  p.innerHTML = '登录 GitHub、Star 需要访问 github.com，国内网络下可能打不开或很慢。<br>站长推荐的 VPN：<a href="' + SXG_VPN_ENTRY + '" target="_blank" rel="noopener" style="color:#0F766E;">新用户 1 元 1G 试用</a>（先体验后付费，不满意随时停）。';
+  box.appendChild(p);
+  var row = document.createElement('div');
+  row.style.cssText = 'display:flex;gap:10px;margin-top:16px;';
+  var go = document.createElement('button');
+  go.textContent = '仍然前往';
+  go.style.cssText = 'flex:1;padding:11px;background:#0F766E;color:#fff;border:none;border-radius:10px;font-size:14px;cursor:pointer;';
+  go.onclick = function () { document.body.removeChild(overlay); window.open(url, '_blank', 'noopener'); };
+  var cancel = document.createElement('button');
+  cancel.textContent = '先不去了';
+  cancel.style.cssText = 'flex:1;padding:11px;background:#f1f5f9;color:#64748b;border:none;border-radius:10px;font-size:14px;cursor:pointer;';
+  cancel.onclick = function () { document.body.removeChild(overlay); };
+  row.appendChild(go); row.appendChild(cancel);
+  box.appendChild(row);
+  overlay.appendChild(box);
+  overlay.onclick = function (e) { if (e.target === overlay) document.body.removeChild(overlay); };
+  document.body.appendChild(overlay);
+}
+document.addEventListener('click', function (ev) {
+  var a = ev.target && ev.target.closest ? ev.target.closest('a[href*="github.com"]') : null;
+  if (!a) return;
+  ev.preventDefault();
+  ev.stopPropagation();
+  sxgShowVpnModal(a.getAttribute('href'));
+}, true);
 </script>
 
 <!-- sxg-legal-links（全站法务与信息页链接；2026-11-17 AdSense 接入准备） -->

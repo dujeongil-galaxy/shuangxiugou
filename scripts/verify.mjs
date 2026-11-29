@@ -2169,13 +2169,17 @@ if (exists('notes.html')) {
   check(/车开回来才 81 天/.test(dp) && /海豹 08EV/.test(dp),
     '弹窗当前篇为海豹 08EV 失速事件新文《车开回来才 81 天，动力就没了》',
     '当前篇不是新文章 → 换篇没落地');
-  check(!/别把["“]跟风["”]当["“]靠谱/.test(dp) && !/比亚迪轮毂/.test(dp),
-    '《别让“跟风买车”…》已从弹窗正文撤下（正文特征句零残留）',
-    '旧文正文还在弹窗里 → 站长 2026-11-29 要求撤下的那篇没撤干净');
+  // 撤下 ≠ 抹掉：旧文特征句不得再出现在正文两个槽里（撤下的原文另存归档槽，
+  // 由 §54 断言在位——两件事分开查，别把「撤出正文」和「原文丢失」混成一件事）。
+  const art36x = (dp.match(/var ARTICLE_HTML = \[([\s\S]*?)\n  \]\.join\('\'\);/) || [, ''])[1];
+  const leg36x = (dp.match(/var LEGACY_HTML = \[([\s\S]*?)\n  \]\.join\('\'\);/) || [, ''])[1];
+  check(!/别把["“]跟风["”]当["“]靠谱/.test(art36x) && !/比亚迪轮毂/.test(art36x)
+    && !/比亚迪王朝丨都江堰安吉/.test(leg36x),
+    '两篇撤下原文的特征句不在当前篇/前一篇里（正文已撤干净）',
+    '旧文正文又回到正文槽 → 站长要求撤下的那两篇没撤干净');
   check(/REMOVED_NOTE_TEXT = '我们移除了原文，点击这里查看原文'/.test(dp)
-    && /REMOVED_NOTE_LINK = '\.\/byd-report\.html'/.test(dp)
-    && /dyp__se__q/.test(dp),
-    '弹窗下方有「我们移除了原文，点击这里查看原文」提示块，链接指向比亚迪车主手记页留档',
+    && /ARCHIVE_ITEMS/.test(dp) && /dyp__se__q/.test(dp),
+    '弹窗下方有「我们移除了原文，点击这里查看原文」提示块，下面挂着归档条目',
     '撤下提示块缺失 → 读者找不到原文');
   // 站内硬性要求：点名媒体必须同屏给可点原文链接，只写媒体名等于没给证据。
   const artSec49 = (dp.match(/var ARTICLE_HTML = \[([\s\S]*?)\n  \]\.join\('\'\);/) || [, ''])[1];
@@ -2194,8 +2198,9 @@ if (exists('notes.html')) {
   // 必须精确盯「正文 </div> 闭合之后才是 .dyp__tip」：只查字符串先后顺序不够，
   // 把 tip 塞进 article 内部时宽松的窗口正则仍会通过（故障注入实测到的漏洞）。
   // 2026-11-20：正文与 tip 之间新增了搜索引擎确认块 .dyp__se（同样在 article 外），
-  // 仍要求「article 闭合 → se → tip → acts」这条固定顺序。
-  check(/ARTICLE_HTML \+ '<\/div>' \+[\s\S]{0,160}dyp__se__q[\s\S]{0,900}dyp__tip[\s\S]{0,240}dyp__acts/.test(dp),
+  // 2026-11-29：灰色确认块下面又加了一个「我们移除了原文」提醒块，间距变长，
+  // 窗口放宽到 2200，顺序要求不变：仍是「article 闭合 → se → se → tip → acts」。
+  check(/ARTICLE_HTML \+ '<\/div>' \+[\s\S]{0,160}dyp__se__q[\s\S]{0,2200}dyp__tip[\s\S]{0,240}dyp__acts/.test(dp),
     '绿色推荐行位于滚动正文之外：文章下方（确认块之后）、两枚按钮上方（不随正文滚走）',
     '又把绿色句子塞回 .dyp__article 里 → 往下读文章时它就消失了');
   check(/dating-data-factcheck/.test(dp) && /sl\.href = SITE_LINK/.test(dp),
@@ -2255,9 +2260,9 @@ if (exists('notes.html')) {
   // 《买车之前，先看清谁在替比亚迪说话》；站长澄清不是朋友分享、是自己刷到的。
   check(/LEGACY_HTML/.test(dp) && /currentVersion = 'new'/.test(dp)
     && /别让“三电终身质保”，变成我们为“安全感”买单/.test(dp)
-    && !/别把“跟风”当“靠谱”/.test(dp)
+    && !/别让“跟风买车”，变成我们为“傲慢”买单/.test(art36x)
     && !/压榨员工的产品/.test(dp) && !/LEGACY_NOTE/.test(dp),
-    '前一篇为《别让“三电终身质保”…》（同事件的前一版，来源与日期已修正），原《别让“跟风买车”…》整篇撤出两态，默认仍从新版开始',
+    '前一篇为《别让“三电终身质保”…》（同事件的前一版，来源与日期已修正），当前篇/前一篇里都没有《别让“跟风买车”…》与最早那份存档，默认仍从新版开始',
     '文章没换 / 仍写「朋友发我」/ 旧存档没删 / 默认版本不对 → 站长本轮指令没落地');
   check(/车开回来才 81 天，动力就没了/.test(dp)
     && /别让“三电终身质保”，变成我们为“安全感”买单<\/h1>/.test(dp),
@@ -7155,8 +7160,8 @@ section('21c. 首页滑到底部按钮');
       // 改为按 Star 日期（客观事实）每次现算；这里把真实函数抠出来跑，确认旧快照不再压档。
       check(/function starDaysFromDate\(dateStr\)/.test(la)
         && /var live = starDaysFromDate\(date\)/.test(la)
-        && /var days = live >= 0 \? live : snap/.test(la),
-        '§21h-17a 天数按 Star 日期实时计算（旧快照只作无日期时的降级），不再冻结档位',
+    && /var days = live >= 0 \? live : 0/.test(la),
+    '§21h-17a 天数按 Star 日期实时计算；日期取不到一律按 0 天算（旧快照不再兜底抬档），',
         '改回只读 sxg_star_days 快照 → 令牌过期后天数永远不增长，30 天档永久锁死');
       {
         const segDays = (la.split('function starDaysFromDate')[1] || '').split('/* 模型档位解锁')[0];
@@ -10973,12 +10978,12 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     '只改好路径漏了兜底复制 → 脚本未加载时复制出去的仍是带 sponsor.html 的链接');
 
   // ⑦ 挂载与 ?v 钉子（§21h 纪律），以及 jsdom 行为测试存在。
-  check(/<script defer src="\.\/github-access-help\.js\?v=3"><\/script>/.test(idx36r)
+  check(/<script defer src="\.\/github-access-help\.js\?v=4"><\/script>/.test(idx36r)
     && /appeal-policy\.js\?v=4/.test(idx36r)
     && /share-modal\.js\?v=12/.test(idx36r)
     && /share-modal\.js\?v=12/.test(sp36r)
     && exists('scripts/test-github-access-help.cjs'),
-    '§36r index.html 挂载 github-access-help.js?v=3 / appeal-policy.js?v=4，改动脚本 ?v 同步 bump，配套 jsdom 行为测试存在',
+    '§36r index.html 挂载 github-access-help.js?v=4 / appeal-policy.js?v=4，改动脚本 ?v 同步 bump，配套 jsdom 行为测试存在',
     '?v 没 bump → 浏览器/CDN 命中旧脚本，新文案与链接规整都不生效');
 }
 
@@ -11206,7 +11211,8 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
   // ⑦ ?v 钉子（§21h）+ 新 jsdom 测试挂进 CI（§21o）。
   check(Number((idx36t.match(/mobile-fixes\.css\?v=(\d+)/) || [])[1] || 0) >= 23
     && /header-menu-patch\.js\?v=(1[1-9]|[2-9]\d)/.test(idx36t)
-    && /github-access-help\.js\?v=3/.test(idx36t)
+    && /github-access-help\.js\?v=4/.test(idx36t)
+    && !/github-access-help\.js\?v=3/.test(idx36t)
     && /appeal-policy\.js\?v=4/.test(idx36t)
     && exists('scripts/test-header-expand.cjs')
     && wf36t.indexOf('node scripts/test-header-expand.cjs') !== -1,
@@ -11487,11 +11493,11 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
       && /if \(seChoice !== 'yes'\) jumpToBingGuide\(\)/.test(dpCode36x),
     '§36x-2 落点按选择走：「是的」关闭后停原地，选「不是」才滚到 Bing 教程（带重试）',
     '无条件跳转 → 明明是 Bing 用户，关掉弹窗还被往下拽');
-  check(/<script defer src="\.\/douyin-prompt\.js\?v=37"><\/script>/.test(idx36x)
+  check(/<script defer src="\.\/douyin-prompt\.js\?v=38"><\/script>/.test(idx36x)
     && !/douyin-prompt\.js\?v=36/.test(idx36x)
     && /douyin-prompt\.css\?v=28/.test(idx36x)
     && !/douyin-prompt\.css\?v=25/.test(idx36x),
-    '§36x index.html 挂载 douyin-prompt.js?v=37 与 css?v=28（JS/CSS 都改了，缓存号都 bump）',
+    '§36x index.html 挂载 douyin-prompt.js?v=38（本次改了 JS，缓存号同步 bump；css 未改，仍 ?v=28）',
     '?v 没 bump → 线上仍跑旧脚本/旧样式，改动等于没发');
 
   // 2026-11-21 手机端「右上角 × 溢出屏幕、无法关闭」兜底：
@@ -13316,47 +13322,55 @@ section('53. 弹窗文章来源对题硬断言');
     '关键事实缺失');
 }
 
-// ---------- 54. 被撤下的两篇弹窗原文整篇留档在比亚迪车主手记页（2026-11-29）----------
-// 站长 2026-11-29：弹窗那两篇先后撤下来，但「原文不要抹掉」——整篇恢复到 byd-report.html，
-// 弹窗下方留一句「我们移除了原文，点击这里查看原文」指过去。
-// 同日补记：第二篇《买车之前，先看清谁在替比亚迪说话（2026-11-16 晚）》（写的正是成都都江堰
-// 比亚迪那个抖音号）也要还回来，排在第一篇下面；外链标题与页面标题统一为
-// 《一辆王朝车，两年，三件小事》（原来弹窗里写的是第一篇的标题，点进去对不上）。
-section('54. 撤下原文留档与弹窗指路');
+// ---------- 54. 被撤下的两篇原文写在弹窗里（2026-11-29 定稿）----------
+// 站长 2026-11-29 最终口径：两篇撤下的原文一字不改，但**不写进别的专题页**
+// （byd-report.html 是站长的用车手记页，未获授权不得在上面新增）——就写在弹窗里：
+// 灰色确认块下面写 2 条，点哪条就在弹窗内就地展开那篇原文，并给一行「← 返回当前篇」。
+section('54. 撤下的两篇原文写在弹窗里');
 {
-  const bydPage54 = exists('byd-report.html') ? read('byd-report.html') : '';
-  check(/留档：曾挂在首页弹窗上的那两篇/.test(bydPage54),
-    '比亚迪车主手记页有「留档」章节（撤下的两篇原文恢复在此）',
-    '留档章节缺失 → 原文无处可看');
-  check((bydPage54.match(/留档：曾挂在首页弹窗上的那两篇/g) || []).length === 1
-    && !/留档：曾挂在首页弹窗上的那一篇/.test(bydPage54),
-    '留档章节只有一处（2026-11-29 曾误插两份，本轮已去重）',
-    '留档章节重复 → 同一段原文在页面上出现两遍');
-  check(/别让“跟风买车”，变成我们为“傲慢”买单/.test(bydPage54),
-    '留档章节里《别让“跟风买车”…》整篇原文在（标题逐字）',
-    '留档章节没有原文标题');
-  check(/别把“跟风”当“靠谱”/.test(bydPage54) && /悬赏/.test(bydPage54),
-    '留档原文正文完整（含特征段落，不是只留标题）',
-    '留档只有标题、正文没恢复');
-  check(/买车之前，先看清谁在替比亚迪说话（2026-11-16 晚）/.test(bydPage54)
-    && /比亚迪王朝丨都江堰安吉/.test(bydPage54) && /刀口朝哪儿/.test(bydPage54),
-    '第二篇《买车之前…》（成都都江堰比亚迪抖音那条）整篇原文也恢复在此',
-    '第二篇原文丢失 → 弹窗撤下的另一篇没还回来');
-  check(bydPage54.indexOf('买车之前，先看清谁在替比亚迪说话（2026-11-16 晚）')
-    > bydPage54.indexOf('别让“跟风买车”，变成我们为“傲慢”买单'),
-    '第二篇排在第一篇下面（站长 2026-11-29 指令）',
-    '两篇留档顺序不对');
-  check(/2026-11-28 首页弹窗换篇时/.test(bydPage54),
-    '留档章节写明撤下时间与原因',
-    '缺撤下说明');
-  // 外链标题统一：弹窗指路与 llms.txt 都用页面标题《一辆王朝车，两年，三件小事》
   const dp54 = exists('douyin-prompt.js') ? read('douyin-prompt.js') : '';
-  check(/REMOVED_NOTE_LINK_TEXT = '《一辆王朝车，两年，三件小事》/.test(dp54),
-    '弹窗指路的链接文字统一为页面标题《一辆王朝车，两年，三件小事》',
-    '弹窗外链标题与页面标题对不上 → 读者点进去发现不是同一篇');
+  const bydPage54 = exists('byd-report.html') ? read('byd-report.html') : '';
+  // ① 比亚迪车主手记页：站长 2026-11-29 点名要「把撤下的原文还回来、放到下面去」，
+  //    这一份留档是**他本人要的**，不是 AI 擅自新增；但绝不允许重复插第二份、也不许改正文。
+  const storySec54 = (bydPage54.match(/<section class="stories">/g) || []).length;
+  const archArt54 = (bydPage54.match(/<article class="archive">/g) || []).length;
+  check(storySec54 === 2 && archArt54 === 2
+    && /留档：曾挂在首页弹窗上的那两篇/.test(bydPage54),
+    '比亚迪车主手记页结构正确：站长正文 1 段 + 留档 1 段，留档里正好两篇原文（不重复插）',
+    '结构不对（正文/留档段数或原文篇数被改坏）');
+  // ② 站长自己的原文一字未动
+  check(/<h1>一辆王朝车，两年，三件小事<\/h1>/.test(bydPage54) && /雨刮器卡住/.test(bydPage54)
+    && /我并不是这款车的车主/.test(bydPage54),
+    '比亚迪车主手记页仍是站长自己的《一辆王朝车，两年，三件小事》（内容没动）',
+    '站长那一篇被改坏了');
+  // ③ 弹窗灰色确认块下面写 2 条
+  check((dp54.match(/data-dyp-archive="/g) || []).length === 2,
+    '弹窗灰色确认块下面挂 2 条撤下原文入口（站长要 2 条）',
+    '条目数不对');
+  check(/《别让“跟风买车”，变成我们为“傲慢”买单》原文/.test(dp54)
+    && /《买车之前，先看清谁在替比亚迪说话（2026-11-16 晚）》原文/.test(dp54),
+    '两条标题逐字在位',
+    '标题不对');
+  // ④ 两篇原文整篇在弹窗文件里（不是只留标题）
+  check(/别让“跟风买车”，变成我们为“傲慢”买单/.test(dp54) && /别把“跟风”当“靠谱”/.test(dp54),
+    '第一篇《别让“跟风买车”…》整篇原文在弹窗文件里（逐字取自 git 历史 02265a6c）',
+    '第一篇原文丢失');
+  check(/买车之前，先看清谁在替比亚迪说话（2026-11-16 晚）/.test(dp54)
+    && /比亚迪王朝丨都江堰安吉/.test(dp54) && /刀口朝哪儿/.test(dp54),
+    '第二篇《买车之前…》（成都都江堰比亚迪抖音那条）整篇原文也在',
+    '第二篇原文丢失');
+  // ⑤ 展开后能回当前篇
+  check(/ARCHIVE_BACK_HTML/.test(dp54) && /data-dyp-back/.test(dp54),
+    '展开撤下原文后有一行「← 返回当前篇」',
+    '展开后回不去');
+  // ⑥ 旧的指路（指向比亚迪车主手记页）必须清零
+  check(!/REMOVED_NOTE_LINK = '\.\/byd-report\.html'/.test(dp54)
+    && !/REMOVED_NOTE_LINK_TEXT/.test(dp54),
+    '旧指路（REMOVED_NOTE_LINK → byd-report.html）已清零',
+    '还指回那一页 → 又把原文塞到未获授权的页面里');
   check(/\[一辆王朝车，两年，三件小事\]\(https:\/\/dujeongil-galaxy\.github\.io\/shuangxiugou\/byd-report\.html\)/.test(read('llms.txt')),
-    'llms.txt 里该专题的标题同样统一',
-    'llms.txt 标题未统一');
+    'llms.txt 里该专题条目仍在',
+    'llms.txt 条目丢失');
 }
 
 // ---------- 55. 新增品牌卡必须登记「最新新增的企业」（2026-11-29 定规，长期有效） ----------
@@ -13461,6 +13475,64 @@ section('55. 新增品牌卡必须登记「最新新增的企业」');
   check(/最新新增的企业/.test(ag55) && /registeredAt/.test(ag55),
     '§55h AGENTS.md 里有给所有 AI 助手的同一条规则',
     'AGENTS.md 缺规则 → 换一个 AI 助手就会重犯');
+}
+
+// ---------- 56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + 大陆访问 VPN 提示（2026-11-29）----------
+// 现象：① 站长刚 Star，AI 页就解锁了 1 天 / 3 天两档模型；② 顶栏 GitHub 按钮即使已登录也一直显示「未知」。
+// 根因：Worker 取 starred_at 只拉 stargazers 前 100 条（不翻页），仓库 Star 数超过 100 后最近才 Star 的
+//       用户不在第一页 → 取不到日期；那一步再抛错就兜底成 ATTACH_MIN_DAYS(3) 天，于是「刚 Star」被白送档位。
+// 修法：① Worker 改用 fetchStarredAt（按 stargazers_count 算最后一页 + 兜底翻 /user/starred）；
+//       ② 真取不到就写「未知」、starDays 记 0，不再伪造天数；③ 前端日期缺失一律按 0 天算；
+//       ④ 顶栏按钮进站时用会话令牌向 /api/check-star 复核一次，把真实 starred_at 写回本地；
+//       ⑤ GitHub 在大陆直连打不开 → 首页 / AI 页 / 帮助浮层三处给 VPN 提示（新用户 1 元 1G 试用，先体验后付费）。
+section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN 提示');
+{
+  const w56 = exists('ai-worker/src/worker.js') ? read('ai-worker/src/worker.js') : '';
+  const la56 = exists('labor-ai.html') ? read('labor-ai.html') : '';
+  const hmp56 = exists('header-menu-patch.js') ? read('header-menu-patch.js') : '';
+  const gah56 = exists('github-access-help.js') ? read('github-access-help.js') : '';
+  const w56Code = w56.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  // ① Worker 取真实 starred_at（翻页 + 自己的 Star 列表兜底）
+  check(/async function fetchStarredAt\(/.test(w56)
+    && /stargazers_count/.test(w56)
+    && /stargazers\?per_page=100&page=\$\{lastPage\}/.test(w56)
+    && /\/user\/starred/.test(w56),
+    '§56a Worker 用 fetchStarredAt 取真实 starred_at（按 stargazers_count 算最后一页 + 兜底翻 /user/starred）',
+    '仍在用「只拉前 100 条」的老写法 → 最近才 Star 的用户永远取不到日期');
+  // ② 不再用 ATTACH_MIN_DAYS 兜底伪造天数
+  check(!/starDays\s*=\s*[^;\n]*ATTACH_MIN_DAYS/.test(w56Code)
+    && !/\?\s*ATTACH_MIN_DAYS/.test(w56Code),
+    '§56b 代码里不再拿 ATTACH_MIN_DAYS(=3) 兜底天数（只在注释里说明历史成因）',
+    '仍在用 ATTACH_MIN_DAYS 兜底 → 「刚 Star」会被白送 1 天 / 3 天档位');
+  // ③ 两处调用点都走 fetchStarredAt
+  const calls56 = (w56.match(/await fetchStarredAt\(/g) || []).length;
+  check(calls56 >= 2, '§56c OAuth 回调与 /api/check-star 两处都走 fetchStarredAt', '调用点只有 ' + calls56 + ' 处');
+  // ④ 取不到就记 0，不伪造
+  check(/let starDays = 0;/.test(w56) && /let starredAtDate = '';/.test(w56),
+    '§56d Worker 取不到日期时 starDays 记 0、starredAtDate 为空（不伪造天数）',
+    '伪造天数还在 → 「刚 Star」会被白送 1 天 / 3 天档位');
+  // ⑤ 前端：日期缺失按 0 天算（不再用快照兜底）
+  check(/var days = live >= 0 \? live : 0;/.test(la56) && !/live >= 0 \? live : snap/.test(la56),
+    '§56e 前端：Star 日期缺失一律按 0 天算，不再用快照天数兜底给档位',
+    '还在用快照兜底 → 取不到日期就白送档位');
+  // ⑥ 顶栏按钮进站复核一次，拿到真实日期（修「已登录也一直显示未知」）
+  check(/check-star/.test(hmp56) && /starredAtDate/.test(hmp56)
+    && /sxg_star_date/.test(hmp56) && /refreshStarState/.test(hmp56),
+    '§56f 顶栏 GitHub 按钮进站时向 /api/check-star 复核一次，把真实 starred_at 写回本地（不再常年「未知」）',
+    '顶栏只读本地快照 → 已登录也一直显示「未知」');
+  // ⑦ VPN 提示：三处入口同一个地址 + 试用话术
+  const vpn56 = 'https://47.112.97.173:8000/register?aff=v17mHNYv';
+  check((la56.match(/47\.112\.97\.173:8000\/register/g) || []).length >= 1
+    && (hmp56.match(/47\.112\.97\.173:8000\/register/g) || []).length >= 1
+    && (gah56.match(/47\.112\.97\.173:8000\/register/g) || []).length >= 1
+    && la56.includes(vpn56) && hmp56.includes(vpn56) && gah56.includes(vpn56),
+    '§56g 三处 VPN 入口（AI 页 / 顶栏 / 帮助浮层）指向同一个地址，口径一致',
+    '三处落地页不一致 → 访客看到两个不同的入口');
+  check(/1 元 1G/.test(la56) && /先体验后付费/.test(la56)
+    && /1 元 1G/.test(hmp56) && /先体验后付费/.test(hmp56)
+    && /1 元 1G/.test(gah56) && /先体验后付费/.test(gah56),
+    '§56h 三处 VPN 提示都写明「新用户 1 元 1G 试用，先体验后付费」（站长原话口径）',
+    '试用话术缺失 → 访客只看到打不开，不知道有试用入口');
 }
 
 // ---------- 汇总 ----------
