@@ -206,9 +206,9 @@ function injectFactcheck(w) {
   check('号召语单一真相源 CALL_HTML：定义 + 两篇各一处，逐字站长原话',
     (dpj.match(/CALL_HTML/g) || []).length === 3
     && /在此广纳贤言并期待听到你的声音；对，别回头，说的就是你！/.test(dpj));
-  check('当前篇签名带 2026-11-28；前篇沿用 11-14 署名；旧《买车之前…》已退场',
-    /<p class="dyp__sign">双休购 · 公益提醒<br>2026 年 11 月 28 日<\/p>/.test(dpj)
-    && /<p class="dyp__sign">双休购站长 dujeongil-galaxy<br>2026 年 11 月 14 日<\/p>/.test(dpj)
+  check('当前篇签名带 2026-11-29；前篇沿用 11-28 署名；旧《买车之前…》已退场',
+    /<p class="dyp__sign">双休购 · 公益提醒<br>2026 年 11 月 29 日<\/p>/.test(dpj)
+    && /<p class="dyp__sign">双休购 · 公益提醒<br>2026 年 11 月 28 日<\/p>/.test(dpj)
     && !/买车之前，先看清谁在替比亚迪说话/.test(dpj)
     && !/2026-11-13 之前/.test(dpj));
 
