@@ -7748,7 +7748,7 @@ section('21c. 首页滑到底部按钮');
       check(/async function resolveEntitlement\(token, secret\)/.test(aliSrc)
         && /api\.github\.com\/user\/starred/.test(aliSrc)
         && /const quotaTier = ent\.quotaTier/.test(aliSrc)
-        && /process\.env\.DASHSCOPE_API_KEY/.test(aliSrc)
+        && /process\.env\.ZHIPU_API_KEY/.test(aliSrc)
         && /STAR_SESSION_SECRET/.test(aliReadme),
         '§21h-3a 阿里云函数服务端验签判档 + Key 只在环境变量 + 文档要求共享 STAR_SESSION_SECRET',
         'CN 服务端仍信前端档位或 Key 落前端 → 绕过 + Key 泄露');
@@ -7770,16 +7770,28 @@ section('21c. 首页滑到底部按钮');
         && /const userContent = parts\.length \? parts : question/.test(aliSrc),
         '§21h-3b 阿里云 parts 白名单清洗（仅 data URL / 8 条 / 7MB / 4000 字），外链图片进不来',
         '收 http(s) 图片 URL → SSRF 通道；不设上限 → 超大 payload 打爆函数');
-      check(/const visionModel = process\.env\.DASHSCOPE_MODEL_VISION \|\| DEFAULT_VISION_MODEL/.test(aliSrc)
+      check(/const visionModel = process\.env\.ZHIPU_MODEL_VISION \|\| DEFAULT_VISION_MODEL/.test(aliSrc)
         && /const model = hasImage \? visionModel : \(quotaTier === 'full' \? fullModel : guestModel\)/.test(aliSrc)
         && /max_tokens: hasImage \? 1200 : 3000/.test(aliSrc)
-        && /DASHSCOPE_MODEL_VISION/.test(aliReadme),
+        && /ZHIPU_MODEL_VISION/.test(aliReadme),
         '§21h-3b 视觉模型由服务端白名单定（可 env 覆盖），前端 model/modelTier 不参与；带图压 1200 tokens',
         '前端能指定视觉模型 → 绕过模型门禁刷高价模型；文档漏写 env → 站长不知怎么配');
       check(/带图用服务端白名单视觉模型/.test(aliTest) && /外链图片被丢弃/.test(aliTest)
-        && /超 7MB 图片被丢弃/.test(aliTest) && /DASHSCOPE_MODEL_VISION 可覆盖/.test(aliTest),
+        && /超 7MB 图片被丢弃/.test(aliTest) && /ZHIPU_MODEL_VISION 可覆盖/.test(aliTest),
         '§21h-3b CN 单测覆盖带图切模型/外链清洗/超限/档位不受影响四条',
         '带图链路无单测 → 视觉模型或清洗规则改坏无人发现');
+      // §21h-3c（2026-11-30）：从百炼一次性额度迁到智谱零费率——防止回退到 90 天到期方案。
+      check(/open\.bigmodel\.cn\/api\/paas\/v4\/chat\/completions/.test(aliSrc)
+        && /glm-4\.7-flash/.test(aliSrc) && /glm-4\.6v-flash/.test(aliSrc)
+        && !/dashscope\.aliyuncs\.com/.test(aliSrc.replace(/百炼[\s\S]{0,120}/g, ''))
+        && !/DASHSCOPE_API_KEY/.test(aliSrc)
+        && /零费率/.test(aliReadme),
+        '§21h-3c CN 网关用智谱零费率模型（glm-4.7/4.6v-flash），不再依赖百炼 90 天一次性额度',
+        '回退到百炼新人额度 → 90 天后作废、要么付费要么停服，站长又得回来改');
+      check(/const bare = url\.slice\(url\.indexOf\(','\) \+ 1\)/.test(aliSrc)
+        && /裸 base64/.test(aliTest) && !/data URL 透传/.test(aliTest),
+        '§21h-3c 图片按智谱口径发裸 base64（data: 前缀在白名单校验后剥离）',
+        '智谱视觉模型未声明支持 data: 前缀 → 带图请求上游 400，附件功能静默失效');
     }
     check(/IPIP_ENDPOINT = 'https:\/\/myip\.ipip\.net\/json'/.test(la)
       && /IPIFY_ENDPOINT = 'https:\/\/api\.ipify\.org\?format=json'/.test(la)
@@ -8039,17 +8051,17 @@ section('21c. 首页滑到底部按钮');
   // ---- 阿里云侧脚手架 ----
   check(exists('ai-worker-aliyun/index.mjs') && exists('ai-worker-aliyun/README.md'),
     '阿里云函数计算脚手架 + 中文 README 已落地');
-  check(/export async function handler/.test(aliyun) && /compatible-mode\/v1\/chat\/completions/.test(aliyun),
-    '阿里云函数实现 OpenAI 兼容（百炼 DashScope）调用');
-  check(/process\.env\.DASHSCOPE_API_KEY/.test(aliyun) && !/sk-[A-Za-z0-9]{16,}/.test(aliyun),
+  check(/export async function handler/.test(aliyun) && /open\.bigmodel\.cn\/api\/paas\/v4\/chat\/completions/.test(aliyun),
+    '国内云函数实现 OpenAI 兼容（智谱 GLM）调用');
+  check(/process\.env\.ZHIPU_API_KEY/.test(aliyun) && !/sk-[A-Za-z0-9]{16,}/.test(aliyun),
     '密钥只从环境变量读，源码不落明文 Key');
   check(/ALLOWED_ORIGINS\.includes\(origin\)/.test(aliyun) && /recent\.length >= limit/.test(aliyun),
     '阿里云侧 CORS 白名单与每 IP 分档限流口径与 Worker 对齐');
   {
     const rd = read('ai-worker-aliyun/README.md');
-    check(/API-KEY|API Key/.test(rd) && /百炼/.test(rd),
-      'README 写清百炼拿 Key 的步骤');
-    check(/环境变量/.test(rd) && /DASHSCOPE_API_KEY/.test(rd),
+    check(/API-KEY|API Key/.test(rd) && /智谱/.test(rd),
+      'README 写清智谱拿 Key 的步骤');
+    check(/环境变量/.test(rd) && /ZHIPU_API_KEY/.test(rd),
       'README 写清环境变量配置');
     check(/endpointCN/.test(rd),
       'README 仍写明 endpointCN 接入点（阿里云线路可选备用，不依赖已删的旧挂件）');

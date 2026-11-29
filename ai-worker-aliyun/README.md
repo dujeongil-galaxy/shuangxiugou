@@ -1,7 +1,13 @@
 # 阿里云函数计算线路（ai-worker-aliyun）
 
-「劳动法小助手」的**第二条线路**。Cloudflare Worker 那条不变，这个目录是阿里云侧的等价实现，
-给境内直连用户用（workers.dev 在国内部分网络需要代理，阿里云函数计算 + 百炼是直连）。
+「劳动法小助手」的**第二条线路**。Cloudflare Worker 那条不变，这个目录是国内云函数侧的等价实现，
+给境内直连用户用（workers.dev 在国内部分网络需要代理，国内云函数 + 智谱 GLM 是直连）。
+
+**模型口径（2026-11-30）**：文本 `glm-4.7-flash`、视觉 `glm-4.6v-flash`，都是智谱官方
+「免费模型」分类——**定价页价格 0、无到期日、不周期重置**，只限并发（Flash 系列 30 并发）。
+已从百炼一次性新人额度（每模型 100 万 token、90 天作废、到期要么付费要么停服）迁走，
+配一次就长期有效，不用每隔几个月回来改。代价：免费模型能力弱于付费旗舰，免费政策仍可能调整，
+所以只选官方标注长期开放的 Flash 系列，不用限时促销款。
 
 ## 分流规则（谁走哪条）
 
@@ -33,7 +39,9 @@
 ```
 
 `sat` 与 `parts` 都是可选字段：不带 `sat` 按 guest 档；不带 `parts` 走纯文本。带图时服务端
-自动切 `DASHSCOPE_MODEL_VISION` 白名单视觉模型，前端传的 `model` / `modelTier` 一律不采信。
+自动切 `ZHIPU_MODEL_VISION` 白名单视觉模型，前端传的 `model` / `modelTier` 一律不采信。
+图片发进来是 `data:image/...;base64,...`，服务端在白名单校验通过后**剥掉前缀按裸 base64 转发**
+（智谱视觉模型文档明确支持裸 base64，未声明支持 `data:` 前缀）。
 
 响应：
 
@@ -60,20 +68,22 @@
 
 ## 部署步骤
 
-### 第 1 步：开通百炼，拿 API Key
+### 第 1 步：开通智谱，拿 API Key
 
-1. 打开 [阿里云百炼控制台](https://bailian.console.aliyun.com/)（需实名认证的阿里云账号）。
-2. 首次进入会提示开通「百炼大模型服务」，按引导开通（有免费额度，通常新用户 100 万 tokens 级）。
-3. 左侧「API-KEY 管理」→「创建我的 API-KEY」→ 复制 `sk-...` 开头的字符串。
+1. 打开 [智谱开放平台](https://open.bigmodel.cn/) → 手机号注册并登录。
+2. 进「API Keys」管理页 → 创建 API Key → 复制 Key 字符串。
    **这个 Key 只显示一次，务必立刻存好；它绝不写进仓库**（本仓库是公开的）。
-4. 记下要用的模型名：默认 `qwen-plus`，想更省可换 `qwen-flash` / `qwen-turbo`。
+3. 免费模型不需要单独申请额度：注册即可调用 `glm-4.7-flash` / `glm-4.6v-flash`
+   （官方定价页标 0，无到期日）。部分场景要求实名认证后才能拿到可用并发，注册后按提示完成即可。
+4. 不用记模型名——默认就是零费率的 `glm-4.7-flash`（文本）和 `glm-4.6v-flash`（视觉），
+   服务端白名单写死，前端改不了。
 
 ### 第 2 步：创建函数（路线 A：命令行，推荐）
 
 ```bash
 npm i -g @serverless-devs/s      # 装 Serverless Devs
 s config add                     # 选 alibaba，填 AK/SK（阿里云控制台→右上头像→AccessKey 管理）
-export DASHSCOPE_API_KEY=sk-你的key    # Windows PowerShell: $env:DASHSCOPE_API_KEY="sk-你的key"
+export ZHIPU_API_KEY=你的key    # Windows PowerShell: $env:ZHIPU_API_KEY="你的key"
 cd ai-worker-aliyun
 s deploy                         # 部署，输出里会给出 HTTP 触发器的公网地址
 ```
@@ -96,10 +106,10 @@ s deploy                         # 部署，输出里会给出 HTTP 触发器的
 
 | 变量名 | 值 | 说明 |
 | --- | --- | --- |
-| `DASHSCOPE_API_KEY` | `sk-...` | 必填，第 1 步拿的 Key |
-| `DASHSCOPE_MODEL` | `qwen-plus` | 可选，不填默认 `qwen-plus`（full 档用） |
-| `DASHSCOPE_MODEL_GUEST` | `qwen-turbo` | 可选，guest 档用的便宜模型 |
-| `DASHSCOPE_MODEL_VISION` | `qwen3-vl-plus` | 可选（2026-11-30 补回附件），带图时服务端白名单视觉模型；不填默认百炼现行 `qwen3-vl-plus`。前端无法指定此项，想换模型只改这里。 |
+| `ZHIPU_API_KEY` | 第 1 步拿的 Key | 必填。只从环境变量读，源码与仓库里不落明文 |
+| `ZHIPU_MODEL` | `glm-4.7-flash` | 可选，不填默认 `glm-4.7-flash`（零费率免费文本模型） |
+| `ZHIPU_MODEL_GUEST` | `glm-4.7-flash` | 可选，guest 档模型。免费模型不再分档省钱，默认与 full 同为 `glm-4.7-flash` |
+| `ZHIPU_MODEL_VISION` | `glm-4.6v-flash` | 可选（带图附件），带图时服务端白名单视觉模型；不填默认 `glm-4.6v-flash`（零费率免费视觉模型）。前端无法指定此项，想换模型只改这里。 |
 | `STAR_SESSION_SECRET` | 与 CF Worker 的**同一个值** | 必填（2026-11-29 服务端验签）；在 Cloudflare Worker 的 Settings → Secrets 里读不到明文，用你当初 `wrangler secret put STAR_SESSION_SECRET` 设的那个值原样填进来。本函数用它解开 OAuth 签发的 sat 令牌，实时查 GitHub 判档；配错/不配则所有用户按 guest 处理，功能仍可用但拿不到 full 额度。 |
 
 保存后**重新部署/发布一次版本**环境变量才生效（控制台改完点「部署」，`s deploy` 的话再跑一次即可）。
@@ -152,10 +162,11 @@ window.SXG_AI_CONFIG = {
    `node scripts/verify.mjs` + `node scripts/test-ai-worker-aliyun.cjs`，全绿再提交。
    `gateway` 留空时 CN 仍走旧的硅基流动直连（部署前不破坏现有用户）；填上才切服务端。
 
-**行为差异（如实说明）**：走网关后 CN 由服务端按档位选百炼文本模型（full=`qwen-plus`、
-guest=`qwen-turbo`）；**图片附件已支持**（2026-11-30）：带图时服务端自动切白名单视觉模型
-`DASHSCOPE_MODEL_VISION`（默认 `qwen3-vl-plus`），并压低输出到 1200 tokens。与 CF 线路一样，
-网关模式仍是**一次性返回**，不会逐字流式显示。附件门禁仍由前端按 Star 状态控制，服务端不另开口子。
+**行为差异（如实说明）**：走网关后 CN 由服务端选智谱零费率文本模型 `glm-4.7-flash`
+（full/guest 同模型，不再为省钱分档降模型）；**图片附件已支持**（2026-11-30）：带图时服务端自动切
+白名单视觉模型 `ZHIPU_MODEL_VISION`（默认 `glm-4.6v-flash`），data URL 剥成裸 base64 转发，
+并压低输出到 1200 tokens。与 CF 线路一样，网关模式仍是**一次性返回**，不会逐字流式显示。
+附件门禁仍由前端按 Star 状态控制，服务端不另开口子。
 永久撤销（撤 Star 后即使再点回来也不恢复）依赖 CF 的 `STAR_RECORD` KV，本函数
 没有等价 KV，降级为实时验签（取消即锁、再点回来会恢复）——CF 线路不受影响。
 
@@ -173,12 +184,17 @@ guest=`qwen-turbo`）；**图片附件已支持**（2026-11-30）：带图时服
 node scripts/test-ai-worker-aliyun.cjs
 ```
 
-桩掉 `fetch` 与 `process.env.DASHSCOPE_API_KEY`，覆盖：CORS 白名单、OPTIONS 预检、
+桩掉 `fetch` 与 `process.env.ZHIPU_API_KEY`，覆盖：CORS 白名单、OPTIONS 预检、
 输入校验、history 清洗、限流 429、缺 Key 500、上游 429/502、`route` 提示词与回声、
+sat 验签与取消 Star 降档、带图切视觉模型与 data URL 剥前缀、外链图片清洗、
 以及**输出契约与 Cloudflare 版一致**（同样的 error 字符串，前端才能一套逻辑吃两条线路）。
 
 ## 费用与配额
 
-- 函数计算：每月免费额度含 100 万 GB·秒 + 200 万次调用，本站量根本跑不完。
-- 百炼：按 token 计费，`qwen-plus` 有免费额度；额度用尽时上游会回 429，前端提示「稍后再试」。
-- 两处都是「免费额度内基本零成本」，与现有的 Cloudflare 免费层定位一致。
+- **云函数**：腾讯云 SCF 每月 100 万次调用 + 40 万 GB·秒免费（阿里云 FC 也有长期免费层），本站量根本跑不完。
+- **智谱模型**：`glm-4.7-flash` / `glm-4.6v-flash` 是官方零费率模型，定价页价格 0、无到期日、
+  不周期重置，只限并发（Flash 系列 30 并发）。**不是**「新用户送 N token、90 天作废」那种一次性额度——
+  这是本站选智谱而不选百炼的根本原因。
+- 免费模型遇到并发上限会回 429，前端提示「稍后再试」；不需要设置消费上限，也不会产生账单。
+- 免费政策属厂商行为，可能调整。模型白名单写在服务端常量 + 可选环境变量里，真要换只改一处、
+  不用动前端；verify §21h-3c 有断言防止静默回退到一次性额度方案。

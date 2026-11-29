@@ -10,8 +10,17 @@
 
    为什么要有第二条线路
    --------------------
-   Cloudflare workers.dev 在境内直连不稳（部分网络需代理）。阿里云函数计算
-   + 百炼（DashScope）是境内直连，国内用户走这条线路不用 VPN。
+   Cloudflare workers.dev 在境内直连不稳（部分网络需代理）。国内云函数
+   + 智谱 GLM 是境内直连，国内用户走这条线路不用 VPN。
+
+   模型口径（2026-11-30 从百炼一次性额度迁到智谱零费率）
+   ------------------------------------------------------
+   百炼给的是「新人免费额度」：每模型 100 万 token、90 天到期作废、不重置，
+   到期要么按量付费要么停服——不适合本站「不付费、配一次不用再管」的要求。
+   智谱把 Flash 系列直接标成零费率（定价页价格 0、无到期日、只限速），
+   文本用 glm-4.7-flash、视觉用 glm-4.6v-flash，都在官方「免费模型」分类。
+   代价：并发有上限（Flash 系列 30 并发），模型能力弱于付费旗舰，免费政策
+   可能调整——选模型只选官方标注「长期开放」的 Flash，不用限时促销款。
 
    接口（与 Cloudflare 版完全一致）
    --------------------------------
@@ -36,10 +45,12 @@
    ④ 系统提示词锁定角色（与 Worker 同一套文案，含 route 如实说明条款）
    ⑤ max_tokens 限制输出
    ⑥ 每 IP 分档限流（2026-11-26）：full 20 次/小时、guest 5 次/24 小时、revoked 5 次/小时（内存版，见下方「已知限制」）
-   ⑦ API Key 只从环境变量读：DASHSCOPE_API_KEY，代码与仓库里绝不落明文
+   ⑦ API Key 只从环境变量读：ZHIPU_API_KEY，代码与仓库里绝不落明文
    ⑧ 多模态 parts（2026-11-30）：只收 data:image/(jpeg|png|webp);base64 白名单，
       禁 http(s) 外链防 SSRF，8 条 / 单图 7MB / 文本 4000 字上限；带图服务端切
-      DASHSCOPE_MODEL_VISION 白名单模型，前端传的 model/modelTier 一律不看
+      ZHIPU_MODEL_VISION 白名单模型，前端传的 model/modelTier 一律不看
+   ⑨ 图片转发前把 data URL 剥成裸 base64（智谱视觉模型明确支持裸 base64，
+      未声明支持 data: 前缀；白名单校验仍在剥前缀之前做）
 
    已知限制（诚实说明，别当它能扛量）
    ----------------------------------
@@ -55,11 +66,15 @@ const ALLOWED_ORIGINS = [
 ];
 const SITE_ORIGIN = 'https://dujeongil-galaxy.github.io';
 
-const DASHSCOPE_URL = 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions';
-const DEFAULT_MODEL = 'qwen-plus'; // 可在环境变量 DASHSCOPE_MODEL 覆盖
-// 2026-11-30 补回附件：带图走服务端白名单视觉模型（百炼 OpenAI 兼容模式现行示例 qwen3-vl-plus），
-// 前端传的 model/modelTier 一律不看——视觉模型不参与档位分级，与 CF 线路「带图固定视觉模型」对齐。
-const DEFAULT_VISION_MODEL = 'qwen3-vl-plus'; // 可在环境变量 DASHSCOPE_MODEL_VISION 覆盖
+// 智谱 OpenAI Chat Completions 兼容端点（官方 paas/v4，Bearer 鉴权）
+const ZHIPU_URL = 'https://open.bigmodel.cn/api/paas/v4/chat/completions';
+// 零费率免费模型（官方「免费模型」分类，价格 0、无到期日）：
+//   glm-4.7-flash   文本，200K 上下文
+//   glm-4.6v-flash  视觉，128K 上下文（带图时服务端白名单切这个）
+// 前端传的 model/modelTier 一律不看——视觉模型不参与档位分级，与 CF 线路一致。
+const DEFAULT_MODEL = 'glm-4.7-flash'; // 可在环境变量 ZHIPU_MODEL 覆盖
+const DEFAULT_GUEST_MODEL = 'glm-4.7-flash'; // guest 档同样零费率，没必要再分档省钱
+const DEFAULT_VISION_MODEL = 'glm-4.6v-flash'; // 可在环境变量 ZHIPU_MODEL_VISION 覆盖
 // 每 IP 分档限流（2026-11-26 站长改版，与 Cloudflare 版逐档对齐）：
 //   full    登录 + 首次 Star 有效 → 20 次 / 1 小时
 //   guest   未登录访客（从未 Star）→ 5 次 / 24 小时
@@ -231,7 +246,10 @@ function sanitizeParts(input) {
       const url = p.image_url && typeof p.image_url.url === 'string' ? p.image_url.url : '';
       // 只接受 data:image/(jpeg|png|webp);base64,...；其它一律丢弃（含 http 外链）
       if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(url) || url.length > 7 * 1024 * 1024) return null;
-      return { type: 'image_url', image_url: { url } };
+      // 智谱视觉模型文档明确支持裸 base64，未声明 data: 前缀——转发前剥掉前缀。
+      // 白名单已在上面校验过，这里只做纯字符串截取，不会引入新的输入。
+      const bare = url.slice(url.indexOf(',') + 1);
+      return { type: 'image_url', image_url: { url: bare } };
     })
     .filter(Boolean);
 }
@@ -323,18 +341,17 @@ export async function handler(event, context) {
   }
 
   // ---------- 密钥 ----------
-  const apiKey = process.env.DASHSCOPE_API_KEY || '';
+  const apiKey = process.env.ZHIPU_API_KEY || '';
   if (!apiKey) return jsonResponse({ error: 'missing-api-key' }, 500, echoOrigin);
-  // 模型也按服务端档位选（2026-11-29）：full 用配置模型，guest 用便宜模型压成本。
+  // 模型全走服务端白名单（2026-11-30 智谱零费率版）：三档都是官方免费模型，
+  // 不再为省钱分档降模型——full/guest 都用 glm-4.7-flash，带图切 glm-4.6v-flash。
   // 前端传的 modelTier / model 一律不看——跟 CF 线路「服务端白名单定 model」对齐。
-  // 2026-11-30：带图固定走服务端白名单视觉模型，不参与档位分级（与 CF 版一致）；
-  // 只有 parts 全被丢弃（如外链图片）时才回落纯文本模型。
-  const fullModel = process.env.DASHSCOPE_MODEL || DEFAULT_MODEL;
-  const guestModel = process.env.DASHSCOPE_MODEL_GUEST || 'qwen-turbo';
-  const visionModel = process.env.DASHSCOPE_MODEL_VISION || DEFAULT_VISION_MODEL;
+  const fullModel = process.env.ZHIPU_MODEL || DEFAULT_MODEL;
+  const guestModel = process.env.ZHIPU_MODEL_GUEST || DEFAULT_GUEST_MODEL;
+  const visionModel = process.env.ZHIPU_MODEL_VISION || DEFAULT_VISION_MODEL;
   const model = hasImage ? visionModel : (quotaTier === 'full' ? fullModel : guestModel);
 
-  // ---------- 调百炼（OpenAI 兼容模式）----------
+  // ---------- 调智谱（OpenAI Chat Completions 兼容模式）----------
   // 有 parts 时 user content 传数组（多模态）；否则退回纯文本 question，保持老契约。
   const userContent = parts.length ? parts : question;
   const messages = [
@@ -344,7 +361,7 @@ export async function handler(event, context) {
   ];
 
   try {
-    const resp = await fetch(DASHSCOPE_URL, {
+    const resp = await fetch(ZHIPU_URL, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -360,7 +377,7 @@ export async function handler(event, context) {
     });
 
     if (resp.status === 429 || resp.status === 403) {
-      // 403：key 失效/欠费；429：限流或额度用尽——都归到配额口径，前端提示「稍后再试」
+      // 403：key 失效/无权限；429：免费模型并发限流——都归到配额口径，前端提示「稍后再试」
       return jsonResponse({ error: 'daily-quota-exhausted', upstreamStatus: resp.status }, 429, echoOrigin);
     }
     if (!resp.ok) {

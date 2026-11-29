@@ -8,8 +8,8 @@
      ② 输入校验：缺 question / 超长 400；非法 JSON 400；GET 405
      ③ history 清洗：role 白名单、截 8 条、每条 200 字
      ④ 系统提示词含劳动法口径 + route 说明
-     ⑤ 缺 DASHSCOPE_API_KEY → 500 missing-api-key
-     ⑥ 正常链路：调百炼 → answer 透传 + route 回声
+     ⑤ 缺 ZHIPU_API_KEY → 500 missing-api-key
+     ⑥ 正常链路：调智谱 → answer 透传 + route 回声
      ⑦ 上游 429/403 → 429 daily-quota-exhausted；上游 500 → 502
      ⑧ 每 IP 分档限流：full 第 21 次 / guest 第 6 次 / revoked 第 6 次 429 rate-limited
      ⑨ 契约对齐：错误字符串与 Cloudflare 版完全一致（前端一套逻辑吃两条线路）
@@ -96,12 +96,12 @@ async function main() {
 
   console.log('== ③ 缺 API Key ==');
   {
-    delete process.env.DASHSCOPE_API_KEY;
+    delete process.env.ZHIPU_API_KEY;
     fetchCalls.length = 0;
     const r = await handler(ev('POST', { question: '加班费' }, SITE_ORIGIN));
     check('缺 Key → 500 missing-api-key', r.statusCode === 500 && JSON.parse(r.body).error === 'missing-api-key');
     check('缺 Key 不打上游', fetchCalls.length === 0);
-    process.env.DASHSCOPE_API_KEY = 'sk-test-key';
+    process.env.ZHIPU_API_KEY = 'sk-test-key';
   }
 
   console.log('== ④⑤⑥ 正常链路 ==');
@@ -121,7 +121,7 @@ async function main() {
 
     check('上游恰好调用一次', fetchCalls.length === 1);
     const call = fetchCalls[0];
-    check('打到百炼兼容模式端点', /dashscope\.aliyuncs\.com\/compatible-mode\/v1\/chat\/completions/.test(call.url), call.url);
+    check('打到智谱 OpenAI 兼容端点', /open\.bigmodel\.cn\/api\/paas\/v4\/chat\/completions/.test(call.url), call.url);
     check('Authorization 用 Bearer Key', /^Bearer sk-test-key$/.test(call.opts.headers.Authorization), call.opts.headers.Authorization);
     const sent = JSON.parse(call.opts.body);
     check('max_tokens = 3000（对齐 CF 版）', sent.max_tokens === 3000, sent.max_tokens);
@@ -150,7 +150,7 @@ async function main() {
 
     nextResponse = { status: 403, body: {} };
     const r403 = await handler(ev('POST', { question: '问' }, SITE_ORIGIN, '198.51.100.2'));
-    check('上游 403（Key 失效/欠费）→ 429 配额口径', r403.statusCode === 429);
+    check('上游 403（Key 失效/无权限）→ 429 配额口径', r403.statusCode === 429);
 
     nextResponse = { status: 500, body: {} };
     const r500 = await handler(ev('POST', { question: '问' }, SITE_ORIGIN, '198.51.100.3'));
@@ -194,7 +194,7 @@ async function main() {
     let starred = true;
     globalThis.fetch = async function (url, opts) {
       const u = String(url && url.url || url);
-      // GitHub 验签请求返回 204/404；百炼上游由 nextResponse 控制
+      // GitHub 验签请求返回 204/404；智谱上游由 nextResponse 控制
       if (u.includes('api.github.com/user/starred/')) return { status: starred ? 204 : 404, ok: starred };
       return REAL_FETCH(url, opts);
     };
@@ -217,25 +217,25 @@ async function main() {
     process.env.STAR_SESSION_SECRET = SECRET;
     const respond = () => { nextResponse = { status: 200, body: { choices: [{ message: { content: '答' } }] } }; };
     try {
-      // 有效 sat + 仍 Star → full：用配置的模型（qwen-plus），20 次额度
+      // 有效 sat + 仍 Star → full：用服务端白名单模型 glm-4.7-flash，20 次额度
       respond();
       const fullIp = '203.0.113.91';
       const r1 = await handler(ev('POST', { question: '问', quotaTier: 'guest', sat }, SITE_ORIGIN, fullIp));
       check('有效 sat + 仍 Star → 200（full 档，无视前端 guest 声明）', r1.statusCode === 200, r1.body);
-      const fullCalls = fetchCalls.filter(c => String(c.url).includes('dashscope'));
-      check('full 档用配置模型 qwen-plus（不是 guest 便宜模型）',
-        fullCalls.length >= 1 && JSON.parse(fullCalls[fullCalls.length - 1].opts.body).model === 'qwen-plus',
+      const fullCalls = fetchCalls.filter(c => String(c.url).includes('bigmodel.cn'));
+      check('full 档用服务端白名单模型 glm-4.7-flash（前端声明无效）',
+        fullCalls.length >= 1 && JSON.parse(fullCalls[fullCalls.length - 1].opts.body).model === 'glm-4.7-flash',
         fullCalls.map(c => c.opts.body));
 
-      // 取消 Star → 同 sat 立刻掉 guest：模型换便宜的 qwen-turbo
+      // 取消 Star → 同 sat 立刻掉 guest：模型同为免费档，但档位（限流窗口）变了
       starred = false;
       fetchCalls.length = 0;
       respond();
       const r2 = await handler(ev('POST', { question: '问', quotaTier: 'full', sat }, SITE_ORIGIN, '203.0.113.92'));
       check('取消 Star 后同 sat → 200 但判 guest', r2.statusCode === 200, r2.body);
-      const guestCalls = fetchCalls.filter(c => String(c.url).includes('dashscope'));
-      check('guest 档用便宜模型 qwen-turbo（full 声明无效）',
-        guestCalls.length >= 1 && JSON.parse(guestCalls[guestCalls.length - 1].opts.body).model === 'qwen-turbo',
+      const guestCalls = fetchCalls.filter(c => String(c.url).includes('bigmodel.cn'));
+      check('guest 档同样用免费模型 glm-4.7-flash（full 声明无效）',
+        guestCalls.length >= 1 && JSON.parse(guestCalls[guestCalls.length - 1].opts.body).model === 'glm-4.7-flash',
         guestCalls.map(c => c.opts.body));
 
       // 篡改 sat → invalid-session，落 guest
@@ -243,9 +243,9 @@ async function main() {
       const badSat = sat.slice(0, -4) + 'AAAA';
       respond();
       await handler(ev('POST', { question: '问', quotaTier: 'full', sat: badSat }, SITE_ORIGIN, '203.0.113.93'));
-      const tamperedCalls = fetchCalls.filter(c => String(c.url).includes('dashscope'));
-      check('篡改 sat → guest 便宜模型（验签失败不放行）',
-        tamperedCalls.length >= 1 && JSON.parse(tamperedCalls[tamperedCalls.length - 1].opts.body).model === 'qwen-turbo');
+      const tamperedCalls = fetchCalls.filter(c => String(c.url).includes('bigmodel.cn'));
+      check('篡改 sat → guest 免费模型（验签失败不放行）',
+        tamperedCalls.length >= 1 && JSON.parse(tamperedCalls[tamperedCalls.length - 1].opts.body).model === 'glm-4.7-flash');
     } finally {
       globalThis.fetch = REAL_FETCH;
       if (prevEnv === undefined) delete process.env.STAR_SESSION_SECRET; else process.env.STAR_SESSION_SECRET = prevEnv;
@@ -276,9 +276,9 @@ async function main() {
       return b64urlEncode(merged);
     })();
     const prevSecret = process.env.STAR_SESSION_SECRET;
-    const prevVision = process.env.DASHSCOPE_MODEL_VISION;
+    const prevVision = process.env.ZHIPU_MODEL_VISION;
     process.env.STAR_SESSION_SECRET = SECRET;
-    delete process.env.DASHSCOPE_MODEL_VISION;
+    delete process.env.ZHIPU_MODEL_VISION;
     const respond = () => { nextResponse = { status: 200, body: { choices: [{ message: { content: '图答' } }] } }; };
     const validImg = 'data:image/png;base64,iVBORw0KGgo=';
     try {
@@ -287,31 +287,33 @@ async function main() {
       const r1 = await handler(ev('POST', {
         question: '这图是什么', sat, route: 'cn',
         parts: [{ type: 'text', text: '这图是什么' }, { type: 'image_url', image_url: { url: validImg } }],
-        model: 'qwen-plus', modelTier: 5,
+        model: 'glm-4.7-flash', modelTier: 5,
       }, SITE_ORIGIN, '203.0.113.101'));
       check('带图 → 200', r1.statusCode === 200, r1.body);
-      const call1 = fetchCalls.filter(c => String(c.url).includes('dashscope')).pop();
+      const call1 = fetchCalls.filter(c => String(c.url).includes('bigmodel.cn')).pop();
       const sent1 = JSON.parse(call1.opts.body);
-      check('带图用服务端白名单视觉模型（默认 qwen3-vl-plus，无视前端 model/modelTier）',
-        sent1.model === 'qwen3-vl-plus', sent1.model);
+      check('带图用服务端白名单视觉模型（默认 glm-4.6v-flash，无视前端 model/modelTier）',
+        sent1.model === 'glm-4.6v-flash', sent1.model);
       check('带图 content 为 parts 数组', Array.isArray(sent1.messages[sent1.messages.length - 1].content));
-      check('图片 data URL 透传给百炼',
-        sent1.messages[sent1.messages.length - 1].content.some(p => p.type === 'image_url' && p.image_url.url === validImg));
+      const sentImg = sent1.messages[sent1.messages.length - 1].content.find(p => p.type === 'image_url');
+      check('图片按智谱口径发裸 base64（data: 前缀已剥离）',
+        !!sentImg && sentImg.image_url.url === 'iVBORw0KGgo=' && !/^data:/.test(sentImg.image_url.url),
+        sentImg && sentImg.image_url.url);
       check('带图 max_tokens 压到 1200（视觉模型省额度）', sent1.max_tokens === 1200, sent1.max_tokens);
       check('带图不改档位：仍按 sat 判 full，未被前端 modelTier 拉低',
-        JSON.parse(call1.opts.body).model === 'qwen3-vl-plus' && starred === true);
+        JSON.parse(call1.opts.body).model === 'glm-4.6v-flash' && starred === true);
 
       // ② 环境变量可覆盖视觉模型白名单
-      process.env.DASHSCOPE_MODEL_VISION = 'qwen-vl-max-custom';
+      process.env.ZHIPU_MODEL_VISION = 'glm-4.6v-flash-custom';
       fetchCalls.length = 0; respond();
       await handler(ev('POST', {
         question: '图', sat, route: 'cn',
         parts: [{ type: 'image_url', image_url: { url: validImg } }],
       }, SITE_ORIGIN, '203.0.113.102'));
-      const call2 = fetchCalls.filter(c => String(c.url).includes('dashscope')).pop();
-      check('DASHSCOPE_MODEL_VISION 可覆盖视觉模型白名单',
-        JSON.parse(call2.opts.body).model === 'qwen-vl-max-custom');
-      delete process.env.DASHSCOPE_MODEL_VISION;
+      const call2 = fetchCalls.filter(c => String(c.url).includes('bigmodel.cn')).pop();
+      check('ZHIPU_MODEL_VISION 可覆盖视觉模型白名单',
+        JSON.parse(call2.opts.body).model === 'glm-4.6v-flash-custom');
+      delete process.env.ZHIPU_MODEL_VISION;
 
       // ③ 外链图片被丢弃 → parts 为空 → 回落纯文本模型 + 纯文本 content
       fetchCalls.length = 0; respond();
@@ -320,9 +322,9 @@ async function main() {
         parts: [{ type: 'text', text: '外链图' }, { type: 'image_url', image_url: { url: 'https://evil.example.com/x.png' } }],
       }, SITE_ORIGIN, '203.0.113.103'));
       check('外链图片被清洗后请求仍 200', r3.statusCode === 200, r3.body);
-      const call3 = fetchCalls.filter(c => String(c.url).includes('dashscope')).pop();
+      const call3 = fetchCalls.filter(c => String(c.url).includes('bigmodel.cn')).pop();
       const sent3 = JSON.parse(call3.opts.body);
-      check('外链图片被丢弃 → 不切视觉模型（用 full 文本模型）', sent3.model === 'qwen-plus', sent3.model);
+      check('外链图片被丢弃 → 不切视觉模型（用 full 文本模型）', sent3.model === 'glm-4.7-flash', sent3.model);
       check('外链图片被丢弃 → content 数组里不再有 image_url（保留 text，与 CF 一致）',
         Array.isArray(sent3.messages[sent3.messages.length - 1].content)
         && !sent3.messages[sent3.messages.length - 1].content.some(p => p.type === 'image_url'));
@@ -335,9 +337,9 @@ async function main() {
         question: '图', sat, route: 'cn',
         parts: [{ type: 'image_url', image_url: { url: validImg } }],
       }, SITE_ORIGIN, '203.0.113.104'));
-      const call4 = fetchCalls.filter(c => String(c.url).includes('dashscope')).pop();
+      const call4 = fetchCalls.filter(c => String(c.url).includes('bigmodel.cn')).pop();
       check('取消 Star 后带图仍是视觉模型（带图不参与档位分级）',
-        JSON.parse(call4.opts.body).model === 'qwen3-vl-plus');
+        JSON.parse(call4.opts.body).model === 'glm-4.6v-flash');
 
       // ⑤ 清洗上限：8 条 / 文本 4000（合法图放首位，确保在 8 条截断点内）
       fetchCalls.length = 0; respond();
@@ -345,11 +347,11 @@ async function main() {
       for (let i = 0; i < 12; i++) many.push({ type: 'text', text: '段' + i });
       many.push({ type: 'text', text: '长'.repeat(5000) });
       await handler(ev('POST', { question: '上限', sat, route: 'cn', parts: many }, SITE_ORIGIN, '203.0.113.105'));
-      const call5 = fetchCalls.filter(c => String(c.url).includes('dashscope')).pop();
+      const call5 = fetchCalls.filter(c => String(c.url).includes('bigmodel.cn')).pop();
       const content5 = JSON.parse(call5.opts.body).messages.slice(-1)[0].content;
       check('parts 截到 8 条', Array.isArray(content5) && content5.length === 8, content5 && content5.length);
       check('单条文本截到 4000 字', content5.every(p => p.type !== 'text' || p.text.length <= 4000));
-      check('清洗后仍有合法图 → 走视觉模型', JSON.parse(call5.opts.body).model === 'qwen3-vl-plus');
+      check('清洗后仍有合法图 → 走视觉模型', JSON.parse(call5.opts.body).model === 'glm-4.6v-flash');
 
       // ⑥ 单图超 7MB 直接丢弃 → 无合法图时回落文本模型
       fetchCalls.length = 0; respond();
@@ -357,17 +359,17 @@ async function main() {
         question: '过大', sat, route: 'cn',
         parts: [{ type: 'image_url', image_url: { url: 'data:image/png;base64,' + 'A'.repeat(7 * 1024 * 1024 + 10) } }],
       }, SITE_ORIGIN, '203.0.113.106'));
-      const call6 = fetchCalls.filter(c => String(c.url).includes('dashscope')).pop();
+      const call6 = fetchCalls.filter(c => String(c.url).includes('bigmodel.cn')).pop();
       const sent6 = JSON.parse(call6.opts.body);
-      check('超 7MB 图片被丢弃 → 不切视觉模型（回落到当前档位文本模型）',
-        sent6.model === 'qwen-plus' || sent6.model === 'qwen-turbo', sent6.model);
+      check('超 7MB 图片被丢弃 → 不切视觉模型（回落文本模型）',
+        sent6.model === 'glm-4.7-flash', sent6.model);
       check('超 7MB 图片被丢弃 → content 无 image_url',
         typeof sent6.messages[sent6.messages.length - 1].content === 'string'
         || !sent6.messages[sent6.messages.length - 1].content.some(p => p.type === 'image_url'));
     } finally {
       globalThis.fetch = REAL_FETCH;
       if (prevSecret === undefined) delete process.env.STAR_SESSION_SECRET; else process.env.STAR_SESSION_SECRET = prevSecret;
-      if (prevVision === undefined) delete process.env.DASHSCOPE_MODEL_VISION; else process.env.DASHSCOPE_MODEL_VISION = prevVision;
+      if (prevVision === undefined) delete process.env.ZHIPU_MODEL_VISION; else process.env.ZHIPU_MODEL_VISION = prevVision;
     }
   }
 
