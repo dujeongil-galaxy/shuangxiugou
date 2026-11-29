@@ -189,7 +189,7 @@ footer{{margin-top:36px;padding-top:16px;border-top:1px solid #e5e7eb;font-size:
 </div>
 
 <div class="grid">
-  <div class="kv"><p class="k">真实双休率</p><p class="v">未核实</p></div>
+  <div class="kv"><p class="k">真实双休率</p><p class="v">{rate_text}</p></div>
   <div class="kv"><p class="k">平均下班时间</p><p class="v">—</p></div>
   <div class="kv"><p class="k">休息制度</p><p class="v" style="font-size:15px">{policy}</p></div>
   <div class="kv"><p class="k">加班情况</p><p class="v" style="font-size:15px">{overtime}</p></div>
@@ -259,6 +259,10 @@ def build_page(b, total, peers):
     # （口说无凭，正是证据链公示要防的事）。这类品牌用 sourceOverride 自带
     # 一手来源；未带该字段的 104 张榜单卡输出逐字不变，保证幂等、零 diff。
     so = b.get('sourceOverride')
+    # 2026-11-29：条目级「真实双休率」覆盖（sourceOverride.doubleRestRate），
+    # 三处（详情页 / noscript / 首页卡面）同源，重跑 --only 不会再把口径冲回「未核实」。
+    rate = (so or {}).get('doubleRestRate')
+    rate_text = ('0%（口径换算）' if str(rate) == '0' else '未核实') if rate is not None else '未核实'
     if so:
         desc = ('%s 休息制度与加班情况：%s。%s。评级 %s 级（%s）。证据来源随页公示。'
                 % (b['name'], b['policy'], b['overtime'], b['grade'], so['descNote']))
@@ -312,7 +316,8 @@ def build_page(b, total, peers):
         grade=b['grade'], color=GRADE_COLOR[b['grade']], grade_desc=GRADE_DESC[b['grade']],
         advice=GRADE_ADVICE[b['grade']], policy=esc(b['policy']), overtime=esc(b['overtime']),
         quote=esc(b['quote']), products=esc(b['products']),
-        reasons=reasons, evidence=evidence, peers=peer_html, total=total)
+        reasons=reasons, evidence=evidence, peers=peer_html, total=total,
+        rate_text=rate_text)
     if so:
         page = apply_source_override(page, so, b['grade'])
     return page
@@ -374,6 +379,10 @@ def build_card(b, anchor):
     # 本该排在后面的卡，把主名命中的老品牌挤掉（2026-11-02 导入时实测踩到）。
     kws = [b['name'], b['category']]
     so = b.get('sourceOverride')
+    # 2026-11-29：条目级双休率覆盖（见 build_noscript_li 同款注释）；
+    # 没有 sourceOverride.doubleRestRate 的条目逐字不变（null）。
+    rate = (so or {}).get('doubleRestRate')
+    logo = (so or {}).get('logo')
     # 2026-11-08：新增 S 级（站长指定「陆喜依」）。原 tip 字典只有 A/B/C，
     # 直接给 S 会 KeyError；颜色也只认 A 为绿，S 会误标成红。
     color = 'green' if b['grade'] in ('S', 'A') else 'red'
@@ -398,11 +407,11 @@ def build_card(b, anchor):
           id: '%s',
           name: '%s',
           company: '%s',
-          logo: null,
+          logo: %s,
           logoAlt: '%s',
           workPolicy: '%s',
           overtime: '%s',
-          doubleRestRate: null,
+          doubleRestRate: %s,
           offWorkTime: null,
           voteCount: '0',
           desc: '%s',
@@ -416,8 +425,18 @@ def build_card(b, anchor):
           category: '%s',
           grade: '%s级'
         }''' % (
-        b['slug'] + '-card', jsq(b['name']), jsq(company), jsq(b['name']),
-        jsq(b['policy']), jsq(b['overtime']), jsq(desc),
+        b['slug'] + '-card', jsq(b['name']), jsq(company),
+        # 2026-11-29：条目级 logo 覆盖（sourceOverride.logo），与双休率同款机制。
+        # 起因：富士康的手工 logo（enc:foxconn）被 --only 重生成冲回 null，
+        # 卡片 logo 空框（verify「容器里没有闲 Image 素材」判红）。
+        (("'%s'" % jsq(logo)) if logo is not None else 'null'),
+        jsq(b['name']),
+        jsq(b['policy']), jsq(b['overtime']),
+        # 2026-11-29：条目级双休率覆盖（见 build_noscript_li 同款注释）；
+        # 位置必须在 doubleRestRate 那一行，不能塞到末尾（%s 按位置替换）。
+        # 没有 sourceOverride.doubleRestRate 的条目逐字不变（null）。
+        (("'%s'" % jsq(rate)) if rate is not None else 'null'),
+        jsq(desc),
         ', '.join("'%s'" % jsq(t) for t in tags),
         jsq(tip), color, jsq(anchor),
         ', '.join("'%s'" % jsq(k) for k in kws),
@@ -425,10 +444,17 @@ def build_card(b, anchor):
 
 
 def build_noscript_li(b):
+    # 2026-11-29：条目级「真实双休率」覆盖（sourceOverride.doubleRestRate）。
+    # 起因：富士康的手工「0%（口径换算）」被 --only 重生成冲回「未核实」，
+    # 导致 noscript 与详情页、首页卡面三处口径不一致（verify 判红）。
+    # 改成由同一条数据驱动，三处一起出，重跑 --only 也不会再丢。
+    so = b.get('sourceOverride') or {}
+    rate = so.get('doubleRestRate')
+    rate_text = ('0%（口径换算）' if str(rate) == '0' else '未核实') if rate is not None else '未核实'
     return ('          <li><strong><a href="./brand/%s.html">%s</a></strong>'
-            '：%s 级 · 真实双休率 未核实 · 平均下班 —</li> '
+            '：%s 级 · 真实双休率 %s · 平均下班 —</li> '
             '<a href="./brand/%s.html" style="color:#0F766E">详细→</a>'
-            % (b['slug'], esc(b['name']), b['grade'], b['slug']))
+            % (b['slug'], esc(b['name']), b['grade'], rate_text, b['slug']))
 
 
 def build_project_li(b):
