@@ -224,7 +224,9 @@
     }
   }
 
-  // 拦截 Login GitHub 按钮点击
+  // 拦截 Login GitHub 按钮点击：统一弹网络提示，确认后走 OAuth。
+  // 不再用 localStorage 里的旧快照拦截状态弹窗：快照会过期、会与 GitHub 实际状态不一致，
+  // 用户点「登录」就必须能重新登录，否则令牌过期 / 取消授权后无法恢复。
   function interceptLoginButton() {
     const loginBtn = document.querySelector('a[href*="/auth/github"]');
     if (loginBtn) {
@@ -233,21 +235,8 @@
       loginBtn.parentNode.replaceChild(newBtn, loginBtn);
 
       newBtn.addEventListener('click', function(e) {
-        const isLoggedIn = localStorage.getItem('sxg_github_logged_in');
-        if (isLoggedIn === '1') {
-          e.preventDefault();
-          const hasStar = localStorage.getItem('sxg_github_has_star') === '1';
-          const starDate = localStorage.getItem('sxg_star_date') || '未知';
-          if (hasStar) {
-            showModal('✅ 已解锁', `你已登录并 Star 本仓库（${starDate}）。\n登录GitHub并Star可获取更多额度。`, '知道了');
-          } else {
-            showModal('⏳ 尚未 Star', `登录GitHub并Star可获取更多额度。`, '去 Starred');
-          }
-        } else {
-          // 没登录的话，先弹 VPN 提示
-          e.preventDefault();
-          showVpnWarningModal(newBtn.href);
-        }
+        e.preventDefault();
+        showVpnWarningModal(newBtn.href);
       });
     }
   }

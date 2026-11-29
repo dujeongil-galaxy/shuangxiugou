@@ -6834,8 +6834,8 @@ section('21c. 首页滑到底部按钮');
       && !/localStorage\.setItem\('sxg_ai_blacklisted'/.test(hmp),
       '旧前端硬拉黑机制（那两个 localStorage key）已彻底移除；AI 页告知按站长授权可直说「拉黑」，首页回调仍禁',
       '把 sxg_ai_blacklisted 等旧 key 写回 → 旧前端硬拉黑复活；首页回调说拉黑 → 撞对外口径');
-    check(/header-menu-patch\.js\?v=16/.test(read('index.html')),
-      '首页脚本内容已变，缓存号 bump 到 v16');
+    check(/header-menu-patch\.js\?v=17/.test(read('index.html')),
+      '首页脚本内容已变，缓存号 bump 到 v17');
     check(/ipNotice/.test(la) && /visitorIp/.test(la) && /个人敏感信息/.test(la)
       && /请求过于频繁将触发短时限流/.test(la) && /请间隔片刻再试/.test(la),
       '安全公告：显示访问 IP + 勿发敏感信息 + 高频只说「触发短时限流、间隔再试」（不谎称封禁）');
@@ -6865,10 +6865,29 @@ section('21c. 首页滑到底部按钮');
         && !/免费额度/.test(read('privacy.html')),
         '§21h-5 对外文案不写「免费」：按钮只留 Cloudflare，无「免费额度/免费开放」',
         '把「免费开放」括号或「免费额度」写回 → 截图里那两处又出现「免费」字样');
-      check(/header-menu-patch\.js\?v=16/.test(read('index.html'))
-        && !/header-menu-patch\.js\?v=15/.test(read('index.html')),
-        '§21h-5 首页补丁脚本内容已变，缓存号 bump 到 v16',
-        '文案改了但缓存号没 bump → 老访客浏览器仍读旧弹窗文案');
+      check(/header-menu-patch\.js\?v=17/.test(read('index.html'))
+        && !/header-menu-patch\.js\?v=16/.test(read('index.html')),
+        '§21h-5 首页补丁脚本内容已变，缓存号 bump 到 v17',
+        '文案/逻辑改了但缓存号没 bump → 老访客浏览器仍读旧弹窗文案');
+      // §21h-5a（2026-11-29）：Login GitHub 必须真能重新走 OAuth。
+      // 本地快照只用于额度判定，不能拦登录按钮；否则令牌过期 / 换账号 / 取消 Star
+      // 后点登录只看到旧的「尚未 Star」弹窗，且弹窗按钮还是死的。
+      {
+        const clickFn = (hmp.match(/function interceptLoginButton\(\) \{[\s\S]*?\n  \}/) || [''])[0];
+        const okLoginClick = (s) => /e\.preventDefault\(\);[\s\S]*showVpnWarningModal\(newBtn\.href\)/.test(s)
+          && !/sxg_github_logged_in|showModal\(|尚未 Star|去 Starred/.test(s);
+        check(okLoginClick(clickFn) && !/去 Starred/.test(stripComments(hmp)),
+          '§21h-5a Login GitHub 点击统一进 OAuth 网络提示，无本地快照拦截 / 死按钮',
+          '把 sxg_github_logged_in 判断写回点击处理 → 旧快照把用户锁死在状态弹窗，无法重新登录');
+        // 故障注入：把统一入口改回旧的状态弹窗分支，断言必须判红
+        const tamperedClick = clickFn.replace(
+          'showVpnWarningModal(newBtn.href);',
+          "showModal('⏳ 尚未 Star', '登录GitHub并Star可获取更多额度。', '去 Starred');"
+        );
+        check(tamperedClick !== clickFn && !okLoginClick(tamperedClick),
+          '§21h-5a 故障注入：改回旧状态弹窗后「统一 OAuth 入口」断言判红',
+          '故障注入仍全绿 → 断言是摆设');
+      }
       // §21h-6（2026-11-21）：Star 状态实时验签——取消 Star 后自动失效、防手改 localStorage。
       const workerLive = read('ai-worker/src/worker.js');
       check(/const SESSION_TTL_MS = 30 \* 24 \* 60 \* 60 \* 1000/.test(workerLive)
@@ -7263,9 +7282,9 @@ section('21c. 首页滑到底部按钮');
         '§21h-17 三条线路话题范围一致：不再因超范围拒答，但不装懂、不编造出处、引用来源优先本站、拒后不追加无关分析、留社交寒暄口子',
         '改回「礼貌说明服务范围」软拒 → 用户问句网络梗就像 AI 不知道；删掉「拒后不追加分析」→ 国内 Qwen 实测会补一段「没有官方出处但可能是…」的来源猜测');
       const hmpPublic = stripComments(hmp);
-      check((hmpPublic.match(/登录GitHub并Star可获取更多额度/g) || []).length >= 4
+      check((hmpPublic.match(/登录GitHub并Star可获取更多额度/g) || []).length >= 2
         && !/每小时 20 次|每小时 10 次|不限天数/.test(hmpPublic),
-        '§21h-4 登录弹窗不报具体额度，统一使用同一句话',
+        '§21h-4 登录回调弹窗不报具体额度，统一使用同一句话',
         '弹窗里露出「每小时 20 次」→ 登录前后档位差被直接公开');
       const privacy24 = read('privacy.html');
       check(privacy24.includes(PUBLIC_QUOTA_LINE)
