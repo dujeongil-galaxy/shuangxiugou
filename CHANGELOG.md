@@ -4,6 +4,18 @@
 
 ---
 
+### fix：CN 网关补回附件支持，服务端白名单切视觉模型（2026-11-30 · 提交 `ed806b94`）
+
+- **背景**：`d9facf25` 把 CN 切服务端网关时，前端只抽纯文本、服务端固定文本模型，文档直接写「网关模式暂不支持图片附件」——同一附件 CF 能识别、CN 网关白传。用户质疑「加固反而倒退」，确认属实。
+- **改动**：
+  - `labor-ai.html`：`askCN` 网关分支请求体从 `{question,history,route,sat}` 扩为加 `parts`（从 `last.content` 过滤 `text`/`image_url` 两类），sat 照带。
+  - `ai-worker-aliyun/index.mjs`：新增 `sanitizeParts()`（只收 `data:image/(jpeg|png|webp);base64`、禁 http(s) 外链防 SSRF、8 条 / 单图 7MB / 文本 4000 字）；新增 `DEFAULT_VISION_MODEL='qwen3-vl-plus'` 与 `DASHSCOPE_MODEL_VISION` env 覆盖；`model = hasImage ? visionModel : (档位文本模型)`，前端 `model`/`modelTier` 不参与；`userContent = parts.length ? parts : question`；`max_tokens` 带图 1200 / 文本 3000；档位与限流逻辑未动。
+  - `scripts/test-ai-worker-aliyun.cjs`：新增 §⑧c 17 项（带图切模型、data URL 透传、1200 tokens、env 覆盖、外链清洗、取消 Star 仍视觉、8 条/4000 字/7MB 上限），并把旧 §⑨ 的 `max_tokens: 3000` 字面断言改为两端共用的三元表达式断言。
+  - `scripts/verify.mjs`：新增 §21h-3b 四条机器强制（前端带 parts、服务端白名单清洗、服务端视觉模型白名单且前端 model 不参与、单测四路覆盖）。
+  - `ai-worker-aliyun/README.md`：接口契约补 `sat`/`parts` 字段与安全口径，环境变量表补 `DASHSCOPE_MODEL_VISION`，删掉「暂不支持图片附件」的旧说法并如实说明网关仍是一次性返回。
+- **验证**：阿里云单测 70 项全绿、CF 单测 99 项全绿、全量 verify 全绿；两处真实故障注入——把模型选择写回固定文本模型、删掉前端 `parts` 字段——verify 分别判红对应断言，还原复绿。
+- **代价 / 边界**：视觉模型单价高于文本模型，带图已压低输出 tokens；网关模式仍是一次性返回，不做逐字流式。附件门禁仍由前端按 Star 状态控制，服务端不另开口子；CN 无 KV，永久撤销仍降级为实时验签。
+
 ### fix：CN 线路服务端验签判档 + Key 移出前端（网关可配置，待部署）（2026-11-30 · 提交 `d9facf25`）
 
 - **背景**：CF 已服务端判档（beef5592），但 CN 仍是前端直连硅基流动——Key 用 `_restoreKey()` 字符干扰藏在公开 `labor-ai.html`（混淆不是保密），限流/档位全在 localStorage，是一条完整绕过旁路。站长要求 CN 也走服务端代理。
