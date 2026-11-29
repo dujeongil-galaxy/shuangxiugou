@@ -11493,11 +11493,11 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
       && /if \(seChoice !== 'yes'\) jumpToBingGuide\(\)/.test(dpCode36x),
     '§36x-2 落点按选择走：「是的」关闭后停原地，选「不是」才滚到 Bing 教程（带重试）',
     '无条件跳转 → 明明是 Bing 用户，关掉弹窗还被往下拽');
-  check(/<script defer src="\.\/douyin-prompt\.js\?v=38"><\/script>/.test(idx36x)
-    && !/douyin-prompt\.js\?v=36/.test(idx36x)
+  check(/<script defer src="\.\/douyin-prompt\.js\?v=39"><\/script>/.test(idx36x)
+    && !/douyin-prompt\.js\?v=38/.test(idx36x)
     && /douyin-prompt\.css\?v=28/.test(idx36x)
     && !/douyin-prompt\.css\?v=25/.test(idx36x),
-    '§36x index.html 挂载 douyin-prompt.js?v=38（本次改了 JS，缓存号同步 bump；css 未改，仍 ?v=28）',
+    '§36x index.html 挂载 douyin-prompt.js?v=39（本次改了 JS，缓存号同步 bump；css 未改，仍 ?v=28）',
     '?v 没 bump → 线上仍跑旧脚本/旧样式，改动等于没发');
 
   // 2026-11-21 手机端「右上角 × 溢出屏幕、无法关闭」兜底：
@@ -13322,53 +13322,59 @@ section('53. 弹窗文章来源对题硬断言');
     '关键事实缺失');
 }
 
-// ---------- 54. 被撤下的两篇原文写在弹窗里（2026-11-29 定稿）----------
-// 站长 2026-11-29 最终口径：两篇撤下的原文一字不改，但**不写进别的专题页**
-// （byd-report.html 是站长的用车手记页，未获授权不得在上面新增）——就写在弹窗里：
-// 灰色确认块下面写 2 条，点哪条就在弹窗内就地展开那篇原文，并给一行「← 返回当前篇」。
-section('54. 撤下的两篇原文写在弹窗里');
+// ---------- 54. 原文入口：灰色块下面 2 条，指向 byd-report.html（2026-11-29 定稿）----------
+// 站长 2026-11-29 最终口径：
+//   · 第一篇（2026-11-14 那篇）——**整站删除**，站内不留任何副本；
+//   · 灰色确认块下面写 2 条，第 ① 条换成站长的《一辆王朝车，两年，三件小事》，
+//     第 ② 条是曾挂在弹窗上的那一篇；
+//   · 两条都指向 byd-report.html——原文的唯一副本就住在那一页，弹窗里不复制第二份，
+//     所以「就地展开 + 返回当前篇」那套机制一并撤掉；
+//   · byd-report.html 只删掉第一篇那一段，站长正文与留档里那一篇一字不动。
+section('54. 原文入口 2 条，指向 byd-report.html');
 {
   const dp54 = exists('douyin-prompt.js') ? read('douyin-prompt.js') : '';
   const bydPage54 = exists('byd-report.html') ? read('byd-report.html') : '';
-  // ① 比亚迪车主手记页：站长 2026-11-29 点名要「把撤下的原文还回来、放到下面去」，
-  //    这一份留档是**他本人要的**，不是 AI 擅自新增；但绝不允许重复插第二份、也不许改正文。
+  // ① 被整站删除的那一篇：两个页面都不许再有它的篇名或正文
+  const DELETED_TITLE = '别让“跟风买车”，变成我们为“傲慢”买单';
+  check(!dp54.includes(DELETED_TITLE) && !bydPage54.includes(DELETED_TITLE),
+    '第一篇原文已整站删除（弹窗文件与车主手记页都不再有它的篇名与正文）',
+    '还有残留副本');
+  // ② 比亚迪车主手记页结构：站长正文 1 段 + 留档 1 段，留档里正好一篇原文
   const storySec54 = (bydPage54.match(/<section class="stories">/g) || []).length;
   const archArt54 = (bydPage54.match(/<article class="archive">/g) || []).length;
-  check(storySec54 === 2 && archArt54 === 2
-    && /留档：曾挂在首页弹窗上的那两篇/.test(bydPage54),
-    '比亚迪车主手记页结构正确：站长正文 1 段 + 留档 1 段，留档里正好两篇原文（不重复插）',
+  check(storySec54 === 2 && archArt54 === 1,
+    '比亚迪车主手记页结构正确：站长正文 1 段 + 留档 1 段，留档里正好一篇原文',
     '结构不对（正文/留档段数或原文篇数被改坏）');
-  // ② 站长自己的原文一字未动
-  check(/<h1>一辆王朝车，两年，三件小事<\/h1>/.test(bydPage54) && /雨刮器卡住/.test(bydPage54)
-    && /我并不是这款车的车主/.test(bydPage54),
+  // ③ 站长自己的原文一字未动
+  check(bydPage54.includes('<h1>一辆王朝车，两年，三件小事</h1>') && bydPage54.includes('雨刮器卡住')
+    && bydPage54.includes('我并不是这款车的车主'),
     '比亚迪车主手记页仍是站长自己的《一辆王朝车，两年，三件小事》（内容没动）',
     '站长那一篇被改坏了');
-  // ③ 弹窗灰色确认块下面写 2 条
-  check((dp54.match(/data-dyp-archive="/g) || []).length === 2,
-    '弹窗灰色确认块下面挂 2 条撤下原文入口（站长要 2 条）',
+  // ④ 留档里那篇原文在位（站内唯一副本）+ 有定位锚点
+  check(bydPage54.includes('<h1>买车之前，先看清谁在替比亚迪说话（2026-11-16 晚）</h1>')
+    && bydPage54.includes('比亚迪王朝丨都江堰安吉') && bydPage54.includes('id="archive-20261116"'),
+    '留档里那篇原文整篇在位，且带定位锚点（弹窗第 ② 条指得过来）',
+    '留档原文丢失或锚点没了');
+  // ⑤ 弹窗灰色确认块下面 2 条
+  check((dp54.match(/ARCHIVE_ITEMS\[0\]\.href/g) || []).length === 1
+    && (dp54.match(/ARCHIVE_ITEMS\[1\]\.href/g) || []).length === 1,
+    '弹窗灰色确认块下面挂 2 条原文入口（站长要 2 条）',
     '条目数不对');
-  check(/《别让“跟风买车”，变成我们为“傲慢”买单》原文/.test(dp54)
-    && /《买车之前，先看清谁在替比亚迪说话（2026-11-16 晚）》原文/.test(dp54),
-    '两条标题逐字在位',
+  check(dp54.includes('《一辆王朝车，两年，三件小事》原文')
+    && dp54.includes('《买车之前，先看清谁在替比亚迪说话（2026-11-16 晚）》原文'),
+    '两条标题逐字在位（第 ① 条是《一辆王朝车…》）',
     '标题不对');
-  // ④ 两篇原文整篇在弹窗文件里（不是只留标题）
-  check(/别让“跟风买车”，变成我们为“傲慢”买单/.test(dp54) && /别把“跟风”当“靠谱”/.test(dp54),
-    '第一篇《别让“跟风买车”…》整篇原文在弹窗文件里（逐字取自 git 历史 02265a6c）',
-    '第一篇原文丢失');
-  check(/买车之前，先看清谁在替比亚迪说话（2026-11-16 晚）/.test(dp54)
-    && /比亚迪王朝丨都江堰安吉/.test(dp54) && /刀口朝哪儿/.test(dp54),
-    '第二篇《买车之前…》（成都都江堰比亚迪抖音那条）整篇原文也在',
-    '第二篇原文丢失');
-  // ⑤ 展开后能回当前篇
-  check(/ARCHIVE_BACK_HTML/.test(dp54) && /data-dyp-back/.test(dp54),
-    '展开撤下原文后有一行「← 返回当前篇」',
-    '展开后回不去');
-  // ⑥ 旧的指路（指向比亚迪车主手记页）必须清零
-  check(!/REMOVED_NOTE_LINK = '\.\/byd-report\.html'/.test(dp54)
-    && !/REMOVED_NOTE_LINK_TEXT/.test(dp54),
-    '旧指路（REMOVED_NOTE_LINK → byd-report.html）已清零',
-    '还指回那一页 → 又把原文塞到未获授权的页面里');
-  check(/\[一辆王朝车，两年，三件小事\]\(https:\/\/dujeongil-galaxy\.github\.io\/shuangxiugou\/byd-report\.html\)/.test(read('llms.txt')),
+  check(dp54.includes("href: './byd-report.html'")
+    && dp54.includes("href: './byd-report.html#archive-20261116'"),
+    '两条都指向 byd-report.html（原文唯一副本在那页，弹窗不复制第二份）',
+    '指向不对');
+  // ⑥ 「就地展开 + 返回当前篇」机制已撤掉
+  check(!dp54.includes('data-dyp-archive') && !dp54.includes('data-dyp-back')
+    && !dp54.includes('ARCHIVE_BACK_HTML') && !dp54.includes('onOpenArchive'),
+    '弹窗里不再有「就地展开 + 返回当前篇」机制（点入口就是打开那一页）',
+    '机制残留在');
+  // ⑦ llms.txt 条目仍在
+  check(read('llms.txt').includes('[一辆王朝车，两年，三件小事](https://dujeongil-galaxy.github.io/shuangxiugou/byd-report.html)'),
     'llms.txt 里该专题条目仍在',
     'llms.txt 条目丢失');
 }
