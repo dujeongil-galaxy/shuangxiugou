@@ -9,6 +9,14 @@
 
 ---
 
+### 近期 bug 根因（fix）：Star 验签与额度判档是两张皮，改 localStorage 即可伪造满级权益（2026-11-29 · 提交 `beef5592`）
+
+- **现象**：`/api/check-star` 能拿加密令牌实时问 GitHub「现在还 Star 吗」，看起来验签很严；但真正决定 AI 额度档位与模型级别的 `/`、`/api/stream` 入口，只信前端 POST 过来的 `quotaTier` / `starDays`。这两个字段来自 localStorage，懂技术的人 DevTools 改一下就是 `full` + 999 天 + 第 5 档模型，附件门禁也一起绕过。
+- **根因**：验签结果只写回前端快照（`verifyStarSession` 更新 `sxg_github_has_star`），AI 入口没有把它当真相源，仍用 `body.quotaTier` 选三档上限、`body.starDays` 选模型档。静态站没有服务端会话，前端声明天生不可信；原 Worker 注释已自认「quotaTier 不是身份凭据」，却仍拿它定权限，等于把门禁钥匙放在门外的花盆底下。
+- **修法**：① 新增服务端 `resolveEntitlement(sat, env)`——解密 OAuth 签发的 AES-GCM 令牌、实时问 GitHub `user/starred`（204/404）、取 `starred_at` 算天数、查 KV 首次 Star 记录判永久撤销，自己算出 `quotaTier`/`starDays`/`hasStar`；② AI 入口改为 `const ent = await resolveEntitlement(body.sat, env)`，删掉 `body.quotaTier` 解析，天数改取 `ent.starDays`，前端传什么都不决定权限；③ `/api/check-star` 复用同一函数，验签与判档收敛到单一真相源；④ 前端 `askCF` 请求体带 sat 令牌（服务端判档的输入）。无令牌/无效/过期/上游抖动一律 guest（最严）。
+- **验证**：`test-ai-worker.cjs` 改为签发真 sat + mock GitHub 返回不同 `starred_at`，断言服务端按天数判模型档、无视前端 guest/0 天声明；新增三条「伪造 full+999 天无 sat → 压回第 0 档」断言，99 项全绿。`verify.mjs` 新增 §21h-3a（服务端权威判档链路 + 前端带 sat + 故障注入单测），并把 §21h-3/6/7 旧文本断言同步到新结构。真实故障注入：把 `resolveEntitlement` 调用写回 `body.quotaTier` 解析，verify §21h-3/3a 判红，还原复绿。
+- **教训**：① 验签只写回前端快照等于没验——权限判定必须直接用验签结果；② 静态站的任何 `body.*` 权限字段都是声明不是凭据，服务端必须自算；③ 限流档位与鉴权不能分家，两张皮的缝隙就是绕过口；④ 抽公共函数后文本断言要同步改判据，否则「逻辑对了但断言找不到字符串」会红。
+
 ### 近期 bug 根因（fix）：Login GitHub 被本地旧快照拦成状态弹窗，无法重新登录（2026-11-29 · 提交 `88440119`）
 
 - **现象**：点击 Login GitHub 后不再进入 GitHub OAuth，而是弹出「⏳ 尚未 Star / 登录GitHub并Star可获取更多额度」，唯一按钮「去 Starred」点了只关窗、不跳转。令牌过期、换账号、取消 Star 后也都卡在这个弹窗，用户没有重新登录的入口。

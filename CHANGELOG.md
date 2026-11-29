@@ -4,6 +4,17 @@
 
 ---
 
+### fix：Star 档位改由服务端按 sat 权威判档，前端 quotaTier/starDays 作废（2026-11-29 · 提交 `beef5592`）
+
+- **背景**：`/api/check-star` 能实时验签，但 AI 入口 `/`、`/api/stream` 只信前端 `body.quotaTier`/`body.starDays`（来自 localStorage）——改一下即满级权益，验签形同虚设。站长要求「绕不过去」。
+- **改动**：
+  - `ai-worker/src/worker.js`：新增 `resolveEntitlement(token, env)` + `hadFirstStar()`——解密 sat、实时问 GitHub `user/starred`（204/404）、取 `starred_at` 算天数、查 KV 首次 Star 记录判永久撤销，服务端自算 `quotaTier`/`starDays`/`hasStar`/`starRevoked`；AI 入口改为 `const ent = await resolveEntitlement(body.sat || '', env)`，删除 `body.quotaTier` 解析、天数取 `ent.starDays`；`/api/check-star` 复用同一函数（返回契约不变，前端 verifyStarSession 无需改）。
+  - `labor-ai.html`：`askCF` 请求体新增 `sat`（读 `localStorage.sxg_star_session`），旧 `quotaTier`/`starDays` 字段保留仅为兼容老 Worker，不再决定权限。
+  - `scripts/test-ai-worker.cjs`：模型分级测试改为签发真 sat + mock GitHub `starred_at`，断言服务端按天数判档、无视前端 guest/0 天声明；新增三条「无/伪造 sat + full/999 天 → 压回第 0 档」断言。
+  - `scripts/verify.mjs`：新增 §21h-3a（服务端权威判档链路 + 前端带 sat + 伪造故障注入单测）三条红线；§21h-3/6/7 旧文本断言同步到重构后的结构。
+- **验证**：`test-ai-worker.cjs` 99 项全绿；`verify.mjs` 全绿；故障注入（把判档写回 `body.quotaTier`）§21h-3/3a 判红，还原复绿。
+- **代价 / 边界**：每次 AI 提问多 2~3 个 GitHub API 往返（认证后 5000 次/小时，本站量远够）；30 天令牌过期需重新 OAuth。CN 线路（直连硅基流动、Key 在前端）不在本次服务端判档覆盖范围，另案处理。
+
 ### fix：Login GitHub 点击统一走 OAuth，撤掉本地快照状态弹窗（2026-11-29 · 提交 `88440119`）
 
 - **背景 / 现象**：首页 Login GitHub 点击后被本地 `sxg_github_logged_in` 快照拦成「尚未 Star」状态弹窗，唯一按钮「去 Starred」只关窗不跳转；令牌过期或换账号后无法重新登录。

@@ -3371,3 +3371,11 @@ verify 新增 §23m 扫两个品牌页 + index 自定义卡 + 备注补丁 + 缓
 2. **弹窗里的行动按钮必须有真实 action，且断言要按函数体切片，不能只查全局字符串**。这次固定判据改为从 `function interceptLoginButton() {` 切到函数闭合，再要求函数体内有 `e.preventDefault()` + `showVpnWarningModal(newBtn.href)`，且不含 `sxg_github_logged_in` / `showModal(` / 旧弹窗文案；同时反查整个文件没有「去 Starred」。故障注入把旧分支写回去，断言立即判红。**判据**：按钮行为回归必须验「点击后发生什么」，不能验「文件里有没有那句话」；全局字符串会被回调分支误救，切片后才是真正的行为约束。
 
 3. **本地状态是 UI 快照，不是授权真相源**。额度判定可以读 localStorage（labor-ai 页还会用加密令牌实时复核），但 OAuth 入口不能被它拦；否则用户永远拿不到新令牌来刷新快照。 cookies/token 过期、GitHub 端取消授权、用户换账号——三种情况下「本地说已登录」都可能与真实世界不符。**判据**：认证链路里本地状态只能 decoration，不能 gate；任何 `if (localStorage.…) { e.preventDefault(); return … }` 出现在登录按钮上时都要当作回归信号。
+
+## 第九十六章：验签归验签，判档归判档——两张皮等于没门禁（2026-11-29 beef5592）
+
+1. **验签结果只写回前端快照、权限判定却不看它 =  Belfast 白验**。`/api/check-star` 拿加密令牌实时问 GitHub，逻辑很严；但 AI 入口 `/`、`/api/stream` 的档位来自 `body.quotaTier` / `body.starDays`，这俩是前端从 localStorage 读出来 POST 上来的。DevTools 改成 `full`/999 天，就拿到 20 次/小时 + 第 5 档模型 + 附件全开，服务端照单全收。**判据**：凡是「验签端点」和「权限入口」分离的设计，必须检查入口是否直接消费验签结果；只把结果写回 `localStorage` 给界面看，不算鉴权。
+
+2. **静态站里任何 `body.*` 权限字段都是声明，不是凭据**。原 Worker 注释自己都写了「quotaTier 不是身份凭据」，下一行却拿它选三档上限——自相矛盾。正解是服务端用只有它解开的令牌（`resolveEntitlement(sat, env)`）实时自算档位：解密 → 查 GitHub `user/starred` → 取 `starred_at` 算天数 → 查 KV 撤销记录；前端传的档位/天数一律作废。**判据**：出现 `const quotaTier = body.quotaTier` 这类直接采信，且没有服务端权威函数覆盖的，判为门禁缺失；单测必须有「无/伪造令牌 + 满级声明 → 压回 guest/第 0 档」的断言。
+
+3. **鉴权与限流必须同源，抽函数后文本断言要跟着改判据**。这次把验签收敛到 `resolveEntitlement` 后，verify 的 §21h-3/6/7 三条靠字符串匹配旧位置的断言全红——逻辑其实对了，是断言还在旧函数体里找 `hasStar = r.status === 204`。同步改判据后才复绿。**判据**：验收断言不要绑死代码物理位置；重构抽取公共函数时，把断言改到新函数上并保留故障注入（写回旧写法必须判红），否则要么假红要么假绿。
