@@ -328,6 +328,10 @@ var CFG = {
   // 旧名 Qwen/Qwen2.5-VL-7B-Instruct 已被硅基流动下线（返回 400 Model does not exist），
   // 2026-11-21 实测 Qwen3-VL-8B-Instruct 文本 + 带图均 200；换模型只改这里。
   cn: {
+    // 服务端网关（2026-11-29）：填了阿里云函数公网地址就走服务端——Key 在函数里、
+    // 档位由服务端按 sat 判（与 CF 一样绕不过去），前端不再持有 Key。
+    // 留空则回落下面的硅基流动直连（部署前的兼容路径，Key 仍在前端，属已知风险）。
+    gateway: "",
     endpoint: "https://api.siliconflow.cn/v1/chat/completions",
     model: "Qwen/Qwen3-VL-8B-Instruct",
     max_tokens: 3000,
@@ -1097,8 +1101,8 @@ async function doSend(){
   }
   if (currentRoute === 'cf') showThinking();
 
-  /* 国内线路需要 Key；缺 Key 时给明确提示 */
-  if (currentRoute === 'cn'){
+  /* 国内线路：走服务端网关时 Key 在函数里，前端不需要 Key；仅直连模式才查前端 Key */
+  if (currentRoute === 'cn' && !CFG.cn.gateway){
     var key = _restoreKey();
     if (!key || key.indexOf("PLACEHOLDER") >= 0){
       bub.innerHTML = '<b>国内线路还没配置 API Key。</b>\n请切回 Cloudflare，或让站长配置 Key 后重试。';
@@ -1152,6 +1156,30 @@ function textOf(content){
 
 /* 国内线路：硅基流动 OpenAI 兼容，SSE 流式；content 为 parts 数组（多模态） */
 async function askCN(log, bub, onPiece){
+  /* 服务端网关模式（2026-11-29）：走阿里云函数，Key 在函数里、档位服务端按 sat 判。
+     请求契约与 CF Worker 一致（question/history/route/sat），前端不再传 Key/模型/档位。
+     服务端纯文本返回（qwen-plus/qwen-turbo，暂不支持看图），逐字效果退化为一次性显示。 */
+  if (CFG.cn.gateway){
+    var sat = '';
+    try { sat = localStorage.getItem('sxg_star_session') || ''; } catch(e){}
+    var q0 = '';
+    var last = log[log.length-1];
+    if (last && Array.isArray(last.content)){
+      q0 = last.content.filter(function(p){ return p && p.type === 'text'; }).map(function(p){ return p.text; }).join('\n');
+    } else if (last) { q0 = textOf(last.content); }
+    var hist = log.slice(0, -1).slice(-8).map(function(m){ return { role: m.role, content: textOf(m.content).slice(0,200) }; });
+    var res = await fetch(CFG.cn.gateway.replace(/\/$/, ''), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question: q0, history: hist, route: 'cn', sat: sat })
+    });
+    if (!res.ok){ var et = await res.text(); throw new Error('国内服务端返回 ' + res.status + '：' + et.slice(0,180)); }
+    var d = await res.json();
+    var ans = d.answer || '';
+    if (ans && onPiece) onPiece(ans);
+    return ans;
+  }
+  // ↓ 以下为旧的直连硅基流动路径（gateway 留空时兼容保留）
   var key = _restoreKey();
   var msgs = [{role:"system",content:SYSTEM_PROMPT}].concat(log);
   var hasImage = log.some(function(m){

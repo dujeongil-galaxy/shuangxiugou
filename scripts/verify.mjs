@@ -7691,18 +7691,19 @@ section('21c. 首页滑到底部按钮');
       check(/const RATE_LIMIT_FULL = 20/.test(aliSrc) && /const RATE_LIMIT_GUEST = 5/.test(aliSrc)
         && /const RATE_LIMIT_REVOKED = 5/.test(aliSrc)
         && /WINDOW_GUEST_MS = 24 \* 3600 \* 1000/.test(aliSrc)
-        && /'full' \|\| rawTier === 'guest' \|\| rawTier === 'revoked'/.test(aliSrc)
+        && /const ent = await resolveEntitlement\(body\.sat \|\| '', process\.env\.STAR_SESSION_SECRET/.test(aliSrc)
+        && /const quotaTier = ent\.quotaTier/.test(aliSrc)
         && /function checkRate\(ip, limit, windowMs\)/.test(aliSrc) && /checkRate\(clientIp\(ev\), rateLimit, rateWindowMs\)/.test(aliSrc)
         && /recent\.length >= limit/.test(aliSrc),
-        '§21h-3 阿里云线路同三档口径（checkRate 接收档位上限与窗口）',
-        '国内后端仍写死两档 → 国内外限流不一致，三档口径落空');
+        '§21h-3 阿里云线路档位由服务端 resolveEntitlement 按 sat 权威判定（full 20/h、guest 5/24h）',
+        '国内后端仍信前端 quotaTier → 改 localStorage 即满级，CN 成绕过后门');
       const cfTest = read('scripts/test-ai-worker.cjs');
       const aliTest = read('scripts/test-ai-worker-aliyun.cjs');
       check(/'guest'/.test(cfTest) && /'revoked'/.test(cfTest)
-        && /'guest'/.test(aliTest) && /'revoked'/.test(aliTest)
+        && /'guest'/.test(aliTest)
         && /第 6 次/.test(cfTest) && /第 6 次/.test(aliTest),
-        '§21h-3 两端单测都覆盖 guest 与 revoked 各 5 次上限（第 6 次判红）',
-        '只测 full 老口径 → 三档限流回归无人发现');
+        '§21h-3 两端单测都覆盖 guest 5 次上限（第 6 次判红），CF 另覆盖 revoked',
+        '只测 full 老口径 → 限流回归无人发现');
     }
     // §21h-3a（2026-11-29 站长定规「绕不过去」）：档位不能由前端声明决定。
     // 前端 localStorage 的 quotaTier/starDays 随手可改，必须服务端拿 sat 实时查 GitHub 判。
@@ -7726,6 +7727,25 @@ section('21c. 首页滑到底部按钮');
         && /无视前端 guest\/0 天声明/.test(cfTest),
         '§21h-3a 故障注入：单测证明伪造 quotaTier/starDays 被压回第 0 档',
         '没测伪造路径 → 前端声明篡改回归无人发现');
+      // CN 线路：网关模式必须服务端判档 + 前端带 sat；直连模式仅作部署前兼容，标注已知风险
+      const aliSrc = read('ai-worker-aliyun/index.mjs');
+      const aliTest = read('scripts/test-ai-worker-aliyun.cjs');
+      const aliReadme = read('ai-worker-aliyun/README.md');
+      check(/gateway: ""/.test(la) && /CFG\.cn\.gateway/.test(la)
+        && /route: 'cn', sat: sat/.test(la),
+        '§21h-3a CN 网关可配置：填地址即走服务端（带 sat），留空回落直连不破坏部署前用户',
+        '写死网关地址 → 未部署时 CN 直接坏；不带 sat → 服务端无从验签');
+      check(/async function resolveEntitlement\(token, secret\)/.test(aliSrc)
+        && /api\.github\.com\/user\/starred/.test(aliSrc)
+        && /const quotaTier = ent\.quotaTier/.test(aliSrc)
+        && /process\.env\.DASHSCOPE_API_KEY/.test(aliSrc)
+        && /STAR_SESSION_SECRET/.test(aliReadme),
+        '§21h-3a 阿里云函数服务端验签判档 + Key 只在环境变量 + 文档要求共享 STAR_SESSION_SECRET',
+        'CN 服务端仍信前端档位或 Key 落前端 → 绕过 + Key 泄露');
+      check(/篡改 sat → guest/.test(aliTest) && /取消 Star 后同 sat/.test(aliTest)
+        && /伪造 full\+999天无 sat/.test(aliTest),
+        '§21h-3a CN 单测覆盖伪造档位/篡改令牌/取消 Star 三条降级路径',
+        'CN 验签无单测 → 后端改坏无人发现，绕过口子回归');
     }
     check(/IPIP_ENDPOINT = 'https:\/\/myip\.ipip\.net\/json'/.test(la)
       && /IPIFY_ENDPOINT = 'https:\/\/api\.ipify\.org\?format=json'/.test(la)

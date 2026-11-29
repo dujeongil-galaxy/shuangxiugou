@@ -87,7 +87,9 @@ s deploy                         # 部署，输出里会给出 HTTP 触发器的
 | 变量名 | 值 | 说明 |
 | --- | --- | --- |
 | `DASHSCOPE_API_KEY` | `sk-...` | 必填，第 1 步拿的 Key |
-| `DASHSCOPE_MODEL` | `qwen-plus` | 可选，不填默认 `qwen-plus` |
+| `DASHSCOPE_MODEL` | `qwen-plus` | 可选，不填默认 `qwen-plus`（full 档用） |
+| `DASHSCOPE_MODEL_GUEST` | `qwen-turbo` | 可选，guest 档用的便宜模型 |
+| `STAR_SESSION_SECRET` | 与 CF Worker 的**同一个值** | 必填（2026-11-29 服务端验签）；在 Cloudflare Worker 的 Settings → Secrets 里读不到明文，用你当初 `wrangler secret put STAR_SESSION_SECRET` 设的那个值原样填进来。本函数用它解开 OAuth 签发的 sat 令牌，实时查 GitHub 判档；配错/不配则所有用户按 guest 处理，功能仍可用但拿不到 full 额度。 |
 
 保存后**重新部署/发布一次版本**环境变量才生效（控制台改完点「部署」，`s deploy` 的话再跑一次即可）。
 
@@ -122,10 +124,33 @@ window.SXG_AI_CONFIG = {
 改完按仓库纪律把 `index.html` 里 `ai-config.js?v=` 的版本号 +1（否则线上一堆缓存读旧值），
 再跑 `node scripts/verify.mjs` 与 `node scripts/test-ai-route.cjs`，全绿再提交。
 
+### 第 6 步（2026-11-29 必做）：服务端验签 + 前端切网关
+
+旧版 CN 线路是前端直连硅基流动、API Key 用字符干扰藏在 `labor-ai.html` 里——
+懂 JS 的人两分钟就能还原，Key 等于公开；限流和档位也全在前端，改 localStorage
+就是满级。本函数已改为**服务端权威判档**：用 `STAR_SESSION_SECRET` 解开 OAuth
+令牌 sat、实时问 GitHub「现在还 Star 吗」，自己算档位，前端传的 `quotaTier` 作废。
+切过去要两步：
+
+1. 配好 `STAR_SESSION_SECRET`（见上表），重新部署函数。
+2. 打开根目录 `labor-ai.html`，把 `CFG.cn.gateway` 从 `""` 改成第 4 步拿到的公网地址：
+   ```js
+   gateway: "https://shuangxiugou-ai-cn-xxx.cn-hangzhou.fcapp.run",
+   ```
+   改完按仓库纪律把 `labor-ai.html` 的资源版本号 +1（若有）、跑
+   `node scripts/verify.mjs` + `node scripts/test-ai-worker-aliyun.cjs`，全绿再提交。
+   `gateway` 留空时 CN 仍走旧的硅基流动直连（部署前不破坏现有用户）；填上才切服务端。
+
+**行为差异（如实说明）**：走网关后 CN 由服务端按档位选百炼模型（full=`qwen-plus`、
+guest=`qwen-turbo`），**暂不支持图片附件**（百炼文本模型）；要看图请走 CF 线路。
+永久撤销（撤 Star 后即使再点回来也不恢复）依赖 CF 的 `STAR_RECORD` KV，本函数
+没有等价 KV，降级为实时验签（取消即锁、再点回来会恢复）——CF 线路不受影响。
+
 ### 回滚（应急）
 
-把 `endpointCN` 改回 `''` 并 bump `?v`，D/E/F 立刻回落 Cloudflare，功能不中断；
-阿里云函数可以在控制台直接「停用」或删掉，不影响任何现有功能。
+把 `CFG.cn.gateway` 改回 `""` 并 bump 版本号，CN 立刻回落硅基流动直连，功能不中断
+（但回到「Key 在前端 + 前端判档」的旧风险状态，仅作应急）；阿里云函数可在控制台
+直接停用或删掉。旧版 `endpointCN`（已删的挂件系统）与本文无关，以本页为准。
 
 ---
 

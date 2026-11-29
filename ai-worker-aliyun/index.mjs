@@ -63,6 +63,67 @@ const WINDOW_FULL_MS = 3600 * 1000;       // 1 小时
 const WINDOW_GUEST_MS = 24 * 3600 * 1000; // 24 小时
 const WINDOW_REVOKED_MS = 3600 * 1000;    // 1 小时
 
+/* ---------- Star 会话令牌验签（2026-11-29：与 CF Worker 共用同一把密钥）----------
+   为什么在这里也要验：CF 线路已改成服务端按 sat 权威判档；CN 若还信前端
+   quotaTier，就成了一条「前端改 localStorage 即满级」的后门。 sat 由 CF Worker
+   的 OAuth 回调签发（AES-GCM，密钥 = env.STAR_SESSION_SECRET），本函数用同一把
+   密钥解开，实时问 GitHub「现在还 Star 吗」，自己算档位，前端字段一律作废。
+   部署要求：把 CF Worker 的 STAR_SESSION_SECRET 原样配成本函数同名环境变量。
+   与 CF 的差异：CF 还有 STAR_RECORD KV 记「首次 Star 时间」判永久撤销；本函数
+   没有等价 KV，降级为纯实时验签（取消 Star 即锁，再点回来会恢复）——文档已写明。 */
+const GITHUB_OWNER = 'dujeongil-galaxy';
+const GITHUB_REPO = 'shuangxiugou';
+
+function b64urlDecode(str) {
+  let s = String(str).replace(/-/g, '+').replace(/_/g, '/');
+  while (s.length % 4) s += '=';
+  const bin = atob(s);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+async function sessionKey(secret) {
+  const raw = new TextEncoder().encode(String(secret));
+  const digest = await crypto.subtle.digest('SHA-256', raw);
+  return await crypto.subtle.importKey('raw', digest, { name: 'AES-GCM' }, false, ['decrypt']);
+}
+async function openSession(token, secret) {
+  try {
+    const key = await sessionKey(secret);
+    const merged = b64urlDecode(token);
+    const iv = merged.slice(0, 12);
+    const ct = merged.slice(12);
+    const data = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct);
+    const payload = JSON.parse(new TextDecoder().decode(data));
+    if (!payload.t || !payload.u || !payload.exp || Date.now() > payload.exp) return null;
+    return payload;
+  } catch (e) {
+    return null;
+  }
+}
+
+// 服务端权威判档：有用 sat 且 GitHub 确认仍 Star → full；其余一律 guest。
+// 返回 { quotaTier, starDays, status, username, checked }
+async function resolveEntitlement(token, secret) {
+  const guest = { quotaTier: 'guest', starDays: 0, status: 'not-starred', username: '', checked: false };
+  if (!secret) return { ...guest, status: 'session-unavailable' };
+  if (!token) return { ...guest, status: 'invalid-session' };
+  const session = await openSession(token, secret);
+  if (!session) return { ...guest, status: 'invalid-session' };
+  let hasStar = false;
+  try {
+    const r = await fetch(`https://api.github.com/user/starred/${GITHUB_OWNER}/${GITHUB_REPO}`, {
+      headers: { 'Authorization': `token ${session.t}`, 'User-Agent': 'shuangxiugou-ai-cn' },
+    });
+    hasStar = r.status === 204;
+  } catch (e) {
+    return { ...guest, status: 'upstream-error', username: session.u, checked: true };
+  }
+  return hasStar
+    ? { quotaTier: 'full', starDays: 0, status: 'starred', username: session.u, checked: true }
+    : { ...guest, username: session.u, checked: true };
+}
+
 // 线路说明（与 ai-worker/src/worker.js 的 routeNotice 保持同一套措辞）
 const ROUTE_NAME = {
   cf: 'cf（Cloudflare Workers，海外线路）',
@@ -210,10 +271,11 @@ export async function handler(event, context) {
   // 线路标识：本函数天然是 cn；若前端误传 cf 也如实保留，只做说明用途
   const route = (body.route === 'cf' || body.route === 'cn') ? body.route : 'cn';
 
-  // 额度档位（2026-11-26 三档）：前端声明 full / guest / revoked，服务端据此选上限与窗口。
-  // 粗口径，不是身份凭据；未知档位一律按最严的 guest（5 次/24 小时），不放宽。
-  const rawTier = body.quotaTier;
-  const quotaTier = (rawTier === 'full' || rawTier === 'guest' || rawTier === 'revoked') ? rawTier : 'guest';
+  // 额度档位（2026-11-29 加固：服务端按 sat 权威判档，前端 quotaTier 作废）
+  // 与 CF 线路同源——本函数用同一把 STAR_SESSION_SECRET 解开令牌，实时问 GitHub。
+  // 无令牌 / 无效 / 过期 / 上游抖动 → guest（最严，5 次/24 小时）。
+  const ent = await resolveEntitlement(body.sat || '', process.env.STAR_SESSION_SECRET || '');
+  const quotaTier = ent.quotaTier;
   let rateLimit, rateWindowMs, retryAfter;
   if (quotaTier === 'full') {
     rateLimit = RATE_LIMIT_FULL; rateWindowMs = WINDOW_FULL_MS; retryAfter = 3600;
@@ -231,7 +293,11 @@ export async function handler(event, context) {
   // ---------- 密钥 ----------
   const apiKey = process.env.DASHSCOPE_API_KEY || '';
   if (!apiKey) return jsonResponse({ error: 'missing-api-key' }, 500, echoOrigin);
-  const model = process.env.DASHSCOPE_MODEL || DEFAULT_MODEL;
+  // 模型也按服务端档位选（2026-11-29）：full 用配置模型，guest 用便宜模型压成本。
+  // 前端传的 modelTier / model 一律不看——跟 CF 线路「服务端白名单定 model」对齐。
+  const fullModel = process.env.DASHSCOPE_MODEL || DEFAULT_MODEL;
+  const guestModel = process.env.DASHSCOPE_MODEL_GUEST || 'qwen-turbo';
+  const model = quotaTier === 'full' ? fullModel : guestModel;
 
   // ---------- 调百炼（OpenAI 兼容模式）----------
   const messages = [

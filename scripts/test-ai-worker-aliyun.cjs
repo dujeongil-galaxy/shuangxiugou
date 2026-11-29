@@ -162,52 +162,94 @@ async function main() {
     check('空回答 → 502 empty-answer', rEmpty.statusCode === 502 && JSON.parse(rEmpty.body).error === 'empty-answer');
   }
 
-  console.log('== ⑧ 每 IP 分档限流（full 20/小时、guest 5/24小时、revoked 5/小时）==');
+  console.log('== ⑧ 每 IP 分档限流（服务端按 sat 判档，前端 quotaTier 作废）==');
   {
     const respond = () => { nextResponse = { status: 200, body: { choices: [{ message: { content: '答' } }] } }; };
     let last = null;
 
-    // 登录档：第 21 次 429
-    const fullIp = '203.0.113.77';
-    for (let i = 0; i < 21; i++) {
-      respond();
-      last = await handler(ev('POST', { question: '问', quotaTier: 'full' }, SITE_ORIGIN, fullIp));
-    }
-    check('登录档第 21 次 → 429 rate-limited', last.statusCode === 429 && JSON.parse(last.body).error === 'rate-limited');
-
-    // guest 访客档：前 5 次放行，第 6 次 429
+    // guest 访客档：无 sat / 前端声明 full 都按 guest，前 5 次放行，第 6 次 429
     const guestIp = '203.0.113.78';
     let ok = 0;
     for (let i = 0; i < 5; i++) {
       respond();
-      const r = await handler(ev('POST', { question: '问', quotaTier: 'guest' }, SITE_ORIGIN, guestIp));
+      const r = await handler(ev('POST', { question: '问', quotaTier: 'full', starDays: 999 }, SITE_ORIGIN, guestIp));
       if (r.statusCode === 200) ok++;
     }
-    check('guest 访客档前 5 次全部放行', ok === 5, ok);
+    check('伪造 full+999天无 sat → guest 前 5 次放行', ok === 5, ok);
     respond();
-    last = await handler(ev('POST', { question: '问', quotaTier: 'guest' }, SITE_ORIGIN, guestIp));
-    check('guest 访客档第 6 次 → 429 rate-limited', last.statusCode === 429 && JSON.parse(last.body).error === 'rate-limited');
+    last = await handler(ev('POST', { question: '问', quotaTier: 'full' }, SITE_ORIGIN, guestIp));
+    check('伪造档位第 6 次 → 429 rate-limited（满级声明无效）',
+      last.statusCode === 429 && JSON.parse(last.body).error === 'rate-limited');
 
-    // revoked 撤销档：前 5 次放行，第 6 次 429
-    const revokedIp = '203.0.113.80';
-    ok = 0;
-    for (let i = 0; i < 5; i++) {
-      respond();
-      const r = await handler(ev('POST', { question: '问', quotaTier: 'revoked' }, SITE_ORIGIN, revokedIp));
-      if (r.statusCode === 200) ok++;
-    }
-    check('revoked 撤销档前 5 次全部放行', ok === 5, ok);
-    respond();
-    last = await handler(ev('POST', { question: '问', quotaTier: 'revoked' }, SITE_ORIGIN, revokedIp));
-    check('revoked 撤销档第 6 次 → 429 rate-limited', last.statusCode === 429 && JSON.parse(last.body).error === 'rate-limited');
-
-    // 老前端不带档位：按最严的 guest 档处理
+    // 老前端不带档位：同样按 guest
     const legacyIp = '203.0.113.79';
-    for (let i = 0; i < 6; i++) {
-      respond();
-      last = await handler(ev('POST', { question: '问' }, SITE_ORIGIN, legacyIp));
-    }
+    for (let i = 0; i < 6; i++) { respond(); last = await handler(ev('POST', { question: '问' }, SITE_ORIGIN, legacyIp)); }
     check('不带档位默认按 guest 5 次限流', last.statusCode === 429 && JSON.parse(last.body).error === 'rate-limited');
+  }
+
+  console.log('== ⑧b 服务端权威判档：sat 验签 + GitHub 实时查（2026-11-29）==');
+  {
+    const SECRET = 'cn-unit-star-secret';
+    const REAL_FETCH = globalThis.fetch;
+    let starred = true;
+    globalThis.fetch = async function (url, opts) {
+      const u = String(url && url.url || url);
+      // GitHub 验签请求返回 204/404；百炼上游由 nextResponse 控制
+      if (u.includes('api.github.com/user/starred/')) return { status: starred ? 204 : 404, ok: starred };
+      return REAL_FETCH(url, opts);
+    };
+    // 用与 CF Worker 完全一致的算法手工签发 sat（模拟 CF OAuth 回调产物）
+    function b64urlEncode(bytes) {
+      let s = ''; for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+      return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+    const sat = await (async () => {
+      const raw = new TextEncoder().encode(SECRET);
+      const digest = await crypto.subtle.digest('SHA-256', raw);
+      const key = await crypto.subtle.importKey('raw', digest, { name: 'AES-GCM' }, false, ['encrypt']);
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const data = new TextEncoder().encode(JSON.stringify({ u: 'cn-tester', uid: 42, t: 'gho_cn_token', exp: Date.now() + 3600000 }));
+      const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, data));
+      const merged = new Uint8Array(iv.length + ct.length); merged.set(iv, 0); merged.set(ct, iv.length);
+      return b64urlEncode(merged);
+    })();
+    const prevEnv = process.env.STAR_SESSION_SECRET;
+    process.env.STAR_SESSION_SECRET = SECRET;
+    const respond = () => { nextResponse = { status: 200, body: { choices: [{ message: { content: '答' } }] } }; };
+    try {
+      // 有效 sat + 仍 Star → full：用配置的模型（qwen-plus），20 次额度
+      respond();
+      const fullIp = '203.0.113.91';
+      const r1 = await handler(ev('POST', { question: '问', quotaTier: 'guest', sat }, SITE_ORIGIN, fullIp));
+      check('有效 sat + 仍 Star → 200（full 档，无视前端 guest 声明）', r1.statusCode === 200, r1.body);
+      const fullCalls = fetchCalls.filter(c => String(c.url).includes('dashscope'));
+      check('full 档用配置模型 qwen-plus（不是 guest 便宜模型）',
+        fullCalls.length >= 1 && JSON.parse(fullCalls[fullCalls.length - 1].opts.body).model === 'qwen-plus',
+        fullCalls.map(c => c.opts.body));
+
+      // 取消 Star → 同 sat 立刻掉 guest：模型换便宜的 qwen-turbo
+      starred = false;
+      fetchCalls.length = 0;
+      respond();
+      const r2 = await handler(ev('POST', { question: '问', quotaTier: 'full', sat }, SITE_ORIGIN, '203.0.113.92'));
+      check('取消 Star 后同 sat → 200 但判 guest', r2.statusCode === 200, r2.body);
+      const guestCalls = fetchCalls.filter(c => String(c.url).includes('dashscope'));
+      check('guest 档用便宜模型 qwen-turbo（full 声明无效）',
+        guestCalls.length >= 1 && JSON.parse(guestCalls[guestCalls.length - 1].opts.body).model === 'qwen-turbo',
+        guestCalls.map(c => c.opts.body));
+
+      // 篡改 sat → invalid-session，落 guest
+      fetchCalls.length = 0;
+      const badSat = sat.slice(0, -4) + 'AAAA';
+      respond();
+      await handler(ev('POST', { question: '问', quotaTier: 'full', sat: badSat }, SITE_ORIGIN, '203.0.113.93'));
+      const tamperedCalls = fetchCalls.filter(c => String(c.url).includes('dashscope'));
+      check('篡改 sat → guest 便宜模型（验签失败不放行）',
+        tamperedCalls.length >= 1 && JSON.parse(tamperedCalls[tamperedCalls.length - 1].opts.body).model === 'qwen-turbo');
+    } finally {
+      globalThis.fetch = REAL_FETCH;
+      if (prevEnv === undefined) delete process.env.STAR_SESSION_SECRET; else process.env.STAR_SESSION_SECRET = prevEnv;
+    }
   }
 
   console.log('== ⑨ 与 Cloudflare 版契约对齐 ==');
