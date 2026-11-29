@@ -4,6 +4,18 @@
 
 ---
 
+### fix：CN 线路服务端验签判档 + Key 移出前端（网关可配置，待部署）（2026-11-30 · 提交 `d9facf25`）
+
+- **背景**：CF 已服务端判档（beef5592），但 CN 仍是前端直连硅基流动——Key 用 `_restoreKey()` 字符干扰藏在公开 `labor-ai.html`（混淆不是保密），限流/档位全在 localStorage，是一条完整绕过旁路。站长要求 CN 也走服务端代理。
+- **改动**：
+  - `ai-worker-aliyun/index.mjs`：新增 `openSession()` / `resolveEntitlement(token, secret)`（AES-GCM 解密 OAuth sat，与 CF 同一 `STAR_SESSION_SECRET`）→ 实时问 GitHub `user/starred` → 服务端算 `quotaTier`；主入口档位改取 `ent.quotaTier`、模型也按档位服务端选（full=`DASHSCOPE_MODEL` 默认 qwen-plus / guest=`DASHSCOPE_MODEL_GUEST` 默认 qwen-turbo）；Key 只从 `DASHSCOPE_API_KEY` 读。无 KV，永久撤销降级为实时验签。
+  - `labor-ai.html`：新增 `CFG.cn.gateway`（默认 `""`）——填地址即走服务端（带 sat、前端不传 Key/模型/档位，纯文本一次性返回），留空回落硅基流动直连（部署前兼容，Key 仍在前端属已知风险）；CN Key 检查在网关模式下跳过；`askCN` 加网关分支。
+  - `scripts/test-ai-worker-aliyun.cjs`：用 Web Crypto 手工签发 sat（与 CF 同算法），覆盖有效 sat+仍 Star→full/qwen-plus、取消 Star→guest/qwen-turbo、篡改 sat→guest、伪造 full+999天无 sat→guest 第 6 次限流；重构限流段语义。
+  - `scripts/verify.mjs`：§21h-3 阿里云断言改为服务端判档；§21h-3a 新增三条 CN 断言（网关可配置+带 sat、服务端验签+Key 环境变量+文档、单测三条降级路径）。
+  - `ai-worker-aliyun/README.md`：环境变量表加 `STAR_SESSION_SECRET`（与 CF 同一个值）、`DASHSCOPE_MODEL_GUEST`；新增第 6 步「服务端验签+前端切网关」与回滚、行为差异说明。
+- **验证**：阿里云单测 53 项全绿；全量 verify 全绿；故障注入（CN 判档写回 `body.quotaTier`）§21h-3 判红、还原复绿。
+- **待站长操作**：① 在阿里云函数配 `STAR_SESSION_SECRET`（与 CF Worker 同值）+ `DASHSCOPE_API_KEY`；② 部署函数拿公网地址；③ 填进 `labor-ai.html` 的 `CFG.cn.gateway` 并 bump 资源版本号、跑校验；④ 切网关后 CN 暂不支持看图、永久撤销按实时验签（详见 README）。
+
 ### fix：Star 档位改由服务端按 sat 权威判档，前端 quotaTier/starDays 作废（2026-11-29 · 提交 `beef5592`）
 
 - **背景**：`/api/check-star` 能实时验签，但 AI 入口 `/`、`/api/stream` 只信前端 `body.quotaTier`/`body.starDays`（来自 localStorage）——改一下即满级权益，验签形同虚设。站长要求「绕不过去」。

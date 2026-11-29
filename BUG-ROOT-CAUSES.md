@@ -9,6 +9,14 @@
 
 ---
 
+### 近期 bug 根因（fix）：CN 线路 Key 藏前端、档位全在前端，是绕不过去的后门（2026-11-30 · 提交 `d9facf25`）
+
+- **现象**：CF 线路已服务端权威判档，但 CN 线路仍是前端直连硅基流动——API Key 用字符干扰（`_restoreKey()`）硬编码在公开仓库的 `labor-ai.html` 里，懂 JS 的人两分钟还原；限流滑窗 `sxg_ai_cn_rate` 和模型档位 `sxg_model_tier` 都在 localStorage，改一下就是满级。等于 CF 那边的门禁全被 CN 这条旁路绕开。
+- **根因**：CN 从来没接过服务端（阿里云函数 `ai-worker-aliyun/index.mjs` 代码在仓库但从没部署过），所以验签/判档这层根本不存在；Key 只能放前端才能直连硅基流动，而静态站的 localStorage 天生可改。
+- **修法**：① 阿里云函数加 `resolveEntitlement(token, secret)`——用与 CF 同一个 `STAR_SESSION_SECRET` 解开 OAuth 签发的 sat，实时问 GitHub `user/starred`，服务端算 `quotaTier`（full/guest），前端 `quotaTier` 作废；② 模型也服务端按档位选（full=qwen-plus / guest=qwen-turbo，环境变量可配），Key 只从 `DASHSCOPE_API_KEY` 读；③ 前端 `CFG.cn.gateway` 做成可配置：填公网地址即走服务端（带 sat、不带 Key），留空回落旧直连——部署前不破坏现有用户；④ README 补 `STAR_SESSION_SECRET` 共享配置 + 六步部署/切换说明 + 回滚路径，并如实声明网关模式暂不支持看图、永久撤销降级为实时验签。
+- **验证**：`test-ai-worker-aliyun.cjs` 手工签发 sat（与 CF 同算法），断言有效 sat+仍 Star→full 用 qwen-plus、取消 Star→guest 用 qwen-turbo、篡改 sat→guest、伪造 full+999天无 sat→guest 第 6 次限流，53 项全绿；verify §21h-3a 加三条 CN 断言（网关可配置/服务端验签+Key 环境变量/单测三条降级路径），故障注入把判档写回 `body.quotaTier` 判红、还原复绿。
+- **教训**：① 加固一条线路时必须盘清所有旁路——CF 再严，CN 直连就是免费后门；② Key 不能靠「字符干扰」藏在公开前端，那是混淆不是保密，只能放服务端；③ 网关切换要可配置 + 留默认回落，否则部署时间差会把线上打坏；④ 两条线路共享令牌验签时，密钥必须同一个值，且决策要写进部署文档。
+
 ### 近期 bug 根因（fix）：Star 验签与额度判档是两张皮，改 localStorage 即可伪造满级权益（2026-11-29 · 提交 `beef5592`）
 
 - **现象**：`/api/check-star` 能拿加密令牌实时问 GitHub「现在还 Star 吗」，看起来验签很严；但真正决定 AI 额度档位与模型级别的 `/`、`/api/stream` 入口，只信前端 POST 过来的 `quotaTier` / `starDays`。这两个字段来自 localStorage，懂技术的人 DevTools 改一下就是 `full` + 999 天 + 第 5 档模型，附件门禁也一起绕过。
