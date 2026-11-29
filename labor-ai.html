@@ -1197,11 +1197,16 @@ async function askCN(log, bub, onPiece){
 async function askCF(question, history, parts, onPiece){
   var base = CFG.cf.endpoint.replace(/\/$/, '');
   var hasImage = parts && parts.some(function(p){ return p && p.type === 'image_url'; });
+  /* 2026-11-29：档位改由服务端按 sat 实时判（前端 quotaTier/starDays 一律作废）。
+     这里仍带上 quotaTier/starDays 只为兼容老 Worker，不再决定权限；关键是 sat。 */
+  var sat = '';
+  try { sat = localStorage.getItem('sxg_star_session') || ''; } catch(e){}
   var payload = {
     question: question, history: history, route: CFG.cf.route, parts: parts,
-    quotaTier: starStatus().quotaTier, // guest / full / revoked 三档
+    sat: sat, // OAuth 回调签发的加密令牌，服务端据此实时查 GitHub 判档
+    quotaTier: starStatus().quotaTier, // 仅兼容老 Worker，权威判档不看此字段
     modelTier: hasImage ? -1 : currentModelTier(), // -1 = 带图，Worker 用视觉模型
-    starDays: starStatus().days
+    starDays: starStatus().days // 仅兼容老 Worker
   };
   var wantStream = !hasImage && typeof onPiece === 'function';
 

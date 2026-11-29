@@ -144,33 +144,64 @@ async function main() {
       Array.isArray(tail) && tail.length === 1 && tail[0].type === 'text' && tail[0].text === '加班费怎么算');
   }
 
-  console.log('== ②b 模型分级：Star 天数决定可用档位（2026-11-26）==');
+  console.log('== ②b 模型分级：服务端按 sat 实时判档（2026-11-29 加固，前端字段一律作废）==');
   {
     const TIERS = [
       '@cf/meta/llama-3.2-3b-instruct', '@cf/zai-org/glm-4.7-flash',
       '@cf/google/gemma-4-26b-a4b-it', '@cf/openai/gpt-oss-20b',
       '@cf/mistralai/mistral-small-3.1-24b-instruct', '@cf/meta/llama-4-scout-17b-16e-instruct',
     ];
-    const daysList = [0, 1, 3, 7, 15, 30, 999];
-    for (let i = 0; i < daysList.length; i++) {
-      env.calls.length = 0;
-      const r = await worker.fetch(makeRequest('POST', {
-        question: '问', quotaTier: 'full', modelTier: 5, starDays: daysList[i]
-      }, SITE_ORIGIN), env);
-      check(`${daysList[i]} 天档请求第 5 档 → 实际第 ${Math.min(i, 5)} 档`,
-        r.status === 200 && env.calls.length === 1
-        && env.calls[0].modelId === TIERS[Math.min(i, 5)],
-        env.calls[0] && env.calls[0].modelId);
-    }
-    // 非 full（guest / revoked）即便伪造 999 天 + 第 5 档，也压回第 0 档
-    for (const t of ['guest', 'revoked', undefined]) {
-      env.calls.length = 0;
-      const body = { question: '问', modelTier: 5, starDays: 999 };
-      if (t) body.quotaTier = t;
-      const r = await worker.fetch(makeRequest('POST', body, SITE_ORIGIN), env);
-      check(`${t || '缺省'} 档伪造 999 天 → 压回第 0 档`,
-        r.status === 200 && env.calls.length === 1 && env.calls[0].modelId === TIERS[0],
-        env.calls[0] && env.calls[0].modelId);
+    const SECRET = 'tier-unit-secret';
+    const REAL_FETCH = globalThis.fetch;
+    let starAt = '2026-11-01T00:00:00Z'; // 由用例调整，模拟 GitHub starred_at
+    globalThis.fetch = async function (url) {
+      const u = String(url && url.url || url);
+      if (u.includes('github.com/login/oauth/access_token')) {
+        return new Response(JSON.stringify({ access_token: 'gho_tier_token' }), { status: 200 });
+      }
+      if (u === 'https://api.github.com/user') {
+        return new Response(JSON.stringify({ login: 'tier-tester', id: 555001 }), { status: 200 });
+      }
+      if (u.includes('/user/starred/')) return new Response(null, { status: 204 });
+      if (u.includes('/stargazers')) {
+        return new Response(JSON.stringify([{ user: { login: 'tier-tester' }, starred_at: starAt }]), { status: 200 });
+      }
+      return new Response('{}', { status: 200 });
+    };
+    const tierEnv = { AI: env.AI, calls: env.calls, GITHUB_CLIENT_SECRET: 'fake', STAR_SESSION_SECRET: SECRET };
+    try {
+      const cb = await worker.fetch(new Request('https://ai.example.workers.dev/auth/github/callback?code=abc', {}), tierEnv);
+      const sat = new URL(cb.headers.get('Location') || '').searchParams.get('sat') || '';
+      check('模型分级用 sat 令牌签发成功', !!sat);
+
+      // 服务端按 GitHub 返回的 starred_at 算天数 → 决定档位
+      const daysList = [0, 1, 3, 7, 15, 30, 999];
+      for (let i = 0; i < daysList.length; i++) {
+        starAt = new Date(Date.now() - daysList[i] * 86400000).toISOString();
+        env.calls.length = 0;
+        const r = await worker.fetch(makeRequest('POST', {
+          question: '问', sat, modelTier: 5, quotaTier: 'guest', starDays: 0 // 前端故意声明 guest/0 天
+        }, SITE_ORIGIN), tierEnv);
+        check(`${daysList[i]} 天（服务端判档）→ 第 ${Math.min(i, 5)} 档，无视前端 guest/0 天声明`,
+          r.status === 200 && env.calls.length === 1
+          && env.calls[0].modelId === TIERS[Math.min(i, 5)],
+          env.calls[0] && env.calls[0].modelId);
+      }
+
+      // 核心加固断言：无有效 sat 时，前端伪造 full + 999 天 + 第 5 档也压回第 0 档
+      for (const body of [
+        { question: '问', modelTier: 5, starDays: 999, quotaTier: 'full' },
+        { question: '问', modelTier: 5, starDays: 999 },
+        { question: '问', modelTier: 5, starDays: 999, quotaTier: 'full', sat: 'tampered-not-a-real-token' },
+      ]) {
+        env.calls.length = 0;
+        const r = await worker.fetch(makeRequest('POST', body, SITE_ORIGIN), tierEnv);
+        check(`伪造档位/天数（sat=${body.sat ? '伪造' : '无'}）→ 强制压回第 0 档`,
+          r.status === 200 && env.calls.length === 1 && env.calls[0].modelId === TIERS[0],
+          env.calls[0] && env.calls[0].modelId);
+      }
+    } finally {
+      globalThis.fetch = REAL_FETCH;
     }
   }
 

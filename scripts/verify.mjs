@@ -6900,8 +6900,8 @@ section('21c. 首页滑到底部按钮');
       check(/path === '\/api\/check-star'/.test(workerLive)
         && /hasStar = r\.status === 204/.test(workerLive)
         && /user\/starred\/\$\{GITHUB_OWNER\}/.test(workerLive)
-        && /status: hasStar \? 'starred' : 'not-starred'/.test(workerLive),
-        '§21h-6 check-star 用令牌里的 token 实时问 GitHub（204=仍Star/404=已取消）',
+        && /status: effectiveStar \? 'starred' : 'not-starred'/.test(workerLive),
+        '§21h-6 实时验签用令牌里的 token 实时问 GitHub（204=仍Star/404=已取消，统一在 resolveEntitlement）',
         '只读登录快照 → 取消 Star 后不失效，方案形同虚设');
       check(/session-unavailable/.test(workerLive) && /invalid-session/.test(workerLive)
         && /upstream-error/.test(workerLive),
@@ -6937,9 +6937,9 @@ section('21c. 首页滑到底部按钮');
         && /async function rememberFirstStar/.test(workerKv)
         && /async function starRightRevoked/.test(workerKv)
         && /if \(first !== currentIso\)/.test(workerKv)
-        && /if \(permanentRevoked\) hasStar = false/.test(workerKv)
-        && /starRevoked: permanentRevoked/.test(workerKv),
-        '§21h-7 服务端按首次 starred_at 判定「撤后再 Star」，强制压成未 Star 并回传 starRevoked',
+        && /const effectiveStar = hasStar && !revoked/.test(workerKv)
+        && /starRevoked: !effectiveStar && everStarred/.test(workerKv),
+        '§21h-7 服务端按首次 starred_at 判定「撤后再 Star」，强制压成未 Star 并回传 starRevoked（统一在 resolveEntitlement）',
         '只做实时验签不记首次时间 → 用户撤了再点回来就恢复，永久作废规则落空');
       const readmeKv = read('ai-worker/README.md');
       const deployKv = read('ai-worker/DEPLOY-教程.md');
@@ -7676,12 +7676,13 @@ section('21c. 首页滑到底部按钮');
       check(/const RATE_LIMIT_FULL = 20/.test(workerSrc) && /const RATE_LIMIT_GUEST = 5/.test(workerSrc)
         && /const RATE_LIMIT_REVOKED = 5/.test(workerSrc)
         && /WINDOW_GUEST_MS = 24 \* 3600 \* 1000/.test(workerSrc)
-        && /'full' \|\| rawTier === 'guest' \|\| rawTier === 'revoked'/.test(workerSrc)
+        && /const ent = await resolveEntitlement\(body\.sat \|\| '', env\)/.test(workerSrc)
+        && /const quotaTier = ent\.quotaTier/.test(workerSrc)
         && /quotaTier === 'revoked'/.test(workerSrc)
         && /recent\.length >= rateLimit/.test(workerSrc) && /tier: quotaTier/.test(workerSrc)
         && /retryAfter: retryAfter/.test(workerSrc),
-        '§21h-3 CF Worker 按 quotaTier 选三档上限与窗口（full 20/h、guest 5/24h、revoked 5/h），日志带档位',
-        '删掉 guest/revoked 档 → 未登录或撤销用户仍按 20 次跑，三档口径落空');
+        '§21h-3 CF Worker 三档上限/窗口由服务端 resolveEntitlement 权威判定（full 20/h、guest 5/24h、revoked 5/h），日志带档位',
+        '删掉 guest/revoked 档或退回信前端 quotaTier → 未登录用户改 localStorage 就按 20 次跑');
       check(/const RATE_LIMIT_FULL = 20/.test(aliSrc) && /const RATE_LIMIT_GUEST = 5/.test(aliSrc)
         && /const RATE_LIMIT_REVOKED = 5/.test(aliSrc)
         && /WINDOW_GUEST_MS = 24 \* 3600 \* 1000/.test(aliSrc)
@@ -7697,6 +7698,29 @@ section('21c. 首页滑到底部按钮');
         && /第 6 次/.test(cfTest) && /第 6 次/.test(aliTest),
         '§21h-3 两端单测都覆盖 guest 与 revoked 各 5 次上限（第 6 次判红）',
         '只测 full 老口径 → 三档限流回归无人发现');
+    }
+    // §21h-3a（2026-11-29 站长定规「绕不过去」）：档位不能由前端声明决定。
+    // 前端 localStorage 的 quotaTier/starDays 随手可改，必须服务端拿 sat 实时查 GitHub 判。
+    {
+      const workerSrc = read('ai-worker/src/worker.js');
+      const la = read('labor-ai.html');
+      const cfTest = read('scripts/test-ai-worker.cjs');
+      check(/async function resolveEntitlement\(token, env\)/.test(workerSrc)
+        && /const session = await openSession\(token, env\.STAR_SESSION_SECRET\)/.test(workerSrc)
+        && /const ent = await resolveEntitlement\(body\.sat \|\| '', env\)/.test(workerSrc)
+        && !/const rawTier = body\.quotaTier/.test(workerSrc)
+        && /const reqDays = ent\.starDays/.test(workerSrc)
+        && /status: d\.status/.test(workerSrc),
+        '§21h-3a 服务端权威判档：AI 入口用 sat 算档位与天数，前端 quotaTier/starDays 一律作废',
+        '退回信 body.quotaTier/body.starDays → 改 localStorage 即伪造 full/30天/附件，验签形同虚设');
+      check(/sat: sat, \/\/ OAuth 回调签发的加密令牌/.test(la)
+        && /localStorage\.getItem\('sxg_star_session'\)/.test(la),
+        '§21h-3a 前端请求带 sat 令牌（服务端判档的输入），不再只靠本地快照',
+        '前端不发 sat → 服务端无从验签，所有用户被压成 guest');
+      check(/无有效 sat 时/.test(cfTest) && /伪造档位\/天数/.test(cfTest)
+        && /无视前端 guest\/0 天声明/.test(cfTest),
+        '§21h-3a 故障注入：单测证明伪造 quotaTier/starDays 被压回第 0 档',
+        '没测伪造路径 → 前端声明篡改回归无人发现');
     }
     check(/IPIP_ENDPOINT = 'https:\/\/myip\.ipip\.net\/json'/.test(la)
       && /IPIFY_ENDPOINT = 'https:\/\/api\.ipify\.org\?format=json'/.test(la)

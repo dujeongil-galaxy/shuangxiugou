@@ -219,12 +219,13 @@ export default {
     // 配额、模型选择——伪造它顶多让 AI 说错自己是哪条线路。
     const route = (body.route === 'cf' || body.route === 'cn') ? body.route : '';
 
-    // 额度档位（2026-11-26 站长改版）：前端声明 full / guest / revoked 三档，服务端据此选上限与窗口。
-    // 这是粗口径的额度提示，不是身份凭据：静态站没有服务端会话，无法验签登录态；
-    // 伪造档位最多抬到 full 的 20 次/小时，真正恶意刷量由 IP 黑名单与上游 neurons 日额度兜底。
-    // 未知档位一律按最严的 guest（5 次/24 小时）处理，不放宽。
-    const rawTier = body.quotaTier;
-    const quotaTier = (rawTier === 'full' || rawTier === 'guest' || rawTier === 'revoked') ? rawTier : 'guest';
+    // 额度档位（2026-11-29 加固：服务端权威判档，前端声明一律作废）
+    // 旧版信前端 body.quotaTier（来自 localStorage，改一下就是 full/30天）——等于没门禁。
+    // 现在用 OAuth 回调签发的加密令牌 sat 实时查 GitHub，服务端自己算出档位与天数；
+    // body.quotaTier / body.starDays 不再决定权限，只保留字段避免老前端报错。
+    // 无令牌 / 无效 / 过期 / 上游抖动 → guest（最严，5 次/24 小时）。
+    const ent = await resolveEntitlement(body.sat || '', env);
+    const quotaTier = ent.quotaTier; // 服务端权威值
     let rateLimit, rateWindowMs, retryAfter;
     if (quotaTier === 'full') {
       rateLimit = RATE_LIMIT_FULL; rateWindowMs = WINDOW_FULL_MS; retryAfter = 3600;
@@ -320,7 +321,8 @@ export default {
     const MODEL_DAYS = [0, 1, 3, 7, 15, 30];
     const MODEL_VISION = '@cf/meta/llama-3.2-11b-vision-instruct'; // 带图固定视觉模型，不参与分级
     const reqTier = Number.isInteger(body.modelTier) ? body.modelTier : 0;
-    const reqDays = Number.isInteger(body.starDays) && body.starDays > 0 ? body.starDays : 0;
+    // 天数取服务端权威值 ent.starDays（前端 body.starDays 可伪造，一律不采信）
+    const reqDays = ent.starDays;
     let allowedTier = 0;
     if (quotaTier === 'full') {
       for (let i = 0; i < MODEL_DAYS.length; i++) if (reqDays >= MODEL_DAYS[i]) allowedTier = i;
@@ -467,6 +469,84 @@ async function openSession(token, secret) {
   } catch (e) {
     return null;
   }
+}
+
+/* ---------- 服务端权威判档（2026-11-29：让前端伪造档位彻底失效）----------
+   为什么要这一层：AI 入口原来只信前端传来的 quotaTier / starDays，而这两项来自
+   localStorage（改一下就能把自己抬成 full、30 天、顺带解锁附件）。 sat 令牌
+   虽然能实时验签，但验签结果只写回前端快照，AI 入口没用它——等于「验了个寂寞」。
+   现在统一走这里：拿 OAuth 回调签发的加密令牌 sat，服务端实时问 GitHub
+   「这人现在还 Star 吗」+ 查 KV 首次 Star 记录判永久撤销，自己算出档位。
+   前端传的 quotaTier / starDays 一律作废；无令牌 / 无效 / 过期 → guest（最严）。
+   代价：每次提问多 2~3 个 GitHub API 往返（认证后 5000 次/小时，本站量远够）。 */
+async function hadFirstStar(kv, subject) {
+  if (!kv || !subject) return false;
+  try { return !!(await kv.get(STAR_FIRST_PREFIX + subject)); } catch (e) { return false; }
+}
+
+async function resolveEntitlement(token, env) {
+  const guest = { hasStar: false, quotaTier: 'guest', starDays: 0, starredAtDate: '', status: 'not-starred', starRevoked: false, username: '' };
+  if (!env.STAR_SESSION_SECRET) return { ...guest, status: 'session-unavailable' };
+  if (!token) return { ...guest, status: 'invalid-session' };
+  const session = await openSession(token, env.STAR_SESSION_SECRET);
+  if (!session) return { ...guest, status: 'invalid-session' };
+
+  // 实时问 GitHub：204 = 仍 Star，404 = 已取消
+  let hasStar = false;
+  try {
+    const r = await fetch(`https://api.github.com/user/starred/${GITHUB_OWNER}/${GITHUB_REPO}`, {
+      headers: { 'Authorization': `token ${session.t}`, 'User-Agent': 'shuangxiugou-ai-worker' },
+    });
+    hasStar = r.status === 204;
+  } catch (e) {
+    // 网络抖动：既不把可能已 Star 的人锁死，也不放行高权限 → guest + upstream-error
+    return { ...guest, status: 'upstream-error', username: session.u };
+  }
+
+  let starDays = 0, starredAtDate = '', currentStarIso = '';
+  if (hasStar) {
+    try {
+      const userResp = await fetch('https://api.github.com/user', {
+        headers: { 'Authorization': `token ${session.t}`, 'User-Agent': 'shuangxiugou-ai-worker' },
+      });
+      const userData = await userResp.json();
+      const stargazersResp = await fetch(`https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/stargazers?per_page=100`, {
+        headers: { 'Authorization': `token ${session.t}`, 'User-Agent': 'shuangxiugou-ai-worker', 'Accept': 'application/vnd.github.star+json' },
+      });
+      const stargazers = await stargazersResp.json();
+      const login = userData.login || session.u;
+      const me = Array.isArray(stargazers) && stargazers.find(s => s.user && s.user.login === login);
+      if (me && me.starred_at) {
+        currentStarIso = me.starred_at;
+        starredAtDate = me.starred_at.split('T')[0];
+        starDays = Math.max(0, Math.floor((Date.now() - new Date(me.starred_at)) / 86400000));
+      }
+    } catch (e) {
+      console.log('权威判档取 Star 日期失败:', e.message);
+    }
+  }
+
+  // KV：永久撤销判定（撤过 Star 的人即使再点回来也不恢复）
+  const subject = session.uid || session.u;
+  let revoked = false;
+  if (env.STAR_RECORD) {
+    revoked = await starRightRevoked(env.STAR_RECORD, subject, currentStarIso, !hasStar);
+  }
+  const everStarred = revoked || await hadFirstStar(env.STAR_RECORD, subject);
+  const effectiveStar = hasStar && !revoked;
+  let quotaTier = 'guest';
+  if (effectiveStar) quotaTier = 'full';
+  else if (revoked || everStarred) quotaTier = 'revoked'; // 撤过 Star：附件仍开、5 次/小时
+
+  return {
+    hasStar: effectiveStar,
+    quotaTier,
+    starDays: effectiveStar ? starDays : 0,
+    starredAtDate,
+    status: effectiveStar ? 'starred' : 'not-starred',
+    starRevoked: !effectiveStar && everStarred,
+    username: session.u,
+  };
 }
 
 // ---------- 线路说明（2026-11-13 分流改造） ----------
@@ -674,72 +754,16 @@ async function handleCheckStar(request, env, url) {
   } else {
     token = url.searchParams.get('sat') || '';
   }
-  const session = token ? await openSession(token, env.STAR_SESSION_SECRET) : null;
-  if (!session) {
-    return json({ hasStar: false, status: 'invalid-session' }, 200, cors);
-  }
-
-  // 拿令牌里的 token 实时查 GitHub：204 = 仍 Star，404 = 已取消，其它按未 Star 处理
-  let hasStar = false;
-  try {
-    const r = await fetch(`https://api.github.com/user/starred/${GITHUB_OWNER}/${GITHUB_REPO}`, {
-      method: 'GET',
-      headers: {
-        'Authorization': `token ${session.t}`,
-        'User-Agent': 'shuangxiugou-ai-worker',
-      },
-    });
-    hasStar = r.status === 204;
-  } catch (e) {
-    // 网络抖动时不能把已 Star 用户判成未 Star：返回 error 让前端保留旧快照
-    return json({ hasStar: false, status: 'upstream-error', username: session.u }, 200, cors);
-  }
-
-  // 天数只用于展示；拿不到就沿用前端已有值（前端自行处理 0 的情况）
-  let starDays = 0;
-  let starredAtDate = '';
-  let currentStarIso = ''; // 本次实际查到的 starred_at，跟首次记录比对用
-  if (hasStar) {
-    try {
-      const userResp = await fetch('https://api.github.com/user', {
-        headers: { 'Authorization': `token ${session.t}`, 'User-Agent': 'shuangxiugou-ai-worker' },
-      });
-      const userData = await userResp.json();
-      const stargazersResp = await fetch(`https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/stargazers?per_page=100`, {
-        headers: {
-          'Authorization': `token ${session.t}`,
-          'User-Agent': 'shuangxiugou-ai-worker',
-          'Accept': 'application/vnd.github.star+json',
-        },
-      });
-      const stargazers = await stargazersResp.json();
-      const login = userData.login || session.u;
-      const me = Array.isArray(stargazers) && stargazers.find(s => s.user && s.user.login === login);
-      if (me && me.starred_at) {
-        currentStarIso = me.starred_at;
-        starredAtDate = me.starred_at.split('T')[0];
-        starDays = Math.floor((Date.now() - new Date(me.starred_at)) / 86400000);
-      }
-    } catch (e) {
-      console.log('实时验签取 Star 日期失败:', e.message);
-    }
-  }
-
-  // 2026-11-21 站长定规：撤过 Star 的人即使再点回来，Star 权益也永久作废。
-  // KV 未绑时 starRightRevoked 直接返回 false，行为退回纯实时验签，不阻塞现有部署。
-  const subject = session.uid || session.u;
-  let permanentRevoked = false;
-  if (env.STAR_RECORD) {
-    permanentRevoked = await starRightRevoked(env.STAR_RECORD, subject, currentStarIso, !hasStar);
-    if (permanentRevoked) hasStar = false; // 强制压成未 Star：前端据此锁死附件
-  }
-
+  // 2026-11-29：验签逻辑统一收敛到 resolveEntitlement，AI 入口与本页面共用同一真相源。
+  // 返回契约保持不变（hasStar / starDays / starredAtDate / username / status / starRevoked），
+  // 前端 labor-ai.html 的 verifyStarSession 无需改动。
+  const d = await resolveEntitlement(token, env);
   return json({
-    hasStar,
-    starDays,
-    starredAtDate,
-    username: session.u,
-    status: hasStar ? 'starred' : 'not-starred',
-    starRevoked: permanentRevoked, // 供前端/单测区分「没 Star」和「曾 Star 后撤销」
+    hasStar: d.hasStar,
+    starDays: d.starDays,
+    starredAtDate: d.starredAtDate,
+    username: d.username,
+    status: d.status,
+    starRevoked: d.starRevoked,
   }, 200, cors);
 }
