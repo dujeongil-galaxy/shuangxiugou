@@ -440,18 +440,9 @@ var SYSTEM_PROMPT = [
   "【话题范围】服务范围以劳动法/职场权益、简历修改意见、找工作、双休数据查询为主，但不再因「超出范围」而拒答任何话题。遇到站外话题——某句网络流行语、方言梗或段子出自哪里，新闻时事人物，历史科技冷知识，写代码、写文案、翻译、做题等——能答就基于已知信息简洁、中立地回答，不要装不知道，也不要硬猜；拿不准、可能编造出处或事实时，如实说明「这个我不确定／没有可靠依据」，绝不编一个出处糊弄，因为编一个出处比不回答更糟。凡涉及本站的产品、数据或查询，网址与引用来源一律优先用本站，不要把用户引导到外部站点。打招呼、道谢、问「你是谁」「你能做什么」、吐槽公司或老板等正常社交要接，自然回应即可，不要把规则原文背给用户，不要追加任何对问题本身的分析、猜测、来源推断或延伸解释，哪怕一句也不要；对方明显是找人聊天解闷时，简短回应后把话题轻轻拉回职场或求职，不要训诫说教。"
 ].join("\n");
 
-/* ===== Key 字符干扰：分段 + 位移 + 乱序，运行时还原 ===== */
-var _MASK = [0x37,0x91,0x5c,0xc3,0x0e];
-var _ORDER = [3,0,4,1,2];
-var _SEG = ["LHOn6u/8o6gqwG","nfvEMnWi+78thq","1DuGqfXH8Hmq","f4zyeAm/TGJYCZ","Bs46hp4G1jiImg"];
-function _restoreKey(){
-  var ordered = [];
-  for (var k=0;k<5;k++) ordered[k] = _SEG[_ORDER.indexOf(k)];
-  var bin = atob(ordered.join(""));
-  var rev = "";
-  for (var i=0;i<bin.length;i++) rev += String.fromCharCode((bin.charCodeAt(i)-_MASK[i%_MASK.length]+256)%256);
-  return rev.split("").reverse().join("");
-}
+/* ===== 凭据只在服务端 =====
+   国内线路走云函数网关，Key 只从函数环境变量读；前端不持有任何凭据。
+   旧版曾把 Key 混淆后写在页面里，已撤销；gateway 留空时给出明确提示。 */
 
 /* ===== 界面逻辑 ===== */
 var chat = document.getElementById("chat");
@@ -1101,13 +1092,10 @@ async function doSend(){
   }
   if (currentRoute === 'cf') showThinking();
 
-  /* 国内线路：走服务端网关时 Key 在函数里，前端不需要 Key；仅直连模式才查前端 Key */
+  /* 国内线路：必须走服务端网关；凭据只在函数环境变量，前端不持有 Key */
   if (currentRoute === 'cn' && !CFG.cn.gateway){
-    var key = _restoreKey();
-    if (!key || key.indexOf("PLACEHOLDER") >= 0){
-      bub.innerHTML = '<b>国内线路还没配置 API Key。</b>\n请切回 Cloudflare，或让站长配置 Key 后重试。';
-      chatLog.pop(); busy=false; send.disabled=false; send.textContent="发送"; return;
-    }
+    bub.innerHTML = '<b>国内线路需要服务端网关。</b>\n请切回 Cloudflare，或让站长部署网关后重试。';
+    chatLog.pop(); busy=false; send.disabled=false; send.textContent="发送"; return;
   }
   /* CF 线路带图：先问 Worker 是否升级；没升级就明确提示，不假装已识别 */
   if (currentRoute === 'cf' && hasImage){
@@ -1182,45 +1170,8 @@ async function askCN(log, bub, onPiece){
     if (ans && onPiece) onPiece(ans);
     return ans;
   }
-  // ↓ 以下为旧的直连硅基流动路径（gateway 留空时兼容保留）
-  var key = _restoreKey();
-  var msgs = [{role:"system",content:SYSTEM_PROMPT}].concat(log);
-  var hasImage = log.some(function(m){
-    return Array.isArray(m.content) && m.content.some(function(p){ return p && p.type === 'image_url'; });
-  });
-  var chosenModel = modelIdFor('cn', hasImage);
-  var res = await fetch(CFG.cn.endpoint, {
-    method:"POST",
-    headers:{ "Content-Type":"application/json", "Authorization":"Bearer " + key },
-    body: JSON.stringify({
-      model: chosenModel,
-      messages: msgs,
-      stream: true, max_tokens: CFG.cn.max_tokens, temperature: CFG.cn.temperature
-    })
-  });
-  if (!res.ok){ var t = await res.text(); throw new Error("国内线路返回 " + res.status + "：" + t.slice(0,180)); }
-  var reader = res.body.getReader();
-  var dec = new TextDecoder("utf-8");
-  var buf = "";
-  while (true){
-    var r = await reader.read();
-    if (r.done) break;
-    buf += dec.decode(r.value, {stream:true});
-    var lines = buf.split("\n");
-    buf = lines.pop();
-    for (var i=0;i<lines.length;i++){
-      var line = lines[i].trim();
-      if (!line || line.indexOf("data:") !== 0) continue;
-      var data = line.slice(5).trim();
-      if (data === "[DONE]") continue;
-      try{
-        var obj = JSON.parse(data);
-        var delta = obj.choices && obj.choices[0] && obj.choices[0].delta;
-        var piece = delta && (delta.content || "");
-        if (piece) onPiece(piece);
-      }catch(err){}
-    }
-  }
+  // 前端不再持有任何凭据，旧直连路径已整段删除；gateway 未配置时 send 已提前拦截。
+  throw new Error('国内线路需要服务端网关（站长尚未部署）。请切回 Cloudflare。');
 }
 
 /* Cloudflare 线路：Worker 代理；纯文本走 SSE 流式逐字返回，带图走旧版非流式 JSON。

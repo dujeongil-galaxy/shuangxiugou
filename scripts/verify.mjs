@@ -7826,26 +7826,28 @@ section('21c. 首页滑到底部按钮');
     }
     check((la.match(/不构成法律意见/g) || []).length >= 1,
       '新页面含免责声明「不构成法律意见」');
-    // 国内线路 Key 必须已配置（2026-11-17）：运行时解码 _SEG 还原出的 Key 需为合法 sk- 串。
-    // 不把明文写进校验/文档——这里用页面同款算法还原后只校验「格式」，防回退成占位串无人发现。
+    // 国内线路凭据只在服务端（2026-11-30）：前端不得出现混淆 Key / 还原逻辑 / 明文 Key。
+    // 旧版曾把 sk- Key 分段混淆写进页面（_SEG + _restoreKey），混淆不等于保密；
+    // 现在网关模式 Key 只从云函数环境变量读，这条断言反向锁死「不回退到前端持钥」。
     {
-      const mMask = la.match(/var _MASK = \[([^\]]+)\]/);
-      const mOrder = la.match(/var _ORDER = \[([^\]]+)\]/);
-      const mSeg = la.match(/var _SEG = (\[[^\]]+\])/);
-      let restored = '';
-      try {
-        const mask = mMask[1].split(',').map(x => parseInt(x.trim(), 16) || 0);
-        const order = mOrder[1].split(',').map(x => parseInt(x.trim(), 10));
-        const seg = JSON.parse(mSeg[1]);
-        const ordered = [];
-        for (let k = 0; k < 5; k++) ordered[k] = seg[order.indexOf(k)];
-        const bin = Buffer.from(ordered.join(''), 'base64').toString('binary');
-        let rev = '';
-        for (let i = 0; i < bin.length; i++) rev += String.fromCharCode((bin.charCodeAt(i) - mask[i % mask.length] + 256) % 256);
-        restored = rev.split('').reverse().join('');
-      } catch (e) { restored = ''; }
-      check(/^sk-[A-Za-z0-9]{40,}$/.test(restored) && restored.indexOf('PLACEHOLDER') < 0,
-        '国内线路 API Key 已配置（_SEG 还原为合法 sk- 串，非占位）');
+      const leakedSeg = /var\s+_SEG\s*=|var\s+_MASK\s*=|var\s+_ORDER\s*=|_restoreKey\s*\(/i.test(la);
+      const leakedKey = /sk-[A-Za-z0-9]{16,}/.test(la);
+      check(!leakedSeg && !leakedKey,
+        '国内线路前端不持有凭据（无混淆 Key / 还原逻辑 / 明文 Key）',
+        '前端又出现混淆 Key 或还原函数 → 凭据重新暴露在公开仓库');
+      check(/!CFG\.cn\.gateway/.test(la) && /服务端网关/.test(la),
+        'gateway 未配置时国内线路明确拦截，不发直连请求');
+    }
+    // 公开文档不得自述校验强度与绕过路径（站长 2026-11-28 定规，11-30 曾回退，现锁死）。
+    // 只查当前生效文档 + labor-ai 注释，不翻历史记账——那里面性化后的机制事实仍在。
+    {
+      const publicDocs = ['README.md', 'BUG-ROOT-CAUSES.md', '最近更新.md', 'CHANGELOG.md',
+        'PITFALLS.md', 'labor-ai.html'].map(read).join('\n');
+      const selfDisclose = /防君子|防小人|两分钟还原|混淆不是保密|改一下就是满级|免费后门|花盆底下/gi;
+      const hits = publicDocs.match(selfDisclose) || [];
+      check(hits.length === 0,
+        '公开文档不自述密钥位置/校验强度/绕过路径',
+        '又出现暴露措辞：' + [...new Set(hits)].join(' / '));
     }
   }
   // ---- 21u. 劳动法小助手图片/文档上传（2026-11-21 站长：「支持图片或文件上传」）----
