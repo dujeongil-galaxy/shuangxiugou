@@ -3363,3 +3363,11 @@ verify 新增 §23m 扫两个品牌页 + index 自定义卡 + 备注补丁 + 缓
 4. **冲突解完仍要跑全量校验**：本例内容层面并无冲突（只是同一行版本号），但合并后 `verify.mjs` 与 `index.html` 的写死数字（证据总条数）可能已被上游改动带偏，得跟着重生成器 + 同步断言。
 
 **关联**：§21n 三处留痕规则；BUG-ROOT-CAUSES.md 对应章节（该次修复的记账即因此漏扫，补记于同一提交）。
+
+## 第九十五章：登录按钮不能拿本地快照当授权真相源（2026-11-29 88440119）
+
+1. **「登录」按钮只做登录——把状态展示塞进点击拦截，用户会被旧快照锁死，连重新登录的入口都没有**。首页 `header-menu-patch.js` 的 `interceptLoginButton()` 读出 `localStorage.sxg_github_logged_in`，值是 `1` 就 `e.preventDefault()` 弹「尚未 Star」状态框，而不是走 OAuth；这个快照来自历史回调，令牌 30 天过期、换账号、取消 Star 之后都不会自动失效。更糟的是弹窗主按钮「去 Starred」只有关闭遮罩的 onclick，没有 URL，点了什么也没发生。**判据**：任何文案写着「Login / 登录」的按钮，点击必须真进入认证流程；状态展示只能由回调或主动「查看状态」入口触发，不能抢登录按钮的点击。
+
+2. **弹窗里的行动按钮必须有真实 action，且断言要按函数体切片，不能只查全局字符串**。这次固定判据改为从 `function interceptLoginButton() {` 切到函数闭合，再要求函数体内有 `e.preventDefault()` + `showVpnWarningModal(newBtn.href)`，且不含 `sxg_github_logged_in` / `showModal(` / 旧弹窗文案；同时反查整个文件没有「去 Starred」。故障注入把旧分支写回去，断言立即判红。**判据**：按钮行为回归必须验「点击后发生什么」，不能验「文件里有没有那句话」；全局字符串会被回调分支误救，切片后才是真正的行为约束。
+
+3. **本地状态是 UI 快照，不是授权真相源**。额度判定可以读 localStorage（labor-ai 页还会用加密令牌实时复核），但 OAuth 入口不能被它拦；否则用户永远拿不到新令牌来刷新快照。 cookies/token 过期、GitHub 端取消授权、用户换账号——三种情况下「本地说已登录」都可能与真实世界不符。**判据**：认证链路里本地状态只能 decoration，不能 gate；任何 `if (localStorage.…) { e.preventDefault(); return … }` 出现在登录按钮上时都要当作回归信号。
