@@ -2169,9 +2169,14 @@ if (exists('notes.html')) {
   check(/车开回来才 81 天/.test(dp) && /海豹 08EV/.test(dp),
     '弹窗当前篇为海豹 08EV 失速事件新文《车开回来才 81 天，动力就没了》',
     '当前篇不是新文章 → 换篇没落地');
-  check(!/别让["“]跟风买车/.test(dp) && !/比亚迪轮毂/.test(dp),
-    '《别让“跟风买车”…》已从弹窗两态彻底撤下（正文只剩 git 历史）',
-    '旧文还在站内 → 站长 2026-11-29 要求撤下的那篇没撤干净');
+  check(!/别把["“]跟风["”]当["“]靠谱/.test(dp) && !/比亚迪轮毂/.test(dp),
+    '《别让“跟风买车”…》已从弹窗正文撤下（正文特征句零残留）',
+    '旧文正文还在弹窗里 → 站长 2026-11-29 要求撤下的那篇没撤干净');
+  check(/REMOVED_NOTE_TEXT = '我们移除了原文，点击这里查看原文'/.test(dp)
+    && /REMOVED_NOTE_LINK = '\.\/byd-report\.html'/.test(dp)
+    && /dyp__se__q/.test(dp),
+    '弹窗下方有「我们移除了原文，点击这里查看原文」提示块，链接指向比亚迪车主手记页留档',
+    '撤下提示块缺失 → 读者找不到原文');
   // 站内硬性要求：点名媒体必须同屏给可点原文链接，只写媒体名等于没给证据。
   const artSec49 = (dp.match(/var ARTICLE_HTML = \[([\s\S]*?)\n  \]\.join\('\'\);/) || [, ''])[1];
   const artLinks49 = (artSec49.match(/<a href="https?:\/\//g) || []).length;
@@ -2250,7 +2255,7 @@ if (exists('notes.html')) {
   // 《买车之前，先看清谁在替比亚迪说话》；站长澄清不是朋友分享、是自己刷到的。
   check(/LEGACY_HTML/.test(dp) && /currentVersion = 'new'/.test(dp)
     && /别让“三电终身质保”，变成我们为“安全感”买单/.test(dp)
-    && !/别让“跟风买车”/.test(dp)
+    && !/别把“跟风”当“靠谱”/.test(dp)
     && !/压榨员工的产品/.test(dp) && !/LEGACY_NOTE/.test(dp),
     '前一篇为《别让“三电终身质保”…》（同事件的前一版，来源与日期已修正），原《别让“跟风买车”…》整篇撤出两态，默认仍从新版开始',
     '文章没换 / 仍写「朋友发我」/ 旧存档没删 / 默认版本不对 → 站长本轮指令没落地');
@@ -10158,7 +10163,7 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
   check(/z-index:9995/.test(ad32) && /padding:7px 0 14px/.test(ad32)
     && /background: rgba\(24, 20, 16, 0\.22\)/.test(dyp32)
     && /backdrop-filter: none/.test(dyp32)
-    && /douyin-prompt\.css\?v=27/.test(idx32),
+    && /douyin-prompt\.css\?v=28/.test(idx32),
     '§32d 广告位层级 9995 / 底部留白 14px；.dyp 遮罩减淡去模糊，弹窗引流功能原样保留');
 
   check(/var SEARCH_DURATION = 6000/.test(ff32)
@@ -11463,11 +11468,11 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
       && /if \(seChoice !== 'yes'\) jumpToBingGuide\(\)/.test(dpCode36x),
     '§36x-2 落点按选择走：「是的」关闭后停原地，选「不是」才滚到 Bing 教程（带重试）',
     '无条件跳转 → 明明是 Bing 用户，关掉弹窗还被往下拽');
-  check(/<script defer src="\.\/douyin-prompt\.js\?v=35"><\/script>/.test(idx36x)
+  check(/<script defer src="\.\/douyin-prompt\.js\?v=36"><\/script>/.test(idx36x)
     && !/douyin-prompt\.js\?v=32/.test(idx36x)
-    && /douyin-prompt\.css\?v=27/.test(idx36x)
+    && /douyin-prompt\.css\?v=28/.test(idx36x)
     && !/douyin-prompt\.css\?v=25/.test(idx36x),
-    '§36x index.html 挂载 douyin-prompt.js?v=35 与 css?v=27（JS/CSS 都改了，缓存号都 bump）',
+    '§36x index.html 挂载 douyin-prompt.js?v=36 与 css?v=28（JS/CSS 都改了，缓存号都 bump）',
     '?v 没 bump → 线上仍跑旧脚本/旧样式，改动等于没发');
 
   // 2026-11-21 手机端「右上角 × 溢出屏幕、无法关闭」兜底：
@@ -11487,9 +11492,9 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
       && /addEventListener\('resize',\s*keepCloseVisible\)/.test(dpCode36x),
     '§36x-3 × 越界自愈：弹出后/resize 实测越界则 position:fixed 钉回视口右上角',
     '无自愈 → 手机横竖屏切换或 layout viewport 撑宽后 × 溢出且无法关闭');
-  check(/<link rel="stylesheet" href="\.\/douyin-prompt\.css\?v=27">/.test(idx36x)
+  check(/<link rel="stylesheet" href="\.\/douyin-prompt\.css\?v=28">/.test(idx36x)
     && !/douyin-prompt\.css\?v=25/.test(idx36x),
-    '§36x-4 douyin-prompt.css?v=27（CSS 也改了，必须 bump）',
+    '§36x-4 douyin-prompt.css?v=28（CSS 也改了，必须 bump）',
     'CSS 改了不 bump → 线上仍用旧样式，× 溢出照旧');
 
   // 2026-11-13 站长追加：「不要 15 分钟冷却，刷新首页必弹」。
@@ -13290,6 +13295,26 @@ section('53. 弹窗文章来源对题硬断言');
   check(/81 天/.test(art53) && /动力域控制器/.test(art53) && /集成式智能后驱动电机减速器分装总成/.test(art53),
     '当前篇写明关键事实：提车 81 天、两次维修项目名称',
     '关键事实缺失');
+}
+
+// ---------- 54. 被撤下的《别让“跟风买车”…》整篇留档在比亚迪车主手记页（2026-11-29）----------
+// 站长 2026-11-29：弹窗那篇撤下来，但「原文不要抹掉」——整篇恢复到 byd-report.html，
+// 弹窗下方留一句「我们移除了原文，点击这里查看原文」指过去。
+section('54. 撤下原文留档与弹窗指路');
+{
+  const bydPage54 = exists('byd-report.html') ? read('byd-report.html') : '';
+  check(/留档：曾挂在首页弹窗上的那一篇/.test(bydPage54),
+    '比亚迪车主手记页有「留档」章节（撤下的原文恢复在此）',
+    '留档章节缺失 → 原文无处可看');
+  check(/别让“跟风买车”，变成我们为“傲慢”买单/.test(bydPage54),
+    '留档章节里《别让“跟风买车”…》整篇原文在（标题逐字）',
+    '留档章节没有原文标题');
+  check(/别把“跟风”当“靠谱”/.test(bydPage54) && /悬赏/.test(bydPage54),
+    '留档原文正文完整（含特征段落，不是只留标题）',
+    '留档只有标题、正文没恢复');
+  check(/2026-11-28 首页弹窗换篇时/.test(bydPage54),
+    '留档章节写明撤下时间与原因',
+    '缺撤下说明');
 }
 
 // ---------- 汇总 ----------

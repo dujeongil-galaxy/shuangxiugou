@@ -46,6 +46,13 @@
   var SITE_LINK = 'https://dujeongil-galaxy.github.io/dating-data-factcheck/';
   var SITE_LINK_TEXT = '顺便推荐站长的新站「婚恋数据核查台」：给相亲数据做溯源核查 ↗';
 
+  // 2026-11-29 站长：「我们移除了原文，点击这里查看原文」——原《别让“跟风买车”…》整篇
+  // 已从弹窗撤下，原文一字未改、留档在比亚迪车主手记页（byd-report.html）。
+  // 呈现方式照站内现成的「提醒」块（.dyp__se：一行提示 + 一行小字/链接）。
+  var REMOVED_NOTE_TEXT = '我们移除了原文，点击这里查看原文';
+  var REMOVED_NOTE_LINK = './byd-report.html';
+  var REMOVED_NOTE_LINK_TEXT = '《别让“跟风买车”，变成我们为“傲慢”买单》原文（比亚迪车主手记页留档）↗';
+
   /* ── 搜索引擎确认块（2026-11-20 站长指令，同日二次修订）───────────────
      位置：正文滚动区之下、绿色推荐语之上的那一块空白（站长截图红框处），
      同样挂在 .dyp__article 外面，随面板固定、不随文章滚动。
@@ -363,6 +370,12 @@
               '<span class="dyp__se__box" aria-hidden="true"></span>不是</button>' +
           '</div>' +
           '<p class="dyp__se__hint" aria-live="polite"></p>' +
+        '</div>' +
+        // 「我们移除了原文，点击这里查看原文」：与上面的提醒块同一套样式
+        '<div class="dyp__se">' +
+          '<p class="dyp__se__q">' + REMOVED_NOTE_TEXT + '</p>' +
+          '<p class="dyp__se__hint"><a href="' + REMOVED_NOTE_LINK + '" target="_blank" rel="noopener">' +
+            REMOVED_NOTE_LINK_TEXT + '</a></p>' +
         '</div>' +
         '<p class="dyp__tip" id="dyp-sitelink"></p>' +
         '<div class="dyp__acts">' +
