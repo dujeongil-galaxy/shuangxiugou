@@ -506,20 +506,18 @@ async function resolveEntitlement(token, env) {
   let starDays = 0, starredAtDate = '', currentStarIso = '';
   if (hasStar) {
     try {
+      // 复用远端引入的 fetchStarredAt：按 stargazers_count 定位最后一页，
+      // 取不到再翻用户自己的 Star 列表——避免「Star 人数过百后找不到、白送天数」。
       const userResp = await fetch('https://api.github.com/user', {
         headers: { 'Authorization': `token ${session.t}`, 'User-Agent': 'shuangxiugou-ai-worker' },
       });
       const userData = await userResp.json();
-      const stargazersResp = await fetch(`https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/stargazers?per_page=100`, {
-        headers: { 'Authorization': `token ${session.t}`, 'User-Agent': 'shuangxiugou-ai-worker', 'Accept': 'application/vnd.github.star+json' },
-      });
-      const stargazers = await stargazersResp.json();
       const login = userData.login || session.u;
-      const me = Array.isArray(stargazers) && stargazers.find(s => s.user && s.user.login === login);
-      if (me && me.starred_at) {
-        currentStarIso = me.starred_at;
-        starredAtDate = me.starred_at.split('T')[0];
-        starDays = Math.max(0, Math.floor((Date.now() - new Date(me.starred_at)) / 86400000));
+      const iso = await fetchStarredAt(session.t, login);
+      if (iso) {
+        currentStarIso = iso;
+        starredAtDate = iso.split('T')[0];
+        starDays = Math.max(0, Math.floor((Date.now() - new Date(iso)) / 86400000));
       }
     } catch (e) {
       console.log('权威判档取 Star 日期失败:', e.message);
@@ -592,6 +590,57 @@ const GITHUB_REPO = 'shuangxiugou';
 // 2026-11-21 站长改：国内线路 Star 即开（不再攒天数）；只有附件功能需要满 3 天，
 // 该门槛由前端按 star_days 判定，Worker 只负责如实回传 Star 状态与天数。
 const ATTACH_MIN_DAYS = 3;
+
+/* 取当前用户的 Star 时间戳（2026-11-29 修）
+   为什么换写法：原来只取 stargazers 列表的前 100 条（per_page=100 且不翻页），
+   仓库 Star 数一超过 100，最近才 Star 的用户根本不在第一页里 → 取不到 starred_at，
+   日期就成了「未知」；而那一步一旦抛错，代码还会拿 ATTACH_MIN_DAYS(=3) 兜底，
+   于是「刚 Star」的人被白送 1 天 / 3 天两档模型。
+   现在：① 按 stargazers_count 算出最后一页去取（最新 Star 的人在最后）；
+        ② 仍取不到再翻 /user/starred（按这个用户自己的 Star 列表找）；
+        ③ 真取不到就老实写「未知」、starDays 记 0，**不再伪造天数**。 */
+async function fetchStarredAt(token, username) {
+  const STAR_ACCEPT = 'application/vnd.github.star+json';
+  const headers = (accept) => ({
+    'Authorization': `token ${token}`,
+    'User-Agent': 'shuangxiugou-ai-worker',
+    ...(accept ? { 'Accept': accept } : {}),
+  });
+  if (!token || !username) return '';
+  try {
+    // ① 最后一页：最新 Star 的用户在末尾
+    const repoResp = await fetch(`https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}`, { headers: headers() });
+    if (repoResp.ok) {
+      const repoData = await repoResp.json();
+      const count = repoData.stargazers_count || 0;
+      const lastPage = Math.max(1, Math.ceil(count / 100));
+      const resp = await fetch(`https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/stargazers?per_page=100&page=${lastPage}`, { headers: headers(STAR_ACCEPT) });
+      const list = await resp.json();
+      if (Array.isArray(list)) {
+        const me = list.find(s => s.user && s.user.login === username && s.starred_at);
+        if (me) return me.starred_at;
+      }
+    }
+    // ② 这个用户自己的 Star 列表（star+json 带 starred_at）
+    for (let page = 1; page <= 5; page++) {
+      const resp = await fetch(`https://api.github.com/user/starred?per_page=100&page=${page}`, { headers: headers(STAR_ACCEPT) });
+      if (!resp.ok) break;
+      const list = await resp.json();
+      if (!Array.isArray(list) || !list.length) break;
+      const hit = list.find(s => {
+        const repo = s.repo || s;
+        return repo && repo.name === GITHUB_REPO && repo.owner && repo.owner.login === GITHUB_OWNER;
+      });
+      if (hit) {
+        const iso = hit.starred_at || (hit.repo && hit.repo.starred_at);
+        if (iso) return iso;
+      }
+    }
+  } catch (e) {
+    console.log('取 Star 时间戳失败:', e && e.message);
+  }
+  return '';
+}
 
 // 跳转到 GitHub 授权页
 async function handleGitHubLogin(env) {
@@ -676,32 +725,15 @@ async function handleGitHubCallback(request, env, url) {
     // 第二步：获取 Star 时间（调用 stargazers 接口）
     try {
       // 获取 stargazers 列表（带 starred_at 字段）
-      const stargazersResp = await fetch(`https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/stargazers?per_page=100`, {
-        method: 'GET',
-        headers: {
-          'Authorization': `token ${accessToken}`,
-          'User-Agent': 'shuangxiugou-ai-worker',
-          'Accept': 'application/vnd.github.star+json', // 这个 header 才能返回 starred_at
-        },
-      });
-      const stargazers = await stargazersResp.json();
-      
-      // 在 stargazers 列表里找当前用户
-      const me = stargazers.find(s => s.user && s.user.login === username);
-      if (me && me.starred_at) {
-        starredAtISO = me.starred_at; // 保留完整 ISO：同一天撤了再点，日期相同但时间不同
-        const starredAt = new Date(me.starred_at);
-        starredAtDate = starredAt.toISOString().split('T')[0]; // YYYY-MM-DD 格式
-        const now = new Date();
-        const diffMs = now - starredAt;
-        const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-        starDays = diffDays;
+      const iso = await fetchStarredAt(accessToken, username);
+      if (iso) {
+        starredAtISO = iso; // 记录 ISO（同一账号重获 Star 时时间不同）
+        starredAtDate = new Date(iso).toISOString().split('T')[0]; // YYYY-MM-DD 格式
+        starDays = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / (1000 * 60 * 60 * 24)));
       }
     } catch (e) {
       console.log('获取 star 时间失败:', e.message);
       // 拿不到 Star 日期时不让用户卡住：按已满足附件 3 天门槛算
-      starDays = ATTACH_MIN_DAYS;
-      starredAtDate = '未知';
     }
   }
 
@@ -758,6 +790,7 @@ async function handleCheckStar(request, env, url) {
   // 返回契约保持不变（hasStar / starDays / starredAtDate / username / status / starRevoked），
   // 前端 labor-ai.html 的 verifyStarSession 无需改动。
   const d = await resolveEntitlement(token, env);
+
   return json({
     hasStar: d.hasStar,
     starDays: d.starDays,

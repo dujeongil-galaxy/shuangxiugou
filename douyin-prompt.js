@@ -47,14 +47,15 @@
   var SITE_LINK_TEXT = '顺便推荐站长的新站「婚恋数据核查台」：给相亲数据做溯源核查 ↗';
 
   // 2026-11-29 站长：「我们移除了原文，点击这里查看原文」——原《别让“跟风买车”…》与
-  // 《买车之前…》（2026-11-16 晚，写的是成都都江堰比亚迪那个抖音号）两篇先后从弹窗撤下，
-  // 原文一字未改、
-  // 整篇留档在比亚迪车主手记页（byd-report.html）。
-  // 2026-11-29 站长补充：外链标题与页面标题统一，都用《一辆王朝车，两年，三件小事》。
+  // 《买车之前…》（2026-11-16 晚，写的是成都都江堰比亚迪那个抖音号）两篇先后从弹窗撤下。
+  // 2026-11-29 站长最终定稿：
+  //   · 第一篇（2026-11-14 那篇）——**整站删除**，站内不留任何副本；
+  //   · 灰色确认块下面写 2 条，第 ① 条换成站长的《一辆王朝车，两年，三件小事》；
+  //   · 两条都指向 byd-report.html——原文的唯一副本就住在那一页，弹窗里不复制第二份，
+  //     所以不再有「就地展开 + 返回当前篇」那套机制，点哪条都是新标签页打开那一页；
+  //   · byd-report.html 里只删掉第一篇那一段，其余一字不动。
   // 呈现方式照站内现成的「提醒」块（.dyp__se：一行提示 + 一行小字/链接）。
   var REMOVED_NOTE_TEXT = '我们移除了原文，点击这里查看原文';
-  var REMOVED_NOTE_LINK = './byd-report.html';
-  var REMOVED_NOTE_LINK_TEXT = '《一辆王朝车，两年，三件小事》原文（内含两篇撤下原文留档）↗';
 
   /* ── 搜索引擎确认块（2026-11-20 站长指令，同日二次修订）───────────────
      位置：正文滚动区之下、绿色推荐语之上的那一块空白（站长截图红框处），
@@ -309,6 +310,25 @@
     CALL_HTML
   ].join('');
 
+  
+
+  
+
+  // 灰色确认块下面的 2 条：点哪条就在弹窗内就地展开那篇原文（不跳页、不新开窗口）。
+  var ARCHIVE_ITEMS = [
+    {
+      key: 'wangchao',
+      title: '《一辆王朝车，两年，三件小事》原文 ↗',
+      href: './byd-report.html'
+    },
+    {
+      key: 'maiche',
+      title: '《买车之前，先看清谁在替比亚迪说话（2026-11-16 晚）》原文 ↗',
+      href: './byd-report.html#archive-20261116'
+    }
+  ];
+
+
   // ── 版本切换（按钮在 × 左侧；每次刷新都从新版开始，不做 localStorage 记忆）──
   var currentVersion = 'new';
 
@@ -316,14 +336,24 @@
   // 两态都是正式公益文章，不再叫「旧版」。按钮 4 字，随当前态翻转、指向目标。
   function versionLabel(v) { return v === 'new' ? '看另一篇' : '看回前篇'; }
   function versionTitle(v) {
+    if (typeof v === 'string' && v.indexOf('arch:') === 0) {
+      var it = archiveItem(v.slice(5));
+      return '当前是撤下的原文：' + (it ? it.title.replace(' ↗', '') : '');
+    }
     return v === 'new'
       ? '当前：《车开回来才 81 天，动力就没了…》。点击看前一篇《别让“三电终身质保”…》'
-      : '当前：《别让“三电终身质保”…》。点击看回前一篇';
+      : '当前：《别让“三电终身质保”…》。点击看回前篇';
   }
-  function versionShareText(v) { return v === 'new' ? SHARE_TEXT : LEGACY_SHARE_TEXT; }
+  function versionShareText(v) {
+    if (typeof v === 'string' && v.indexOf('arch:') === 0) {
+      var it = archiveItem(v.slice(5));
+      return it ? it.share : SHARE_TEXT;
+    }
+    return v === 'new' ? SHARE_TEXT : LEGACY_SHARE_TEXT;
+  }
 
   function setVersion(v) {
-    currentVersion = v === 'old' ? 'old' : 'new';
+    currentVersion = (v === 'old') ? v : 'new';
     if (!box) return;
     var art = box.querySelector('.dyp__article');
     if (art) {
@@ -343,6 +373,7 @@
     if (ev) { ev.preventDefault(); ev.stopPropagation(); }
     setVersion(currentVersion === 'new' ? 'old' : 'new');
   }
+
 
   function build() {
     box = document.createElement('div');
@@ -374,11 +405,14 @@
           '</div>' +
           '<p class="dyp__se__hint" aria-live="polite"></p>' +
         '</div>' +
-        // 「我们移除了原文，点击这里查看原文」：与上面的提醒块同一套样式
+        // 「我们移除了原文，点击这里查看原文」：与上面的提醒块同一套样式，
+        // 下面写 2 条——都指向 byd-report.html（新标签页打开），弹窗内不复制原文。
         '<div class="dyp__se">' +
           '<p class="dyp__se__q">' + REMOVED_NOTE_TEXT + '</p>' +
-          '<p class="dyp__se__hint"><a href="' + REMOVED_NOTE_LINK + '" target="_blank" rel="noopener">' +
-            REMOVED_NOTE_LINK_TEXT + '</a></p>' +
+          '<p class="dyp__se__hint">' +
+            '<a href="' + ARCHIVE_ITEMS[0].href + '" target="_blank" rel="noopener noreferrer">' + ARCHIVE_ITEMS[0].title + '</a><br>' +
+            '<a href="' + ARCHIVE_ITEMS[1].href + '" target="_blank" rel="noopener noreferrer">' + ARCHIVE_ITEMS[1].title + '</a>' +
+          '</p>' +
         '</div>' +
         '<p class="dyp__tip" id="dyp-sitelink"></p>' +
         '<div class="dyp__acts">' +
@@ -471,6 +505,8 @@
   }
 
   function open() {
+    // 上次停在撤下原文的展开态 → 重新弹出时回到当前篇
+    if (currentVersion.indexOf('arch:') === 0) setVersion('new');
     if (!box) build();
     resetSE();            // 每次弹出都从「未选择」开始（弹窗节点复用，不清会带上次的选择）
     box.classList.add('is-open');

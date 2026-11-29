@@ -201,16 +201,56 @@ function injectFactcheck(w) {
     && /\.dyp--legacy \.dyp__article \.dyp__note--call\s*\{[^}]*background:\s*#fdf1ee/.test(dpc)
     && /classList\.toggle\('dyp--legacy'/.test(dpj));
   // 2026-11-16 站长指令（5c3fbc3）：最早的旧版存档整体不要，换成《买车之前…》第二篇 →
-  // CALL_HTML 只剩定义 + 新版文末一处使用（共 2 处）；旧版签名也随 11-16/11-17 两次指令
-  // 变为「公益提醒」且标题带日期（dcc3fa0）。断言对齐这两次站长指令后的现实。
-  check('号召语单一真相源 CALL_HTML：定义 + 两篇各一处，逐字站长原话',
+  // CALL_HTML 现在三处：定义 + 新版文末 + 前一篇（归档两篇原文已整站删除，不再带号召语）。
+  // 断言对齐这几次站长指令后的现实。
+  check('号召语单一真相源 CALL_HTML：定义 + 正式文章各一处，逐字站长原话',
     (dpj.match(/CALL_HTML/g) || []).length === 3
     && /在此广纳贤言并期待听到你的声音；对，别回头，说的就是你！/.test(dpj));
-  check('当前篇签名带 2026-11-29；前篇沿用 11-28 署名；旧《买车之前…》已退场',
+  const artSlot = (dpj.match(/var ARTICLE_HTML = \[([\s\S]*?)\n  \]\.join\(''\);/) || [, ''])[1];
+  const legSlot = (dpj.match(/var LEGACY_HTML = \[([\s\S]*?)\n  \]\.join\(''\);/) || [, ''])[1];
+  check('当前篇签名带 2026-11-29；前篇沿用 11-28 署名；《买车之前…》已退出正文两槽（改挂在归档槽）',
     /<p class="dyp__sign">双休购 · 公益提醒<br>2026 年 11 月 29 日<\/p>/.test(dpj)
     && /<p class="dyp__sign">双休购 · 公益提醒<br>2026 年 11 月 28 日<\/p>/.test(dpj)
-    && !/买车之前，先看清谁在替比亚迪说话/.test(dpj)
+    && !/买车之前，先看清谁在替比亚迪说话/.test(artSlot) && !/买车之前，先看清谁在替比亚迪说话/.test(legSlot)
     && !/2026-11-13 之前/.test(dpj));
+
+  /* ⑩ 灰色确认块下面 2 条原文入口（2026-11-29 站长定稿）：第 ① 条是站长的
+     《一辆王朝车，两年，三件小事》，第 ② 条是曾挂在弹窗上的那一篇；
+     两条都指向 byd-report.html（原文唯一副本在那页），弹窗内不复制正文、
+     也没有「就地展开 + 返回当前篇」那套机制。 */
+  console.log('\n⑩ 原文 2 条入口（指向 byd-report.html）');
+  await (async function () {
+    const popupHtml = '<!DOCTYPE html><html><head></head><body></body></html>';
+    const dom = new JSDOM(popupHtml, { runScripts: 'outside-only', url: 'https://dujeongil-galaxy.github.io/shuangxiugou/', pretendToBeVisual: true });
+    const w = dom.window;
+    w.matchMedia = function () { return { matches: false, addEventListener: function () {}, removeEventListener: function () {}, addListener: function () {} }; };
+    w.eval(fs.readFileSync(path.join(ROOT, 'douyin-prompt.js'), 'utf8'));
+    const d = w.document;
+    for (let i = 0; i < 80 && !d.querySelector('.dyp__panel'); i++) await new Promise(r => setTimeout(r, 100));
+    const links = [...d.querySelectorAll('.dyp__se__hint a')];
+    check('灰色确认块下面有 2 条原文入口', links.length === 2, links.length);
+    check('两条标题逐字（一辆王朝车 / 买车之前）',
+      links.length === 2
+      && /《一辆王朝车，两年，三件小事》原文/.test(links[0].textContent)
+      && /《买车之前，先看清谁在替比亚迪说话（2026-11-16 晚）》原文/.test(links[1].textContent),
+      links.map(x => x.textContent));
+    check('第 ① 条指向 byd-report.html',
+      links.length === 2 && links[0].getAttribute('href') === './byd-report.html',
+      links.length ? links[0].getAttribute('href') : 'no link');
+    check('第 ② 条指向 byd-report.html 的留档锚点',
+      links.length === 2 && links[1].getAttribute('href') === './byd-report.html#archive-20261116',
+      links.length > 1 ? links[1].getAttribute('href') : 'no link');
+    check('两条都是新标签页打开且带 noopener',
+      links.length === 2 && links.every(x => x.getAttribute('target') === '_blank'
+        && (x.getAttribute('rel') || '').includes('noopener')));
+    check('弹窗里没有「就地展开」机制残留',
+      !d.querySelector('[data-dyp-archive]') && !d.querySelector('[data-dyp-back]'));
+    const art = () => d.querySelector('.dyp__article');
+    const h1 = () => { const h = art() && art().querySelector('h1'); return h ? h.textContent : ''; };
+    check('正文仍是当前篇《车开回来才 81 天…》（点入口不改正文）',
+      /车开回来才 81 天/.test(h1()), h1());
+    w.close();
+  })();
 
   setTimeout(function () {
     console.log('\n========== 结果：' + passed + ' 项通过，' + failed + ' 项失败 ==========');
