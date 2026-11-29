@@ -146,6 +146,12 @@
        「同类项目把仓库放页脚」做法一致。
        ---------------------------------------------------------------- */
     var linksCard = makeCard();
+    // 锚点（2026-11-29 站长指令：bottom-button「友情链接」按钮要求精准定位到友链区，
+    // 页面 URL 加 #friend-links 也能直达本卡）。同 seoCard 的 sxg-bing-guide 套路：
+    // 原生 hash 滚动在 React 注入完成前会落空，见下方 insert() 尾部的补滚逻辑。
+    // scrollMarginTop 预留 70px 给固定提示条，防止标题被盖住。
+    linksCard.id = 'friend-links';
+    linksCard.style.scrollMarginTop = '70px';
     var heading = document.createElement('div');
     heading.setAttribute('style', 'font-weight:600;color:#334155;margin:0 0 10px;font-size:14px');
     heading.textContent = '友情链接';
@@ -336,11 +342,17 @@
     // 追加到页面最底部
     host.appendChild(footer);
 
-    // 带 #sxg-bing-guide 进来时（浏览器提示条的「这里」链接），等卡片真正
-    // 挂载后再滚动过去；requestAnimationFrame 让布局稳定一帧，避免滚到旧高度。
+    // 带 #sxg-bing-guide 或 #friend-links 进来时，等卡片真正挂载后再滚动过去；
+    // requestAnimationFrame 让布局稳定一帧，避免滚到旧高度。
     if (window.location.hash === '#sxg-bing-guide') {
       requestAnimationFrame(function () {
         var target = document.getElementById('sxg-bing-guide');
+        if (target && target.scrollIntoView) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+    if (window.location.hash === '#friend-links') {
+      requestAnimationFrame(function () {
+        var target = document.getElementById('friend-links');
         if (target && target.scrollIntoView) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
     }

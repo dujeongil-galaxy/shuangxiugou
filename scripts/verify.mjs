@@ -6519,6 +6519,19 @@ section('21c. 首页滑到底部按钮');
     'bottom-button.js 有幂等保护（已存在即返回）');
   check(/window\.scrollTo\(\{\s*top:\s*target,\s*behavior:/.test(bb),
     'bottom-button.js 点击时真的调用了 scrollTo（绑定在监听器内）');
+  // 2026-11-29 站长指令：「友情链接」按钮要精准定位到友链区，不是笼统滑到页底。
+  // friend-links-footer.js 给友链卡写了 id="friend-links" 锚点属性（URL #friend-links 直达），
+  // 按钮点击优先 scrollIntoView 到该锚点，友链卡未注入（React 异步）时回落页底。
+  check(/getElementById\('friend-links'\)/.test(bb)
+    && /scrollIntoView\(\{ behavior: reduce \? 'auto' : 'smooth', block: 'start' \}\)/.test(bb)
+    && /document\.documentElement\.scrollHeight - window\.innerHeight/.test(bb),
+    'bottom-button.js 点击优先精准定位 #friend-links，未注入时回落页底',
+    '定位锚点被删 → 「友情链接」按钮又变回笼统滑页底，站长指令失守');
+  const flfBtn = exists('friend-links-footer.js') ? readFileSync(join(ROOT, 'friend-links-footer.js'), 'utf8') : '';
+  check(/linksCard\.id = 'friend-links'/.test(flfBtn)
+    && /window\.location\.hash === '#friend-links'/.test(flfBtn),
+    'friend-links-footer.js 友链卡带 id="friend-links" 锚点属性，URL 带 #friend-links 可直达',
+    '锚点或 hash 补滚被删 → 精准定位失效');
   // 近底部隐藏逻辑：监听 scroll + 切换 class，删掉即判红
   check(/addEventListener\('scroll'/.test(bb) && /sxg-at-bottom/.test(bb),
     'bottom-button.js 有近底部自动隐藏逻辑（scroll 监提 + class 切换）');
@@ -10495,10 +10508,10 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
 
   // ④ 脚本在 index.html 的 ?v 随内容变更 bump，否则浏览器缓存旧脚本（新友链看不到）
   check(/black-card-adslot\.js\?v=26/.test(idx36f)
-    && /friend-links-footer\.js\?v=19/.test(idx36f)
-    && /bottom-button\.js\?v=6/.test(idx36f),
-    '§36f friend-links-footer.js ?v 已随重排 bump 到 19、bottom-button.js 随改字 bump 到 6',
-    '?v 没 bump → 浏览器缓存旧脚本，新友链与「友情链接」按钮文字不生效');
+    && /friend-links-footer\.js\?v=20/.test(idx36f)
+    && /bottom-button\.js\?v=7/.test(idx36f),
+    '§36f friend-links-footer.js ?v 已 bump 到 20（锚点定位）、bottom-button.js 到 7（精准滚动）',
+    '?v 没 bump → 浏览器缓存旧脚本，精准定位与新友链不生效');
 }
 
 // ---------- 36g. 手机端：内容避让右侧悬浮按钮组（穿模规则写死，2026-11-11 站长） ----------

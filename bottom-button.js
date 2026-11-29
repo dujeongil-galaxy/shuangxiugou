@@ -91,12 +91,23 @@
     btn.addEventListener('click', function () {
       var reduce = window.matchMedia &&
         window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      var target = document.documentElement.scrollHeight - window.innerHeight;
-      try {
-        window.scrollTo({ top: target, behavior: reduce ? 'auto' : 'smooth' });
-      } catch (e) {
-        window.scrollTo(0, target);
-      }
+      /* 2026-11-29 站长指令：按钮显示「友情链接」，滚动就要精准定位到友链区
+         （friend-links-footer.js 注入的 #friend-links 卡片），不是笼统滑到页底。
+         友链卡由 React 渲染后异步注入——点击时还没注入就回落到页底
+         （友链卡挂在页脚，页底也差不多是它）。 */
+      requestAnimationFrame(function () {
+        var anchor = document.getElementById('friend-links');
+        if (anchor && anchor.scrollIntoView) {
+          anchor.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+        } else {
+          var target = document.documentElement.scrollHeight - window.innerHeight;
+          try {
+            window.scrollTo({ top: target, behavior: reduce ? 'auto' : 'smooth' });
+          } catch (e) {
+            window.scrollTo(0, target);
+          }
+        }
+      });
     });
     document.body.appendChild(btn);
 
