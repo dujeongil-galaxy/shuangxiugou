@@ -4,6 +4,15 @@
 
 ---
 
+### fix：打赏页未选交易所不再显示币种和空黄条（2026-11-30 · 提交 `22bfcdee`）
+
+- **背景**：站长截图反馈打赏页刚打开、什么都没点时，「选择币种」整栏就带 Ethereum / USDT / USDC / Solana 出现。
+- **根因**：初始 `selEx` 虽为 `null`，但 `availableCoins()` 把没有 `ex` 限制的通用币种全部算作可选，`renderCoin()` 照常填按钮；另外 `renderCoinInfo()` 只清空 `.chain-note` 文字，仍留一个带内边距和黄底的空框。
+- **改动**：`sponsor.html` 给「选择币种」整栏加 `id="coinField" style="display:none"`，`availableCoins()` 在未选交易所时返回空数组，`renderCoin()` 在无交易所时隐藏整栏、清空按钮并直接返回，点击交易所后才展开；`.chain-note:empty` 隐藏空提示条。新增 `scripts/test-sponsor-coin-gate.cjs`（jsdom 真跑初始隐藏 / 点击展开 / 换所重置 / 空黄条），挂进 CI；verify §37b 增静态与行为断言。
+- **验证**：全量校验 2425 项全绿；四组真故障注入（币种栏默认可见、`availableCoins()` 去掉空交易所守卫、摘掉 CI 钩子、空黄条重新显示）均判红后还原；门禁单测 13 项全绿；无头 Edge 截图肉眼确认初始态只剩「选择交易所」，没有币种栏与空黄条。
+
+---
+
 ### fix：修复撤线遗留 AI 单测并挂回 CI（2026-11-30 · 提交 `5702a7f4`）
 
 - **背景**：撤国内线后两个 AI 单测仍引用已删的 `ai-worker-aliyun/index.mjs` 与页面全局 `currentModelTier`（测试桩没注入），一跑就崩；因头部标了「本机专用 · 不挂 CI」，一直没有告警。

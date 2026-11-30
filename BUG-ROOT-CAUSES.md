@@ -9,6 +9,15 @@
 
 ---
 
+### 近期 bug 根因（fix）：打赏页什么都没点就出现「选择币种」和空黄条（2026-11-30 · 提交 `22bfcdee`）
+
+- **现象**：站长截图反馈，打赏页刚打开、未点任何交易所时，页面已显示「选择币种」及 Ethereum / USDT / USDC / Solana 四个按钮，底部还留一条空黄色提示条。
+- **根因**：初始 `selEx = null` 只保证了不选交易所不出二维码，但 `availableCoins()` 仍把没有 `ex` 限制的通用币种算作可选，`renderCoin()` 按列表填按钮，于是「选择币种」照常出现。另一路是 `renderCoinInfo()` 只清 `.chain-note` 文本，不清 CSS 内边距和背景，留下空黄框。
+- **修法**：`sponsor.html` 给币种栏加 `id="coinField"` 且默认 `display:none`；`availableCoins()` 在无 `selEx` 时直接返回空数组，`renderCoin()` 同步隐藏整栏、清空按钮并退出，点交易所后才展开；`.chain-note:empty` 隐藏空提示条。新增 `scripts/test-sponsor-coin-gate.cjs` 挂 CI，verify §37b 同时钉静态结构与 jsdom 行为。
+- **验证**：verify 2425 项全绿；四组真故障注入（币种栏默认可见 / 去掉无交易所守卫 / 摘掉 CI 钩子 / 空黄条重新显示）均判红后还原；门禁单测 13 项全绿；无头 Edge 截图验收初始态只剩交易所列表。
+
+---
+
 ### 近期 bug 根因（fix）：撤线后遗留单测一跑就崩，却因「本机专用」豁免一直没发现（2026-11-30 · 提交 `5702a7f4`）
 
 - **现象**：`scripts/test-ai-boss.cjs` 直接 `ENOENT`（读已删的 `ai-worker-aliyun/index.mjs`），`scripts/test-ai-cf-stream.cjs` 直接 `ReferenceError: currentModelTier is not defined`，两个单测完全跑不起来。

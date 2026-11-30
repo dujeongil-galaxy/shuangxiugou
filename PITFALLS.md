@@ -3485,3 +3485,11 @@ verify 新增 §23m 扫两个品牌页 + index 自定义卡 + 备注补丁 + 缓
 3. **从 HTML 抽函数到 `new Function` 里跑时，页面全局依赖不会自动带进来**。`askCF` 构造 payload 会调页面全局 `currentModelTier()`；真实页面里有，测试桩里没有，于是报 `ReferenceError`，而错误发生在函数内部、看起来像产品代码坏了。**判据**：抽源码测试时列一张「外部依赖清单」（全局变量、其他函数、DOM、localStorage），逐个作为参数注入 `new Function`；报错先判断是产品缺陷还是桩缺失。
 
 4. **「旧路径零残留」的防回流断言会被自己的检查代码命中**。Boss 测试里写 `fs.existsSync(path.join(ROOT, 'ai-worker-aliyun'))` 做负向守卫，结果 verify 扫「旧路径字符串不存在」时把它自己判红了。**判据**：负向断言的字符串要拼接出来（如 `'ai-worker' + '-aliyun'`），或把扫描范围限定到 `readFileSync` 调用，别让守卫本身留下被禁字面量。
+
+## 第一百零九章：「不默认选中」不等于「不默认显示」（2026-11-30 22bfcdee）
+
+1. **把状态初值设成 `null` 只能挡住高亮，挡不住列表被渲染**。打赏页 `selEx = null` 已多年，但 `availableCoins()` 仍把没有 `ex` 限制的通用币种算作可选，`renderCoin()` 照常填按钮，于是用户什么都没点就看到「选择币种」。**判据**：多级联动菜单要同时检查三层——上级未选时列表应为空、整栏应隐藏、下游状态应重置；不要只断言「没有 `aria-pressed="true"`」。
+
+2. **清空文本不等于清空视觉容器**。`.chain-note` 只被 `innerHTML = ''` 清了内容，CSS 的 `padding` 和 `background:#fef3c7` 还在，页面留下一条空黄条。**判据**：动态提示块要么整体 `display:none`，要么加 `:empty { display:none; }`；截图验收时不能只看文字，要看有没有空壳色块。
+
+3. **静态源码断言证明不了浏览器初始态，行为测试要真跑一次**。这次是先用 jsdom 打开 `sponsor.html` 才确认 `coinField.style.display === 'none'`、`coinOpts.children.length === 0`，再点交易所验证展开；同时把脚本挂进 CI，避免以后只改源码不验证渲染。**判据**：涉及"默认隐藏 / 点击才出现"的规则，至少三层强制——CSS/JS 实现 + verify 静态断言 + jsdom 行为测试，并分别注入故障确认判红。
