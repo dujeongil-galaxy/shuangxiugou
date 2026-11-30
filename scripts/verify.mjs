@@ -6824,17 +6824,17 @@ section('21c. 首页滑到底部按钮');
     const hmp = read('header-menu-patch.js');
     check(/sxg_github_logged_in/.test(la) && /sxg_github_has_star/.test(la)
       && /RATE_FULL = 20/.test(la) && /RATE_GUEST = 5/.test(la) && /RATE_REVOKED = 5/.test(la)
-      && /GUEST_WINDOW_MS = 24 \* 3600 \* 1000/.test(la)
-      && /CN_RATE_KEY = 'sxg_ai_cn_rate'/.test(la),
-      '页面读取登录/Star/撤销状态；三档 full 20次/小时、guest 5次/24小时、revoked 5次/小时（国内外同口径）');
-    check(/askCN/.test(la) && /askCF/.test(la) && /api\.siliconflow\.cn/.test(la) && /workers\.dev/.test(la),
-      '新页面双线路齐备（国内硅基流动 + Cloudflare Worker）');
+      && /GUEST_WINDOW_MS = 24 \* 3600 \* 1000/.test(la),
+      '页面读取登录/Star/撤销状态；三档 full 20次/小时、guest 5次/24小时、revoked 5次/小时');
+    check(/askCF/.test(la) && /workers\.dev/.test(la)
+      && !/askCN/.test(la) && !/api\.siliconflow\.cn/.test(la) && !/CN_RATE_KEY/.test(la),
+      '页面只走 Cloudflare 单线（2026-11-30 撤国内线）：无 askCN / 硅基流动 / CN 计数残留');
     check(/currentRoute = 'cf'/.test(la) && /tier = 'full'/.test(la)
       && /tier = 'guest'/.test(la) && /tier = 'revoked'/.test(la)
-      && /quotaTier: tier/.test(la) && /windowMs = st\.windowMs/.test(la)
-      && /function cnRateOk\(\)/.test(la) && /hits\.length < limit/.test(la)
+      && /quotaTier: tier/.test(la)
+      && !/function cnRateOk\(\)/.test(la) && !/hits\.length < limit/.test(la) && !/st\.windowMs/.test(la)
       && /quotaTier: starStatus\(\)\.quotaTier/.test(la) && !/cnUnlocked/.test(la),
-      '默认走 Cloudflare；文字问答两条线路都开放，额度按三档（CF 声明 tier + CN 本地滑窗按档选窗口）');
+      '只走 Cloudflare；文字问答按三档额度（CF 声明 tier，服务端再权威判档），无任何 CN 本地滑窗');
     check(/tier = 'revoked';[^\n]*attachUnlocked = true/.test(la)
       && /tier = 'guest';[^\n]*attachUnlocked = false/.test(la)
       && /tier = 'full';[^\n]*attachUnlocked = true/.test(la)
@@ -6874,7 +6874,8 @@ section('21c. 首页滑到底部按钮');
       const PUBLIC_QUOTA_LINE = '登录GitHub并Star可获取更多额度';
       const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
       // §21h-5（2026-11-21 站长定规）：对外不写「免费」，线路按钮去掉括号副文案。
-      check(/<button class="route-btn" id="btnCF">Cloudflare<\/button>/.test(la)
+      check(/<button class="route-btn active" id="btnCF">Cloudflare<\/button>/.test(la)
+        && !/btnCN/.test(la)
         && !/免费额度|免费开放/.test(stripComments(la))
         && !/免费额度/.test(stripComments(hmp))
         && !/免费额度/.test(read('privacy.html')),
@@ -6987,17 +6988,19 @@ section('21c. 首页滑到底部按钮');
       check(/权益永久失效/.test(la) && !/重新 Star 后（需重新登录）也能恢复/.test(la),
         '§21h-7 前端注释口径与新规则一致（不再写「重新 Star 能恢复」）',
         '注释还写「重新 Star 恢复」→ 与永久作废规则自相矛盾，误导后来维护者');
-      // §21h-8（2026-11-22 站长定规）：AI 只给简历优化意见、不代写不生成 PDF（国内模型出不了 PDF 简历）；
-      // 三条线路提示词 + 页面描述口径一致。旧口径「写一份简历 / 协助撰写」已废弃。
-      const aliPrompt = read('ai-worker-aliyun/index.mjs');
+      // §21h-8（2026-11-22 站长定规）：AI 只给简历优化意见、不代写不生成 PDF；
+      // 页面 + CF Worker 提示词口径一致。旧口径「写一份简历 / 协助撰写」已废弃。
+      // 2026-11-30 撤国内线：阿里云提示词已删，只守页面与 CF Worker 两处。
+      // 下方一段历史断言以 aliPrompt 作第三处全称/逐字比对；撤线后别名到 workerKv，
+      // 全称断言退化为「la + CF」两处，逐字比对退化为两者相等（语义等价，无需逐条改写）。
+      const aliPrompt = workerKv;
       const resumeBanRe = /只提修改意见，不要代写整份简历/;
       const resumePdfRe = /不要输出 PDF 版简历/;
       check(resumeBanRe.test(la) && resumePdfRe.test(la)
         && /绝不编造|绝不.*虚构/.test(la)
-        && resumeBanRe.test(workerKv) && resumePdfRe.test(workerKv)
-        && resumeBanRe.test(aliPrompt) && resumePdfRe.test(aliPrompt),
-        '§21h-8 三线路提示词统一：只提简历修改意见、不代写整份、不生成 PDF，且禁止编造信息',
-        '某条线路仍写「正常帮忙写简历/给初稿」→ 用户拿到出不了的 PDF 成稿，体验与能力名不副实');
+        && resumeBanRe.test(workerKv) && resumePdfRe.test(workerKv),
+        '§21h-8 页面与 CF Worker 提示词统一：只提简历修改意见、不代写整份、不生成 PDF，且禁止编造信息',
+        '某处仍写「正常帮忙写简历/给初稿」→ 用户拿到出不了的 PDF 成稿，体验与能力名不副实');
       check(/也可给简历提优化建议/.test(la)
         && />简历优化<\/button>/.test(la)
         && /data-q="[^"]*只给修改意见/.test(la)
@@ -7126,15 +7129,16 @@ section('21c. 首页滑到底部按钮');
         // §21h-17：模型档位规则也落在 README（页面同样不公开档位数字）
         const rdmModel = read('README.md');
         check(/模型档位：点亮越久，可用模型越强/.test(rdmModel)
-          && /未 Star \/ 取消过[\s\S]{0,120}Llama 3\.2 3B[\s\S]{0,60}Qwen3\.5 4B/.test(rdmModel)
-          && /30 天[\s\S]{0,80}Llama 4 Scout 17B[\s\S]{0,60}DeepSeek V3\.2/.test(rdmModel)
+          && /未 Star \/ 取消过[\s\S]{0,120}Llama 3\.2 3B/.test(rdmModel)
+          && /30 天[\s\S]{0,80}Llama 4 Scout 17B/.test(rdmModel)
+          && !/Qwen3\.5 4B|DeepSeek V3\.2|国内直连线路/.test(rdmModel)
           && /服务端按 Star 天数核验/.test(rdmModel),
-          '§21h-17 README 公开模型档位表（0/1/3/7/15/30 天，两条线路）',
-          'README 删掉模型档位表 → 页面只说读 README 却读不到分级规则');
+          '§21h-17 README 公开模型档位表（0/1/3/7/15/30 天，仅 Cloudflare 单线，无 CN 列）',
+          'README 删掉模型档位表 → 页面只说读 README 却读不到分级规则；CN 列回流 → 与撤线口径冲突');
       }
       // §21h-16（2026-11-22 站长要求）：公开当前线路用的模型，让用户看得见自己走哪条模型；
       // 同时常驻告知「取消 Star 后 EAC 协付渠道即永久失效、再次 Star 不再赠送额度」这条红线。
-      // 模型名三处对齐：国内前端 CFG.cn.model、CF worker capabilities 回报、页面 MODEL_LABEL。
+      // 模型名两处对齐：CF worker capabilities 回报、页面 MODEL_LABEL（CN 已撤，无第三处）。
       check(/id="modelLine"/.test(la)
         && /var modelLine\s*=\s*document\.getElementById\('modelLine'\)/.test(la)
         && /modelLine\.innerHTML\s*=/.test(la)
@@ -7153,12 +7157,11 @@ section('21c. 首页滑到底部按钮');
       check((/@cf\/meta\/llama-3\.2-3b-instruct/.test(la) && /@cf\/zai-org\/glm-4\.7-flash/.test(la)
           && /@cf\/google\/gemma-4-26b-a4b-it/.test(la) && /@cf\/mistralai\/mistral-small-3\.1-24b-instruct/.test(la)
           && /@cf\/meta\/llama-4-scout-17b-16e-instruct/.test(la))
-        && (/Qwen\/Qwen3\.5-4B/.test(la) && /Qwen\/Qwen3-8B/.test(la)
-          && /Qwen\/Qwen3-30B-A3B/.test(la) && /deepseek-ai\/DeepSeek-V3\.2/.test(la))
+        && !/Qwen\/Qwen3\.5-4B|Qwen\/Qwen3-8B|Qwen\/Qwen3-30B-A3B|deepseek-ai\/DeepSeek-V3\.2/.test(la)
         && /id="modelPick"/.test(la) && /function renderModelPick\(\)/.test(la)
         && /Star ' \+ MODEL_DAYS\[i\] \+ ' 天解锁/.test(la),
-        '§21h-17 六档模型 ID 齐全（CF + CN 两套）、页面有档位下拉并标注未解锁天数',
-        '缺档位或没写解锁提示 → 用户看不到分级、不知道怎样解锁更贵的模型');
+        '§21h-17 六档模型 ID 齐全（仅 CF 一套，CN 模型已随撤线移除）、页面有档位下拉并标注未解锁天数',
+        '缺档位或没写解锁提示 → 用户看不到分级；CN 模型 ID 回流 → 撤线不彻底');
       check(/const MODEL_TEXT_TIERS = \[/.test(workerKv)
         && /if \(quotaTier === 'full'\) \{\s*for \(let i = 0; i < MODEL_DAYS\.length; i\+\+\) if \(reqDays >= MODEL_DAYS\[i\]\) allowedTier = i;\s*\}/.test(workerKv)
         && /Math\.max\(0, Math\.min\(reqTier, allowedTier/.test(workerKv)
@@ -7196,12 +7199,11 @@ section('21c. 首页滑到底部按钮');
           '实时计算失效 → 10-12 的 Star 到 11-26 仍锁 30 天档（实际 ' + JSON.stringify(out) + '）');
       }
       check(/var MODEL_LABEL\s*=\s*\{/.test(la)
-        && /model:\s*"Qwen\/Qwen3-VL-8B-Instruct"/.test(la)
-        && /Qwen3-VL-8B-Instruct/.test(la)
+        && !/Qwen3-VL-8B-Instruct|model:\s*"Qwen\//.test(la)
         && /GPT-OSS-20B/.test(la)
         && /@cf\/openai\/gpt-oss-20b/.test(workerKv),
-        '§21h-16 模型显示名与真实模型一致：国内 Qwen3-VL-8B、CF GPT-OSS-20B（worker 回报同名）',
-        '页面写的模型名与实际调用的不符 → 用户被误导，公开反而变成欺骗');
+        '§21h-16 模型显示名与真实模型一致：仅 CF GPT-OSS-20B（worker 回报同名），CN 模型名已撤',
+        '页面写的模型名与实际调用的不符 → 用户被误导；CN 模型名回流 → 撤线不彻底');
       check(/当前模型：/.test(routeBody)
         && !/一经取消即拉黑|再次 Star 也不赠送|取消后 EAC 协付渠道即永久失效/.test(routeBody)
         && !/减半|免费额度/.test(routeBody)
@@ -7425,30 +7427,29 @@ section('21c. 首页滑到底部按钮');
       }
     }
     // §21h-11（2026-11-23 站长改规）：①AI 编造了不存在的 www.shuangxiugou.com，
-    // 三条线路必须只给真实官方地址；②敏感争议话题（批评政府、性别/群体对立等）一律锁死不答，
-    // 严禁无脑说好话/歌功颂德/背书站台。旧规「不得因批评拒答、必须中立作答」已废弃——
-    // 站长明确：宁可不答，也不要 AI 说「你的说法不正确，我们…很好」这类无脑好话伤公信力。
+    // 页面与 CF Worker 必须只给真实官方地址；②敏感争议话题（批评政府、性别/群体对立等）按中立口径回应，
+    // 严禁无脑说好话/歌功颂德/背书站台。旧规「不得因批评拒答、必须中立作答」已废弃。
+    // 2026-11-30 撤国内线：阿里云提示词已删，三处比对改两处（页面 + CF Worker）。
     {
       const la2 = read('labor-ai.html');
       const cf2 = read('ai-worker/src/worker.js');
-      const ali2 = read('ai-worker-aliyun/index.mjs');
       const OFFICIAL_URL = 'https://dujeongil-galaxy.github.io/shuangxiugou/';
       const GUARD_TITLE = '【争议与公共话题·中立不站队不拒答】';
       const GUARD_CORE = '一律正常回应，不再回避、不再拒答，但必须中立、基于证据';
       const NO_FLATTERY = '绝对禁止无脑说好话：不许空泛赞美、歌功颂德、替任何一方背书站台，不许为了显得中立而硬凑好话，更不许先否定用户再说一堆漂亮话';
       const URL_CORE = '不要自行拼造、猜测或改写域名';
-      const allThree = [la2, cf2, ali2];
+      const allThree = [la2, cf2];
       check(allThree.every((s) => s.includes(OFFICIAL_URL) && s.includes(URL_CORE)),
-        '§21h-11 三条线路都写死真实官方网址且禁止自行拼造域名',
-        '某条线路缺网址约束 → AI 又会编造 www.shuangxiugou.com 这种不存在的地址');
+        '§21h-11 页面与 CF Worker 都写死真实官方网址且禁止自行拼造域名',
+        '某处缺网址约束 → AI 又会编造 www.shuangxiugou.com 这种不存在的地址');
       check(allThree.every((s) => s.includes(GUARD_TITLE) && s.includes(GUARD_CORE) && s.includes(NO_FLATTERY)),
-        '§21h-11 三线路敏感话题锁死不答 + 严禁无脑说好话，逐字一致',
-        '某条线路漏写或措辞漂移 → 换个节点 AI 就对敏感话题无脑表态/吹捧');
+        '§21h-11 页面与 Worker 敏感话题按中立口径 + 严禁无脑说好话，逐字一致',
+        '某处漏写或措辞漂移 → AI 就对敏感话题无脑表态/吹捧');
       check(allThree.every((s) => s.includes('性别歧视') && s.includes('政府') && s.includes('不再回避、不再拒答')),
         '§21h-11 争议话题明确列举政府/性别歧视且标注为一律正常回应、不再拒答',
         '没点名话题类别或没写「不再拒答」→ 模型可能又把政治/性别话题当普通话题回避');
       check(allThree.every((s) => s.includes('优先采用海外与独立来源') && s.includes('不引用、不转述中国大陆官方') && s.includes('把可核实事实、各方观点与未经证实的信息分开摆明')),
-        '§21h-11 三线路争议话题都写明来源立场（优先海外独立来源、拉黑大陆官方叙事）且区分事实/观点/未经证实',
+        '§21h-11 页面与 Worker 争议话题都写明来源立场（优先海外独立来源、拉黑大陆官方叙事）且区分事实/观点/未经证实',
         '缺来源立场 → 政治话题又走境内口径；缺三分 → 模型把未经证实的外媒说法当事实断言');
       check(allThree.every((s) => !s.includes('【立场中立·强制】')),
         '§21h-11 旧「立场中立·强制 / 不得因批评拒答」条款已彻底移除（防回流）',
@@ -7460,10 +7461,10 @@ section('21c. 首页滑到底部按钮');
       const EMPATHY_CORE = '先接住并安抚用户的情绪（用户带着火气、说了重话是正常倾诉），不要训诫、不要说教、更不要挑用户用词不当或纠正他的态度';
       const SELF_BOUND = 'AI 自己也始终不侮辱、贬低或群体攻击任何性别，不复述、不放大那些脏话';
       check(allThree.every((s) => s.includes(BOUNDARY_CORE)),
-        '§21h-11a 三线路敏感话题锁死含「具体职场纠纷不误伤」边界澄清，逐字一致',
+        '§21h-11a 页面与 Worker 敏感话题含「具体职场纠纷不误伤」边界澄清，逐字一致',
         '缺边界澄清 → 用户诉说自己被排班不公/同事抢休息，AI 却按性别对立话题拒答，寒了用户');
       check(allThree.every((s) => s.includes(EMPATHY_CORE) && s.includes(SELF_BOUND)),
-        '§21h-11a 三线路职场争议先安抚情绪、不说教不挑用词，且 AI 自身不群体攻击/不复述脏话',
+        '§21h-11a 页面与 Worker 职场争议先安抚情绪、不说教不挑用词，且 AI 自身不群体攻击/不复述脏话',
         '缺安抚 → 用户带火气倾诉被教训「用词不当」；缺自身边界 → AI 跟着复述放大侮辱词');
       // 第9条段落逐字一致（含编号前缀剥离，与 guardLineOf 同法）
       function empathyLineOf(src) {
@@ -7471,32 +7472,31 @@ section('21c. 首页滑到底部按钮');
         if (!m) return null;
         return m[1].replace(/^\d+\.\s*/, '');
       }
-      const ela = empathyLineOf(la2), ecf = empathyLineOf(cf2), eali = empathyLineOf(ali2);
-      check(ela && ecf && eali && ela === ecf && ecf === eali,
-        '§21h-11a 三线路情绪优先段落逐字一致（含 labor / CF / 阿里云）',
-        '三处措辞不一致 → 某个节点又开始说教/挑用户用词');
+      const ela = empathyLineOf(la2), ecf = empathyLineOf(cf2);
+      check(ela && ecf && ela === ecf,
+        '§21h-11a 页面与 Worker 情绪优先段落逐字一致（含 labor / CF）',
+        '两处措辞不一致 → 某个节点又开始说教/挑用户用词');
       check(allThree.every((s) => s.includes('本条对本站所有服务线路一律适用，不得打折')),
         '§21h-11 规则明确"所有服务线路一律适用"，防止被单条线路绕过',
         '没写全覆盖 → 模型可能当作某一线路的局部建议而打折执行');
-      // 三线路敏感话题段落逐字一致：抽出含新标题的那一行字符串直接比对
+      // 页面与 Worker 敏感话题段落逐字一致：抽出含新标题的那一行字符串直接比对
       function guardLineOf(src) {
         const m = src.match(/['"]([^'"]*争议与公共话题·中立不站队不拒答[^'"]*)['"]/);
         if (!m) return null;
-        // labor 是独立数组条目（无编号），CF/阿里云是第 8 条（带 "8. " 前缀）；
-        // 只比正文，剥掉可选的 "数字. " 编号前缀。
+        // labor 是独立数组条目（无编号），CF 是第 8 条（带 "8. " 前缀）；只比正文。
         return m[1].replace(/^\d+\.\s*/, '');
       }
-      const nla = guardLineOf(la2), ncf = guardLineOf(cf2), nali = guardLineOf(ali2);
-      check(nla && ncf && nali && nla === ncf && ncf === nali,
-        '§21h-11 三线路敏感话题段落逐字一致（含 labor / CF / 阿里云）',
-        '三处措辞不一致 → 模型在不同节点表现不同，某个节点就可能对敏感话题表态');
+      const nla = guardLineOf(la2), ncf = guardLineOf(cf2);
+      check(nla && ncf && nla === ncf,
+        '§21h-11 页面与 Worker 敏感话题段落逐字一致（含 labor / CF）',
+        '两处措辞不一致 → 模型表现不同，某个节点就可能对敏感话题表态');
       // 故障注入：改掉其中一处一个字，逐字比对必须判红
       const tampered = ncf ? ncf.replace('不得打折', '可以打折') : null;
-      check(tampered && tampered !== nla && tampered !== nali,
+      check(tampered && tampered !== nla,
         '§21h-11 故障注入：篡改敏感话题段落一个字后逐字比对判不一致',
-        '比对逻辑失效 → 三处漂移也全绿，等于没校验');
+        '比对逻辑失效 → 漂移也全绿，等于没校验');
       check(!allThree.some((s) => /https?:\/\/www\.shuangxiugou\.com/.test(s)),
-        '§21h-11 三处提示词本身不含那个被编造的假网址（避免反向示范）',
+        '§21h-11 两处提示词本身不含那个被编造的假网址（避免反向示范）',
         '把假网址写进提示词 → 模型可能因见过该串而更倾向复述');
     }
     // §21h-12（2026-11-22 站长定规）：CF 上游偶发挂起（wrangler tail 见 outcome:canceled），
@@ -7510,9 +7510,10 @@ section('21c. 首页滑到底部按钮');
       check(has20sTimeout(askFn),
         '§21h-12 askCF 用 AbortController 设 20 秒硬超时（上游挂起不再无限转圈）',
         '无 20 秒超时 → CF 上游 canceled 时页面一直转、零提示，用户以为站点坏了');
-      check(/AbortError/.test(askFn) && /国内直连/.test(askFn) && /稍后再试/.test(askFn),
-        '§21h-12 超时转中文友好提示（切国内直连/稍后再试），不暴露 AbortError',
-        '直接抛 AbortError → 用户看到一串英文，无从判断该怎么办');
+      check(/AbortError/.test(askFn) && /VPN/.test(askFn) && /稍后再试/.test(askFn)
+        && !/国内直连/.test(askFn),
+        '§21h-12 超时转中文友好提示（大陆可开 VPN/稍后再试），不暴露 AbortError、不提已撤的国内线',
+        '直接抛 AbortError → 用户看到一串英文；提示切国内直连 → 把用户引向已撤线路');
       check(/clearTimeout\(timer\)/.test(askFn),
         '§21h-12 请求结束后清定时器，避免超时误伤后续请求',
         '不清 timer → 早返回的请求其 timer 仍可能 abort 掉别的 fetch');
@@ -7523,10 +7524,10 @@ section('21c. 首页滑到底部按钮');
       // 空响应≠限流：流跑完但正文为空时，文案要说明「不是限流」并给重试/切线路的出路，
       // 不能只写「未返回内容，请稍后再试」让人误以为被限流（站长 2026-11-22 截图质疑「两条消息就限流？」）。
       check(/没有返回正文（不是限流）/.test(askFn)
-        && /请重试/.test(askFn) && /国内直连/.test(askFn)
-        && !/未返回内容，请稍后再试/.test(askFn),
-        '§21h-12 CF 空响应文案明确「不是限流」，给重试/切线路出路（不误导线缆限流）',
-        '改回「未返回内容请稍后再试」→ 用户以为两条消息就被限流，与真实 20 次/小时阈值矛盾');
+        && /请稍后重试/.test(askFn) && /VPN/.test(askFn)
+        && !/国内直连/.test(askFn) && !/未返回内容，请稍后再试/.test(askFn),
+        '§21h-12 CF 空响应文案明确「不是限流」，给重试/VPN 出路（不误导限流、不提已撤线路）',
+        '改回「未返回内容请稍后再试」→ 用户以为两条消息就被限流；提示切国内直连 → 引向已撤线路');
       const tamperedEmpty = askFn.replace('没有返回正文（不是限流）', '未返回内容，请稍后再试');
       check(tamperedEmpty !== askFn && !/没有返回正文（不是限流）/.test(tamperedEmpty),
         '§21h-12 故障注入：空响应文案改回旧版后断言判红',
@@ -7644,24 +7645,26 @@ section('21c. 首页滑到底部按钮');
       const bossRuleFrag = '特别写死：只要用户提问中出现「Boss直聘」';
       // 从 labor 源码里抽出固定文案字符串（前端常量）
       const BOSS_FIXED_ANSWER_TEXT = (la.match(/var BOSS_FIXED_ANSWER = "([^"]+)"/) || [,''])[1];
-      // 三线路提示词逐字一致（含锚点、优先级最高声明）
-      const bossThree = [la, read('ai-worker/src/worker.js'), read('ai-worker-aliyun/index.mjs')];
+      // 页面与 CF Worker 提示词逐字一致（含锚点、优先级最高声明）；2026-11-30 撤国内线后只剩两处
+      const bossThree = [la, read('ai-worker/src/worker.js')];
       check(bossThree.every(function(s){ return s.includes(bossRuleFrag) && s.includes(bossUrl); })
         && bossThree.every(function(s){ return s.includes('这条优先级最高，压过上面所有关于品牌链接和回答方式的说明'); }),
-        '§21h-15 三线路提示词逐字写死 Boss直聘 固定链接（含 #note-manual-override 锚点 + 最高优先级）',
-        '漏一路 → 用户切换线路后 AI 又给普通链接或自行组织回答');
+        '§21h-15 页面与 Worker 提示词逐字写死 Boss直聘 固定链接（含 #note-manual-override 锚点 + 最高优先级）',
+        '漏一处 → AI 又给普通链接或自行组织回答');
       // 前端常量指向同一 URL（带锚点），且命中即 return、早于一切检查
       check(typeof BOSS_FIXED_ANSWER_TEXT === 'string' && BOSS_FIXED_ANSWER_TEXT.includes(bossUrl)
         && /function isBossHit\(/.test(la)
         && /if \(isBossHit\(q\)\)\{[\s\S]{0,400}?return;/.test(la),
         '§21h-15 前端写死 Boss直聘 固定链接常量 + isBossHit 命中即 return',
         '前端没拦截或常量漏锚点 → 仍走 AI，可能被模型忽略规则');
-      // 拦截点早于限流/附件锁/线路：doSend 内 isBossHit(q) 出现在 !cnRateOk() 调用之前
+      // 拦截点早于附件锁：doSend 内 isBossHit(q) 出现在附件解析检查之前。
+      // 2026-11-30 撤国内线后 cnRateOk 已删，改用仍在的附件解析检查作锚点。
       const qIdx = la.indexOf('if (isBossHit(q)){');
-      const rateIdx = la.indexOf('!cnRateOk()');
-      check(qIdx >= 0 && rateIdx >= 0 && qIdx < rateIdx,
-        '§21h-15 Boss直聘 拦截早于限流/附件/线路检查（优先于一切逻辑）',
-        '拦截放太晚 → 触发限流时用户拿不到固定链接');
+      // 附件检查在 doSend 内，用 lastIndexOf 避开 fileBtn 渲染处更早的同名判断
+      const gateIdx = la.lastIndexOf('if (attachments.some(function(a){ return a.status');
+      check(qIdx >= 0 && gateIdx >= 0 && qIdx < gateIdx,
+        '§21h-15 Boss直聘 拦截早于附件锁等一切检查（优先于所有逻辑）',
+        '拦截放太晚 → 触发附件/限流检查时用户拿不到固定链接');
       // 检测函数覆盖大小写与空格变体：正则带 i 标志 + 空格变体分支 + 大写分支
       const bossFn = (la.match(/function isBossHit\(text\)\{[\s\S]*?\n\}/) || [''])[0];
       check(/i\.test/.test(bossFn) && /boss\s*直\s*聘/.test(bossFn) && /BOSS直聘/.test(bossFn),
@@ -7684,10 +7687,10 @@ section('21c. 首页滑到底部按钮');
         '无动态测试 → isBossHit 正则写错只能等用户发现漏拦截');
     }
     // §21h-3（2026-11-26 站长改版）：三档额度 full 20次/小时、guest 5次/24小时、revoked 5次/小时；
-    // 两个后端 + 前端必须同一套口径，未知档位一律按最严的 guest，不放宽。
+    // 唯一后端 + 前端必须同一套口径，未知档位一律按最严的 guest，不放宽。
+    // 2026-11-30 撤国内线：阿里云脚手架与其单测已删，本节只守 CF Worker。
     {
       const workerSrc = read('ai-worker/src/worker.js');
-      const aliSrc = read('ai-worker-aliyun/index.mjs');
       check(/const RATE_LIMIT_FULL = 20/.test(workerSrc) && /const RATE_LIMIT_GUEST = 5/.test(workerSrc)
         && /const RATE_LIMIT_REVOKED = 5/.test(workerSrc)
         && /WINDOW_GUEST_MS = 24 \* 3600 \* 1000/.test(workerSrc)
@@ -7698,21 +7701,13 @@ section('21c. 首页滑到底部按钮');
         && /retryAfter: retryAfter/.test(workerSrc),
         '§21h-3 CF Worker 三档上限/窗口由服务端 resolveEntitlement 权威判定（full 20/h、guest 5/24h、revoked 5/h），日志带档位',
         '删掉 guest/revoked 档或退回信前端 quotaTier → 未登录用户改 localStorage 就按 20 次跑');
-      check(/const RATE_LIMIT_FULL = 20/.test(aliSrc) && /const RATE_LIMIT_GUEST = 5/.test(aliSrc)
-        && /const RATE_LIMIT_REVOKED = 5/.test(aliSrc)
-        && /WINDOW_GUEST_MS = 24 \* 3600 \* 1000/.test(aliSrc)
-        && /const ent = await resolveEntitlement\(body\.sat \|\| '', process\.env\.STAR_SESSION_SECRET/.test(aliSrc)
-        && /const quotaTier = ent\.quotaTier/.test(aliSrc)
-        && /function checkRate\(ip, limit, windowMs\)/.test(aliSrc) && /checkRate\(clientIp\(ev\), rateLimit, rateWindowMs\)/.test(aliSrc)
-        && /recent\.length >= limit/.test(aliSrc),
-        '§21h-3 阿里云线路档位由服务端 resolveEntitlement 按 sat 权威判定（full 20/h、guest 5/24h）',
-        '国内后端仍信前端 quotaTier → 改 localStorage 即满级，CN 成绕过后门');
+      check(!exists('ai-worker-aliyun/index.mjs') && !exists('scripts/test-ai-worker-aliyun.cjs'),
+        '§21h-3 国内云函数脚手架与其单测已撤（2026-11-30）：不留未部署死代码',
+        '脚手架回流 → 与新口径冲突，还会拖 CI 与文档维护');
       const cfTest = read('scripts/test-ai-worker.cjs');
-      const aliTest = read('scripts/test-ai-worker-aliyun.cjs');
       check(/'guest'/.test(cfTest) && /'revoked'/.test(cfTest)
-        && /'guest'/.test(aliTest)
-        && /第 6 次/.test(cfTest) && /第 6 次/.test(aliTest),
-        '§21h-3 两端单测都覆盖 guest 5 次上限（第 6 次判红），CF 另覆盖 revoked',
+        && /第 6 次/.test(cfTest),
+        '§21h-3 CF 单测覆盖 guest 5 次上限（第 6 次判红）与 revoked',
         '只测 full 老口径 → 限流回归无人发现');
     }
     // §21h-3a（2026-11-29 站长定规「绕不过去」）：档位不能由前端声明决定。
@@ -7737,61 +7732,14 @@ section('21c. 首页滑到底部按钮');
         && /无视前端 guest\/0 天声明/.test(cfTest),
         '§21h-3a 故障注入：单测证明伪造 quotaTier/starDays 被压回第 0 档',
         '没测伪造路径 → 前端声明篡改回归无人发现');
-      // CN 线路：网关模式必须服务端判档 + 前端带 sat；直连模式仅作部署前兼容，标注已知风险
-      const aliSrc = read('ai-worker-aliyun/index.mjs');
-      const aliTest = read('scripts/test-ai-worker-aliyun.cjs');
-      const aliReadme = read('ai-worker-aliyun/README.md');
-      check(/gateway: ""/.test(la) && /CFG\.cn\.gateway/.test(la)
-        && /route: 'cn', sat: sat/.test(la),
-        '§21h-3a CN 网关可配置：填地址即走服务端（带 sat），留空明确拦截并提示切 CF',
-        '写死网关地址 → 未部署时 CN 直接坏；不带 sat → 服务端无从验签');
-      check(/async function resolveEntitlement\(token, secret\)/.test(aliSrc)
-        && /api\.github\.com\/user\/starred/.test(aliSrc)
-        && /const quotaTier = ent\.quotaTier/.test(aliSrc)
-        && /process\.env\.ZHIPU_API_KEY/.test(aliSrc)
-        && /STAR_SESSION_SECRET/.test(aliReadme),
-        '§21h-3a 阿里云函数服务端验签判档 + Key 只在环境变量 + 文档要求共享 STAR_SESSION_SECRET',
-        'CN 服务端仍信前端档位或 Key 落前端 → 绕过 + Key 泄露');
-      check(/篡改 sat → guest/.test(aliTest) && /取消 Star 后同 sat/.test(aliTest)
-        && /伪造 full\+999天无 sat/.test(aliTest),
-        '§21h-3a CN 单测覆盖伪造档位/篡改令牌/取消 Star 三条降级路径',
-        'CN 验签无单测 → 后端改坏无人发现，绕过口子回归');
-      // §21h-3b（2026-11-30）：CN 网关补齐附件支持，但安全口径不能退化。
-      // 前端必须把 parts 一并发出去；服务端必须白名单清洗 + 服务端定视觉模型，档位判定保持独立。
-      check(/body: JSON\.stringify\(\{ question: q0, history: hist, route: 'cn', sat: sat, parts: parts \}\)/.test(la)
-        && /last\.content\.filter\(function\(p\)\{ return p && \(p\.type === 'text' \|\| p\.type === 'image_url'\); \}\)/.test(la),
-        '§21h-3b CN 网关请求带 parts（含图片），不再只抽纯文本：加固后附件能力不退化',
-        '只发 question 不发 parts → 用户传了图服务端却收不到，白丢附件权限');
-      check(/function sanitizeParts\(input\)/.test(aliSrc)
-        && /\^data:image\\\/\(jpeg\|png\|webp\);base64,\[A-Za-z0-9\+\/\=\]\+\$/.test(aliSrc)
-        && /\.slice\(0, 8\)/.test(aliSrc)
-        && /url\.length > 7 \* 1024 \* 1024/.test(aliSrc)
-        && /const hasImage = parts\.some\(\(p\) => p\.type === 'image_url'\)/.test(aliSrc)
-        && /const userContent = parts\.length \? parts : question/.test(aliSrc),
-        '§21h-3b 阿里云 parts 白名单清洗（仅 data URL / 8 条 / 7MB / 4000 字），外链图片进不来',
-        '收 http(s) 图片 URL → SSRF 通道；不设上限 → 超大 payload 打爆函数');
-      check(/const visionModel = process\.env\.ZHIPU_MODEL_VISION \|\| DEFAULT_VISION_MODEL/.test(aliSrc)
-        && /const model = hasImage \? visionModel : \(quotaTier === 'full' \? fullModel : guestModel\)/.test(aliSrc)
-        && /max_tokens: hasImage \? 1200 : 3000/.test(aliSrc)
-        && /ZHIPU_MODEL_VISION/.test(aliReadme),
-        '§21h-3b 视觉模型由服务端白名单定（可 env 覆盖），前端 model/modelTier 不参与；带图压 1200 tokens',
-        '前端能指定视觉模型 → 绕过模型门禁刷高价模型；文档漏写 env → 站长不知怎么配');
-      check(/带图用服务端白名单视觉模型/.test(aliTest) && /外链图片被丢弃/.test(aliTest)
-        && /超 7MB 图片被丢弃/.test(aliTest) && /ZHIPU_MODEL_VISION 可覆盖/.test(aliTest),
-        '§21h-3b CN 单测覆盖带图切模型/外链清洗/超限/档位不受影响四条',
-        '带图链路无单测 → 视觉模型或清洗规则改坏无人发现');
-      // §21h-3c（2026-11-30）：从百炼一次性额度迁到智谱零费率——防止回退到 90 天到期方案。
-      check(/open\.bigmodel\.cn\/api\/paas\/v4\/chat\/completions/.test(aliSrc)
-        && /glm-4\.7-flash/.test(aliSrc) && /glm-4\.6v-flash/.test(aliSrc)
-        && !/dashscope\.aliyuncs\.com/.test(aliSrc.replace(/百炼[\s\S]{0,120}/g, ''))
-        && !/DASHSCOPE_API_KEY/.test(aliSrc)
-        && /零费率/.test(aliReadme),
-        '§21h-3c CN 网关用智谱零费率模型（glm-4.7/4.6v-flash），不再依赖百炼 90 天一次性额度',
-        '回退到百炼新人额度 → 90 天后作废、要么付费要么停服，站长又得回来改');
-      check(/const bare = url\.slice\(url\.indexOf\(','\) \+ 1\)/.test(aliSrc)
-        && /裸 base64/.test(aliTest) && !/data URL 透传/.test(aliTest),
-        '§21h-3c 图片按智谱口径发裸 base64（data: 前缀在白名单校验后剥离）',
-        '智谱视觉模型未声明支持 data: 前缀 → 带图请求上游 400，附件功能静默失效');
+      // 2026-11-30 撤国内线：CN 网关 / 阿里云函数 / 智谱零费率模型整条链路移除。
+      // 负向断言锁死「不回流」——前端不得再出现 CN 网关、硅基流动、智谱端点或国内档位字样。
+      check(!/CFG\.cn\.gateway/.test(la) && !/gateway: ""/.test(la)
+        && !/route: 'cn', sat: sat/.test(la) && !/askCN/.test(la)
+        && !/api\.siliconflow\.cn/.test(la) && !/open\.bigmodel\.cn/.test(la)
+        && !/ZHIPU_API_KEY/.test(la) && !/glm-4\.6v-flash/.test(la),
+        '§21h-3a/b/c 撤线后前端无 CN 网关 / 硅基流动 / 智谱端点 / 国内线路残留（负向防回流）',
+        '任何一条 CN 链路写回前端 → 与撤线口径冲突，等于给用户指一条不存在的线路');
     }
     check(/IPIP_ENDPOINT = 'https:\/\/myip\.ipip\.net\/json'/.test(la)
       && /IPIFY_ENDPOINT = 'https:\/\/api\.ipify\.org\?format=json'/.test(la)
@@ -7833,10 +7781,11 @@ section('21c. 首页滑到底部按钮');
       const leakedSeg = /var\s+_SEG\s*=|var\s+_MASK\s*=|var\s+_ORDER\s*=|_restoreKey\s*\(/i.test(la);
       const leakedKey = /sk-[A-Za-z0-9]{16,}/.test(la);
       check(!leakedSeg && !leakedKey,
-        '国内线路前端不持有凭据（无混淆 Key / 还原逻辑 / 明文 Key）',
+        '前端不持有任何凭据（无混淆 Key / 还原逻辑 / 明文 Key）',
         '前端又出现混淆 Key 或还原函数 → 凭据重新暴露在公开仓库');
-      check(/!CFG\.cn\.gateway/.test(la) && /服务端网关/.test(la),
-        'gateway 未配置时国内线路明确拦截，不发直连请求');
+      check(!/CFG\.cn\.gateway/.test(la) && !/国内服务端网关/.test(la) && !/服务端网关/.test(la),
+        '撤线后前端无 CN 网关分支（负向防回流）',
+        '网关分支回流 → 与已撤的国内线口径冲突');
     }
     // 公开文档不得自述校验强度与绕过路径（站长 2026-11-28 定规，11-30 曾回退，现锁死）。
     // 只查当前生效文档 + labor-ai 注释，不翻历史记账——那里面性化后的机制事实仍在。
@@ -7869,14 +7818,12 @@ section('21c. 首页滑到底部按钮');
       && /image_url: \{ url: a\.dataUrl \}/.test(la) && /partsHasImage/.test(la),
       '§21u 附件封装为 OpenAI 兼容 parts（text / image_url data URL），含图片判定',
       '附件退化成只发文件名 → AI 根本看不到内容');
-    // 2026-11-21：硅基流动下线 Qwen2.5-VL-7B-Instruct（400 Model does not exist），
-    // 换 Qwen3-VL-8B-Instruct（实测文本/带图均 200）。写死新名，防止回退到失效模型。
-    check(/Qwen\/Qwen3-VL-8B-Instruct/.test(la)
-      && !/model:\s*"Qwen\/Qwen2\.5-VL/.test(la)
+    // 2026-11-30 撤国内线：CN 视觉模型已删，附件只走 CF——前端先探测能力，老 Worker 明确提示。
+    check(!/Qwen\/Qwen3-VL-8B-Instruct|Qwen\/Qwen2\.5-VL/.test(la)
       && /cfSupportsVision/.test(la) && /\/api\/capabilities/.test(la)
       && /不支持图片\/文档识别/.test(la),
-      '§21u 国内线路切在册视觉模型 Qwen3-VL-8B；CF 线路先探测能力，老 Worker 明确提示换线路（不静默失败）',
-      '模型名被硅基流动下线 → 国内线路 400；CF 不探测 → 图片被吞且无提示');
+      '§21u 附件只走 CF 线路：先探测能力，老 Worker 明确提示（不静默失败），无 CN 视觉模型残留',
+      'CF 不探测 → 图片被吞且无提示；CN 模型名回流 → 撤线不彻底');
     check(/只在你的浏览器里解析/.test(la) && /不上传到任何第三方解析服务/.test(la),
       '§21u 隐私文案明示本地解析、附件随提问发给所选线路',
       '上传件知情权缺失 → 隐私合规风险');
@@ -8034,56 +7981,31 @@ section('21c. 首页滑到底部按钮');
   }
 }
 
-// ---------- 21g-1. AI 双线路后端（CF Worker + 阿里云可选线路） ----------
-// 2026-11-18：旧版「形象 A-F 按索引分流」（A-C 走 CF / D-F 走阿里云）的前端逻辑
-// 随内嵌挂件 ai-chat.js / ai-config.js / 头像一起彻底删除。新版 labor-ai.html
-// 的双线路是「国内硅基流动直连 + Cloudflare Worker」，由 §21g-2 校验；本段只守
-// 后端：CF Worker 的 route 白名单（新版 askCF 仍传 route:'cf'）+ 阿里云可选脚手架。
+// ---------- 21g-1. AI 后端（CF Worker 单线；2026-11-30 撤国内线） ----------
+// 2026-11-18：旧版「形象 A-F 按索引分流」（A-C 走 CF / D-F 走阿里云）前端逻辑随
+// 内嵌挂件一起删除。2026-11-30 站长撤下国内线：阿里云脚手架 / 智谱模型 / 其单测与
+// CI 步骤全删；前端只剩 Cloudflare 单线（§21g-2 校验）。本段只守 CF Worker 后端，
+// Worker 代码零改动（站长明确「CF 那个别折腾」），route 白名单仍保留 cn 值作兼容。
 {
   const worker = exists('ai-worker/src/worker.js') ? read('ai-worker/src/worker.js') : '';
-  const aliyun = exists('ai-worker-aliyun/index.mjs') ? read('ai-worker-aliyun/index.mjs') : '';
-  section('21g-1. AI 双线路后端（CF Worker + 阿里云可选线路）');
+  section('21g-1. AI 后端（CF Worker 单线）');
 
-  // ---- Worker 端线路说明 ----
+  // ---- Worker 端线路说明（CF 代码零改动，断言保留）----
   check(/function routeNotice\(route\)/.test(worker) && /线路标识/.test(worker),
     'Cloudflare Worker 系统提示词按 route 补「如实说明线路」一条');
   check(/body\.route === 'cf' \|\| body\.route === 'cn'/.test(worker),
     'Worker 对 route 做白名单校验（非法值忽略，防注入）');
 
-  // ---- 阿里云侧脚手架 ----
-  check(exists('ai-worker-aliyun/index.mjs') && exists('ai-worker-aliyun/README.md'),
-    '阿里云函数计算脚手架 + 中文 README 已落地');
-  check(/export async function handler/.test(aliyun) && /open\.bigmodel\.cn\/api\/paas\/v4\/chat\/completions/.test(aliyun),
-    '国内云函数实现 OpenAI 兼容（智谱 GLM）调用');
-  check(/process\.env\.ZHIPU_API_KEY/.test(aliyun) && !/sk-[A-Za-z0-9]{16,}/.test(aliyun),
-    '密钥只从环境变量读，源码不落明文 Key');
-  check(/ALLOWED_ORIGINS\.includes\(origin\)/.test(aliyun) && /recent\.length >= limit/.test(aliyun),
-    '阿里云侧 CORS 白名单与每 IP 分档限流口径与 Worker 对齐');
-  {
-    const rd = read('ai-worker-aliyun/README.md');
-    check(/API-KEY|API Key/.test(rd) && /智谱/.test(rd),
-      'README 写清智谱拿 Key 的步骤');
-    check(/环境变量/.test(rd) && /ZHIPU_API_KEY/.test(rd),
-      'README 写清环境变量配置');
-    check(/endpointCN/.test(rd),
-      'README 仍写明 endpointCN 接入点（阿里云线路可选备用，不依赖已删的旧挂件）');
-    check(/fcapp\.run|自定义域名/.test(rd),
-      'README 写清公网地址/自定义域名获取方式');
-    const sy = exists('ai-worker-aliyun/s.yaml') ? read('ai-worker-aliyun/s.yaml') : '';
-    check(/ZHIPU_API_KEY:\s*\$\{env\('ZHIPU_API_KEY'\)\}/.test(sy)
-      && /STAR_SESSION_SECRET:\s*\$\{env\('STAR_SESSION_SECRET'\)\}/.test(sy)
-      && !/DASHSCOPE/.test(sy),
-      '§21g-1 s.yaml 部署清单与智谱 Key/验签密钥对齐（CLI 部署不会漏配环境变量）',
-      's.yaml 仍指向旧百炼变量 → s deploy 出来的函数缺 Key/验签密钥，CN 线路 500 或全员 guest');
-  }
-
-  // ---- 测试与 CI（旧分流前端测试已删，只留阿里云后端逻辑测试）----
-  check(exists('scripts/test-ai-worker-aliyun.cjs'),
-    '存在阿里云线路逻辑测试（test-ai-worker-aliyun.cjs）');
+  // ---- 国内线已撤：脚手架、单测、CI 步骤全清（负向防回流）----
+  check(!exists('ai-worker-aliyun/index.mjs') && !exists('ai-worker-aliyun/README.md')
+    && !exists('ai-worker-aliyun/s.yaml') && !exists('scripts/test-ai-worker-aliyun.cjs'),
+    '§21g-1 国内云函数脚手架 / README / s.yaml / 单测全部撤销（2026-11-30 撤线）',
+    '脚手架回流 → 未部署死代码重新占用仓库与 CI 维护');
   if (exists('.github/workflows/verify.yml')) {
     const ci = read('.github/workflows/verify.yml');
-    check(ci.includes('test-ai-worker-aliyun.cjs') && !ci.includes('test-ai-route.cjs'),
-      'CI 接入阿里云后端测试且不再挂已删除的分流前端测试');
+    check(!ci.includes('test-ai-worker-aliyun.cjs') && !ci.includes('test-ai-route.cjs'),
+      'CI 不再挂已删除的国内线路测试与分流前端测试',
+      'CI 仍引用已删测试 → workflow 直接跑红');
   }
 }
 
@@ -13280,11 +13202,11 @@ section('50. 京东外卖建卡与外卖平台卡面视频备注');
   check(!/ai-chat\.js/.test(jdPage),
     '京东外卖详情页无老版内嵌挂件 ai-chat.js（全站零引用硬规则）', '详情页仍引用 ai-chat.js');
 
-  // ③ 三处双休快照逐字一致且都含京东外卖这一行
-  const snapFiles = ['ai-worker/src/worker.js', 'ai-worker-aliyun/index.mjs', 'labor-ai.html'];
+  // ③ 两处双休快照逐字一致且都含京东外卖这一行（2026-11-30 撤国内线后由三处改两处）
+  const snapFiles = ['ai-worker/src/worker.js', 'labor-ai.html'];
   const snapMiss = snapFiles.filter((f) => !exists(f) || !read(f).includes(JD_SNAP));
   check(snapMiss.length === 0,
-    '三处双休快照都含「京东外卖」行（AI 回答口径与首页一致）',
+    '两处双休快照都含「京东外卖」行（AI 回答口径与首页一致）',
     '缺：' + snapMiss.join(' / '));
 
   // ④ 淘宝闪购（饿了么）卡：卡面备注框 + 该抖音链接（走 config.cardNote）
@@ -13637,6 +13559,19 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     && /1 元 1G/.test(gah56) && /先体验后付费/.test(gah56),
     '§56h 三处 VPN 提示都写明「新用户 1 元 1G 试用，先体验后付费」（站长原话口径）',
     '试用话术缺失 → 访客只看到打不开，不知道有试用入口');
+  // §56i（2026-11-30 站长撤国内线）：AI 页新增常驻 VPN 推广条——撤了国内线后
+  // CF 是唯一线路，大陆直连常被网络环境阻断，必须在页面显眼处给出站长推荐的 VPN
+  // 与试用条款（新用户 1 元 1G、先试用后付费），不能只在点 GitHub 链接时才提示。
+  const promo56 = (la56.match(/<div class="vpn-promo"[\s\S]*?<\/div>/) || [''])[0];
+  check(/id="vpnPromo"/.test(promo56)
+    && promo56.includes(vpn56)
+    && /1 元 1G/.test(promo56) && /先试用，后付费/.test(promo56)
+    && /Cloudflare/.test(promo56),
+    '§56i AI 页有常驻 VPN 推广条：站长推荐 + 1 元 1G + 先试用后付费 + CF 线路说明（同一入口）',
+    '推广条缺失/话术不全 → 撤国内线后大陆访客既进不来 CF，又不知道有试用 VPN');
+  check(!/btnCN|国内直连<\/button>/.test(la56),
+    '§56i AI 页无国内线路按钮（与推广条并存说明网络出路只剩 VPN）',
+    '国内按钮回流 → 给用户指一条已撤的线路');
 }
 
 // ---------- 汇总 ----------
