@@ -119,6 +119,10 @@ footer{text-align:center;font-size:11px;color:#98a1b2;padding:10px 12px 16px;fle
 }
 .route-btn.active{background:var(--brand);color:#fff;border-color:var(--brand);font-weight:600}
 .route-btn.locked{opacity:.55;cursor:not-allowed}
+/* 装饰按钮「中国大陆」：2026-11-30 站长要求为视觉对称保留，disabled 原生拦截点击，
+   不接任何线路逻辑；虚线框 + 低透明度明确传达「不可用」，避免误导成真实线路。 */
+.route-btn.route-btn-deco{opacity:.42;cursor:not-allowed;border-style:dashed}
+.route-btn.route-btn-deco:hover{background:#fff;color:var(--sub);border-color:var(--line)}
 .route-tip{font-size:11px;color:var(--warn-ink);text-align:center;padding:0 16px 6px;flex:0 0 auto}
 .route-tip a{color:var(--brand);text-decoration:underline}
 .vpn-promo{
@@ -251,6 +255,7 @@ footer{text-align:center;font-size:11px;color:#98a1b2;padding:10px 12px 16px;fle
 <div class="route-bar" id="routeBar">
   <span class="rb-label">线路</span>
   <button class="route-btn active" id="btnCF">Cloudflare</button>
+  <button class="route-btn route-btn-deco" id="btnMainlandDeco" disabled title="中国大陆线路暂不可用">中国大陆</button>
 </div>
 <div class="vpn-promo" id="vpnPromo">🌏 本站 AI 由 Cloudflare 提供，中国大陆网络可能无法直接访问。站长推荐的 VPN：<b>新用户可享 1 元 1G 流量，先试用，后付费</b>，不满意随时停。<a id="vpnPromoLink" href="https://47.112.97.173:8000/register?aff=v17mHNYv" target="_blank" rel="noopener noreferrer">前往试用 →</a></div>
 <div class="route-tip" id="routeTip"></div>

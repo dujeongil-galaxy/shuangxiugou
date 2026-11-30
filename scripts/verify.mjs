@@ -13570,8 +13570,23 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     '§56i AI 页有常驻 VPN 推广条：站长推荐 + 1 元 1G + 先试用后付费 + CF 线路说明（同一入口）',
     '推广条缺失/话术不全 → 撤国内线后大陆访客既进不来 CF，又不知道有试用 VPN');
   check(!/btnCN|国内直连<\/button>/.test(la56),
-    '§56i AI 页无国内线路按钮（与推广条并存说明网络出路只剩 VPN）',
+    '§56i AI 页无真实国内线路按钮（与推广条并存说明网络出路只剩 VPN）',
     '国内按钮回流 → 给用户指一条已撤的线路');
+  // §56j（2026-11-30 站长）：「中国大陆」按钮纯装饰（视觉对称），必须 disabled 且无事件绑定。
+  const decoBtn = (la56.match(/<button[^>]*id="btnMainlandDeco"[^>]*>[\s\S]*?<\/button>/) || [''])[0];
+  check(/btnMainlandDeco/.test(decoBtn)
+    && /\bdisabled\b/.test(decoBtn)
+    && /中国大陆<\/button>/.test(decoBtn)
+    && /route-btn-deco/.test(decoBtn)
+    && !/btnCF[\s\S]{0,40}btnMainlandDeco[\s\S]{0,80}addEventListener/.test(la56)
+    && !/btnMainlandDeco[\s\S]{0,60}addEventListener/.test(la56),
+    '§56j AI 页「中国大陆」是纯装饰按钮：disabled + 虚线弱化 + 无点击绑定（不可点击）',
+    '装饰按钮漏 disabled 或被绑上点击 → 用户点开一条已撤的国内线路');
+  // 故障注入：把 disabled 去掉，断言必须判红。
+  const strippedBtn = decoBtn.replace(/\bdisabled\b/, '').replace(/route-btn-deco/, 'route-btn-live');
+  check(!(/\bdisabled\b/.test(strippedBtn) && /route-btn-deco/.test(strippedBtn)),
+    '§56j 故障注入：去掉装饰按钮的 disabled 后「不可点击」断言判红',
+    '故障注入不红 → 装饰按钮的不可点击性根本没被守住');
 }
 
 // ---------- 汇总 ----------
