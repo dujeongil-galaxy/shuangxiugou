@@ -507,11 +507,11 @@
       <p class="meta" id="meta"></p>
       <p class="chain-note" id="note"></p>
 
-        <!-- Gate 专属：通过 Gate UID 转账 0 手续费 -->
+        <!-- 邀请区：仅选中有 invite 配置的交易所时显示（当前 Gate / 币安），文案随交易所切换 -->
         <div class="invite-box" id="inviteBox">
-          <p class="invite-lead">使用专属链接注册 Gate，立享手续费返现，每一笔交易都在省钱。</p>
+          <p class="invite-lead" id="inviteLead">通过专属链接注册，支持本站持续核实与更新。</p>
           <p class="invite-rebate" id="inviteRebate"></p>
-          <p class="invite-note">用下方 UID <b>34868411</b> 转账，<b>0 手续费</b></p>
+          <p class="invite-note" id="inviteNote" style="display:none"></p>
           <a class="invite-btn" id="inviteBtn" href="#" target="_blank" rel="noopener noreferrer nofollow">立即注册</a>
         </div>
     </div>
@@ -561,13 +561,18 @@
 
 
     <script>
-      // 交易所：Gate / WEMIX PLAY 已配置 UID；其余待补充，未配置时置灰不可选
+      // 交易所：币安 / Gate / WEMIX PLAY 已配置；其余待补充，未配置时置灰不可选
       var EXCHANGES = [
-        { id: 'binance', name: 'Binance（币安）', uid: '1079340403' },
+        { id: 'binance', name: 'Binance（币安）', uid: '1079340403',
+          // 2026-12-01 站长补回币安邀请链接（早年历史重写误伤丢失）
+          invite: 'https://www.bsmkweb.net/activity/referral-entry/CPA?ref=CPA_00WQW5NJYV',
+          inviteLead: '通过本站专属链接注册币安，支持站点持续核实与更新。' },
         { id: 'huobi',   name: 'HTX（火必）', uid: '' },
         { id: 'okx',     name: 'OKX（欧易）', uid: '' },
         { id: 'gate',    name: 'Gate（大门）', uid: '34868411',
           invite: 'https://www.gate.com/zh/referral/registry?ref=VVBAVQONUG',
+          inviteLead: '使用专属链接注册 Gate，立享手续费返现，每一笔交易都在省钱。',
+          inviteNote: '用下方 UID <b>34868411</b> 转账，<b>0 手续费</b>',
           // 各项返佣比例，仅通过该链接新注册的用户享受
           rebates: [
             { label: 'Alpha',rate: '20%' },
@@ -1313,12 +1318,23 @@
         if (ch) copyText(ch.addr, this);
       };
 
-      // Gate 邀请区块：仅选中该交易所且配置了 invite 时显示
+      // 邀请区块：仅选中该交易所且配置了 invite 时显示（Gate / 币安）
+      // 文案按交易所切换：Gate 保留返现/UID0手续费口径，币安用中性措辞，绝不串台。
       function renderInvite() {
         var box = document.getElementById('inviteBox');
         var ex = findEx(selEx);
         if (ex && ex.invite) {
           document.getElementById('inviteBtn').href = ex.invite;
+          document.getElementById('inviteLead').textContent =
+            ex.inviteLead || '通过专属链接注册，支持本站持续核实与更新。';
+          var noteEl = document.getElementById('inviteNote');
+          if (ex.inviteNote) {
+            noteEl.innerHTML = ex.inviteNote;
+            noteEl.style.display = '';
+          } else {
+            noteEl.innerHTML = '';
+            noteEl.style.display = 'none';
+          }
           box.classList.add('show');
         } else {
           box.classList.remove('show');

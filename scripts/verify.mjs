@@ -11966,6 +11966,50 @@ section('37c. 币安新增 BNB/TRX/POL 与 WEMIX 3.0 网络名');
     ((r37C.stdout || '') + (r37C.stderr || '')).slice(-400));
 }
 
+// ---------- 37d. 币安邀请链接补回 + Gate 邀请区原样保留（2026-12-01 站长） ----------
+section('37d. 币安邀请链接补回，Gate 邀请区文案/链接不串台');
+{
+  const sp37d = read('sponsor.html');
+  const BIN_INVITE = 'https://www.bsmkweb.net/activity/referral-entry/CPA?ref=CPA_00WQW5NJYV';
+  const GATE_INVITE = 'https://www.gate.com/zh/referral/registry?ref=VVBAVQONUG';
+  const cut37D = function (from, to) {
+    const i = sp37d.indexOf(from);
+    const j = i === -1 ? -1 : sp37d.indexOf(to, i + 1);
+    return i === -1 || j === -1 ? '' : sp37d.slice(i, j);
+  };
+  const bin37D = cut37D("{ id: 'binance',", "{ id: 'huobi',");
+  const gate37D = cut37D("{ id: 'gate',", "// 个人钱包收款");
+
+  check(bin37D.includes("invite: '" + BIN_INVITE + "'")
+      && bin37D.includes("inviteLead: '通过本站专属链接注册币安"),
+    '§37d 币安邀请链接与专属文案均在位',
+    '币安邀请链接缺失 → 站点又回到「币安没有邀请入口」');
+  check(gate37D.includes("invite: '" + GATE_INVITE + "'")
+      && gate37D.includes("inviteLead: '使用专属链接注册 Gate")
+      && gate37D.includes("inviteNote: '用下方 UID <b>34868411</b> 转账，<b>0 手续费</b>'"),
+    '§37d Gate 原邀请链接/文案/UID 0 手续费说明一字未动',
+    'Gate 被币安改动挤掉 → 站长明确「我可没让你抽」');
+  check(/id="inviteLead"/.test(sp37d) && /id="inviteNote"/.test(sp37d)
+      && /getElementById\('inviteLead'\)\.textContent/.test(sp37d)
+      && /getElementById\('inviteNote'\)/.test(sp37d)
+      && /ex\.inviteLead \|\|/.test(sp37d)
+      && /if \(ex\.inviteNote\)/.test(sp37d),
+    '§37d 邀请区文案按交易所动态切换（不再写死 Gate 口径）',
+    '写死 Gate 文案 → 点币安仍显示「注册 Gate」，两家串台');
+  check(/function renderInvite\(\)/.test(sp37d)
+      && /box\.classList\.add\('show'\)/.test(sp37d)
+      && /box\.classList\.remove\('show'\)/.test(sp37d),
+    '§37d 邀请区仍按是否配置 invite 显隐',
+    '显隐逻辑丢失 → 没选交易所也冒出邀请区');
+  const gateTest37D = 'scripts/test-sponsor-coin-gate.cjs';
+  const src37D = exists(gateTest37D) ? read(gateTest37D) : '';
+  check(src37D.includes(BIN_INVITE) && src37D.includes(GATE_INVITE)
+      && /币安邀请文案不串成 Gate/.test(src37D)
+      && /Gate 邀请文案保持原文/.test(src37D),
+    '§37d 行为测试覆盖两条邀请链接与不串台',
+    '测试没覆盖 → 链接对了但页面点不出来没人拦');
+}
+
 // ---------- 38. QQ 浏览器 UA 拦截扩围 + 李跳跳微信文章存档（2026-11-19） ----------
 section('38. QQ 浏览器 UA 拦截扩围 + 李跳跳微信文章存档');
 {

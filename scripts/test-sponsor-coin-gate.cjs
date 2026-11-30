@@ -66,6 +66,7 @@ check('初始币种按钮数为 0（未点交易所不预置）', !!coinOpts && 
   coinOpts ? 'children=' + coinOpts.children.length : 'coinOpts 不存在');
 check('初始「选择网络」隐藏', !!chainField && chainField.style.display === 'none');
 check('初始二维码区隐藏', !!qrWrap && qrWrap.style.display === 'none');
+check('初始邀请区隐藏', !doc.getElementById('inviteBox').classList.contains('show'));
 const noteEl = doc.getElementById('note');
 check('初始空提示条不显示黄底', noteEl.textContent.trim() === ''
   && win.getComputedStyle(noteEl).display === 'none',
@@ -195,6 +196,60 @@ if (gate2) {
   check('BNB / TRX / POL 为币安专属，不串到其它交易所',
     names.indexOf('BNB') === -1 && names.indexOf('TRX') === -1 && names.indexOf('POL') === -1,
     'Gate coins=' + names.join('/'));
+}
+
+// 2026-12-01 站长补回币安邀请链接：真跑点击，确认币安链接正确、Gate 原链接/文案
+// 分毫未动，且切到无 invite 的交易所邀请区隐藏，避免两家串台。
+console.log('交易所邀请链接（币安补回 / Gate 原样保留）：');
+const INVITE_BINANCE = 'https://www.bsmkweb.net/activity/referral-entry/CPA?ref=CPA_00WQW5NJYV';
+const INVITE_GATE = 'https://www.gate.com/zh/referral/registry?ref=VVBAVQONUG';
+const inviteBox = doc.getElementById('inviteBox');
+const inviteBtn = doc.getElementById('inviteBtn');
+const inviteLead = doc.getElementById('inviteLead');
+const inviteNote = doc.getElementById('inviteNote');
+const inviteRebate = doc.getElementById('inviteRebate');
+
+function inviteState() {
+  return {
+    show: inviteBox.classList.contains('show'),
+    href: inviteBtn.getAttribute('href'),
+    lead: inviteLead.textContent,
+    note: inviteNote.textContent,
+    noteDisplay: inviteNote.style.display,
+    rebate: inviteRebate.textContent,
+  };
+}
+
+const binanceInv = enabledExchangeButton('Binance');
+if (binanceInv) {
+  click(binanceInv);
+  const st = inviteState();
+  check('点币安显示邀请区', st.show);
+  check('币安邀请链接正确', st.href === INVITE_BINANCE, 'href=' + st.href);
+  check('币安邀请文案不串成 Gate', /币安/.test(st.lead) && !/Gate/.test(st.lead), 'lead=' + st.lead);
+  check('币安不显示 Gate 的 UID/0 手续费说明',
+    st.note === '' && st.noteDisplay === 'none',
+    'note=' + JSON.stringify(st.note) + ' display=' + JSON.stringify(st.noteDisplay));
+  check('币安不显示 Gate 返佣明细', st.rebate === '', 'rebate=' + JSON.stringify(st.rebate));
+}
+
+const gateInv = enabledExchangeButton('Gate');
+if (gateInv) {
+  click(gateInv);
+  const st = inviteState();
+  check('点 Gate 邀请链接仍是原链接（没被挤掉）', st.href === INVITE_GATE, 'href=' + st.href);
+  check('Gate 邀请文案保持原文', /注册 Gate/.test(st.lead) && /手续费返现/.test(st.lead),
+    'lead=' + st.lead);
+  check('Gate 仍显示 UID 34868411 与 0 手续费',
+    /34868411/.test(st.note) && /0 手续费/.test(st.note), 'note=' + JSON.stringify(st.note));
+  check('Gate 返佣明细仍在', /Alpha/.test(st.rebate) && /20%/.test(st.rebate),
+    'rebate=' + JSON.stringify(st.rebate));
+}
+
+const wemixInv = enabledExchangeButton('WEMIX PLAY');
+if (wemixInv) {
+  click(wemixInv);
+  check('无邀请链接的交易所隐藏邀请区', !inviteState().show);
 }
 
 console.log('  ' + pass + ' passed, ' + fail + ' failed');
