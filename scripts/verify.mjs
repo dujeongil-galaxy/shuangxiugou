@@ -6849,8 +6849,8 @@ section('21c. 首页滑到底部按钮');
       && !/localStorage\.setItem\('sxg_ai_blacklisted'/.test(hmp),
       '旧前端硬拉黑机制（那两个 localStorage key）已彻底移除；AI 页告知按站长授权可直说「拉黑」，首页回调仍禁',
       '把 sxg_ai_blacklisted 等旧 key 写回 → 旧前端硬拉黑复活；首页回调说拉黑 → 撞对外口径');
-    check(/header-menu-patch\.js\?v=19/.test(read('index.html')),
-      '首页脚本内容已变，缓存号 bump 到 v19');
+    check(/header-menu-patch\.js\?v=20/.test(read('index.html')),
+      '首页脚本内容已变，缓存号 bump 到 v20');
     check(/ipNotice/.test(la) && /visitorIp/.test(la) && /个人敏感信息/.test(la)
       && /请求过于频繁将触发短时限流/.test(la) && /请间隔片刻再试/.test(la),
       '安全公告：显示访问 IP + 勿发敏感信息 + 高频只说「触发短时限流、间隔再试」（不谎称封禁）');
@@ -6881,9 +6881,9 @@ section('21c. 首页滑到底部按钮');
         && !/免费额度/.test(read('privacy.html')),
         '§21h-5 对外文案不写「免费」：按钮只留 Cloudflare，无「免费额度/免费开放」',
         '把「免费开放」括号或「免费额度」写回 → 截图里那两处又出现「免费」字样');
-      check(/header-menu-patch\.js\?v=19/.test(read('index.html'))
-        && !/header-menu-patch\.js\?v=18/.test(read('index.html')),
-        '§21h-5 首页补丁脚本内容已变，缓存号 bump 到 v19',
+      check(/header-menu-patch\.js\?v=20/.test(read('index.html'))
+        && !/header-menu-patch\.js\?v=19/.test(read('index.html')),
+        '§21h-5 首页补丁脚本内容已变，缓存号 bump 到 v20',
         '文案/逻辑改了但缓存号没 bump → 老访客浏览器仍读旧弹窗文案');
       // §21h-5a（2026-11-30）：Login GitHub 已登录不再重复跳 OAuth，弹状态窗；
       // 但状态窗必须留「换账号重新登录」出口，否则令牌过期 / 换账号后被锁死。
@@ -6916,6 +6916,17 @@ section('21c. 首页滑到底部按钮');
         check(tamperedStatus !== statusFn && !okStatusModal(tamperedStatus),
           '§21h-5a 故障注入：状态窗删掉重登出口后断言判红',
           '删掉出口仍全绿 → 用户被锁死无人发现');
+        // 2026-12-01：撤销态用条件语气，不断言用户「曾取消过」（服务端判撤销有边界情况，
+        // 直接下断语会冤枉没取消过的用户）。钉住「若…」并禁掉旧断定句。
+        const okRevokedTone = (s) => /若你曾取消过 Star，相关权益不再恢复/.test(s)
+          && !/[^若]你曾取消过 Star，相关权益不再恢复/.test(s);
+        check(okRevokedTone(statusFn),
+          '§21h-5a 撤销态用条件语气「若你曾取消过」，不断言用户曾取消',
+          '写回断定句 → 没取消过的用户被冤枉');
+        const tamperedTone = statusFn.replace('若你曾取消过', '你曾取消过');
+        check(tamperedTone !== statusFn && !okRevokedTone(tamperedTone),
+          '§21h-5a 故障注入：改回断定句后条件语气断言判红',
+          '故障注入仍全绿 → 语气断言是摆设');
       }
       // §21h-6（2026-11-21）：Star 状态实时验签——取消 Star 后自动失效、防手改 localStorage。
       const workerLive = read('ai-worker/src/worker.js');

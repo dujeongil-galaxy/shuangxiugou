@@ -242,7 +242,9 @@
     var starred = localStorage.getItem('sxg_github_has_star') === '1';
     var revoked = localStorage.getItem('sxg_star_revoked') === '1';
     var days = localStorage.getItem('sxg_star_days') || '0';
-    var stateLine = revoked ? '你曾取消过 Star，相关权益不再恢复。'
+    // 2026-12-01 站长： revoked 状态用条件语气陈述规则，不断言用户「曾取消过」——
+    // 服务端判撤销有边界情况，直接下断语会让没取消过的用户被冤枉。
+    var stateLine = revoked ? '若你曾取消过 Star，相关权益不再恢复。'
       : starred ? '已确认你给本仓库点亮 Star（第 ' + days + ' 天）。'
       : '你还没给本仓库点亮 Star。';
 
