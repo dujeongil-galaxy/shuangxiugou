@@ -111,5 +111,91 @@ const pending = Array.prototype.filter.call(
 );
 check('未配置 UID 的交易所仍置灰', pending.length >= 2, 'disabled=' + pending.length);
 
+// 2026-11-30 站长新增：币安 BNB(BSC) / TRX(TRC20) / POL(Polygon POS)，
+// 以及 WEMIX 网络改名 WEMIX 3.0。真跑三级菜单与地址高亮，别只信静态源码。
+const chainOpts = doc.getElementById('chainOpts');
+const EVM_ADDR = '0xdabb6d3dc4c6a7d0bc38201ae68fa78bb7f4c0f3';
+const TRX_ADDR = 'TPWGE1aaSEzKZktAUE8aAtwQYPv6fcH4er';
+
+function buttonIn(box, text) {
+  if (!box) return null;
+  return Array.prototype.find.call(box.querySelectorAll('button'), function (b) {
+    return b.textContent.trim() === text;
+  });
+}
+function namesIn(box) {
+  return Array.prototype.map.call(box.querySelectorAll('button'), function (b) {
+    return b.textContent.trim();
+  });
+}
+function chooseCoinChain(coin, chain) {
+  const cb = buttonIn(coinOpts, coin);
+  if (!cb) return false;
+  click(cb);
+  const nb = buttonIn(chainOpts, chain);
+  if (!nb) return false;
+  click(nb);
+  return true;
+}
+function addrState() {
+  const code = doc.getElementById('addr');
+  const hls = code.querySelectorAll('span.hl');
+  return {
+    text: code.textContent,
+    hls: Array.prototype.map.call(hls, function (s) { return s.textContent; }),
+    display: code.parentNode.style.display,
+  };
+}
+function checkCoinChainCoin(coin, chain, addr) {
+  const ok = chooseCoinChain(coin, chain);
+  check(coin + ' → ' + chain + ' 三级菜单可选', ok, 'coinOpts=' + namesIn(coinOpts).join('/')
+    + ' chainOpts=' + namesIn(chainOpts).join('/'));
+  if (!ok) return;
+  const st = addrState();
+  check(coin + ' → ' + chain + ' 收款地址正确', st.text === addr && st.display !== 'none',
+    'text=' + JSON.stringify(st.text) + ' display=' + JSON.stringify(st.display));
+  check(coin + ' → ' + chain + ' 地址首尾 6 字符标蓝（前6后6）',
+    st.hls.length === 2 && st.hls[0] === addr.slice(0, 6) && st.hls[1] === addr.slice(-6),
+    'hls=' + JSON.stringify(st.hls));
+}
+
+console.log('币安新增币种与 WEMIX 网络改名：');
+const binance2 = enabledExchangeButton('Binance');
+check('币安交易所按钮仍可用', !!binance2);
+if (binance2) {
+  click(binance2);
+  const names = namesIn(coinOpts);
+  check('币安币种列表含 BNB / TRX / POL',
+    names.indexOf('BNB') !== -1 && names.indexOf('TRX') !== -1 && names.indexOf('POL') !== -1,
+    'coins=' + names.join('/'));
+  checkCoinChainCoin('BNB', 'BSC', EVM_ADDR);
+  checkCoinChainCoin('TRX', 'TRC20', TRX_ADDR);
+  checkCoinChainCoin('POL', 'Polygon POS', EVM_ADDR);
+}
+
+const wemixEx = enabledExchangeButton('WEMIX PLAY');
+check('WEMIX PLAY 交易所按钮可用', !!wemixEx);
+if (wemixEx) {
+  click(wemixEx);
+  const wCoin = buttonIn(coinOpts, 'WEMIX');
+  check('WEMIX 交易所下有 WEMIX 币种', !!wCoin, 'coins=' + namesIn(coinOpts).join('/'));
+  if (wCoin) {
+    click(wCoin);
+    const wNets = namesIn(chainOpts);
+    check('WEMIX 网络名为 WEMIX 3.0（旧 WEMIX 不再出现）',
+      wNets.indexOf('WEMIX 3.0') !== -1 && wNets.indexOf('WEMIX') === -1,
+      'nets=' + wNets.join('/'));
+  }
+}
+
+const gate2 = enabledExchangeButton('Gate');
+if (gate2) {
+  click(gate2);
+  const names = namesIn(coinOpts);
+  check('BNB / TRX / POL 为币安专属，不串到其它交易所',
+    names.indexOf('BNB') === -1 && names.indexOf('TRX') === -1 && names.indexOf('POL') === -1,
+    'Gate coins=' + names.join('/'));
+}
+
 console.log('  ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail === 0 ? 0 : 1);

@@ -744,6 +744,58 @@
           ]
         },
         {
+          // 2026-11-30 站长新增：币安专属 BNB，收款走 BSC（BEP20）。
+          // 与币安 BTC 的 BEP20/ERC20 地址相同，二维码复用同一份（同址同码）。
+          id: 'bnb',
+          name: 'BNB',
+          exCoin: 'binance',
+          chains: [
+            {
+              id: 'bnb-bsc',
+              name: 'BSC',
+              addr: '0xdabb6d3dc4c6a7d0bc38201ae68fa78bb7f4c0f3',
+              // 首尾各 6 字符标蓝，供肉眼核对
+              hlSpec: [6, 6],
+              qr: './crypto-qr/btc-bep20.png',
+              note: '请选择 <b>BSC（BNB Smart Chain / BEP20）</b> 网络发送 BNB，其他网络的 BNB 无法到账。'
+            }
+          ]
+        },
+        {
+          // 2026-11-30 站长新增：币安专属 TRX，TRC20（TRON）网络。
+          id: 'trx',
+          name: 'TRX',
+          exCoin: 'binance',
+          chains: [
+            {
+              id: 'trx-trc20',
+              name: 'TRC20',
+              addr: 'TPWGE1aaSEzKZktAUE8aAtwQYPv6fcH4er',
+              // 首尾各 6 字符标蓝，供肉眼核对
+              hlSpec: [6, 6],
+              qr: './crypto-qr/binance-trx-trc20.png',
+              note: '请选择 <b>TRC20（TRON）</b> 网络发送 TRX，其他网络的 TRX 无法到账。'
+            }
+          ]
+        },
+        {
+          // 2026-11-30 站长新增：币安专属 POL，Polygon POS 网络；与 BNB 共用同一 EVM 地址。
+          id: 'pol',
+          name: 'POL',
+          exCoin: 'binance',
+          chains: [
+            {
+              id: 'pol-polygon-pos',
+              name: 'Polygon POS',
+              addr: '0xdabb6d3dc4c6a7d0bc38201ae68fa78bb7f4c0f3',
+              // 首尾各 6 字符标蓝，供肉眼核对
+              hlSpec: [6, 6],
+              qr: './crypto-qr/btc-bep20.png',
+              note: '请选择 <b>Polygon POS</b> 网络发送 POL，其他网络的 POL 无法到账。'
+            }
+          ]
+        },
+        {
           id: 'sol',
           name: 'Solana',
           chains: [
@@ -785,7 +837,8 @@
           chains: [
             {
               id: 'wemix-native',
-              name: 'WEMIX',
+              // 2026-11-30 站长指令：网络名从 WEMIX 改为 WEMIX 3.0
+              name: 'WEMIX 3.0',
               addr: '0xAFA6c5C86CcE6e404236a53724cacd9d839DC90c',
               hlSpec: [6, 6],
               qr: './crypto-qr/wemix.png',

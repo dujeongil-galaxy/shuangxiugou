@@ -9039,6 +9039,8 @@ section('22. 素材链接规则（blob 格式 / 素材不得明文入库）');
   // 新增任何其它明文素材文件（已跟踪）即判红，逼迫改用 .enc 密文 + blob 渲染。
   const LEGACY_MEDIA22 = new Set([
     'company-qrs/qianren.png', 'contact-developer-qr.jpg',
+    // 2026-11-30 站长新增 TRX 收款码：功能性扫码素材必须明文，不能加密成 .enc。
+    'crypto-qr/binance-trx-trc20.png',
     'crypto-qr/btc-bep20.png', 'crypto-qr/btc-brc20.png', 'crypto-qr/eth-erc20.png',
     'crypto-qr/gt.png', 'crypto-qr/mbx-aptos.png', 'crypto-qr/mbx-multi.png',
     'crypto-qr/sol.png', 'crypto-qr/usdc-polygon.png', 'crypto-qr/usdt-trc20.png',
@@ -11907,6 +11909,61 @@ section('37b. 随笔强制置顶与目录日期、打赏二维码假生成、邀
     && !/顺手推荐/.test(sp37b) && !/doCopyCode/.test(sp37b),
     '§37b 打赏页第三方推广整段撤下（DOM/CSS/复制逻辑/邀请码/域名均清零）',
     '推广残留或回流 → 站长已明确「撤了，不推广了」');
+}
+
+// ---------- 37c. 币安新增 BNB/TRX/POL 与 WEMIX 3.0 网络名（2026-11-30 站长） ----------
+section('37c. 币安新增 BNB/TRX/POL 与 WEMIX 3.0 网络名');
+{
+  const sp37c = read('sponsor.html');
+  const EVM37C = '0xdabb6d3dc4c6a7d0bc38201ae68fa78bb7f4c0f3';
+  const TRX37C = 'TPWGE1aaSEzKZktAUE8aAtwQYPv6fcH4er';
+  const cut37C = function (from, to) {
+    const i = sp37c.indexOf(from);
+    const j = i === -1 ? -1 : sp37c.indexOf(to, i + 1);
+    return i === -1 || j === -1 ? '' : sp37c.slice(i, j);
+  };
+  const bnb37C = cut37C("id: 'bnb',", "id: 'trx',");
+  const trx37C = cut37C("id: 'trx',", "id: 'pol',");
+  const pol37C = cut37C("id: 'pol',", "id: 'sol',");
+  const wemix37C = cut37C("id: 'wemix-native',", "id: 'mbx',");
+
+  check(bnb37C.includes("name: 'BNB'") && bnb37C.includes("exCoin: 'binance'")
+      && bnb37C.includes("name: 'BSC'") && bnb37C.includes("addr: '" + EVM37C + "'")
+      && bnb37C.includes('hlSpec: [6, 6]') && bnb37C.includes("qr: './crypto-qr/btc-bep20.png'"),
+    '§37c 币安 BNB(BSC) 地址/前6后6高亮/同址二维码均已配置',
+    '链名或地址写错 → 用户按错网络充值可能资产丢失');
+  check(trx37C.includes("name: 'TRX'") && trx37C.includes("exCoin: 'binance'")
+      && trx37C.includes("name: 'TRC20'") && trx37C.includes("addr: '" + TRX37C + "'")
+      && trx37C.includes('hlSpec: [6, 6]')
+      && trx37C.includes("qr: './crypto-qr/binance-trx-trc20.png'")
+      && exists('crypto-qr/binance-trx-trc20.png'),
+    '§37c 币安 TRX(TRC20) 新地址与专属二维码就位（前6后6高亮）',
+    '沿用旧 USDT-TRC20 码会扫出另一个地址 → 打赏款打错地方');
+  check(pol37C.includes("name: 'POL'") && pol37C.includes("exCoin: 'binance'")
+      && pol37C.includes("name: 'Polygon POS'") && pol37C.includes("addr: '" + EVM37C + "'")
+      && pol37C.includes('hlSpec: [6, 6]') && pol37C.includes("qr: './crypto-qr/btc-bep20.png'"),
+    '§37c 币安 POL(Polygon POS) 地址/前6后6高亮/同址二维码均已配置',
+    'POL 用错网络或地址 → 与 BNB 同址但链不同，充错即丢');
+  check(wemix37C.includes("name: 'WEMIX 3.0'") && !/name: 'WEMIX',/.test(wemix37C),
+    '§37c WEMIX 网络名改为 WEMIX 3.0（旧名不再出现）',
+    '网络名没改 → 站长要求落空，用户看到旧 WEMIX 字样');
+  const gateTest37C = 'scripts/test-sponsor-coin-gate.cjs';
+  const src37C = exists(gateTest37C) ? read(gateTest37C) : '';
+  check(src37C.includes("'BNB', 'BSC', EVM_ADDR")
+      && src37C.includes("'TRX', 'TRC20', TRX_ADDR")
+      && src37C.includes("'POL', 'Polygon POS', EVM_ADDR")
+      && src37C.includes("'WEMIX 3.0'"),
+    '§37c 门禁行为测试覆盖新增三币与 WEMIX 3.0 三级菜单',
+    '测试没覆盖 → 配置对了但页面点不出来也没人拦');
+  let r37C = null;
+  try {
+    r37C = spawnSync(process.execPath, [join(ROOT, gateTest37C)], {
+      cwd: ROOT, encoding: 'utf8', timeout: 30000,
+    });
+  } catch (e) { r37C = { status: -1, stdout: '', stderr: String(e) }; }
+  check(r37C.status === 0,
+    '§37c 打赏页门禁行为测试（含新增币种/高亮/改名）真跑通过',
+    ((r37C.stdout || '') + (r37C.stderr || '')).slice(-400));
 }
 
 // ---------- 38. QQ 浏览器 UA 拦截扩围 + 李跳跳微信文章存档（2026-11-19） ----------
