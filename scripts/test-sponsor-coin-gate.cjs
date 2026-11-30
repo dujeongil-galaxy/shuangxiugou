@@ -227,15 +227,13 @@ if (binanceInv) {
   check('点币安显示邀请区', st.show);
   check('币安邀请链接正确', st.href === INVITE_BINANCE, 'href=' + st.href);
   check('币安邀请文案不串成 Gate', /币安/.test(st.lead) && !/Gate/.test(st.lead), 'lead=' + st.lead);
-  check('币安邀请文案写明达标条件',
-    /购买价值 50 美元以上的加密货币/.test(st.lead)
-      && /现货或闪兑交易 100 美元以上/.test(st.lead), 'lead=' + st.lead);
-  check('币安邀请文案写明邀请人上限',
-    /本站最高可获得 \$1,000 交易手续费返还券/.test(st.lead), 'lead=' + st.lead);
-  check('币安邀请文案不再空泛写「支持本站」', !/支持站点持续核实与更新/.test(st.lead), 'lead=' + st.lead);
-  check('币安不显示 Gate 的 UID/0 手续费说明',
-    st.note === '' && st.noteDisplay === 'none',
-    'note=' + JSON.stringify(st.note) + ' display=' + JSON.stringify(st.noteDisplay));
+  check('币安邀请文案用官方公告语',
+    /币安——比特币、以太坊以及竞争币等加密货币的交易平台/.test(st.lead), 'lead=' + st.lead);
+  check('币安公示本站 UID', /1079340403/.test(st.note) && st.noteDisplay !== 'none', 'note=' + st.note);
+  check('币安备注换行写老用户 UID 转账 0 手续费',
+    /已经是币安用户？使用UID转账0手续费！/.test(inviteNote.innerHTML)
+      && /<br\s*\/?>/.test(inviteNote.innerHTML), 'noteHTML=' + inviteNote.innerHTML);
+  check('币安 UID 备注不串成 Gate 的', !/34868411/.test(st.note) && !/用下方 UID/.test(st.note), 'note=' + st.note);
   check('币安不显示 Gate 返佣明细', st.rebate === '', 'rebate=' + JSON.stringify(st.rebate));
 }
 

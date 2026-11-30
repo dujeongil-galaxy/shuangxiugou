@@ -11981,12 +11981,11 @@ section('37d. 币安邀请链接补回，Gate 邀请区文案/链接不串台');
   const gate37D = cut37D("{ id: 'gate',", "// 个人钱包收款");
 
   check(bin37D.includes("invite: '" + BIN_INVITE + "'")
-      && bin37D.includes("inviteLead: '通过本站专属链接注册币安，被邀请人购买价值 50 美元以上的加密货币")
-      && bin37D.includes('并通过现货或闪兑交易 100 美元以上')
-      && bin37D.includes('本站最高可获得 $1,000 交易手续费返还券')
-      && !/支持站点持续核实与更新/.test(bin37D),
-    '§37d 币安邀请链接与达标条件/邀请人上限文案均在位（不含空泛「支持本站」）',
-    '币安链接缺失或文案退回空泛「支持本站」→ 访客看不到公告条件与返现上限');
+      && bin37D.includes("inviteLead: '币安——比特币、以太坊以及竞争币等加密货币的交易平台'")
+      && bin37D.includes("inviteNote: 'Binance（币安） 转账 UID <b>1079340403</b><br />已经是币安用户？使用UID转账0手续费！'")
+      && !/支持站点持续核实与更新|最高可获得 \$1,000/.test(bin37D),
+    '§37d 币安邀请链接/官方公告语/本站 UID 与换行备注均在位',
+    '币安链接缺失、公告语或 UID 备注回退 → 邀请区又变成空泛口径');
   check(gate37D.includes("invite: '" + GATE_INVITE + "'")
       && gate37D.includes("inviteLead: '使用专属链接注册 Gate")
       && gate37D.includes("inviteNote: '用下方 UID <b>34868411</b> 转账，<b>0 手续费</b>'"),
@@ -12007,11 +12006,13 @@ section('37d. 币安邀请链接补回，Gate 邀请区文案/链接不串台');
   const gateTest37D = 'scripts/test-sponsor-coin-gate.cjs';
   const src37D = exists(gateTest37D) ? read(gateTest37D) : '';
   check(src37D.includes(BIN_INVITE) && src37D.includes(GATE_INVITE)
+      && /币安邀请文案用官方公告语/.test(src37D)
+      && /币安公示本站 UID/.test(src37D)
+      && /币安备注换行写老用户 UID 转账 0 手续费/.test(src37D)
+      && /币安 UID 备注不串成 Gate 的/.test(src37D)
       && /币安邀请文案不串成 Gate/.test(src37D)
-      && /币安邀请文案写明达标条件/.test(src37D)
-      && /币安邀请文案写明邀请人上限/.test(src37D)
       && /Gate 邀请文案保持原文/.test(src37D),
-    '§37d 行为测试覆盖两条邀请链接、币安达标条件/上限与不串台',
+    '§37d 行为测试覆盖两条邀请链接、币安公告语/UID 换行备注与不串台',
     '测试没覆盖 → 链接对了但页面点不出来没人拦');
 }
 
