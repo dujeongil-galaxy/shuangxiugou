@@ -233,6 +233,16 @@ if (binanceInv) {
   check('币安备注换行写老用户 UID 转账 0 手续费',
     /已经是币安用户？使用UID转账0手续费！/.test(inviteNote.innerHTML)
       && /<br\s*\/?>/.test(inviteNote.innerHTML), 'noteHTML=' + inviteNote.innerHTML);
+  check('币安备注用灰色小字', (() => {
+    var sub = inviteNote.querySelector('.invite-note-sub');
+    if (!sub || !/已经是币安用户/.test(sub.textContent)) return false;
+    // jsdom 不把 <style> 的完整层叠算进 getComputedStyle，改钉源码里的类样式规则：
+    // 类必须存在、灰色 #9ca3af、字号 ≤11.5px，且只套在次级备注节点上。
+    var rule = (HTML.match(/\.invite-note-sub\s*\{[^}]*\}/) || [''])[0];
+    return /color:\s*#9ca3af/.test(rule)
+      && parseFloat((rule.match(/font-size:\s*([\d.]+)px/) || [0, 99])[1]) <= 11.5
+      && doc.querySelectorAll('.invite-note-sub').length === 1;
+  })(), 'noteHTML=' + inviteNote.innerHTML);
   check('币安 UID 备注不串成 Gate 的', !/34868411/.test(st.note) && !/用下方 UID/.test(st.note), 'note=' + st.note);
   check('币安不显示 Gate 返佣明细', st.rebate === '', 'rebate=' + JSON.stringify(st.rebate));
 }

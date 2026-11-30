@@ -331,6 +331,8 @@
         color: #4b5563;
       }
       .invite-note b { color: #0f766e; }
+      /* 邀请区次级备注：灰色小字，弱化「已是用户转账」这类补充信息 */
+      .invite-note-sub { color: #9ca3af; font-size: 11px; }
 
       .chain-note {
         margin: 12px 0 0;
@@ -571,7 +573,7 @@
           // 2026-12-01 站长改口径：不写达标条件/上限，改用币安官方公告语 + 推荐链接，
           // 邀请区公示本站 UID，并另起一行写明老用户 UID 转账 0 手续费。
           inviteLead: '币安——比特币、以太坊以及竞争币等加密货币的交易平台',
-          inviteNote: 'Binance（币安） 转账 UID <b>1079340403</b><br />已经是币安用户？使用UID转账0手续费！' },
+          inviteNote: 'Binance（币安） 转账 UID <b>1079340403</b><br /><span class="invite-note-sub">已经是币安用户？使用UID转账0手续费！</span>' },
         { id: 'huobi',   name: 'HTX（火必）', uid: '' },
         { id: 'okx',     name: 'OKX（欧易）', uid: '' },
         { id: 'gate',    name: 'Gate（大门）', uid: '34868411',

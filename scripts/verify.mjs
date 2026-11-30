@@ -11993,10 +11993,11 @@ section('37d. 币安邀请链接补回，Gate 邀请区文案/链接不串台');
 
   check(bin37D.includes("invite: '" + BIN_INVITE + "'")
       && bin37D.includes("inviteLead: '币安——比特币、以太坊以及竞争币等加密货币的交易平台'")
-      && bin37D.includes("inviteNote: 'Binance（币安） 转账 UID <b>1079340403</b><br />已经是币安用户？使用UID转账0手续费！'")
+      && bin37D.includes("inviteNote: 'Binance（币安） 转账 UID <b>1079340403</b><br /><span class=\"invite-note-sub\">已经是币安用户？使用UID转账0手续费！</span>'")
+      && /\.invite-note-sub\s*\{[^}]*color:\s*#9ca3af[^}]*font-size:\s*11px/.test(sp37d)
       && !/支持站点持续核实与更新|最高可获得 \$1,000/.test(bin37D),
-    '§37d 币安邀请链接/官方公告语/本站 UID 与换行备注均在位',
-    '币安链接缺失、公告语或 UID 备注回退 → 邀请区又变成空泛口径');
+    '§37d 币安邀请链接/官方公告语/本站 UID 与灰色小字换行备注均在位',
+    '币安链接缺失、公告语、UID 备注或灰色小字样式回退 → 邀请区层级不清');
   check(gate37D.includes("invite: '" + GATE_INVITE + "'")
       && gate37D.includes("inviteLead: '使用专属链接注册 Gate")
       && gate37D.includes("inviteNote: '用下方 UID <b>34868411</b> 转账，<b>0 手续费</b>'"),
@@ -12020,6 +12021,7 @@ section('37d. 币安邀请链接补回，Gate 邀请区文案/链接不串台');
       && /币安邀请文案用官方公告语/.test(src37D)
       && /币安公示本站 UID/.test(src37D)
       && /币安备注换行写老用户 UID 转账 0 手续费/.test(src37D)
+      && /币安备注用灰色小字/.test(src37D)
       && /币安 UID 备注不串成 Gate 的/.test(src37D)
       && /币安邀请文案不串成 Gate/.test(src37D)
       && /Gate 邀请文案保持原文/.test(src37D),
