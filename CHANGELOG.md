@@ -4,6 +4,14 @@
 
 ---
 
+### fix：补回币安邀请链接，邀请区文案按交易所切换（2026-12-01 · 提交 `66baa29d`）
+
+- **背景**：站长发现打赏页币安没有邀请链接，担心被上一轮改币种时抽掉。核查 git 全历史：上一轮 `3f825477` 的 diff 只有 197 行新增、1 行删除（WEMIX 改名），从未出现过 `binance.com` 或任何币安邀请链接——早年 filter-repo 历史重写时正则误伤吞掉，重写后已无从恢复。站长重新提供链接：`https://www.bsmkweb.net/activity/referral-entry/CPA?ref=CPA_00WQW5NJYV`。
+- **改动**：`sponsor.html` 给币安补 `invite` 字段；邀请区不再是写死的 Gate 口径，改为按交易所读 `inviteLead` / `inviteNote` 动态切换——币安显示中性文案、不显示 Gate 的 UID/0 手续费和返佣明细，Gate 原文案、UID 34868411、Alpha/合约/CFD/股票返佣明细一字未动。verify 新增 §37d（两条链接同时存在、文案不串台、显隐逻辑、行为测试覆盖），门禁测试扩到 40 项。
+- **验证**：verify 2436 项全绿；三组真故障注入（币安链接写错、删掉 Gate 链接、文案写死 Gate）均判红后还原；门禁测试 40 项、CF Worker 99 项、boss 23 项、流式 10 项全绿；无头 Edge 点两家截图，确认币安专用文案无串台、Gate 原文案与返佣明细完整。
+
+---
+
 ### fix：打赏页币安新增 BNB/TRX/POL，WEMIX 网络改 3.0（2026-11-30 · 提交 `3f825477`）
 
 - **背景**：站长给三组新收款配置——BNB（BSC）、TRX（TRC20）、POL（Polygon POS），并要求 WEMIX 网络改名 wemix 3.0；三处地址显示都要沿用「前 6 后 6 标蓝」的肉眼核对口径。
