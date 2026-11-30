@@ -227,6 +227,12 @@ if (binanceInv) {
   check('点币安显示邀请区', st.show);
   check('币安邀请链接正确', st.href === INVITE_BINANCE, 'href=' + st.href);
   check('币安邀请文案不串成 Gate', /币安/.test(st.lead) && !/Gate/.test(st.lead), 'lead=' + st.lead);
+  check('币安邀请文案写明达标条件',
+    /购买价值 50 美元以上的加密货币/.test(st.lead)
+      && /现货或闪兑交易 100 美元以上/.test(st.lead), 'lead=' + st.lead);
+  check('币安邀请文案写明邀请人上限',
+    /本站最高可获得 \$1,000 交易手续费返还券/.test(st.lead), 'lead=' + st.lead);
+  check('币安邀请文案不再空泛写「支持本站」', !/支持站点持续核实与更新/.test(st.lead), 'lead=' + st.lead);
   check('币安不显示 Gate 的 UID/0 手续费说明',
     st.note === '' && st.noteDisplay === 'none',
     'note=' + JSON.stringify(st.note) + ' display=' + JSON.stringify(st.noteDisplay));
