@@ -4,6 +4,12 @@
 
 ---
 
+### fix：部署文档改为事件函数入口，避免选 Web 函数起不来（2026-11-30 · 提交 `ff789ec8`）
+
+- **背景**：站长要按部署 README 一步步开云函数。路线 B 第 1 步写「选 Web 函数」，第 3 步却让填入口 `index.handler`——`index.mjs` 导出的是 `handler(event, context)`，属内置运行时事件函数；Web 函数走自定义运行时、要自带 `bootstrap` 监听 9000，两者不兼容。
+- **改动**：`ai-worker-aliyun/README.md` 控制台路线改为「事件函数（内置运行时）→ Node.js 20」，请求处理程序填 `index.handler`，并写明不要选 Web 函数的原因；HTTP 触发器仍为匿名 POST/OPTIONS。
+- **验证**：全量校验 2409 项全绿；CLI 路线 `s.yaml` 的 `runtime: nodejs20` / `handler: index.handler` 与控制台口径一致。
+
 ### fix：部署清单对齐智谱密钥与验签，更新 FC 费用口径（2026-11-30 · 提交 `7b84b296`）
 
 - **背景**：站长问云函数账号怎么开通，准备按部署 README 走命令行。核查发现 `s.yaml` 仍指向旧百炼变量，而 `index.mjs` 早已迁智谱；照清单部署的函数会缺 Key 与验签密钥。README 另有两处过时说明：「gateway 留空回落直连」（直连路径已删）、「云函数长期免费层」（与 FC 2026 年试用口径不符）。

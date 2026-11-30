@@ -9,6 +9,13 @@
 
 ---
 
+### 近期 bug 根因（fix）：部署文档让建「Web 函数」，按步骤做函数起不来（2026-11-30 · 提交 `ff789ec8`）
+
+- **现象**：站长要按 `ai-worker-aliyun/README.md` 一步步开云函数。文档路线 B 第 1 步写「选 Web 函数 / 使用示例创建里的 Node.js 20」，第 3 步却让填入口 `index.handler`——两者互相矛盾。
+- **根因**：`index.mjs` 导出的是 `handler(event, context)`，属于内置运行时的事件函数入口；Web 函数走自定义运行时，要自带 `bootstrap` 监听 9000 端口，根本没有 handler 概念。写文档时把控制台的两种函数类型混用了，而 verify 只断言源码和环境变量，不检查部署步骤的可行性。
+- **修法**：控制台路线改为「事件函数（内置运行时）→ Node.js 20」，请求处理程序填 `index.handler`，并写明不要选 Web 函数的原因。HTTP 触发器仍按匿名 POST/OPTIONS 配。
+- **验证**：全量校验 2409 项全绿；CLI 路线（`s.yaml` 的 `runtime: nodejs20` + `handler: index.handler`）与控制台路线口径一致。
+
 ### 近期 bug 根因（fix）：部署清单还写旧百炼变量，CLI 部署出来的函数缺密钥（2026-11-30 · 提交 `7b84b296`）
 
 - **现象**：站长问「云函数账号怎么开通」，准备按 `ai-worker-aliyun/README.md` 命令行部署。核查发现同目录 `s.yaml` 仍写着 `DASHSCOPE_API_KEY` / `qwen-plus`，而 `index.mjs` 早已迁到 `ZHIPU_API_KEY` / `glm-4.7-flash` / `STAR_SESSION_SECRET`——照清单部署会得到环境变量对不上的函数：Key 为空返 500，验签密钥为空全员 guest。
