@@ -7600,12 +7600,12 @@ section('21c. 首页滑到底部按钮');
       check(/d0 && d0\.content \|\| ''/.test(askS) && !/d0\.reasoning_content|d0 && d0\.reasoning/.test(askS),
         '§21h-13 只取 content、不取 reasoning_content（推理模型思考链不外泄）',
         '把思考链显示给访客 → 输出一堆莫名内心独白');
-      // 前端解析单测存在（PAT 无 workflow scope，标本机专用不挂 CI；§21o 咬标记）
+      // 前端解析单测存在且已挂 CI（2026-11-30 清理撤线遗留后补挂）
       const streamTest = 'scripts/test-ai-cf-stream.cjs';
-      check(exists(streamTest) && /本机专用/.test(read(streamTest))
+      check(exists(streamTest) && read('.github/workflows/verify.yml').includes('node ' + streamTest)
         && /response/.test(read(streamTest)) && /choices/.test(read(streamTest)),
-        '§21h-13 前端流式解析单测存在且标本机专用（老式帧/OpenAI 帧都覆盖）',
-        '无动态测试 → 帧格式写错只能等线上白屏才发现');
+        '§21h-13 前端流式解析单测存在且已挂 CI（老式帧/OpenAI 帧都覆盖）',
+        '无动态测试或没挂 CI → 帧格式写错只能等线上白屏才发现');
       // 故障注入：把「每帧重置超时」的 armTimer 调用去掉一个，断言必须判红
       const removedArm = askS.replace('        armTimer(); // 收到数据重置 20 秒，长回答持续出字就不会超时', '');
       check(removedArm !== askS && (removedArm.match(/armTimer\(\)/g) || []).length < 3,
@@ -7692,12 +7692,13 @@ section('21c. 首页滑到底部按钮');
       check(brokenBoss !== BOSS_FIXED_ANSWER_TEXT && !brokenBoss.includes(bossUrl),
         '§21h-15 故障注入：去掉锚点后固定链接断言判红',
         '去掉锚点还全绿 → 没咬住「必须带站长备注锚点」这条');
-      // 动态单测存在且标本机专用（大小写/空格变体、不误伤、md 可点链接都覆盖）
+      // 动态单测存在且已挂 CI（2026-11-30 清理撤线遗留后补挂）
       const bossTest = exists('scripts/test-ai-boss.cjs') ? read('scripts/test-ai-boss.cjs') : '';
-      check(/本机专用/.test(bossTest) && /BOSS直聘 加班|BOSS 直聘 的双休/.test(bossTest)
+      check(read('.github/workflows/verify.yml').includes('node scripts/test-ai-boss.cjs')
+        && /BOSS直聘 加班|BOSS 直聘 的双休/.test(bossTest)
         && /不误伤/.test(bossTest) && /noopener noreferrer/.test(bossTest) && /new Function/.test(bossTest),
-        '§21h-15 Boss直聘 动态单测存在且标本机专用（命中变体/不误伤/可点链接）',
-        '无动态测试 → isBossHit 正则写错只能等用户发现漏拦截');
+        '§21h-15 Boss直聘 动态单测存在且已挂 CI（命中变体/不误伤/可点链接）',
+        '无动态测试或没挂 CI → isBossHit 正则写错只能等用户发现漏拦截');
     }
     // §21h-3（2026-11-26 站长改版）：三档额度 full 20次/小时、guest 5次/24小时、revoked 5次/小时；
     // 唯一后端 + 前端必须同一套口径，未知档位一律按最严的 guest，不放宽。
@@ -9387,6 +9388,40 @@ section('23n. 茶百道大学城两家门店学期内月休 3 天、寒暑假略
   check(/grade: 'C级'/.test(card23N) && /doubleRestRate: '0'/.test(card23N)
       && /0%（口径换算）/.test(detail23N),
     '§23n 茶百道 C 级与 0%（口径换算）保持不变');
+}
+
+// ---------- 23o. 撤线遗留单测恢复可运行并挂回 CI（2026-11-30） ----------
+// 两个 AI 单测因撤国内线仍引用已删的 ai-worker-aliyun/index.mjs 与
+// currentModelTier（页面全局、测试桩没注入），直接跑就崩；过去靠「本机专用」
+// 豁免挂 CI，所以没人发现。现在修好并挂回 CI，这里再写断言防再次回退。
+section('23o. AI 遗留单测可运行、无撤线残留且已挂 CI');
+{
+  const wf23O = read('.github/workflows/verify.yml');
+  const staleTests = ['scripts/test-ai-boss.cjs', 'scripts/test-ai-cf-stream.cjs'];
+  for (const f of staleTests) {
+    const body23O = read(f);
+    check(exists(f) && wf23O.includes('node ' + f),
+      '§23o ' + f + ' 已挂 CI（不再靠「本机专用」豁免）',
+      'CI 里没有 node ' + f + ' → 回归无人拦');
+    check(!/本机专用/.test(body23O.slice(0, 500)),
+      '§23o ' + f + ' 不再标本机专用');
+    let r23O = null;
+    try {
+      r23O = spawnSync(process.execPath, [join(ROOT, f)], {
+        cwd: ROOT, encoding: 'utf8', timeout: 30000,
+      });
+    } catch (e) { r23O = { status: -1, stdout: '', stderr: String(e) }; }
+    check(r23O.status === 0,
+      '§23o ' + f + ' 真跑通过（不是只存在）',
+      ((r23O.stdout || '') + (r23O.stderr || '')).slice(-400));
+  }
+  const boss23O = read('scripts/test-ai-boss.cjs');
+  const stream23O = read('scripts/test-ai-cf-stream.cjs');
+  check(!/ai-worker-aliyun/.test(boss23O) && !existsSync(join(ROOT, 'ai-worker-aliyun')),
+    '§23o Boss 单测不再读已删的国内云函数脚手架');
+  check(/currentModelTier/.test(stream23O)
+      && /new Function\([^\n]*currentModelTier/.test(stream23O),
+    '§23o 流式单测显式给页面全局 currentModelTier 打桩（不再 ReferenceError）');
 }
 
 // ---------- 24. 白屏兜底 + 加载态（站长 2026-11-08「删空搜索后整站白屏，怕用户误退出」） ----------

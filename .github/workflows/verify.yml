@@ -222,6 +222,15 @@ jobs:
       - name: AI Worker 逻辑测试
         run: node scripts/test-ai-worker.cjs
 
+      # 2026-11-30 清理撤线遗留：这两个脚本原来标「本机专用 · 不挂 CI」（当时 PAT 无
+      # workflow scope），撤线后仍引用已删的国内脚手架/变量，直接报错却没人发现。
+      # 现均为纯 Node、无额外依赖，挂回 CI 让回归当场判红。
+      - name: Boss直聘 写死规则测试
+        run: node scripts/test-ai-boss.cjs
+
+      - name: AI 前端流式解析测试
+        run: node scripts/test-ai-cf-stream.cjs
+
       # notes.html 锁屏的「我同意/我不同意」门禁行为。
       - name: 笔记锁屏同意门测试
         run: node scripts/test-notes-agree.cjs

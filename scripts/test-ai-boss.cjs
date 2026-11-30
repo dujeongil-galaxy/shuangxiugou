@@ -1,10 +1,11 @@
-// 【本机专用 · 不挂 CI】当前 PAT 无 workflow scope，改 CI 会被远端拒推；故本机跑、不进 CI（verify §21o 咬此标记）。
+// 已挂 CI（.github/workflows/verify.yml → pinyin job）。2026-11-30 清理撤线遗留后恢复可运行。
 /* ==========================================================================
    test-ai-boss.cjs —— 「Boss直聘」关键词写死规则测试
    --------------------------------------------------------------------------
    2026-11-22 站长定规：任何提问只要含「Boss直聘」（大小写/空格/间隔变体），
-   前端直接返回固定链接，不调用 AI、不受限流/附件/Key 影响；三线路提示词
-   同步写死同一条规则作兜底。本测试从 labor-ai.html 抽 isBossHit() 源码真跑：
+   前端直接返回固定链接，不调用 AI、不受限流/附件/Key 影响；前端与 CF Worker
+   两处提示词同步写死同一条规则作兜底（国内云函数已撤，不再有第三处）。
+   本测试从 labor-ai.html 抽 isBossHit() 源码真跑：
      ① 各种大小写/空格/间隔写法都命中
      ② 不含该词的普通问题不误伤
      ③ 固定文案里的裸网址经 md() 渲染成可点 <a>（带锚点、noopener）
@@ -17,7 +18,6 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const HTML = fs.readFileSync(path.join(ROOT, 'labor-ai.html'), 'utf8');
 const WORKER = fs.readFileSync(path.join(ROOT, 'ai-worker/src/worker.js'), 'utf8');
-const ALI = fs.readFileSync(path.join(ROOT, 'ai-worker-aliyun/index.mjs'), 'utf8');
 
 const BOSS_URL = 'https://dujeongil-galaxy.github.io/shuangxiugou/brand/bosszhipin.html#note-manual-override';
 const RULE_FRAG = '特别写死：只要用户提问中出现「Boss直聘」';
@@ -84,13 +84,16 @@ console.log('\n=== Boss直聘 写死规则测试 ===');
   check('没有 markdown 源码残留 [](...)', !/\[[^\]]*\]\(http/.test(html), html);
 }
 
-// ④ 三线路提示词逐字写死同一规则
+// ④ 两处提示词逐字写死同一规则（CN 已撤，只剩前端 + CF Worker）
 {
-  [['前端', HTML], ['CF Worker', WORKER], ['阿里云', ALI]].forEach(function(pair){
+  [['前端', HTML], ['CF Worker', WORKER]].forEach(function(pair){
     check(pair[0] + ' 提示词含写死规则 + 固定链接',
       pair[1].includes(RULE_FRAG) && pair[1].includes(BOSS_URL),
       pair[0]);
   });
+  check('已撤的国内云函数脚手架不存在（旧三线路测试不许回流）',
+    // 拼接而非字面量：本文件自己也要被 verify §23o 扫「旧路径零残留」
+    !fs.existsSync(path.join(ROOT, 'ai-worker' + '-aliyun')));
 }
 
 console.log('\n========== 结果：' + passed + ' 项通过，' + failed + ' 项失败 ==========');

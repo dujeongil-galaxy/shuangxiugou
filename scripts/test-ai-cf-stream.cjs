@@ -1,6 +1,6 @@
-// 【本机专用 · 不挂 CI】当前 PAT 无 workflow scope，改 CI 会被远端拒推；故本机跑、不进 CI（verify §21o 咬此标记）。
+// 已挂 CI（.github/workflows/verify.yml → pinyin job）。2026-11-30 清理撤线遗留后恢复可运行。
 /* ==========================================================================
-   test-ai-cf-stream.cjs —— 前端 askCF() 流式 SSE 解析逻辑测试（jsdom 桩 fetch）
+   test-ai-cf-stream.cjs —— 前端 askCF() 流式 SSE 解析逻辑测试（桩 fetch）
    --------------------------------------------------------------------------
    为什么单独测：Worker 端 SSE 端点由 test-ai-worker.cjs 测过，但「前端怎么解析
    每一帧」是独立的逻辑——帧格式写错（Workers AI 老式 response / OpenAI choices
@@ -40,10 +40,13 @@ function extractAskCF() {
 function makeAskCF(fetchImpl) {
   const src = extractAskCF() + '\nreturn askCF;';
   const CFG = { cf: { endpoint: 'https://worker.example/worker', route: 'cf' } };
-  const starStatus = () => ({ logged: false });
+  const starStatus = () => ({ logged: false, quotaTier: 'guest', days: 0 });
+  // askCF 构造 payload 时会调页面全局 currentModelTier()；测试只桩 fetch，
+  // 这个页面级函数必须显式注入，否则 new Function 作用域里直接 ReferenceError。
+  const currentModelTier = () => 0;
   // eslint-disable-next-line no-new-func
-  const fn = new Function('CFG', 'starStatus', 'fetch', 'AbortController', 'setTimeout', 'clearTimeout', 'TextDecoder', src);
-  return fn(CFG, starStatus, fetchImpl, AbortController, setTimeout, clearTimeout, TextDecoder);
+  const fn = new Function('CFG', 'starStatus', 'fetch', 'AbortController', 'setTimeout', 'clearTimeout', 'TextDecoder', 'currentModelTier', src);
+  return fn(CFG, starStatus, fetchImpl, AbortController, setTimeout, clearTimeout, TextDecoder, currentModelTier);
 }
 
 // 把若干字符串帧编码成 SSE ReadableStream（可拆半行模拟网络分包）
