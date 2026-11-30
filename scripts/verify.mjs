@@ -8933,6 +8933,8 @@ section('21c. 首页滑到底部按钮');
 // 一点点/茉莉奶白（自定义卡）与喜茶/库迪/肯悦/瑞幸（内置卡）的「线下一手核实」
 // 未限定地区，易被读成全国核实结论。本次统一加「西南地区」限定，只加地区，
 // 不动已确证的月休 4 天 / 淡季 8 天数值，也不改 C 级与双休率换算值。
+// 2026-11-30 唯一例外：茶百道经站长线下核实改大学城两家门店学期内月休 3 天，
+// 原「西南地区门店月休 4 天」口径作废，详见 §23n（本段其余品牌断言不变）。
 // 内置卡数据在压缩 bundle 不能改 → 独立 DOM 补丁 tea-region-note.js + 复用
 // luckin-note-patch.js；详情页是真相源，证据公示区由生成器同步（553 条）。
 {
@@ -8940,20 +8942,21 @@ section('21c. 首页滑到底部按钮');
   const bundleU = read('assets/index-YthXZ9eP.js');
 
   // ① 自定义卡：desc + recommendText 全部带地区限定，且月休数值不丢失
-  check(/西南地区门店店员匿名反馈：月休4天（单休形态）/.test(idxU)
+  check(/大学城两家门店线下一手核实：学期内月休3天（单休形态）/.test(idxU)
     && /西南地区门店员工匿名反馈：月休4天/.test(idxU),
-    '§21u 茶百道/兵立王自定义卡 desc 写明西南地区门店；月休 4 天保留');
+    '§21u 茶百道卡 desc 写大学城两家门店月休3天；兵立王西南地区月休4天保留');
   check(/西南地区线下核实（大学城附近门店员工实录）：淡季月休 8 天/.test(idxU)
     && /西南地区线下核实到门店「月休 4 天」/.test(idxU),
     '§21u 一点点/茉莉奶白自定义卡 desc 写明西南地区；原有月休数值保留');
-  check((idxU.match(/西南地区门店月休4天（线下一手调查）/g) || []).length === 2
+  check((idxU.match(/西南地区门店月休4天（线下一手调查）/g) || []).length === 1
+    && /大学城两家门店月休3天（线下一手调查）/.test(idxU)
     && /西南地区门店旺季月休4天（单休）/.test(idxU)
     && /C 级 · 西南地区线下核实月休 4 天/.test(idxU),
-    '§21u 四张自定义卡红框均带西南地区限定（茶百道/兵立王/一点点/茉莉奶白）');
+    '§21u 四张自定义卡红框带地区/门店限定（茶百道改大学城月休3天，其余三家保留）');
 
   // ② 详情页（真相源）：七张奶茶/咖啡详情页的全部一线核实措辞带地区
   for (const [f, sample] of [
-    ['chabaidao', '西南地区门店线下一手核实：月休 4 天'],
+    ['chabaidao', '大学城两家门店线下一手核实：学期内月休 3 天'],
     ['bingliw', '西南地区门店线下一手核实：月休 4 天'],
     ['yidiandian', '站长西南地区门店线下一手核实：淡季月休 8 天'],
     ['molina', '西南地区线下核实到门店为「月休 4 天」'],
@@ -9266,12 +9269,11 @@ section('23. README 长段落摘要化（摘要 + 独立页面）');
       + ' → 私人对话原句暴露表达习惯，改成结论句');
 }
 
-// ---------- 23m. 奶茶品牌备注月休口径统一为「月休4天」（2026-11-18 站长给最新数据） ----------
-// 站长更新数据：奶茶品牌（沪上阿姨除外——它本就是月休2天）备注里的「月休不足4天」
-// 一律改为「月休4天」。实际命中该文案的奶茶品牌是茶百道、兵立王两个。
-// 判据写成通用扫描：这两个品牌的详情页 / index.html 卡面 / 备注补丁 / SEO 生成器 / 核实清单
-// 都不许再出现「月休不足4天」，且必须出现「月休4天」；评级 C 级不变（月休4天仍属不足6天）。
-section('23m. 奶茶品牌备注月休口径统一为月休4天');
+// ---------- 23m. 奶茶品牌旧文案「月休不足4天」清零（茶百道 11-30 已改 3 天） ----------
+// 2026-11-18 站长把沪上阿姨以外奶茶品牌备注的「月休不足4天」统一为「月休4天」；
+// 2026-11-30 茶百道经线下核实再改大学城两家门店学期内月休 3 天（详见 §23n）。
+// 本段守旧文案清零 + 兵立王仍是月休4天 + 茶百道已是月休3天；评级 C 级不变（均不足 6 天）。
+section('23m. 奶茶品牌旧文案月休不足4天清零（茶百道已改月休3天）');
 {
   const idx23M = exists('index.html') ? read('index.html') : '';
   const rate23M = exists('rate-note-patch.js') ? read('rate-note-patch.js') : '';
@@ -9283,20 +9285,108 @@ section('23m. 奶茶品牌备注月休口径统一为月休4天');
   const teaBadFiles23M = teaPages23M.filter(f => exists(f) && bad23M.test(read(f)));
   check(teaPages23M.every(f => exists(f))
       && teaBadFiles23M.length === 0
-      && teaPages23M.slice(0, 2).every(f => good23M.test(read(f))),
-    '§23m 茶百道/兵立王等奶茶品牌页备注统一「月休4天」，零「月休不足4天」',
+      && /月休\s*3\s*天|月休3天/.test(read('brand/chabaidao.html'))
+      && good23M.test(read('brand/bingliw.html')),
+    '§23m 茶百道写月休3天、兵立王写月休4天，零「月休不足4天」',
     '回潮文件：' + teaBadFiles23M.join(',') + ' → 旧口径未清干净');
   const cdbCard23M = idx23M.slice(idx23M.indexOf("id: 'chabaidao-card'"), idx23M.indexOf("id: 'chabaidao-card'") + 1600);
   const blwCard23M = idx23M.slice(idx23M.indexOf("id: 'bingliw-card'"), idx23M.indexOf("id: 'bingliw-card'") + 1600);
-  check(/workPolicy: '月休4天'/.test(cdbCard23M) && /workPolicy: '月休4天'/.test(blwCard23M)
+  check(/workPolicy: '月休3天'/.test(cdbCard23M) && /workPolicy: '月休4天'/.test(blwCard23M)
       && !/月休不足\s*4\s*天|单休都算不上/.test(cdbCard23M + blwCard23M),
-    '§23m index.html 茶百道/兵立王自定义卡 workPolicy 均为月休4天，无旧文案残留',
+    '§23m index.html 茶百道卡月休3天、兵立王卡月休4天，无旧文案残留',
     '卡片仍写「月休不足4天」→ 首页卡面备注与最新数据打架');
   check(!/月休不足\s*4\s*天/.test(rate23M)
+      && /大学城两家门店学期内月休 3 天/.test(rate23M)
       && /门店月休 4 天/.test(rate23M)
-      && /rate-note-patch\.js\?v=3/.test(idx23M),
-    '§23m 备注补丁两品牌改月休4天且缓存号 bump 到 v3',
+      && /rate-note-patch\.js\?v=4/.test(idx23M),
+    '§23m 备注补丁茶百道月休3天 + 兵立王月休4天，缓存号 bump 到 v4',
     '补丁文案或 ?v 没跟上 → 浏览器拿旧缓存，卡面仍显示旧口径');
+}
+
+// ---------- 23n. 茶百道改大学城两家门店月休3天（2026-11-30 站长线下核实） ----------
+// 站长线下核实两家门店（均在大学城）：学期内月休 3 天，寒暑假期间门店员工假期略多。
+// 旧「西南地区门店月休 4 天」作废；寒暑假「略多」未量化，不写进换算值。
+// 评级 C 级与 0%（口径换算）不变：3 天同样不足 6 天，季节波动不改变换算依据。
+section('23n. 茶百道大学城两家门店学期内月休 3 天、寒暑假略多');
+{
+  const detail23N = read('brand/chabaidao.html');
+  const idx23N = read('index.html');
+  const board23N = read('tea-rest-board.html');
+  const rate23N = read('rate-note-patch.js');
+  const aiPage23N = read('labor-ai.html');
+  const aiWorker23N = read('ai-worker/src/worker.js');
+  const ledger23N = read('员工实测数据核实修改清单.md');
+
+  // ① 详情页：meta / 评级框 / 工时 / 数值补充 / 评级理由同口径，旧西南月休4天清零
+  check((detail23N.match(/大学城两家门店/g) || []).length >= 4
+      && /学期内月休 3 天/.test(detail23N)
+      && /寒暑假期间(门店员工)?假期略多/.test(detail23N)
+      && /具体天数未核实/.test(detail23N)
+      && /2026-11-30/.test(detail23N)
+      && !/西南地区门店线下一手核实：月休 4 天/.test(detail23N)
+      && !/西南地区门店店员匿名反馈/.test(detail23N),
+    '§23n 详情页写明大学城两家门店学期内月休3天 + 寒暑假略多，旧西南月休4天清零',
+    '旧口径回潮 → 详情页与站长线下核实结果不一致');
+
+  // ② 首页卡片 + 证据公示区
+  const i23N = idx23N.indexOf("id: 'chabaidao-card'");
+  const rest23N = idx23N.slice(i23N);
+  // 只截本卡（到紧随的 `},` 为止），别把下一张兵立王卡的旧月休4天带进来误判
+  const card23N = rest23N.slice(0, rest23N.indexOf('\n        },') + 12);
+  check(/workPolicy: '月休3天'/.test(card23N)
+      && /大学城两家门店线下一手核实：学期内月休3天/.test(card23N)
+      && /寒暑假期间员工假期略多/.test(card23N)
+      && /2026-11-30 补：双休率 0%/.test(card23N)
+      && /大学城两家门店月休3天（线下一手调查）/.test(card23N)
+      && !/西南地区门店月休4天/.test(card23N),
+    '§23n 首页茶百道卡写明月休3天 + 寒暑假略多，红框与详情同口径');
+  const e23N = idx23N.indexOf('id="ev-chabaidao"');
+  const ev23N = idx23N.slice(e23N, e23N + 800);
+  check(/大学城两家门店线下一手核实：学期内月休 3 天/.test(ev23N)
+      && !/西南地区门店店员匿名反馈/.test(ev23N),
+    '§23n 首页证据公示区茶百道条目同步新口径');
+
+  // ③ 奶茶月休对照表：表格行 + 更新时间
+  const r23N = board23N.indexOf('<tr><td><a href="./brand/chabaidao.html">');
+  const row23N = board23N.slice(r23N, r23N + 400);
+  check(/学期内月休 3 天/.test(row23N) && /寒暑假期间假期略多/.test(row23N)
+      && /大学城两家门店线下一手核实/.test(row23N)
+      && /更新于 2026-11-30/.test(board23N),
+    '§23n 奶茶月休对照表茶百道行与更新时间同步');
+
+  // ④ 备注补丁文案 + 缓存号
+  check(/大学城两家门店学期内月休 3 天/.test(rate23N)
+      && /寒暑假略多（天数未核实）/.test(rate23N)
+      && !/\[\/茶百道\/, '门店月休 4 天/.test(rate23N)
+      && /rate-note-patch\.js\?v=4/.test(idx23N),
+    '§23n 卡面备注补丁写新口径且缓存号 bump 到 v4');
+
+  // ⑤ AI 两处提示词逐字一致，旧口径清零
+  const prompt23N = '- 茶百道：C级，大学城两家门店线下一手核实：学期内月休 3 天，寒暑假略多｜页:chabaidao';
+  check(aiPage23N.includes(prompt23N) && aiWorker23N.includes(prompt23N)
+      && !/茶百道：C级，西南地区门店线下一手核实：月休 4 天/.test(aiPage23N + aiWorker23N),
+    '§23n AI 页面与 CF Worker 提示词同写大学城月休3天，旧口径清零');
+
+  // ⑥ 关联品牌页 + SEO 生成器 + 核实清单，防跨页回流
+  for (const f of ['brand/lingshiyouming.html', 'brand/meiyijia.html',
+    'brand/molina.html', 'brand/yidiandian.html']) {
+    const t = read(f);
+    check(/chabaidao\.html/.test(t) && /月休 3 天/.test(t)
+        && !/<a href="\.\/chabaidao\.html">茶百道<\/a>（(?:站长核实)?月休 4 天）/.test(t),
+      '§23n ' + f + ' 内链说明同步为茶百道月休3天');
+  }
+  check(/月休 4 天级别的蜜雪冰城、兵立王、库迪咖啡/.test(read('brand/yidiandian.html')),
+    '§23n 一点点同业态先例不再把茶百道算作月休4天');
+  check(/policy='学期内月休 3 天'/.test(read('scripts/seo/generate-brand-pages.py')),
+    '§23n 品牌页生成器源数据同步（防重新生成时回退）');
+  check(/大学城两家门店/.test(ledger23N) && /学期内月休 3 天/.test(ledger23N)
+      && !/门店店员匿名反馈「月休 4 天」/.test(ledger23N),
+    '§23n 核实清单同步新口径');
+
+  // ⑦ 评级与换算值不随月休数值漂移
+  check(/grade: 'C级'/.test(card23N) && /doubleRestRate: '0'/.test(card23N)
+      && /0%（口径换算）/.test(detail23N),
+    '§23n 茶百道 C 级与 0%（口径换算）保持不变');
 }
 
 // ---------- 24. 白屏兜底 + 加载态（站长 2026-11-08「删空搜索后整站白屏，怕用户误退出」） ----------
