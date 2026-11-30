@@ -4,6 +4,15 @@
 
 ---
 
+### fix：已登录点 Login GitHub 改为弹状态窗，不再重复跳 OAuth（2026-11-30 · 提交 `4830bdb6`）
+
+- **背景**：站长反馈已经登录过 GitHub，再点顶栏 Login GitHub 还是弹网络提示、又走一遍 OAuth。
+- **根因**：上次为修「旧快照锁死用户」改成无条件进 OAuth 网络提示，点击处理不读登录状态，已登录用户被当访客。
+- **改动**：`header-menu-patch.js` 新增 `showLoginStatusModal(loginUrl)` —— 有服务端签发令牌 `sxg_star_session` 则弹状态窗（展示 Star 状态，留「换账号重新登录」出口 → 仍走网络提示 + OAuth）；无令牌走原来的 `showVpnWarningModal`。判据不用 `sxg_github_logged_in` 快照。`index.html` 补丁脚本缓存号 v18→v19。
+- **验证**：verify §21h-5a 重写（点击分支 / 状态窗出口 / 禁可篡改快照）+ 两处真故障注入判红，2397 项全绿；CDP 最小页截图验收已登录/未登录两种弹窗。
+
+---
+
 ### fix：AI 页新增纯装饰「中国大陆」按钮，disabled 不可点击（2026-11-30 · 提交 `b0970fec`）
 
 - **背景**：站长要求线路栏视觉对称，在 Cloudflare 旁加「中国大陆」按钮，明确「不可点击、只为美观」。
