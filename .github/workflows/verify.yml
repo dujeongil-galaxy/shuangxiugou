@@ -231,6 +231,10 @@ jobs:
       - name: AI 前端流式解析测试
         run: node scripts/test-ai-cf-stream.cjs
 
+      # 打赏页「没点交易所就不该出现选择币种」：jsdom 真跑初始态与点击态。
+      - name: 打赏页币种展开门禁测试
+        run: node scripts/test-sponsor-coin-gate.cjs
+
       # notes.html 锁屏的「我同意/我不同意」门禁行为。
       - name: 笔记锁屏同意门测试
         run: node scripts/test-notes-agree.cjs

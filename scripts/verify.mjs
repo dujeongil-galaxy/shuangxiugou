@@ -11865,6 +11865,39 @@ section('37b. 随笔强制置顶与目录日期、打赏二维码假生成、邀
   check(!/conx/.test(sp37b) && !/com2us/.test(sp37b) && !/exCoin: 'conx'/.test(sp37b),
     '§37b com2us / Conx Games 交易所与其 XPLA 专属币种整条撤下',
     'com2us 残留或回流 → 站长明确「com2us 那个撤了」');
+  // 2026-11-30 站长反馈：什么都没点，「选择币种」就冒出来。旧逻辑在 selEx=null 时
+  // 仍把通用币种算作 availableCoins，renderCoin() 照常填按钮。现在整栏默认隐藏，
+  // 且 renderCoin() 在无 selEx 时直接清空并返回；下面静态 + jsdom 行为双保险。
+  check(/id="coinField"[^>]*style="display:none"/.test(sp37b)
+      && /<span class="label">选择币种<\/span>/.test(sp37b),
+    '§37b 「选择币种」整栏默认 display:none（不是只清空按钮）',
+    '只清空按钮但保留标题 → 用户仍看到一栏空壳');
+  check(/\.chain-note:empty\s*\{\s*display:\s*none;\s*\}/.test(sp37b),
+    '§37b 空提示条不显示黄底（.chain-note:empty 隐藏）',
+    '只清文字不清样式 → 未点任何按钮仍留一条空黄框');
+  check(/function availableCoins\(\)\s*\{[\s\S]{0,220}if \(!selEx\) return \[\];/.test(sp37b),
+    '§37b availableCoins() 在未选交易所时返回空列表',
+    '通用币种回流 → 初始态又把 Ethereum/USDT 填进币种栏');
+  check(/function renderCoin\(\)\s*\{[\s\S]{0,500}if \(!selEx\)[\s\S]{0,320}field\.style\.display = 'none'[\s\S]{0,200}return;/.test(sp37b)
+      && /field\.style\.display = '';/.test(sp37b),
+    '§37b renderCoin() 无交易所则隐藏整栏并清空，选中后才展开',
+    '展开条件写反或缺失 → 初始态又出现币种栏');
+  {
+    const gateTest37B = 'scripts/test-sponsor-coin-gate.cjs';
+    const wf37B = read('.github/workflows/verify.yml');
+    check(exists(gateTest37B) && wf37B.includes('node ' + gateTest37B),
+      '§37b 打赏页币种门禁行为测试已挂 CI',
+      'CI 没跑 → 浏览器里又冒出来也没人拦');
+    let r37B = null;
+    try {
+      r37B = spawnSync(process.execPath, [join(ROOT, gateTest37B)], {
+        cwd: ROOT, encoding: 'utf8', timeout: 30000,
+      });
+    } catch (e) { r37B = { status: -1, stdout: '', stderr: String(e) }; }
+    check(r37B.status === 0,
+      '§37b 打赏页币种门禁行为测试真跑通过（初始隐藏/点击展开/换所重置）',
+      ((r37B.stdout || '') + (r37B.stderr || '')).slice(-400));
+  }
   // 图6（2026-11-23 撤推广）：打赏页一处第三方 AI 聊天站推广整段撤下。
   // 原「邀请码点击复制」正向断言按新口径改成负向断言：推广 DOM/CSS/复制逻辑/邀请码/域名全清零。
   check(!/ferry-promo/.test(sp37b) && !/ferryCode/.test(sp37b)

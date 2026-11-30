@@ -342,6 +342,9 @@
         line-height: 1.65;
         text-align: left;
       }
+      /* 未选币种/网络时 renderCoinInfo() 只清了文字，旧版仍留一条空黄底。
+         空内容直接不渲染，避免「啥都没点」却看到一条黄条。 */
+      .chain-note:empty { display: none; }
       /* 公告里的外链：黄色底上用深棕描边，保持可读且可点击 */
       .chain-note a {
         color: #92400e;
@@ -476,7 +479,8 @@
         <div class="opts" id="exOpts" role="group" aria-label="交易所"></div>
       </div>
 
-      <div class="field">
+      <!-- 2026-11-30 站长指令：没点交易所之前，连「选择币种」这一栏都不该出现 -->
+      <div class="field" id="coinField" style="display:none">
         <span class="label">选择币种</span>
         <div class="opts" id="coinOpts" role="group" aria-label="币种"></div>
       </div>
@@ -1019,6 +1023,9 @@
       // 专属币种型交易所（exCoin = selEx）只显示自己的币；
       // 其余显示含至少一条可用链的通用币种。
       function availableCoins() {
+        // 未选交易所时没有任何可选币种；不能把通用币种当作默认可选，
+        // 否则「选择币种」会在用户什么都没点时就冒出来。
+        if (!selEx) return [];
         var ex = findEx(selEx);
         // 个人钱包收款（noUid，如 WEMIX PLAY / Marblex / MIXIN）只认自己的
         // 专属币种。交易所通用币种（ETH/USDT/USDC/SOL 等）与它们无关，
@@ -1038,6 +1045,17 @@
       }
 
       function renderCoin() {
+        var field = document.getElementById('coinField');
+        // 2026-11-30 站长指令：没点交易所之前，整栏「选择币种」都不显示，
+        // 也不预置任何按钮；只有点击交易所后才展开。
+        if (!selEx) {
+          selCoin = null;
+          selChain = null;
+          field.style.display = 'none';
+          document.getElementById('coinOpts').innerHTML = '';
+          return;
+        }
+        field.style.display = '';
         var list = availableCoins();
         // 2026-11-23 站长指令：币种不再默认选中（原来自动选第一条 Ethereum）。
         // 若当前选中的币种已不在可用列表（切换交易所所致），退回未选而非自动选第一条。
