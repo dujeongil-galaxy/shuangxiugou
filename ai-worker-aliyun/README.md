@@ -16,7 +16,7 @@
 | A / B / C | 0 / 1 / 2 | `cf` | `ai-config.js` 的 `endpoint`（Cloudflare Worker） |
 | D / E / F | 3 / 4 / 5 | `cn` | `ai-config.js` 的 `endpointCN`（本目录部署出的地址） |
 
-- `endpointCN` 留空 → D/E/F 自动**回落** Cloudflare，面板线路条会写明「已回落」并在对话里提示一句（不静默）。
+- `endpointCN` 是旧挂件系统留下的接入点，现已由 `labor-ai.html` 的 `CFG.cn.gateway` 承担；网关未配置时 CN 会明确提示切回 Cloudflare，不静默发送任何请求。
 - 挂件面板头部始终显示当前线路，切换形象后同步更新。
 - 请求体带 `route: 'cf' | 'cn'`，服务端只用它让 AI 在**被问到时**如实说明本次由哪条线路服务，不参与鉴权/配额/模型选择（前端字段不可信）。
 - 两条线路的网络异常文案分开写：阿里云线路失败**不会**再提示「需要开启 VPN」。
@@ -84,12 +84,16 @@
 npm i -g @serverless-devs/s      # 装 Serverless Devs
 s config add                     # 选 alibaba，填 AK/SK（阿里云控制台→右上头像→AccessKey 管理）
 export ZHIPU_API_KEY=你的key    # Windows PowerShell: $env:ZHIPU_API_KEY="你的key"
+export STAR_SESSION_SECRET=与CF同值  # PowerShell: $env:STAR_SESSION_SECRET="..."
 cd ai-worker-aliyun
 s deploy                         # 部署，输出里会给出 HTTP 触发器的公网地址
 ```
 
 `s.yaml` 已把 `nodejs20` 运行时、`index.handler`、256MB 内存、60s 超时、
 `instanceConcurrency: 10`、匿名 HTTP 触发器（POST/OPTIONS）都写好了，一般不用改。
+环境变量也已在 `s.yaml` 里从本地同名变量注入（`ZHIPU_API_KEY` / `STAR_SESSION_SECRET`
+以及三个零费率模型名），部署前务必先在当前终端设好那两个密钥，否则函数起来后
+Key 与验签都是空的。
 
 ### 第 2 步（备选）：创建函数（路线 B：控制台手点）
 
@@ -147,10 +151,9 @@ window.SXG_AI_CONFIG = {
 
 ### 第 6 步（2026-11-29 必做）：服务端验签 + 前端切网关
 
-旧版 CN 线路是前端直连硅基流动、API Key 用字符干扰藏在 `labor-ai.html` 里——
-懂 JS 的人两分钟就能还原，Key 等于公开；限流和档位也全在前端，改 localStorage
-就是满级。本函数已改为**服务端权威判档**：用 `STAR_SESSION_SECRET` 解开 OAuth
-令牌 sat、实时问 GitHub「现在还 Star 吗」，自己算档位，前端传的 `quotaTier` 作废。
+旧版 CN 线路把凭据放在公开页面里、服务端不参与判定。本函数已改为**服务端权威判档**：
+用 `STAR_SESSION_SECRET` 解开 OAuth 令牌 sat、实时问 GitHub「现在还 Star 吗」，
+自己算档位，前端传的 `quotaTier` 作废。
 切过去要两步：
 
 1. 配好 `STAR_SESSION_SECRET`（见上表），重新部署函数。
@@ -160,7 +163,7 @@ window.SXG_AI_CONFIG = {
    ```
    改完按仓库纪律把 `labor-ai.html` 的资源版本号 +1（若有）、跑
    `node scripts/verify.mjs` + `node scripts/test-ai-worker-aliyun.cjs`，全绿再提交。
-   `gateway` 留空时 CN 仍走旧的硅基流动直连（部署前不破坏现有用户）；填上才切服务端。
+   `gateway` 留空时 CN 会被明确拦截并提示切回 Cloudflare，不会静默发请求；填上才切服务端。
 
 **行为差异（如实说明）**：走网关后 CN 由服务端选智谱零费率文本模型 `glm-4.7-flash`
 （full/guest 同模型，不再为省钱分档降模型）；**图片附件已支持**（2026-11-30）：带图时服务端自动切
@@ -172,9 +175,9 @@ window.SXG_AI_CONFIG = {
 
 ### 回滚（应急）
 
-把 `CFG.cn.gateway` 改回 `""` 并 bump 版本号，CN 立刻回落硅基流动直连，功能不中断
-（但回到「Key 在前端 + 前端判档」的旧风险状态，仅作应急）；阿里云函数可在控制台
-直接停用或删掉。旧版 `endpointCN`（已删的挂件系统）与本文无关，以本页为准。
+把 `CFG.cn.gateway` 改回 `""` 并 bump 版本号，CN 立即停用并提示切 Cloudflare，
+不会退回任何前端持钥路径；阿里云函数可在控制台直接停用或删掉。
+旧版 `endpointCN`（已删的挂件系统）与本文无关，以本页为准。
 
 ---
 
@@ -191,7 +194,9 @@ sat 验签与取消 Star 降档、带图切视觉模型与 data URL 剥前缀、
 
 ## 费用与配额
 
-- **云函数**：腾讯云 SCF 每月 100 万次调用 + 40 万 GB·秒免费（阿里云 FC 也有长期免费层），本站量根本跑不完。
+- **云函数**：阿里云 FC 新用户可领每月 15 万 CU 的试用额度，共 3 个月；试用结束后按量计费，
+  默认「最小实例数 = 0」时无调用不计费，本站这点量基本是几分钱级别，不会形成固定月费。
+  配置时别把最小实例数设成 1 或以上，否则实例常驻会持续计费。
 - **智谱模型**：`glm-4.7-flash` / `glm-4.6v-flash` 是官方零费率模型，定价页价格 0、无到期日、
   不周期重置，只限并发（Flash 系列 30 并发）。**不是**「新用户送 N token、90 天作废」那种一次性额度——
   这是本站选智谱而不选百炼的根本原因。

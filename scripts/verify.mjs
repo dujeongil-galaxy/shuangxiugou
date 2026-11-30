@@ -7743,7 +7743,7 @@ section('21c. 首页滑到底部按钮');
       const aliReadme = read('ai-worker-aliyun/README.md');
       check(/gateway: ""/.test(la) && /CFG\.cn\.gateway/.test(la)
         && /route: 'cn', sat: sat/.test(la),
-        '§21h-3a CN 网关可配置：填地址即走服务端（带 sat），留空回落直连不破坏部署前用户',
+        '§21h-3a CN 网关可配置：填地址即走服务端（带 sat），留空明确拦截并提示切 CF',
         '写死网关地址 → 未部署时 CN 直接坏；不带 sat → 服务端无从验签');
       check(/async function resolveEntitlement\(token, secret\)/.test(aliSrc)
         && /api\.github\.com\/user\/starred/.test(aliSrc)
@@ -8069,6 +8069,12 @@ section('21c. 首页滑到底部按钮');
       'README 仍写明 endpointCN 接入点（阿里云线路可选备用，不依赖已删的旧挂件）');
     check(/fcapp\.run|自定义域名/.test(rd),
       'README 写清公网地址/自定义域名获取方式');
+    const sy = exists('ai-worker-aliyun/s.yaml') ? read('ai-worker-aliyun/s.yaml') : '';
+    check(/ZHIPU_API_KEY:\s*\$\{env\('ZHIPU_API_KEY'\)\}/.test(sy)
+      && /STAR_SESSION_SECRET:\s*\$\{env\('STAR_SESSION_SECRET'\)\}/.test(sy)
+      && !/DASHSCOPE/.test(sy),
+      '§21g-1 s.yaml 部署清单与智谱 Key/验签密钥对齐（CLI 部署不会漏配环境变量）',
+      's.yaml 仍指向旧百炼变量 → s deploy 出来的函数缺 Key/验签密钥，CN 线路 500 或全员 guest');
   }
 
   // ---- 测试与 CI（旧分流前端测试已删，只留阿里云后端逻辑测试）----

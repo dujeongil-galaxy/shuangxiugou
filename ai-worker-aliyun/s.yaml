@@ -23,9 +23,14 @@ resources:
       # 单实例并发：Node 里只做一次外部 fetch，10 够用，省冷启动
       instanceConcurrency: 10
       environmentVariables:
-        # API Key 绝不写进仓库：本地先 export DASHSCOPE_API_KEY=sk-xxx 再 s deploy
-        DASHSCOPE_API_KEY: ${env('DASHSCOPE_API_KEY')}
-        DASHSCOPE_MODEL: qwen-plus
+        # 密钥绝不写进仓库：本地先设 ZHIPU_API_KEY 与 STAR_SESSION_SECRET 再 s deploy
+        # PowerShell: $env:ZHIPU_API_KEY="..."; $env:STAR_SESSION_SECRET="..."
+        ZHIPU_API_KEY: ${env('ZHIPU_API_KEY')}
+        STAR_SESSION_SECRET: ${env('STAR_SESSION_SECRET')}
+        # 智谱零费率模型，服务端白名单默认值，一般不用改
+        ZHIPU_MODEL: glm-4.7-flash
+        ZHIPU_MODEL_GUEST: glm-4.7-flash
+        ZHIPU_MODEL_VISION: glm-4.6v-flash
       triggers:
         - triggerName: httpTrigger
           triggerType: http
