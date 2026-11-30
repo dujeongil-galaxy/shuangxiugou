@@ -9,6 +9,15 @@
 
 ---
 
+### 近期 bug 根因（fix）：撤线后遗留单测一跑就崩，却因「本机专用」豁免一直没发现（2026-11-30 · 提交 `5702a7f4`）
+
+- **现象**：`scripts/test-ai-boss.cjs` 直接 `ENOENT`（读已删的 `ai-worker-aliyun/index.mjs`），`scripts/test-ai-cf-stream.cjs` 直接 `ReferenceError: currentModelTier is not defined`，两个单测完全跑不起来。
+- **根因**：撤国内线时删了脚手架并清理了 verify 断言，却没按关键字扫测试脚本；而这两个脚本头部标着「本机专用 · 不挂 CI」（当初因 PAT 无 workflow scope），于是崩了也没人看见。另外，`askCF` 从 HTML 抽出后放 `new Function` 里跑，页面全局 `currentModelTier()` 必须显式注入，测试桩漏了这一层。
+- **修法**：Boss 测试删阿里云读取，提示词断言由三处改两处（前端 + CF Worker），并加旧脚手架不存在的负向断言；流式测试注入 `currentModelTier` 桩、补全 `starStatus` 字段；两脚本改标「已挂 CI」并写进 `.github/workflows/verify.yml`；verify §21h-13/§21h-15 改「已挂 CI」，新增 §23o 真跑脚本 + 旧路径/桩注入断言。
+- **验证**：verify 2419 项全绿；两组真故障注入（注回已删脚手架引用、把 CI 钩子改坏）均判红后还原；Boss 23 项 / 流式 10 项 / CF Worker 99 项全绿。
+
+---
+
 ### 近期 bug 根因（fix）：茶百道旧月休4天口径散落在多处，只改详情页会全站打架（2026-11-30 · 提交 `6635ff73`）
 
 - **现象**：站长线下核实两家茶百道门店（均在大学城）学期内月休 3 天、寒暑假期间门店员工假期略多；站点此前写「西南地区门店月休 4 天」，详情页、首页卡、证据公示区、奶茶对照表、AI 提示词各存了一份。
