@@ -9,6 +9,15 @@
 
 ---
 
+### 近期 bug 根因（fix）：新挂 jsdom 测试却漏给 verify job 装依赖，本地绿远端红（2026-11-30 · 提交 `9091dd51`）
+
+- **现象**：打赏页门禁测试本地 13 项全绿、verify 2425 项全绿，推送后 GitHub Actions 的「verify.mjs 静态校验」job 失败；干净克隆复现同样在 §37b 的行为测试项判红。
+- **根因**：verify job 长期按「零依赖」设计，没有 `npm install`；本地工作区早先因拼音测试装过 jsdom，`require('jsdom')` 能跑，CI 没有该依赖，测试脚本一启动就崩。verify 的「真跑通过」断言只看到退出码非 0，无法区分产品缺陷与测试环境缺依赖。
+- **修法**：在 `.github/workflows/verify.yml` 的 verify job 增加 `npm install --no-save jsdom`，并更新原「零依赖」注释；verify §37b 再加一条断言，要求 verify job block 里必须出现该安装命令。
+- **验证**：全量校验 2425 项全绿；真故障注入（摘掉安装步骤）判红后还原；干净克隆复现原失败并确认安装依赖后测试可通过。
+
+---
+
 ### 近期 bug 根因（fix）：打赏页什么都没点就出现「选择币种」和空黄条（2026-11-30 · 提交 `22bfcdee`）
 
 - **现象**：站长截图反馈，打赏页刚打开、未点任何交易所时，页面已显示「选择币种」及 Ethereum / USDT / USDC / Solana 四个按钮，底部还留一条空黄色提示条。

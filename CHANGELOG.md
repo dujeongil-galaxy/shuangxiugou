@@ -4,6 +4,14 @@
 
 ---
 
+### fix：CI 安装 jsdom 以运行打赏页门禁测试（2026-11-30 · 提交 `9091dd51`）
+
+- **背景**：上一提交新增的 `scripts/test-sponsor-coin-gate.cjs` 用 jsdom 验证打赏页初始隐藏/点击展开，本地有依赖所以全绿；但 CI 的 `verify.mjs 静态校验` job 原本按「零依赖」设计，没有执行 `npm install --no-save jsdom`，远端首个 run 的 verify job 直接判红。
+- **改动**：`.github/workflows/verify.yml` 的 verify job 在「运行校验」前安装 jsdom，并同步更新顶部说明；verify §37b 增加「verify job 必须装 jsdom」断言，防止只挂测试步骤却漏依赖导致本地绿、远端红。
+- **验证**：全量校验 2425 项全绿；故障注入（摘掉 verify job 的 jsdom 安装步骤）判红后还原；干净克隆复现确认原失败原因并验证安装依赖后可通过。
+
+---
+
 ### fix：打赏页未选交易所不再显示币种和空黄条（2026-11-30 · 提交 `22bfcdee`）
 
 - **背景**：站长截图反馈打赏页刚打开、什么都没点时，「选择币种」整栏就带 Ethereum / USDT / USDC / Solana 出现。

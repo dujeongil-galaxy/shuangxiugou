@@ -3493,3 +3493,11 @@ verify 新增 §23m 扫两个品牌页 + index 自定义卡 + 备注补丁 + 缓
 2. **清空文本不等于清空视觉容器**。`.chain-note` 只被 `innerHTML = ''` 清了内容，CSS 的 `padding` 和 `background:#fef3c7` 还在，页面留下一条空黄条。**判据**：动态提示块要么整体 `display:none`，要么加 `:empty { display:none; }`；截图验收时不能只看文字，要看有没有空壳色块。
 
 3. **静态源码断言证明不了浏览器初始态，行为测试要真跑一次**。这次是先用 jsdom 打开 `sponsor.html` 才确认 `coinField.style.display === 'none'`、`coinOpts.children.length === 0`，再点交易所验证展开；同时把脚本挂进 CI，避免以后只改源码不验证渲染。**判据**：涉及"默认隐藏 / 点击才出现"的规则，至少三层强制——CSS/JS 实现 + verify 静态断言 + jsdom 行为测试，并分别注入故障确认判红。
+
+## 第一百一十章：本地装过的依赖不代表 CI 装过（2026-11-30 9091dd51）
+
+1. **新增需要第三方包的行为测试时，必须同时改 CI 依赖**。门禁测试 `require('jsdom')`，本地工作区早先因拼音测试装过 jsdom，所以本地 verify 2425 项全绿；verify job 仍按「零依赖」设计，没有安装步骤，远端一跑到该测试就判红。**判据**：测试脚本头部列外部依赖清单，提交前对照 CI workflow 逐项确认安装；不要把「我本地跑通了」当成 CI 跑通。
+
+2. **「真跑测试」的断言要能区分产品缺陷与环境缺依赖**。§37b 只检查退出码为 0，CI 里 `MODULE_NOT_FOUND` 也会判红，但错误信息藏在日志里、定位慢。**判据**：凡新增 `spawnSync` 真跑断言，同时钉住该测试所需的安装步骤存在，并在故障注入时分别模拟「产品逻辑回退」与「CI 依赖缺失」两种红。
+
+3. **远端 CI 红灯后不要凭本地全绿猜原因，用干净克隆复现**。这次是在 `D:/WorkBuddy-Cache/tmp/repro-sxg` 全历史克隆 `225599d4`，按 workflow 原样执行 `node scripts/sync-version.mjs HEAD~1 && node scripts/verify.mjs`，才稳定复现 §37b 失败并确认是 jsdom 缺失。**判据**：CI 与本地不一致时，先干净克隆 + 同命令复现，再动手改；修完还要在干净克隆里加依赖复跑确认。
