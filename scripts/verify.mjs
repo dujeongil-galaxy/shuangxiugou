@@ -6849,8 +6849,8 @@ section('21c. 首页滑到底部按钮');
       && !/localStorage\.setItem\('sxg_ai_blacklisted'/.test(hmp),
       '旧前端硬拉黑机制（那两个 localStorage key）已彻底移除；AI 页告知按站长授权可直说「拉黑」，首页回调仍禁',
       '把 sxg_ai_blacklisted 等旧 key 写回 → 旧前端硬拉黑复活；首页回调说拉黑 → 撞对外口径');
-    check(/header-menu-patch\.js\?v=18/.test(read('index.html')),
-      '首页脚本内容已变，缓存号 bump 到 v18');
+    check(/header-menu-patch\.js\?v=19/.test(read('index.html')),
+      '首页脚本内容已变，缓存号 bump 到 v19');
     check(/ipNotice/.test(la) && /visitorIp/.test(la) && /个人敏感信息/.test(la)
       && /请求过于频繁将触发短时限流/.test(la) && /请间隔片刻再试/.test(la),
       '安全公告：显示访问 IP + 勿发敏感信息 + 高频只说「触发短时限流、间隔再试」（不谎称封禁）');
@@ -6881,28 +6881,41 @@ section('21c. 首页滑到底部按钮');
         && !/免费额度/.test(read('privacy.html')),
         '§21h-5 对外文案不写「免费」：按钮只留 Cloudflare，无「免费额度/免费开放」',
         '把「免费开放」括号或「免费额度」写回 → 截图里那两处又出现「免费」字样');
-      check(/header-menu-patch\.js\?v=18/.test(read('index.html'))
-        && !/header-menu-patch\.js\?v=17/.test(read('index.html')),
-        '§21h-5 首页补丁脚本内容已变，缓存号 bump 到 v18',
+      check(/header-menu-patch\.js\?v=19/.test(read('index.html'))
+        && !/header-menu-patch\.js\?v=18/.test(read('index.html')),
+        '§21h-5 首页补丁脚本内容已变，缓存号 bump 到 v19',
         '文案/逻辑改了但缓存号没 bump → 老访客浏览器仍读旧弹窗文案');
-      // §21h-5a（2026-11-29）：Login GitHub 必须真能重新走 OAuth。
-      // 本地快照只用于额度判定，不能拦登录按钮；否则令牌过期 / 换账号 / 取消 Star
-      // 后点登录只看到旧的「尚未 Star」弹窗，且弹窗按钮还是死的。
+      // §21h-5a（2026-11-30）：Login GitHub 已登录不再重复跳 OAuth，弹状态窗；
+      // 但状态窗必须留「换账号重新登录」出口，否则令牌过期 / 换账号后被锁死。
+      // 判据只用服务端签发的 sxg_star_session，不许用可篡改的 sxg_github_logged_in 快照。
       {
         const clickFn = (hmp.match(/function interceptLoginButton\(\) \{[\s\S]*?\n  \}/) || [''])[0];
-        const okLoginClick = (s) => /e\.preventDefault\(\);[\s\S]*showVpnWarningModal\(newBtn\.href\)/.test(s)
-          && !/sxg_github_logged_in|showModal\(|尚未 Star|去 Starred/.test(s);
-        check(okLoginClick(clickFn) && !/去 Starred/.test(stripComments(hmp)),
-          '§21h-5a Login GitHub 点击统一进 OAuth 网络提示，无本地快照拦截 / 死按钮',
-          '把 sxg_github_logged_in 判断写回点击处理 → 旧快照把用户锁死在状态弹窗，无法重新登录');
-        // 故障注入：把统一入口改回旧的状态弹窗分支，断言必须判红
+        const statusFn = (hmp.match(/function showLoginStatusModal\(loginUrl\) \{[\s\S]*?\n  \}/) || [''])[0];
+        const okLoginClick = (s) => /e\.preventDefault\(\);/.test(s)
+          && /sxg_star_session/.test(s)
+          && /if \(sat\) showLoginStatusModal\(newBtn\.href\)/.test(s)
+          && /else showVpnWarningModal\(newBtn\.href\)/.test(s)
+          && !/sxg_github_logged_in|去 Starred/.test(s);
+        const okStatusModal = (s) => /function showLoginStatusModal\(loginUrl\)/.test(s)
+          && /换账号重新登录/.test(s)
+          && /showVpnWarningModal\(loginUrl\)/.test(s)
+          && !/去 Starred/.test(s);
+        check(okLoginClick(clickFn) && okStatusModal(statusFn) && !/去 Starred/.test(stripComments(hmp)),
+          '§21h-5a 已登录点 Login 弹状态窗（判据用服务端会话令牌），窗内留换账号重登出口；未登录照旧走 OAuth',
+          '状态窗无重登出口 / 判据用可篡改快照 → 用户被锁死或伪造登录态');
+        // 故障注入 1：把已登录分支改成一律走 OAuth（回到重复跳转的旧行为），断言必须判红
         const tamperedClick = clickFn.replace(
-          'showVpnWarningModal(newBtn.href);',
-          "showModal('⏳ 尚未 Star', '登录GitHub并Star可获取更多额度。', '去 Starred');"
+          'if (sat) showLoginStatusModal(newBtn.href);\n        else showVpnWarningModal(newBtn.href);',
+          'showVpnWarningModal(newBtn.href);'
         );
         check(tamperedClick !== clickFn && !okLoginClick(tamperedClick),
-          '§21h-5a 故障注入：改回旧状态弹窗后「统一 OAuth 入口」断言判红',
+          '§21h-5a 故障注入：改回一律跳 OAuth 后「已登录弹状态窗」断言判红',
           '故障注入仍全绿 → 断言是摆设');
+        // 故障注入 2：状态窗删掉「换账号重新登录」出口，断言必须判红
+        const tamperedStatus = statusFn.replace(/showVpnWarningModal\(loginUrl\);/, '');
+        check(tamperedStatus !== statusFn && !okStatusModal(tamperedStatus),
+          '§21h-5a 故障注入：状态窗删掉重登出口后断言判红',
+          '删掉出口仍全绿 → 用户被锁死无人发现');
       }
       // §21h-6（2026-11-21）：Star 状态实时验签——取消 Star 后自动失效、防手改 localStorage。
       const workerLive = read('ai-worker/src/worker.js');

@@ -224,9 +224,58 @@
     }
   }
 
-  // 拦截 Login GitHub 按钮点击：统一弹网络提示，确认后走 OAuth。
-  // 不再用 localStorage 里的旧快照拦截状态弹窗：快照会过期、会与 GitHub 实际状态不一致，
-  // 用户点「登录」就必须能重新登录，否则令牌过期 / 取消授权后无法恢复。
+  /* 已登录状态弹窗（2026-11-30）：点 Login GitHub 时若本地已有服务端签发的会话令牌，
+     说明已经登录过，不再重复跳 OAuth，只展示当前登录 / Star 状态。
+     判据用 sxg_star_session（服务端签发、前端改不了），不用 sxg_github_logged_in 快照。
+     弹窗必须留「换账号重新登录」出口 → 仍走原来的网络提示 + OAuth，绝不把用户锁死。 */
+  function showLoginStatusModal(loginUrl) {
+    var overlay = document.createElement('div');
+    overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;';
+    var modal = document.createElement('div');
+    modal.style.cssText = 'background:#fff;border-radius:16px;max-width:400px;width:100%;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,0.3);';
+
+    var h3 = document.createElement('h3');
+    h3.style.cssText = 'margin:0 0 12px 0;font-size:16px;font-weight:600;color:#1e293b;';
+    h3.textContent = '✅ 已登录 GitHub';
+    modal.appendChild(h3);
+
+    var starred = localStorage.getItem('sxg_github_has_star') === '1';
+    var revoked = localStorage.getItem('sxg_star_revoked') === '1';
+    var days = localStorage.getItem('sxg_star_days') || '0';
+    var stateLine = revoked ? '你曾取消过 Star，相关权益不再恢复。'
+      : starred ? '已确认你给本仓库点亮 Star（第 ' + days + ' 天）。'
+      : '你还没给本仓库点亮 Star。';
+
+    var p = document.createElement('p');
+    p.style.cssText = 'margin:0 0 20px 0;font-size:14px;line-height:1.6;color:#475569;white-space:pre-line;';
+    p.textContent = stateLine + '\n\n登录GitHub并Star可获取更多额度。\n\n若要换账号，或登录状态已过期，请点下面的「换账号重新登录」。';
+    modal.appendChild(p);
+
+    var row = document.createElement('div');
+    row.style.cssText = 'display:flex;gap:10px;';
+
+    var reBtn = document.createElement('button');
+    reBtn.style.cssText = 'flex:1;padding:12px;background:#0F766E;color:#fff;border:none;border-radius:12px;font-size:15px;font-weight:500;cursor:pointer;';
+    reBtn.textContent = '换账号重新登录';
+    reBtn.onclick = function () {
+      document.body.removeChild(overlay);
+      showVpnWarningModal(loginUrl);
+    };
+    row.appendChild(reBtn);
+
+    var okBtn = document.createElement('button');
+    okBtn.style.cssText = 'flex:1;padding:12px;background:#f1f5f9;color:#64748b;border:none;border-radius:12px;font-size:15px;font-weight:500;cursor:pointer;';
+    okBtn.textContent = '知道了';
+    okBtn.onclick = function () { document.body.removeChild(overlay); };
+    row.appendChild(okBtn);
+
+    modal.appendChild(row);
+    overlay.appendChild(modal);
+    overlay.onclick = function (e) { if (e.target === overlay) document.body.removeChild(overlay); };
+    document.body.appendChild(overlay);
+  }
+
+  // 拦截 Login GitHub 按钮点击：已登录展示状态，未登录仍走 OAuth 网络提示。
   /* 2026-11-29 站长反馈：顶栏那颗 GitHub 按钮，即使已登录也一直显示「未知」。
      原因：sxg_star_date 只在 OAuth 回调那一次写入——回调发生在本次修复之前时，
      写进去的就是「未知」，本地快照再也没人更新。
@@ -273,7 +322,12 @@
 
       newBtn.addEventListener('click', function(e) {
         e.preventDefault();
-        showVpnWarningModal(newBtn.href);
+        /* 2026-11-30：已登录不再重复跳 OAuth，只弹状态窗；未登录照旧走网络提示 + OAuth。
+           判据只用服务端签发的会话令牌（前端解不开/改不了），不用可篡改的登录快照。 */
+        var sat = '';
+        try { sat = localStorage.getItem('sxg_star_session') || ''; } catch (err) {}
+        if (sat) showLoginStatusModal(newBtn.href);
+        else showVpnWarningModal(newBtn.href);
       });
     }
   }
