@@ -11885,9 +11885,11 @@ section('37b. 随笔强制置顶与目录日期、打赏二维码假生成、邀
   {
     const gateTest37B = 'scripts/test-sponsor-coin-gate.cjs';
     const wf37B = read('.github/workflows/verify.yml');
-    check(exists(gateTest37B) && wf37B.includes('node ' + gateTest37B),
-      '§37b 打赏页币种门禁行为测试已挂 CI',
-      'CI 没跑 → 浏览器里又冒出来也没人拦');
+    const verifyJob37B = wf37B.slice(wf37B.indexOf('  verify:'), wf37B.indexOf('  pinyin:'));
+    check(exists(gateTest37B) && wf37B.includes('node ' + gateTest37B)
+        && verifyJob37B.includes('npm install --no-save jsdom'),
+      '§37b 打赏页币种门禁行为测试已挂 CI，且 verify job 装了 jsdom',
+      'CI 没跑或 verify job 没装 jsdom → 本地全绿、远端判红（2026-11-30 实测）');
     let r37B = null;
     try {
       r37B = spawnSync(process.execPath, [join(ROOT, gateTest37B)], {
