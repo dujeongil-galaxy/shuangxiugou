@@ -4,6 +4,14 @@
 
 ---
 
+### fix：打赏页币安新增 BNB/TRX/POL，WEMIX 网络改 3.0（2026-11-30 · 提交 `3f825477`）
+
+- **背景**：站长给三组新收款配置——BNB（BSC）、TRX（TRC20）、POL（Polygon POS），并要求 WEMIX 网络改名 wemix 3.0；三处地址显示都要沿用「前 6 后 6 标蓝」的肉眼核对口径。
+- **改动**：`sponsor.html` 新增三个币安专属币种（`exCoin: 'binance'`，不串到别的交易所），每条链配 `hlSpec: [6, 6]`；BNB / POL 与币安 BTC 的 BEP20 地址相同，复用 `crypto-qr/btc-bep20.png`；TRX 新地址另生成 `crypto-qr/binance-trx-trc20.png`（同色系 560×560）；WEMIX 链名改为 `WEMIX 3.0`（按站点大写风格展示）。verify 新增 §37c（配置 / 新码存在 / 改名 / 真跑行为测试），§22c 白名单登记新收款码；门禁测试扩到 29 项，真跑三级菜单、地址与首尾高亮。
+- **验证**：verify 2431 项全绿；三组真故障注入（TRX 地址写成旧 USDT 地址、BNB 高亮改 4+4、WEMIX 名回退）均判红后还原；门禁 29 项 / CF Worker 99 项 / Boss 23 项 / 流式 10 项全绿；无头 Edge 点开三个币种截图确认二维码与高亮渲染正常。
+
+---
+
 ### fix：CI 安装 jsdom 以运行打赏页门禁测试（2026-11-30 · 提交 `9091dd51`）
 
 - **背景**：上一提交新增的 `scripts/test-sponsor-coin-gate.cjs` 用 jsdom 验证打赏页初始隐藏/点击展开，本地有依赖所以全绿；但 CI 的 `verify.mjs 静态校验` job 原本按「零依赖」设计，没有执行 `npm install --no-save jsdom`，远端首个 run 的 verify job 直接判红。
