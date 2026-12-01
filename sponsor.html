@@ -281,6 +281,69 @@
         color: #6b7280;
       }
       .meta b { color: #374151; }
+
+      /* 底部全局推广：Ferry 摆渡（2026-12-01 站长要求恢复，改为底部常驻，
+         不再随交易所选择显隐）。邀请码注册站长有分成收益，如实披露；
+         链接带 invite=Q84H38，点开即自动绑定邀请关系。 */
+      .ferry-promo {
+        width: 100%;
+        max-width: 452px;
+        padding: 16px 18px;
+        border: 1px dashed #99f6e4;
+        border-radius: 14px;
+        background: #f0fdfa;
+        text-align: left;
+        font-size: 13px;
+        line-height: 1.8;
+        color: #374151;
+      }
+      .ferry-promo .ferry-title {
+        margin: 0 0 6px;
+        font-size: 14px;
+        font-weight: 700;
+        color: #0f766e;
+      }
+      .ferry-promo p { margin: 6px 0 0; }
+      .ferry-promo b { color: #0f766e; }
+      .ferry-code {
+        display: inline-block;
+        margin: 0 3px;
+        padding: 1px 9px;
+        border: 1px solid #0f766e;
+        border-radius: 6px;
+        background: #fff;
+        color: #0f766e;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-weight: 700;
+        letter-spacing: .5px;
+        cursor: pointer;
+        user-select: none;
+        transition: background .15s, color .15s;
+      }
+      .ferry-code:hover, .ferry-code:focus-visible {
+        background: #0f766e;
+        color: #fff;
+        outline: none;
+      }
+      .ferry-promo .ferry-btn {
+        display: inline-block;
+        margin-top: 10px;
+        padding: 9px 18px;
+        border-radius: 9px;
+        background: #0f766e;
+        color: #fff;
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: background .15s ease;
+      }
+      .ferry-promo .ferry-btn:hover { background: #115e59; }
+      .ferry-promo .ferry-fine {
+        margin-top: 8px;
+        font-size: 12px;
+        color: #6b7280;
+      }
+
       /* Gate 邀请区块：仅选中 Gate 时显示 */
       .invite-box {
         display: none;                /* 默认隐藏，由 JS 控制 */
@@ -526,6 +589,28 @@
       <button class="btn btn-ghost" id="shareBtn" type="button" style="cursor:pointer;">
         📤 分享本站
       </button>
+    </div>
+
+    <!-- 底部全局推广：Ferry 摆渡（2026-12-01 恢复，改为常驻，不随交易所选择显隐）。
+         站长历史逐句定稿口径：保留「云端 DeepSeek大肥鱼」说法、补微信/QQ 接入
+         （优先 QQ、微信不稳）、如实写明邀请码注册有收益分成，不写「无分成」。
+         链接带 invite=Q84H38，点开即自动绑定邀请关系，不必手动抄码。 -->
+    <div class="ferry-promo" id="ferryPromo">
+      <p class="ferry-title">顺手推荐：Ferry 摆渡（一个 AI 聊天站）</p>
+      <p>
+        维护者本人在用、觉得还不错的一个 AI 聊天站。官网把它说得挺玄——「创造了一个存在」，
+        说白了就是<b>云端 DeepSeek大肥鱼</b>，一个能陪你聊天、还能记住你之前说过的话的 AI。
+        它还支持接入微信、QQ（开发者建议优先接入 QQ，微信这块不太稳定）。
+        想了解就直接点下面，不用也没关系。
+      </p>
+      <p>
+        注册时填我的邀请码 <span class="ferry-code" id="ferryCode" title="点击复制邀请码" role="button" tabindex="0">Q84H38</span>，
+        <b>你我双方都能领到聊天点数</b>——算是对本站的另一种支持。
+      </p>
+      <a class="ferry-btn" id="ferryBtn" href="https://www.ferrychatai.cn/login?invite=Q84H38" target="_blank" rel="noopener noreferrer nofollow">去 Ferry 摆渡看看</a>
+      <p class="ferry-fine">
+        这是维护者个人推荐，你用邀请码注册，我能拿到一点收益分成——这点如实说明、不藏着；用不用随你，不影响你使用本站任何功能。
+      </p>
     </div>
 
     <!-- 分享弹窗：由 share-modal.js 注入（国内 5 圆形图标 + 海外 10 圆形图标 + 复制链接） -->
@@ -1362,6 +1447,16 @@
       renderChain();
       renderCoinInfo();
       renderInvite();
+
+      // 底部全局推广：邀请码点击/键盘复制，读框内文本为单一真相源（Q84H38）
+      var ferryCode = document.getElementById('ferryCode');
+      if (ferryCode) {
+        var doCopyCode = function () { copyText(ferryCode.textContent, ferryCode); };
+        ferryCode.addEventListener('click', doCopyCode);
+        ferryCode.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); doCopyCode(); }
+        });
+      }
     </script>
   <!-- AI 劳动法小助手（全站挂载） -->
   

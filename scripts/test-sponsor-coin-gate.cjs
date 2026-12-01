@@ -73,6 +73,31 @@ check('初始空提示条不显示黄底', noteEl.textContent.trim() === ''
   'note=' + JSON.stringify(noteEl.textContent) + ' display='
     + win.getComputedStyle(noteEl).display);
 
+// 底部全局推广（2026-12-01 恢复）：与交易所选择无关，任何态都可见
+const ferryPromo = doc.getElementById('ferryPromo');
+const ferryBtn = doc.getElementById('ferryBtn');
+const ferryCode = doc.getElementById('ferryCode');
+const actionsBox = doc.querySelector('.actions');
+const promoVisible = function () {
+  return !!ferryPromo
+    && !ferryPromo.classList.contains('hidden')
+    && win.getComputedStyle(ferryPromo).display !== 'none'
+    && !ferryPromo.hidden;
+};
+check('底部 Ferry 推广存在且初始态可见（全局，不依赖交易所）', promoVisible(),
+  'ferryPromo=' + (ferryPromo ? ferryPromo.outerHTML.slice(0, 120) : '缺失'));
+check('推广块排在行动区之后（页面底部）',
+  !!actionsBox && !!ferryPromo
+    && (actionsBox.compareDocumentPosition(ferryPromo)
+        & win.Node.DOCUMENT_POSITION_FOLLOWING) !== 0);
+check('推广链接带 invite=Q84H38 参数', !!ferryBtn
+  && /ferrychatai\.cn\/login\?invite=Q84H38/.test(ferryBtn.href),
+  'href=' + (ferryBtn ? ferryBtn.href : '缺失'));
+check('邀请码可点击复制（id/role/文案在位）', !!ferryCode
+  && ferryCode.textContent.trim() === 'Q84H38'
+  && ferryCode.getAttribute('role') === 'button',
+  'code=' + (ferryCode ? ferryCode.textContent : '缺失'));
+
 const binance = enabledExchangeButton('Binance');
 check('币安交易所按钮可用', !!binance);
 if (binance) {
@@ -84,6 +109,7 @@ if (binance) {
     'children=' + coinOpts.children.length);
   check('点交易所后没有默认高亮币种',
     coinOpts.querySelectorAll('button[aria-pressed="true"]').length === 0);
+  check('点币安后底部推广仍可见（不随交易所切换消失）', promoVisible());
 }
 
 const firstCoin = coinOpts.querySelector('button');
@@ -264,6 +290,7 @@ const wemixInv = enabledExchangeButton('WEMIX PLAY');
 if (wemixInv) {
   click(wemixInv);
   check('无邀请链接的交易所隐藏邀请区', !inviteState().show);
+  check('无邀请链接时底部推广仍可见（全局常驻）', promoVisible());
 }
 
 console.log('  ' + pass + ' passed, ' + fail + ' failed');

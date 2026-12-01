@@ -11913,13 +11913,32 @@ section('37b. 随笔强制置顶与目录日期、打赏二维码假生成、邀
       '§37b 打赏页币种门禁行为测试真跑通过（初始隐藏/点击展开/换所重置）',
       ((r37B.stdout || '') + (r37B.stderr || '')).slice(-400));
   }
-  // 图6（2026-11-23 撤推广）：打赏页一处第三方 AI 聊天站推广整段撤下。
-  // 原「邀请码点击复制」正向断言按新口径改成负向断言：推广 DOM/CSS/复制逻辑/邀请码/域名全清零。
-  check(!/ferry-promo/.test(sp37b) && !/ferryCode/.test(sp37b)
-    && !/ferrychatai\.cn/.test(sp37b) && !/Q84H38/.test(sp37b)
-    && !/顺手推荐/.test(sp37b) && !/doCopyCode/.test(sp37b),
-    '§37b 打赏页第三方推广整段撤下（DOM/CSS/复制逻辑/邀请码/域名均清零）',
-    '推广残留或回流 → 站长已明确「撤了，不推广了」');
+  // 图6（2026-11-23 曾撤推广，2026-12-01 站长要求恢复并改为底部全局常驻）：
+  // 旧口径「撤了不推广」已被新指令覆盖。推广块现在必须常驻页面底部，
+  // 且不受交易所选择影响（不再塞在 inviteBox 内等 renderInvite 显隐）。
+  check(/\.ferry-promo\s*\{/.test(sp37b) && /id="ferryPromo"/.test(sp37b)
+      && /id="ferryCode"/.test(sp37b) && /id="ferryBtn"/.test(sp37b)
+      && /Q84H38/.test(sp37b)
+      && /ferrychatai\.cn\/login\?invite=Q84H38/.test(sp37b)
+      && /var doCopyCode = function/.test(sp37b),
+    '§37b 底部全局推广恢复：DOM/CSS/邀请码/带参链接/复制逻辑均在位',
+    '推广块缺失、链接不带 invite 参数、或复制逻辑没恢复 → 访客点开不自动绑定邀请');
+  // 全局常驻：推广块必须在 inviteBox 之外、actions 之后，静态直出不被 JS 显隐控制
+  {
+    const promoPos = sp37b.indexOf('id="ferryPromo"');
+    const invitePos = sp37b.indexOf('id="inviteBox"');
+    const actionsPos = sp37b.indexOf('class="actions"');
+    const renderInviteBody = (sp37b.match(/function renderInvite\(\)\s*\{[\s\S]*?\n      \}/) || [''])[0];
+    check(promoPos > 0 && promoPos > invitePos && promoPos > actionsPos
+        && !/ferryPromo/.test(renderInviteBody),
+      '§37b 推广块在邀请区/行动区之后静态直出，不受 renderInvite 显隐',
+      '推广块塞进 inviteBox 或被 renderInvite 控制 → 未选交易所就不显示，非全局');
+  }
+  check(/云端 DeepSeek大肥鱼/.test(sp37b)
+      && /接入微信、QQ/.test(sp37b) && /优先接入 QQ/.test(sp37b)
+      && /我能拿到一点收益分成/.test(sp37b),
+    '§37b 推广文案沿用站长定稿口径（大肥鱼/微信QQ/如实分成）',
+    '文案被「优化」掉关键口径 → 站长逐句纠正过的说法又丢了');
 }
 
 // ---------- 37c. 币安新增 BNB/TRX/POL 与 WEMIX 3.0 网络名（2026-11-30 站长） ----------
