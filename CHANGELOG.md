@@ -4,6 +4,14 @@
 
 ---
 
+### fix：首页弹窗改会话级显隐，同一标签页刷新不弹、关页重开才弹（2026-12-01 · 提交 `a5e97d0b`）
+
+- **背景**：站长指出首页公益提醒弹窗（`.dyp`，弹出后 8 秒倒计时才能关）每次刷新都弹，要求改成——除非关闭浏览器标签页，否则同一标签页内刷新不再弹。此为 2026-11-13「刷新首页必弹、不要冷却」旧口径的新覆盖。
+- **实现**：`douyin-prompt.js` 用 `sessionStorage` 键 `sxg_dyp_shown_this_tab` 做会话级标记——`open()` 真弹出后才写标记；`init()` 开头读标记，命中直接 return。sessionStorage 随标签页生灭：刷新保留（不弹）、关标签页清空（再弹）。明确不写 localStorage（永久标记会把弹窗永久静音）。`index.html` 该脚本缓存号 v39→v40。
+- **断言**：verify §36z 新增两条——标记读写函数与会话键在位、只用 sessionStorage 不用 localStorage 且 init 读 / open 写到位；§36x 缓存号断言同步 v40。新增 `scripts/test-dyp-session-once.cjs` 挂 CI，jsdom 真跑三态（首次弹 / 带标记刷新不弹 / 无标记再弹）。verify 2447 项全绿，两组故障注入（sessionStorage 改 localStorage、init 去掉读标记）静态与行为分别判红。真 Edge 三态验收通过。
+
+---
+
 ### feat：新增 OFM + duckdns 免 Token 教程页，打赏页推荐链接下方挂入口（2026-12-01 · 提交 `95c52bcd`）
 
 - **背景**：站长说明本机用 OFM（Our Free Model）并挂 duckdns.org 动态域名，原因是 127.0.0.1 是本机地址、第三方服务访问不到；要求在新恢复的打赏页推荐链接下方换行挂一份独立 HTML 教程，讲清楚实现彻底免 Token 的做法，并如实写明仍需每月支付 9 块 9 第三方授权费、无其他附加费用。
