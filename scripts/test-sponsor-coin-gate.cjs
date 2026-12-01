@@ -97,6 +97,17 @@ check('邀请码可点击复制（id/role/文案在位）', !!ferryCode
   && ferryCode.textContent.trim() === 'Q84H38'
   && ferryCode.getAttribute('role') === 'button',
   'code=' + (ferryCode ? ferryCode.textContent : '缺失'));
+const guideLink = doc.getElementById('ferryGuideLink');
+const guideBox = doc.getElementById('ferryGuide');
+check('推荐链接下方有免 Token 教程入口且指向独立 HTML', !!guideLink
+  && /ofm-free-token-guide\.html/.test(guideLink.getAttribute('href') || '')
+  && !!guideBox && /免 Token/.test(guideBox.textContent || ''),
+  'href=' + (guideLink ? guideLink.getAttribute('href') : '缺失')
+    + ' text=' + (guideBox ? guideBox.textContent.trim() : '缺失'));
+check('教程入口在推荐按钮之后（换行排在下方）', !!guideLink && !!ferryBtn
+  && (ferryBtn.compareDocumentPosition(guideLink)
+      & win.Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
+  '入口未排在按钮下方');
 
 const binance = enabledExchangeButton('Binance');
 check('币安交易所按钮可用', !!binance);

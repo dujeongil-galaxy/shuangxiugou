@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>用 OFM + 动态域名给 Ferry 接自己的模型通道（免 Token 教程）｜双休购</title>
+  <meta name="description" content="把本机 OFM 网关通过 duckdns.org 动态域名映射成公网地址，让 Ferry 摆渡填上自己的模型接口，实现彻底免 Token。需每月支付 9 块 9 第三方授权费，无其他附加费用。" />
+  <meta name="theme-color" content="#0F766E" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      background: #f8fafc;
+      color: #1f2937;
+      font-family: system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      line-height: 1.9;
+      font-size: 15px;
+    }
+    .wrap { max-width: 820px; margin: 0 auto; padding: 36px 20px 64px; }
+    h1 { font-size: clamp(21px, 5vw, 30px); line-height: 1.45; margin: 0 0 12px; color: #111827; }
+    h2 {
+      font-size: 19px; margin: 38px 0 12px; padding-bottom: 8px;
+      border-bottom: 2px solid #99f6e4; color: #0f766e;
+    }
+    h3 { font-size: 16px; margin: 24px 0 8px; color: #374151; }
+    p { margin: 10px 0; }
+    .lead { color: #4b5563; font-size: 15px; }
+    a { color: #0f766e; }
+    .cost {
+      margin: 22px 0; padding: 16px 20px;
+      border: 1px solid #fcd34d; border-left: 5px solid #f59e0b;
+      border-radius: 12px; background: #fffbeb; color: #78350f;
+    }
+    .cost b { color: #92400e; }
+    .cost .big { font-size: 17px; font-weight: 700; }
+    .why {
+      margin: 18px 0; padding: 16px 20px;
+      border: 1px dashed #99f6e4; border-radius: 12px; background: #f0fdfa;
+    }
+    .why b { color: #0f766e; }
+    .flow {
+      margin: 18px 0; padding: 18px;
+      background: #fff; border: 1px solid #e5e7eb; border-radius: 12px;
+      text-align: center; font-size: 14px; line-height: 2.2;
+    }
+    .flow .node {
+      display: inline-block; padding: 4px 12px; margin: 2px;
+      border: 1px solid #0f766e; border-radius: 8px; color: #0f766e; font-weight: 600;
+    }
+    .flow .arrow { color: #94a3b8; margin: 0 4px; }
+    ol, ul { padding-left: 24px; margin: 10px 0; }
+    li { margin: 8px 0; }
+    code, .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: #eef2f6; color: #0f766e; padding: 1px 6px; border-radius: 5px;
+      font-size: 13px; word-break: break-all;
+    }
+    pre {
+      background: #0f172a; color: #e2e8f0; padding: 14px 16px;
+      border-radius: 10px; overflow-x: auto; font-size: 13px; line-height: 1.7;
+    }
+    pre code { background: none; color: inherit; padding: 0; }
+    .step {
+      margin: 18px 0; padding: 18px 20px;
+      background: #fff; border: 1px solid #e5e7eb; border-radius: 12px;
+    }
+    .step .n {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 26px; height: 26px; margin-right: 8px;
+      background: #0f766e; color: #fff; border-radius: 50%;
+      font-size: 14px; font-weight: 700;
+    }
+    .step h3 { display: inline-block; margin: 0 0 6px; color: #111827; }
+    .warn {
+      margin: 18px 0; padding: 14px 18px;
+      border: 1px solid #fecaca; border-radius: 12px;
+      background: #fef2f2; color: #991b1b; font-size: 14px;
+    }
+    .faq { margin: 18px 0; }
+    .faq details {
+      background: #fff; border: 1px solid #e5e7eb; border-radius: 10px;
+      padding: 10px 16px; margin: 8px 0;
+    }
+    .faq summary { font-weight: 600; color: #374151; cursor: pointer; }
+    .faq p { margin: 8px 0 2px; color: #4b5563; }
+    .back {
+      display: inline-block; margin-top: 30px; padding: 11px 20px;
+      background: #0f766e; color: #fff; border-radius: 9px;
+      text-decoration: none; font-weight: 600;
+    }
+    .back:hover { background: #115e59; }
+    .foot { margin-top: 26px; font-size: 12px; color: #9ca3af; }
+  </style>
+  <!-- SXG-AISEO:BEGIN -->
+<meta property="og:title" content="用 OFM + 动态域名给 Ferry 接自己的模型通道（免 Token 教程）｜双休购" />
+<meta property="og:description" content="把本机 OFM 网关通过 duckdns.org 动态域名映射成公网地址，让 Ferry 摆渡填上自己的模型接口，实现彻底免 Token。需每月支付 9 块 9 第三方授权费，无其他附加费用。" />
+<meta property="og:url" content="https://dujeongil-galaxy.github.io/shuangxiugou/ofm-free-token-guide.html" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="双休购 ShuangxiuGo" />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="用 OFM + 动态域名给 Ferry 接自己的模型通道（免 Token 教程）｜双休购" />
+<meta name="twitter:description" content="把本机 OFM 网关通过 duckdns.org 动态域名映射成公网地址，让 Ferry 摆渡填上自己的模型接口，实现彻底免 Token。需每月支付 9 块 9 第三方授权费，无其他附加费用。" />
+<link rel="canonical" href="https://dujeongil-galaxy.github.io/shuangxiugou/ofm-free-token-guide.html" />
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://dujeongil-galaxy.github.io/shuangxiugou/#organization",
+      "name": "双休购 ShuangxiuGo",
+      "url": "https://dujeongil-galaxy.github.io/shuangxiugou/"
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://dujeongil-galaxy.github.io/shuangxiugou/#website",
+      "url": "https://dujeongil-galaxy.github.io/shuangxiugou/",
+      "name": "双休购 ShuangxiuGo",
+      "publisher": {
+        "@id": "https://dujeongil-galaxy.github.io/shuangxiugou/#organization"
+      },
+      "inLanguage": "zh-CN"
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://dujeongil-galaxy.github.io/shuangxiugou/ofm-free-token-guide.html#webpage",
+      "url": "https://dujeongil-galaxy.github.io/shuangxiugou/ofm-free-token-guide.html",
+      "name": "用 OFM + 动态域名给 Ferry 接自己的模型通道（免 Token 教程）｜双休购",
+      "description": "把本机 OFM 网关通过 duckdns.org 动态域名映射成公网地址，让 Ferry 摆渡填上自己的模型接口，实现彻底免 Token。需每月支付 9 块 9 第三方授权费，无其他附加费用。",
+      "inLanguage": "zh-CN",
+      "isPartOf": {
+        "@id": "https://dujeongil-galaxy.github.io/shuangxiugou/#website"
+      }
+    }
+  ]
+}
+</script>
+<!-- SXG-AISEO:END -->
+</head>
+<body>
+  <div class="wrap">
+    <h1>用 OFM + 动态域名，给 Ferry 接上自己的模型通道</h1>
+    <p class="lead">
+      这是一份「不花平台点数」的配置教程。Ferry 摆渡官方说明里写着：带上你自己的大模型 API Key，
+      走你自己的额度，就不消耗平台点数。这篇教程就是把本机上的 OFM 网关包装成一个 Ferry 能填的地址。
+    </p>
+
+    <div class="cost">
+      <div class="big">先把费用说清楚，别看漏：</div>
+      <p style="margin-bottom:0">
+        这套方案可以做到 <b>彻底免 Token</b>（不再购买平台的聊天点数 / Token）。
+        但注意：你 <b>仍然需要每月支付 9 块 9 第三方授权费</b>，
+        <b>除此之外无其他附加费用</b>。请确认能接受这笔固定月费，再往下看步骤。
+      </p>
+    </div>
+
+    <h2>一、为什么不能直接用 127.0.0.1</h2>
+    <div class="why">
+      <p style="margin-top:0"><b>127.0.0.1 是「本机地址」</b>——它只在你自己这台电脑上有效。</p>
+      <p style="margin-bottom:0">
+        Ferry 的接口在它自己的服务器上。它去访问 <code>127.0.0.1</code>，访问到的是<b>它自己</b>，
+        根本不是你的电脑。所以必须给你这台机器一个「别人也能找到的地址」，
+        这就是 <code>duckdns.org</code> 动态域名的作用：把一串好记的网址，指到你电脑所在的公网出口。
+      </p>
+    </div>
+
+    <h2>二、整体思路（先看懂这张图）</h2>
+    <div class="flow">
+      <span class="node">你电脑上的 OFM 网关</span><span class="arrow">→</span>
+      <span class="node">本机端口 18899</span><span class="arrow">→</span>
+      <span class="node">动态域名 + 端口映射</span><span class="arrow">→</span>
+      <span class="node">公网可访问的地址</span><span class="arrow">→</span>
+      <span class="node">Ferry 里填它</span>
+      <div style="color:#6b7280;margin-top:6px">填好之后，Ferry 的每一次对话都走你自己的额度，不再扣平台点数。</div>
+    </div>
+
+    <h2>三、具体怎么做</h2>
+
+    <div class="step">
+      <h3><span class="n">1</span>装好 OFM，把本地网关打开</h3>
+      <p>
+        OFM（Our Free Model）是一个本机的模型网关。装好之后，在它的设置页找到
+        <b>网关设置 / 本地转发</b>，把转发开关打开，确认它监听在本机的
+        <code>127.0.0.1</code>，端口默认是 <code>18899</code>（以你实际看到的为准）。
+      </p>
+      <p>在这个页面里还要做两件事：复制 <b>base URL</b>（形如 <code>http://127.0.0.1:18899/v1</code>），以及生成并复制 <b>API Key</b>。后面填到 Ferry 里的就是这两个值。</p>
+    </div>
+
+    <div class="step">
+      <h3><span class="n">2</span>去 duckdns.org 申请一个免费域名</h3>
+      <p>打开 <a href="https://www.duckdns.org/" target="_blank" rel="noopener noreferrer nofollow">duckdns.org</a>，用任意方式登录，添加一个域名，比如 <code>你的名字.duckdns.org</code>。它免费提供动态域名——家用宽带的公网 IP 会变，动态域名会自动跟着更新，不用你手动改。</p>
+      <p>记下你的登录令牌（token），后面设置自动更新 IP 时要用。</p>
+    </div>
+
+    <div class="step">
+      <h3><span class="n">3</span>让外网能访问到你这台电脑（关键一步）</h3>
+      <p>
+        光有域名还不够，还得把外面来的请求「转」到你本机。常见两种做法，按你的网络情况选一种：
+      </p>
+      <ul>
+        <li><b>有公网 IP</b>：在路由器里做端口映射，把公网端口转到这台电脑的 <code>18899</code> 端口。</li>
+        <li><b>没有公网 IP（多数家庭宽带）</b>：用内网穿透服务，把本机 <code>127.0.0.1:18899</code> 映射成一个公网地址，再让动态域名指向它。</li>
+      </ul>
+      <p>
+        这里就是那笔 <b>每月 9 块 9 的第三方授权费</b>的由来——稳定的公网入口服务通常不是免费的。
+        付的是固定月费，<b>没有按量计费、没有其它附加费用</b>。
+      </p>
+    </div>
+
+    <div class="step">
+      <h3><span class="n">4</span>在 Ferry 里填上地址和 Key</h3>
+      <p>
+        进入 Ferry 摆渡 → 设置，找到自带 / 自定义大模型 API Key 的位置，
+        填入两步拿到的东西：
+      </p>
+      <pre><code>接口地址（Base URL）：https://你的名字.duckdns.org:端口/v1
+API Key：             第 1 步在 OFM 里生成的那串 Key
+模型名：              按 OFM 模型清单里实际列出的填</code></pre>
+      <p>保存后发一条消息试试。能正常回复，说明通道打通了；这时对话走的是你自己的额度，不再扣平台点数。</p>
+    </div>
+
+    <div class="step">
+      <h3><span class="n">5</span>验证「彻底免 Token」</h3>
+      <p>到 Ferry 的用量页面看一眼：填了自带 Key 之后，对话不再消耗平台点数。你付出的固定成本只有那笔每月 9 块 9 的第三方授权费。</p>
+    </div>
+
+    <h2>四、费用小结（再强调一次）</h2>
+    <div class="cost" style="margin-bottom:0">
+      <ul style="margin:0">
+        <li><b>Token / 平台点数：0 元。</b>彻底免 Token，走自己的模型额度。</li>
+        <li><b>第三方授权费：每月 9 块 9。</b>这是固定月费，需要按月支付。</li>
+        <li><b>其他附加费用：无。</b>没有按量收费，也没有别的隐藏费用。</li>
+      </ul>
+    </div>
+
+    <h2>五、安全提醒</h2>
+    <div class="warn">
+      <ul style="margin:0">
+        <li>把本机服务暴露到公网有风险。API Key 不要发给别人，也不要贴到公开聊天里。</li>
+        <li>OFM 的免费车道由上游免费提供，请勿在上面发送密码、密钥、身份证号、商业机密等敏感内容。</li>
+        <li>不用的时候，记得把端口映射 / 内网穿透关掉，或在服务端限制来源。</li>
+        <li>别指望这套方案 24 小时不断线：上游免费额度会限流，你家宽带和电脑也得一直开着。</li>
+      </ul>
+    </div>
+
+    <h2>六、常见问题</h2>
+    <div class="faq">
+      <details>
+        <summary>Ferry 里填了地址，却连不上，怎么办？</summary>
+        <p>按顺序查：OFM 的网关开关是否开着；本机浏览器能不能打开那个 base URL；动态域名的 IP 是否已更新到当前公网 IP；端口映射 / 内网穿透是否在生效；防火墙有没有拦这个端口。</p>
+      </details>
+      <details>
+        <summary>换了网络（比如从家里换到手机热点）还能用吗？</summary>
+        <p>动态域名会自动更新 IP，但端口映射 / 穿透规则要跟着新网络重新配一次；电脑和 OFM 也必须保持运行。</p>
+      </details>
+      <details>
+        <summary>真的完全不花钱了吗？</summary>
+        <p>不是。Token / 点数确实免了，但你仍然要每月支付 9 块 9 第三方授权费；除此之外无其他附加费用。这一条请勿误会。</p>
+      </details>
+      <details>
+        <summary>这套方案是谁的？出问题找谁？</summary>
+        <p>OFM 是开源项目，Ferry 是第三方产品，本页只是个人整理的配置教程，不对两者的服务与额度承诺负责。上游随时可能调整免费政策。</p>
+      </details>
+    </div>
+
+    <a class="back" href="./sponsor.html">← 返回打赏页</a>
+    <p class="foot">本页为个人整理的配置说明，与 OFM、Ferry 摆渡官方均无隶属关系。</p>
+  </div>
+</body>
+</html>

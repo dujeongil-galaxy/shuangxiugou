@@ -11939,6 +11939,36 @@ section('37b. 随笔强制置顶与目录日期、打赏二维码假生成、邀
       && /我能拿到一点收益分成/.test(sp37b),
     '§37b 推广文案沿用站长定稿口径（大肥鱼/微信QQ/如实分成）',
     '文案被「优化」掉关键口径 → 站长逐句纠正过的说法又丢了');
+  // 2026-12-01 站长：推荐链接下方换行挂一份独立免 Token 教程
+  check(/id="ferryGuide"/.test(sp37b) && /id="ferryGuideLink"/.test(sp37b)
+      && /href="\.\/ofm-free-token-guide\.html"/.test(sp37b)
+      && /\.ferry-guide\s*\{/.test(sp37b),
+    '§37b 推荐链接下方换行挂独立教程入口（ferryGuide → ofm-free-token-guide.html）',
+    '教程入口缺失或没换行 → 访客看不到免 Token 教程');
+  {
+    const guidePos = sp37b.indexOf('id="ferryGuide"');
+    const btnPos = sp37b.indexOf('id="ferryBtn"');
+    check(guidePos > btnPos && guidePos > 0,
+      '§37b 教程入口排在推荐按钮之后（链接下方换行）',
+      '教程入口跑到按钮上面或丢失 → 不符合「推荐链接下方换行」要求');
+  }
+  const guide37B = 'ofm-free-token-guide.html';
+  check(exists(guide37B), '§37b 独立教程 HTML 已创建', '教程页不存在 → 入口是死链');
+  if (exists(guide37B)) {
+    const gd = read(guide37B);
+    check(/彻底免 Token/.test(gd)
+        && /每月支付 9 块 9 第三方授权费/.test(gd)
+        && /无其他附加费用/.test(gd),
+      '§37b 教程写明彻底免 Token + 每月 9 块 9 授权费 + 无其他附加费用',
+      '费用口径缺失或被改成「完全免费」→ 误导访客');
+    check(/duckdns\.org/.test(gd) && /127\.0\.0\.1/.test(gd)
+        && /18899/.test(gd) && /OFM/.test(gd)
+        && /带上你自己的大模型 API Key/.test(gd),
+      '§37b 教程讲清 OFM 网关 + duckdns 域名 + 127.0.0.1 第三方不可达的原理',
+      '教程没讲清原理 → 新手看不懂为什么要用动态域名');
+    check(/href="\.\/sponsor\.html"/.test(gd),
+      '§37b 教程页有返回打赏页的入口', '教程页无返回入口 → 访客走丢');
+  }
 }
 
 // ---------- 37c. 币安新增 BNB/TRX/POL 与 WEMIX 3.0 网络名（2026-11-30 站长） ----------
