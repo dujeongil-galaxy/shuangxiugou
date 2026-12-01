@@ -11664,11 +11664,11 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
       && /if \(seChoice !== 'yes'\) jumpToBingGuide\(\)/.test(dpCode36x),
     '§36x-2 落点按选择走：「是的」关闭后停原地，选「不是」才滚到 Bing 教程（带重试）',
     '无条件跳转 → 明明是 Bing 用户，关掉弹窗还被往下拽');
-  check(/<script defer src="\.\/douyin-prompt\.js\?v=39"><\/script>/.test(idx36x)
-    && !/douyin-prompt\.js\?v=38/.test(idx36x)
+  check(/<script defer src="\.\/douyin-prompt\.js\?v=40"><\/script>/.test(idx36x)
+    && !/douyin-prompt\.js\?v=39/.test(idx36x)
     && /douyin-prompt\.css\?v=28/.test(idx36x)
     && !/douyin-prompt\.css\?v=25/.test(idx36x),
-    '§36x index.html 挂载 douyin-prompt.js?v=39（本次改了 JS，缓存号同步 bump；css 未改，仍 ?v=28）',
+    '§36x index.html 挂载 douyin-prompt.js?v=40（本次改了 JS，缓存号同步 bump；css 未改，仍 ?v=28）',
     '?v 没 bump → 线上仍跑旧脚本/旧样式，改动等于没发');
 
   // 2026-11-21 手机端「右上角 × 溢出屏幕、无法关闭」兜底：
@@ -11693,11 +11693,21 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     '§36x-4 douyin-prompt.css?v=28（CSS 也改了，必须 bump）',
     'CSS 改了不 bump → 线上仍用旧样式，× 溢出照旧');
 
-  // 2026-11-13 站长追加：「不要 15 分钟冷却，刷新首页必弹」。
-  // 静态断言：源码里不得再出现任何冷却/记时间戳逻辑。
-  check(!/inCooldown|cooldownMs|markShown|readLastShown|storageKey/.test(dpCode36x),
-    '§36x 冷却逻辑已彻底移除（刷新首页必弹，不再 15 分钟只弹一次）',
-    '又出现 inCooldown / cooldownMs / markShown / readLastShown / storageKey → 冷却回来了，刷新首页不会必弹');
+  // 2026-12-01 新指令覆盖 11-13「刷新必弹」：同一标签页会话内只弹一次——
+  // 刷新不弹、关标签页重开才弹。用 sessionStorage（会话级），绝不用 localStorage
+  // （永久级）——后者关页重开也不弹，等于把弹窗永久静音。
+  check(/SESSION_SHOWN_KEY\s*=\s*'sxg_dyp_shown_this_tab'/.test(dpCode36x)
+      && /sessionStorage\.getItem\(SESSION_SHOWN_KEY\)/.test(dpCode36x)
+      && /sessionStorage\.setItem\(SESSION_SHOWN_KEY,\s*'1'\)/.test(dpCode36x)
+      && /function sessionAlreadyShown\(\)/.test(dpCode36x)
+      && /function markSessionShown\(\)/.test(dpCode36x),
+    '§36z 弹窗改会话级：sessionStorage 读写标记均在位（sxg_dyp_shown_this_tab）',
+    '标记逻辑缺失 → 刷新又弹或永远不弹，都违背「同一标签页只弹一次」');
+  check(!/localStorage/.test(dpCode36x)
+      && /if \(sessionAlreadyShown\(\)\) return/.test(dpCode36x)
+      && /markSessionShown\(\);\s*\/\/ 2026-12-01/.test(dpCode36x),
+    '§36z 只走 sessionStorage，不用 localStorage；init 读标记跳过、open 弹出后写标记',
+    '用了 localStorage → 关标签页重开也不弹；init 不读/open 不写 → 刷新照弹');
 }
 
 // ---------- 36y. 必应动态摘要防护（2026-11-14 站长「广告位的这个被抓取了」） ----------

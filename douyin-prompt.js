@@ -30,8 +30,11 @@
    且**固定在滚动正文之外**（文章下方、两枚按钮上方），无论正文滚到哪里都可见。
    面板改 flex 列：正文可收缩并内部滚动，绿色行 / 按钮 / 倒计时常驻不被推走。
 
-   弹出需求：每次刷新首页都必弹（站长 2026-11-13 指令「不要 15 分钟冷却，
-   刷新首页必弹」）。不再用 localStorage 记时间戳、不再有冷却期，关掉再刷就再弹。
+   弹出需求（2026-12-01 覆盖 11-13「刷新必弹」旧口径）：同一标签页会话内只弹一次。
+   首次进入弹出；此后只要还是同一个标签页，刷新不再弹；只有关闭标签页后重新打开
+   （sessionStorage 随标签页清空）才会再弹。用 sessionStorage 而非 localStorage，
+   正是利用「会话级、关页即清、刷新保留」的语义；绝不写 localStorage，否则会变成
+   永久不弹。11-13 的「15 分钟冷却 / localStorage 时间戳」一并作废。
 
    关闭需求（2026-11-13 站长「先锁死」）：**只能点右上角 × 关闭**，遮罩点击与
    Esc 一律不绑 close；弹出后 8 秒内 × 不生效（倒计时）。
@@ -510,6 +513,7 @@
     if (!box) build();
     resetSE();            // 每次弹出都从「未选择」开始（弹窗节点复用，不清会带上次的选择）
     box.classList.add('is-open');
+    markSessionShown();   // 2026-12-01：真弹出后才记会话标记，同一标签页刷新不再弹
     keepCloseVisible();   // 2026-11-21 窄屏兜底：把 × 拉回可视区，防溢出无法关闭
     startCountdown();     // 8 秒倒计时：未到则 × 不生效
   }
@@ -706,8 +710,22 @@
     countTimer = setInterval(tick, 100);
   }
 
+  // 2026-12-01 会话级显隐：sessionStorage 随标签页生灭——刷新保留、关标签页清空。
+  // 只用 sessionStorage，绝不写 localStorage（否则关页重开也不弹，变成永久静音）。
+  var SESSION_SHOWN_KEY = 'sxg_dyp_shown_this_tab';
+  function sessionAlreadyShown() {
+    try {
+      return sessionStorage.getItem(SESSION_SHOWN_KEY) === '1';
+    } catch (e) { return false; }
+  }
+  function markSessionShown() {
+    try { sessionStorage.setItem(SESSION_SHOWN_KEY, '1'); } catch (e) {}
+  }
+
   function init() {
-    // 每次刷新首页都自动弹（无冷却）：延迟 autoDelayMs 后弹出
+    // 同一标签页已弹过 → 刷新不再弹；关掉标签页重开（会话存储被清）→ 再弹。
+    if (sessionAlreadyShown()) return;
+    // 首次进入该标签页：延迟 2.5 秒自动弹出
     setTimeout(function () {
       open();
     }, 2500);

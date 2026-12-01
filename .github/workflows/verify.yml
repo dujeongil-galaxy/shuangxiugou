@@ -356,6 +356,12 @@ jobs:
       - name: 弹窗转换按钮测试
         run: node scripts/test-dyp-toggle.cjs
 
+      # 2026-12-01 首页弹窗改会话级：同一标签页刷新不弹、关标签页重开才弹。
+      # jsdom 真跑三态（首次弹 / 带标记刷新不弹 / 无标记再弹）+ sessionStorage 不落 localStorage。
+      # 配套 verify §36z。
+      - name: 弹窗会话显隐测试
+        run: node scripts/test-dyp-session-once.cjs
+
       # 2026-11-12 §36t 站长「手机端，全部展开，按钮不再做隐藏」：
       # jsdom 真跑顶栏不折叠 / 不许隐藏 / 旧菜单残留回收 / 断点来回不丢按钮，
       # 🌐 入口宽窄屏都贴 Star 常显，帮助两条办法都常显 + 推荐标记。
