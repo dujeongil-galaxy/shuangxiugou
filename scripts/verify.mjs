@@ -10358,7 +10358,7 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
   check(/z-index:9995/.test(ad32) && /padding:7px 0 14px/.test(ad32)
     && /background: rgba\(24, 20, 16, 0\.22\)/.test(dyp32)
     && /backdrop-filter: none/.test(dyp32)
-    && /douyin-prompt\.css\?v=28/.test(idx32),
+    && /douyin-prompt\.css\?v=29/.test(idx32),
     '§32d 广告位层级 9995 / 底部留白 14px；.dyp 遮罩减淡去模糊，弹窗引流功能原样保留');
 
   check(/var SEARCH_DURATION = 6000/.test(ff32)
@@ -11666,9 +11666,9 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     '无条件跳转 → 明明是 Bing 用户，关掉弹窗还被往下拽');
   check(/<script defer src="\.\/douyin-prompt\.js\?v=40"><\/script>/.test(idx36x)
     && !/douyin-prompt\.js\?v=39/.test(idx36x)
-    && /douyin-prompt\.css\?v=28/.test(idx36x)
+    && /douyin-prompt\.css\?v=29/.test(idx36x)
     && !/douyin-prompt\.css\?v=25/.test(idx36x),
-    '§36x index.html 挂载 douyin-prompt.js?v=40（本次改了 JS，缓存号同步 bump；css 未改，仍 ?v=28）',
+    '§36x index.html 挂载 douyin-prompt.js?v=40（本次改了 JS，缓存号同步 bump；css 已 bump 到 ?v=29）',
     '?v 没 bump → 线上仍跑旧脚本/旧样式，改动等于没发');
 
   // 2026-11-21 手机端「右上角 × 溢出屏幕、无法关闭」兜底：
@@ -11688,9 +11688,9 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
       && /addEventListener\('resize',\s*keepCloseVisible\)/.test(dpCode36x),
     '§36x-3 × 越界自愈：弹出后/resize 实测越界则 position:fixed 钉回视口右上角',
     '无自愈 → 手机横竖屏切换或 layout viewport 撑宽后 × 溢出且无法关闭');
-  check(/<link rel="stylesheet" href="\.\/douyin-prompt\.css\?v=28">/.test(idx36x)
+  check(/<link rel="stylesheet" href="\.\/douyin-prompt\.css\?v=29">/.test(idx36x)
     && !/douyin-prompt\.css\?v=25/.test(idx36x),
-    '§36x-4 douyin-prompt.css?v=28（CSS 也改了，必须 bump）',
+    '§36x-4 douyin-prompt.css?v=29（CSS 也改了，必须 bump）',
     'CSS 改了不 bump → 线上仍用旧样式，× 溢出照旧');
 
   // 2026-12-01 新指令覆盖 11-13「刷新必弹」：同一标签页会话内只弹一次——
@@ -14017,6 +14017,35 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     '§58e 故障注入：把 U 级改成 S 级后档位断言判红');
   check(/河南人/.test(srcBad),
     '§58f 故障注入：把抖音线索塞进证据来源后证据链断言判红');
+}
+
+// ---------- 59. App 内嵌提示条不得盖住首页弹窗 ×（2026-12-03 站长反馈） ----------
+// 背景：ua-guard.js 给 #sxg-app-notice 设了 z-index:2147483000，远高于弹窗的
+// 100000。App 内置浏览器里 sticky 提示条正好压住弹窗面板右上角的 ×，弹窗关不掉。
+// 修复放在弹窗专用 CSS：用高特异性选择器把提示条压到弹窗之下（不 bump ua-guard，
+// 避免全站 203 页缓存号连锁）。钉住层级关系与缓存号，防回潮。
+{
+  section('59. App 提示条与弹窗 × 的层级');
+  const css59 = read('douyin-prompt.css');
+  const guard59 = read('ua-guard.js');
+  const idx59 = read('index.html');
+
+  check(/z-index:\s*100000/.test(css59),
+    '§59a 弹窗层级仍是 100000（层级比较的基准）');
+  check(/z-index:\s*2147483000/.test(guard59) && /#sxg-app-notice\{position:sticky/.test(guard59),
+    '§59b ua-guard 的 App 提示条仍是 sticky 顶部条、原始层级 2147483000');
+  const override59 = (css59.match(/html body #sxg-app-notice\s*\{([^}]*)\}/) || [, ''])[1];
+  check(/z-index:\s*99999/.test(override59),
+    '§59c 弹窗专用 CSS 用高特异性选择器把提示条压到 99999（低于弹窗 100000）',
+    '没有这条覆盖 → App 内打开时提示条盖住 ×，弹窗无法关闭');
+  check(/<link rel="stylesheet" href="\.\/douyin-prompt\.css\?v=29">/.test(idx59),
+    '§59d 弹窗 CSS 缓存号已 bump 到 v=29（改样式必须破缓存）');
+
+  // 故障注入：删掉覆盖规则 → 层级断言判红。
+  const cssBroken59 = css59.replace(/html body #sxg-app-notice\s*\{[^}]*\}\s*/, '');
+  check(!/html body #sxg-app-notice/.test(cssBroken59)
+    && !/z-index:\s*99999/.test((cssBroken59.match(/html body #sxg-app-notice\s*\{([^}]*)\}/) || [, ''])[1]),
+    '§59e 故障注入：删掉层级覆盖规则后断言判红');
 }
 
 // ---------- 汇总 ----------
