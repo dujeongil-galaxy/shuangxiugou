@@ -11,6 +11,15 @@
 
 ---
 
+## 零、新增卡片时 test-*.cjs 里的硬编码计数和等待数也会咬人（2026-12-03）
+
+- **现象**：新增江苏科盛 U 级卡后，`verify.mjs` 全绿，但 `scripts/test-stat-filter.cjs` 判红 6 项（可见 193≠194、badge 194≠195、hidden 109≠110、U 家数说明 3≠4）；`scripts/test-gf-search.cjs` 改完断言数后竟卡死 4 分钟不退出。
+- **根因**：这两个行为测试把卡片总数、U 家数写死在断言里（注释里也明说「数字仍写死，新增/改档卡时须同步更新」）；`test-gf-search.cjs` 除了断言数，还在 `untilTiers(3, 'U')` 里写死了等待的卡片数——实际有 4 张 U 卡时它永远等不到相等，6 秒超时后继续执行但状态已错位，还伴随 MutationObserver 反复刷警告。
+- **正确写法**：新增卡后，除 `verify.mjs` 的计数基准外，必须把 CI 挂载的行为测试也过一遍，重点查 `test-stat-filter.cjs`（可见/badge/hidden/U 说明）和 `test-gf-search.cjs`（`untilTiers` 等待数 + 断言数）。等待类 helper 的目标数必须与断言数一起改，否则脚本不是判红而是静默卡住。
+- **注入验证**：本次把 `untilTiers` 从 3 改 4 后，gf-search 从卡死变 17 项全过；stat-filter 六处数字同步后 38 项全过。
+
+---
+
 ## 零、往「证据来源」清单加条目会触发全站计数连锁（2026-12-03）
 
 - **现象**：给苹果、富士康详情页各补 2 条"辅助来源"后，`verify.mjs` 一次判红 8 项——证据总条数 553≠557、带链接 490≠492、公示区逐家 data 契约、无链接标注数、公告栏汇总数全部不一致。
@@ -539,7 +548,7 @@ stdout 在 `e.stdout` 里。不接`catch` 就会把所有「本该报错」的�
 | 内容 | 真实位置 |
 |---|---|
 | 53 张内置品牌卡 | `assets/index-YthXZ9eP.js`（压缩） |
-| 141 张自定义卡 | 根目录 `index.html` 的 `customCardsConfig` |
+| 142 张自定义卡 | 根目录 `index.html` 的 `customCardsConfig` |
 | `app/` 下的 Next.js 源码 | **未构建成线上页面** |
 
 仓库根目录另有一份同名 `index-YthXZ9eP.js` 是**非部署副本**，改它无效。
