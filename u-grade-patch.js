@@ -50,7 +50,7 @@
   var CARDNOTE_ATTR = 'data-sxg-dnote';
 
   // 与 bundle 内 tier:`U` 的卡一一对应（verify §2d-3 强制核对）
-  var U_BRANDS = ['三星', '宏碁', '三只松鼠'];
+  var U_BRANDS = ['三星', '宏碁', '三只松鼠', '江苏科盛汽车部件'];
   // 与 bundle 内 tier:`D` 的卡一一对应（verify §2e-4 强制核对）。
   // 2026-11-03 起为**空**：奇瑞已回退 C（bundle 内 tier:D 归零），
   // 当前唯一 D 级 BOSS直聘 是平台类目，只出现在静态证据板 + 详情页，没有 bundle 卡片。

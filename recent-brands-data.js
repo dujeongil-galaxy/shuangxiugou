@@ -2,8 +2,17 @@
    真相源：data/recent-brands.json（新增登记后重跑生成器）。*/
 window.__SXG_RECENT__ = {
   "displayCount": 5,
-  "total": 9,
+  "total": 10,
   "items": [
+    {
+      "slug": "kesheng",
+      "name": "江苏科盛汽车部件",
+      "date": "2026-12-03",
+      "kind": "新增品牌卡（证据不足）",
+      "grade": "U",
+      "note": "站长提供招聘线索、双休口径未核实，按证据缺失判 U 级",
+      "href": "brand/kesheng.html"
+    },
     {
       "slug": "threesquirrel",
       "name": "三只松鼠",
@@ -39,15 +48,6 @@ window.__SXG_RECENT__ = {
       "grade": "B",
       "note": "网友爆料「965 全员双休、取消大小周」；截至 11-15 无官方公告，11/20 待验证，评级维持 B 级",
       "href": "brand/hikvision.html#hikvision-rumor"
-    },
-    {
-      "slug": "hushangayi",
-      "name": "沪上阿姨",
-      "date": "2026-11-15",
-      "kind": "新增品牌卡",
-      "grade": "C",
-      "note": "五地门店招聘 JD 交叉：月休 2 天、班次 10–12 小时；加盟门店口径，非总部统一制度",
-      "href": "brand/hushangayi.html"
     }
   ]
 };

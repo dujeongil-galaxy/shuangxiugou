@@ -15,7 +15,7 @@
 //   2026-11-15 新增「沪上阿姨」C 级卡（门店招聘月休 2 天）：badge 181→182、可见 180→181、C 57→58、避雷 58→59、hidden 96→97。
 //   2026-11-20 口径复核（本次把数字对齐到当前数据）：badge 191、可见 190、红榜 85、B 42、避雷 61（C 60 + D 1）、hidden 106；
 //   2026-11-28 新增「三只松鼠」U 级卡（证据不足：双休口径零可采信证据，仅登记员工住宿保障争议）：badge 191→192，可见 190→191，hidden 106→107，U 卡 2→3（S/A/B/C 分档数不变）。
-//   85+42+63=190，另有 3 家 U 不在四格，合计 193（2026-11-20 新增网易游戏 B 级、2026-11-29 新增京东外卖 C 级）。数字仍写死，新增/改档卡时须同步更新本段。
+//   85+42+63=190，另有 4 家 U 不在四格，合计 194（2026-11-20 新增网易游戏 B 级、2026-11-29 新增京东外卖 C 级）。数字仍写死，新增/改档卡时须同步更新本段。
 //   2026-11-12 长城汽车 C→B 后按 rating-stats-patch.js 的 CORRECTIONS 对齐：B +1 / C -1。
 //   D 级 = 站长人工降级（现仅 BOSS直聘，2026-11-03 平台类目例外），计入避雷格；U 级不计入四格。
 //   2026-11-03：新增中国联通 B 级（站长线下核实一个城市，月休 8 天以上），B 级 +1。
@@ -119,8 +119,8 @@ function click(box) {
       .every((c) => (c.textContent || '').indexOf('待核实 · 无证据不作评级') === -1));
 
   const base = snapshot();
-  check('初始可见 193 张（badge 卡 194 张，虚拟卡被 class 隐藏）',
-    base.visible.length === 193 && base.total === 194,
+  check('初始可见 194 张（badge 卡 195 张，虚拟卡被 class 隐藏）',
+    base.visible.length === 194 && base.total === 195,
     { total: base.total, visible: base.visible.length });
 
   // ── U 级（2026-11-02 三星/宏碁证据不足改判）──
@@ -139,7 +139,7 @@ function click(box) {
   check('★ 四格下方有 U 级出口说明（否则四格合计与收录数对不上，看着像算错）',
     (() => {
       const n = window.document.getElementById('sxg-u-note');
-      return !!n && /另有\s*3\s*家/.test(n.textContent || '');
+      return !!n && /另有\s*4\s*家/.test(n.textContent || '');
     })());
 
   // —— 双休红榜：只显示 S/A ——
@@ -213,7 +213,7 @@ function click(box) {
   // —— 收录品牌：清除筛选 ——
   click(all);
   s = snapshot();
-  check('点「收录品牌」→ 清除筛选恢复可见 193 张（虚拟卡仍隐藏）', s.visible.length === 193,
+  check('点「收录品牌」→ 清除筛选恢复可见 194 张（虚拟卡仍隐藏）', s.visible.length === 194,
     { visible: s.visible.length, total: s.total });
   check('清除后无激活态', ['双休红榜', '大小周观察', '避雷预警'].every((lbl) => {
     const b = boxOf(lbl);
@@ -224,7 +224,7 @@ function click(box) {
   click(red);
   click(red);
   s = snapshot();
-  check('再点一次「双休红榜」= 取消筛选（可见 193 张）', s.visible.length === 193,
+  check('再点一次「双休红榜」= 取消筛选（可见 193 张）', s.visible.length === 194,
     { visible: s.visible.length, total: s.total });
 
   // —— 评级过滤行（U 级废除后不再注入按钮）——
@@ -236,7 +236,7 @@ function click(box) {
   click(red);
   s = snapshot();
   check('互斥前置：点红榜后隐藏 ' + (s.total - s.visible.length) + ' 张（含 class 隐藏的虚拟卡）',
-    s.hidden === 109, s.hidden); // total 194（含虚拟卡）- 可见 85 = 109
+    s.hidden === 110, s.hidden); // total 195（含虚拟卡）- 可见 85 = 110
   const allBtn = rowBtn('全部评级');
   if (allBtn) click(allBtn);
   s = snapshot();
@@ -278,8 +278,8 @@ function click(box) {
     try { await require('./_wait-cards.cjs')(window); } catch (e) { /* 落不到 175 时让下方断言报出真实数字 */ }
     await new Promise((r) => setTimeout(r, 450));
     const s2 = snapshot();
-  check('恢复全部卡片后可见回到 193 张（无卡丢失、无同 id 双卡）',
-    s2.visible.length === 193, { visible: s2.visible.length, total: s2.total });
+  check('恢复全部卡片后可见回到 194 张（无卡丢失、无同 id 双卡）',
+    s2.visible.length === 194, { visible: s2.visible.length, total: s2.total });
     const ids = [...window.document.querySelectorAll('div.bg-white.rounded-2xl.border')]
       .filter((c) => c.id).map((c) => c.id);
     check('自定义卡 id 无重复（自愈重建未造成双卡）',
