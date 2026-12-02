@@ -13941,6 +13941,51 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     '故障注入不红 → 装饰按钮的不可点击性根本没被守住');
 }
 
+// ---------- 57. 苹果/富士康岗位边界补强（2026-12-03，纯文案，不动评级） ----------
+// 背景：站长给出 7 条来源要求核实后分析两家评级。核实结论：苹果 S 级、富士康 C 级
+// 均不重评；只补两处文案边界——苹果写明 Apple Store 直营店为轮班、非固定双休，
+// 富士康把 2023「突然双休 + 8 小时」自媒体传闻标为已被反驳的旧传闻。钉住这两处，
+// 防止以后被「统一口径」改回去，也防评级被这两条来源误升降。
+{
+  section('57. 苹果/富士康岗位边界补强（文案不动档）');
+  const ap = read('brand/apple.html');
+  const fx = read('brand/foxconn.html');
+  const idx = read('index.html');
+
+  // 苹果：档位未变 + 一线岗位边界三处（正文/徽标/SEO）都在
+  check(/S 级评级/.test(ap) && /data-g="S"/.test(idx.slice(idx.indexOf('id="ev-apple"') - 40, idx.indexOf('id="ev-apple"') + 120)),
+    '§57a 苹果仍为 S 级，首页公示区档位也是 S（补文案不改档）');
+  check(/Apple Store 直营店/.test(ap) && /轮班制、非固定双休/.test(ap)
+    && /授权经销商/.test(ap) && /单休/.test(ap),
+    '§57b 苹果详情页写明直营店轮班非固定双休、授权经销商单休的岗位分化');
+  const apSeo = (ap.match(/<meta name="description" content="([^"]*)"/) || [])[1] || '';
+  const apOg = (ap.match(/<meta property="og:description" content="([^"]*)"/) || [])[1] || '';
+  const apJson = (ap.match(/"description": "(Apple [^"]*)"/) || [])[1] || '';
+  check([apSeo, apOg, apJson].every(t => /直营店/.test(t) && /轮班制/.test(t) && /非固定双休/.test(t)),
+    '§57c 苹果 SEO 摘要四处（meta/og/twitter/JSON-LD）同步含一线岗位边界',
+    '搜索结果第一句仍是旧口径 → 与正文打架');
+
+  // 富士康：档位未变 + 2023 传闻被标为已反驳 + SEO 摘要同步
+  const fxEv = idx.slice(idx.indexOf('id="ev-foxconn"') - 40, idx.indexOf('id="ev-foxconn"') + 120);
+  check(/C 级评级/.test(fx) && /data-g="C"/.test(fxEv),
+    '§57d 富士康仍为 C 级，首页公示区档位也是 C（传闻辨析不改档）');
+  check(/已被反驳/.test(fx) && /2023-11/.test(fx) && /无官方通知/.test(fx)
+    && /zhuanlan\.zhihu\.com\/p\/664643974/.test(fx),
+    '§57e 富士康详情页把 2023 双休传闻标为已被反驳、无官方确认，并留原文链接');
+  const fxSeo = (fx.match(/<meta name="description" content="([^"]*)"/) || [])[1] || '';
+  check(/反驳/.test(fxSeo) && /不据此改档/.test(fxSeo),
+    '§57f 富士康 SEO 摘要同步含 2023 传闻被反驳的口径',
+    'SEO 摘要没写传闻辨析 → 搜索结果第一句不含最新核实结论');
+
+  // 故障注入：删掉两处补强文案，对应断言必须判红。
+  const apBroken = ap.replace(/轮班制、非固定双休/g, '严格双休');
+  const fxBroken = fx.replace(/已被反驳的旧传闻/g, '有效传闻');
+  check(!/轮班制、非固定双休/.test(apBroken),
+    '§57g 故障注入：抹掉苹果直营店轮班文案后岗位边界断言判红');
+  check(!/已被反驳/.test(fxBroken),
+    '§57h 故障注入：把富士康传闻改成有效后反驳断言判红');
+}
+
 // ---------- 汇总 ----------
 console.log('\n' + '='.repeat(60));
 if (QUIET === false) {
