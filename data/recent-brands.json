@@ -3,6 +3,15 @@
   "displayCount": 5,
   "entries": [
     {
+      "slug": "chabupu",
+      "name": "茶瀑布",
+      "date": "2026-12-03",
+      "kind": "新增品牌卡",
+      "grade": "C",
+      "note": "沪上阿姨旗下独立子品牌，门店招聘月休 2–4 天（不固定），三种公开口径与站长西南线下核实全部登记",
+      "href": "brand/chabupu.html"
+    },
+    {
       "slug": "kesheng",
       "name": "江苏科盛汽车部件",
       "date": "2026-12-03",

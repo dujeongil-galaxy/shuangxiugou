@@ -15,7 +15,7 @@
 //   2026-11-15 新增「沪上阿姨」C 级卡（门店招聘月休 2 天）：badge 181→182、可见 180→181、C 57→58、避雷 58→59、hidden 96→97。
 //   2026-11-20 口径复核（本次把数字对齐到当前数据）：badge 191、可见 190、红榜 85、B 42、避雷 61（C 60 + D 1）、hidden 106；
 //   2026-11-28 新增「三只松鼠」U 级卡（证据不足：双休口径零可采信证据，仅登记员工住宿保障争议）：badge 191→192，可见 190→191，hidden 106→107，U 卡 2→3（S/A/B/C 分档数不变）。
-//   85+42+63=190，另有 4 家 U 不在四格，合计 194（2026-11-20 新增网易游戏 B 级、2026-11-29 新增京东外卖 C 级）。数字仍写死，新增/改档卡时须同步更新本段。
+//   85+42+64=191，另有 4 家 U 不在四格，合计 195（2026-11-20 新增网易游戏 B 级、2026-11-29 新增京东外卖 C 级、2026-12-03 新增茶瀑布 C 级）。数字仍写死，新增/改档卡时须同步更新本段。
 //   2026-11-12 长城汽车 C→B 后按 rating-stats-patch.js 的 CORRECTIONS 对齐：B +1 / C -1。
 //   D 级 = 站长人工降级（现仅 BOSS直聘，2026-11-03 平台类目例外），计入避雷格；U 级不计入四格。
 //   2026-11-03：新增中国联通 B 级（站长线下核实一个城市，月休 8 天以上），B 级 +1。
@@ -119,8 +119,8 @@ function click(box) {
       .every((c) => (c.textContent || '').indexOf('待核实 · 无证据不作评级') === -1));
 
   const base = snapshot();
-  check('初始可见 194 张（badge 卡 195 张，虚拟卡被 class 隐藏）',
-    base.visible.length === 194 && base.total === 195,
+  check('初始可见 195 张（badge 卡 196 张，虚拟卡被 class 隐藏）',
+    base.visible.length === 195 && base.total === 196,
     { total: base.total, visible: base.visible.length });
 
   // ── U 级（2026-11-02 三星/宏碁证据不足改判）──
@@ -169,8 +169,8 @@ function click(box) {
   // —— 避雷预警：显示 C + D（D 是 C 的加重版，站长人工降级，同属避雷）——
   click(lei);
   s = snapshot();
-  check('点「避雷预警」→ C/D 级可见（61 张 = C 60 + D 1；85+42+61=188，另有 2 家 U 不在四格；农行 11-04 C→A 后 -1，11-11 新增吉利 +1，11-12 长城 C→B 后 -1，11-13 新增小米汽车 +1 后同日人工介入 C→B -1）',
-    s.visible.length === 63 && s.visible.every((c) => ['C', 'D'].includes(tierOf(c))),
+  check('点「避雷预警」→ C/D 级可见（64 张 = C 63 + D 1；85+42+64=191，另有 4 家 U 不在四格；2026-12-03 新增茶瀑布 C 级 +1）',
+    s.visible.length === 64 && s.visible.every((c) => ['C', 'D'].includes(tierOf(c))),
     { visible: s.visible.length, tiers: [...new Set(s.visible.map((c) => tierOf(c)))] });
   const dInLei = s.visible.filter((c) => tierOf(c) === 'D');
   // 2026-11-03 站长拍板：奇瑞 D→C；当前唯一 D 级 = BOSS直聘（自定义卡，平台类目例外）。
@@ -213,7 +213,7 @@ function click(box) {
   // —— 收录品牌：清除筛选 ——
   click(all);
   s = snapshot();
-  check('点「收录品牌」→ 清除筛选恢复可见 194 张（虚拟卡仍隐藏）', s.visible.length === 194,
+  check('点「收录品牌」→ 清除筛选恢复可见 195 张（虚拟卡仍隐藏）', s.visible.length === 195,
     { visible: s.visible.length, total: s.total });
   check('清除后无激活态', ['双休红榜', '大小周观察', '避雷预警'].every((lbl) => {
     const b = boxOf(lbl);
@@ -224,7 +224,7 @@ function click(box) {
   click(red);
   click(red);
   s = snapshot();
-  check('再点一次「双休红榜」= 取消筛选（可见 193 张）', s.visible.length === 194,
+  check('再点一次「双休红榜」= 取消筛选（可见 195 张）', s.visible.length === 195,
     { visible: s.visible.length, total: s.total });
 
   // —— 评级过滤行（U 级废除后不再注入按钮）——
@@ -236,7 +236,7 @@ function click(box) {
   click(red);
   s = snapshot();
   check('互斥前置：点红榜后隐藏 ' + (s.total - s.visible.length) + ' 张（含 class 隐藏的虚拟卡）',
-    s.hidden === 110, s.hidden); // total 195（含虚拟卡）- 可见 85 = 110
+    s.hidden === 111, s.hidden); // total 196（含虚拟卡）- 可见 85 = 111
   const allBtn = rowBtn('全部评级');
   if (allBtn) click(allBtn);
   s = snapshot();
@@ -247,7 +247,7 @@ function click(box) {
   (async () => {
     const cCards = [...window.document.querySelectorAll('div.bg-white.rounded-2xl.border')]
       .filter((c) => tierOf(c) === 'C');
-    check('前置：DOM 中 C 级卡 60 张（2026-11-03 联通改判 B 级 + 2026-11-04 农行 C→A；含 BOSS直聘转 D 前口径、批量导入 29 张、11-11 新增吉利 +1、11-12 长城 C→B -1、11-13 新增小米汽车 +1、同日小米汽车 C→B 站长人工介入 -1）', cCards.length === 62, cCards.length);
+    check('前置：DOM 中 C 级卡 63 张（含 2026-12-03 新增茶瀑布 C 级）', cCards.length === 63, cCards.length);
     const removed = cCards.map((c) => {
       const p = c.parentNode; const nx = c.nextSibling;
       p.removeChild(c); return { c, p, nx };
@@ -256,8 +256,8 @@ function click(box) {
     const lei2 = boxOf('避雷预警');
     // 四格避雷数字是 bundle 手写常数（59）经 rating-stats-patch 修正为 61（C 60 + D 1），
     // 搜索卸载卡不改变盒子数字
-    check('搜索过滤（C 卡被卸载）后避雷盒仍是修正常数 63',
-      lei2 && lei2.children[0].textContent === '63', lei2 && lei2.children[0].textContent);
+    check('搜索过滤（C 卡被卸载）后避雷盒仍是修正常数 64',
+      lei2 && lei2.children[0].textContent === '64', lei2 && lei2.children[0].textContent);
     // ⚠️ 恢复前先清掉「MO 自愈在卸载窗口期重建的同 id 新卡」：
     // removeChild 后 MutationObserver 会触发 insertAllCustomCards 重建自定义卡
     //（降级插列表末）。若直接把旧节点插回原位，DOM 里会出现同 id 两张卡。
@@ -278,8 +278,8 @@ function click(box) {
     try { await require('./_wait-cards.cjs')(window); } catch (e) { /* 落不到 175 时让下方断言报出真实数字 */ }
     await new Promise((r) => setTimeout(r, 450));
     const s2 = snapshot();
-  check('恢复全部卡片后可见回到 194 张（无卡丢失、无同 id 双卡）',
-    s2.visible.length === 194, { visible: s2.visible.length, total: s2.total });
+  check('恢复全部卡片后可见回到 195 张（无卡丢失、无同 id 双卡）',
+    s2.visible.length === 195, { visible: s2.visible.length, total: s2.total });
     const ids = [...window.document.querySelectorAll('div.bg-white.rounded-2xl.border')]
       .filter((c) => c.id).map((c) => c.id);
     check('自定义卡 id 无重复（自愈重建未造成双卡）',

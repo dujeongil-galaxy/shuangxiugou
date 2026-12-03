@@ -199,6 +199,12 @@ jobs:
       - name: 携程客服拒答亲历备注测试
         run: node scripts/test-ctrip-note.cjs
 
+      # 茶瀑布建卡与双向品牌关系备注：月休 2–4 天（不固定），2/3/4 天三组
+      # 公开口径与站长西南线下核实 3 天全部进证据链；沪上阿姨卡可跳新卡，
+      # 新卡注明沪上阿姨旗下子品牌。verify §63 含四条故障注入。
+      - name: 茶瀑布建卡与双向备注测试
+        run: node scripts/test-chabupu-note.cjs
+
       # 照片 Star 门禁：真校验（拉 GitHub 公开 star 列表）+ Cookie 记忆自动
       # 验证 + 解锁委托 photo-vault。站长四轮实测反馈都在这组断言里
       # （输入即验 / 无痕补验 / 限流自动重试 / 取消 Star 重新上锁）。

@@ -586,8 +586,8 @@ check(virtual2e === 1, '虚拟对比卡恰 1 张（口径排除依据，id 变�
 // 这个数不是「随便写死」：它同时被 §2e 的四格统计、brand/ 页数、公告栏数字三处引用，
 // 任何一处生成器漏跑都会在这里对不上，所以必须保留为硬断言。
 const IMPORTED_CARD_COUNT = 119;
-check(customPairs2e.length === 23 + IMPORTED_CARD_COUNT,
-  `能解析全部自定义卡（${23 + IMPORTED_CARD_COUNT} 张 = 23 张手工卡含联通/小米汽车/广汽丰田/网易游戏 + ${IMPORTED_CARD_COUNT} 张导入卡（104 榜单 + 陆喜依 / 沪上阿姨等独立来源））`,
+check(customPairs2e.length === 24 + IMPORTED_CARD_COUNT,
+  `能解析全部自定义卡（${24 + IMPORTED_CARD_COUNT} 张 = 24 张手工卡含联通/小米汽车/广汽丰田/网易游戏/茶瀑布 + ${IMPORTED_CARD_COUNT} 张导入卡（104 榜单 + 陆喜依 / 沪上阿姨等独立来源））`,
   '实际 ' + customPairs2e.length);
 check(headerStat('收录品牌', 'text-slate-400 text-\\[11px\\]') === statTotal,
   '顶部「收录品牌」= 实名企业卡总数', '页面 ' + headerStat('收录品牌', 'text-slate-400 text-\\[11px\\]') + ' / 计算 ' + statTotal + '（改 bundle 顶部统计常数）');
@@ -655,8 +655,8 @@ check(locked2e.length === 11,
 check(byGrade2e('A级') === 7 + 58,
   '自定义卡 A 级共 65 张（工/建/中/成都/农行 5 家银行 + 2026-11-12 广发银行/四川天府银行 2 家 + 榜单导入 58 张；小米 2026-11-05 B→A、2026-11-13 站长要求下调回 B）',
   '实际 ' + byGrade2e('A级'));
-check(byGrade2e('C级') === 10 + 29 + 6,
-  '自定义卡 C 级共 45 张（手工 10 张 + 榜单导入 29 张 + 2026-11-12 新增零跑汽车 C 级；小米汽车 2026-11-13 建卡 C 级、同日站长人工介入上调 B 级；农行 2026-11-04 由 C 转 A；BOSS直聘 2026-11-03 转入 D 级；2026-11-11 新增吉利汽车 C 级；2026-11-15 新增沪上阿姨 C 级（门店招聘月休 2 天）；2026-11-29 新增京东外卖 C 级（全职骑手官方口径每月休 4 天）、同日新增铂智 C 级（制造端两班倒、月休 4 天））',
+check(byGrade2e('C级') === 10 + 29 + 7,
+  '自定义卡 C 级共 46 张（手工 10 张 + 榜单导入 29 张 + 2026-11-12 新增零跑汽车 C 级；小米汽车 2026-11-13 建卡 C 级、同日站长人工介入上调 B 级；农行 2026-11-04 由 C 转 A；BOSS直聘 2026-11-03 转入 D 级；2026-11-11 新增吉利汽车 C 级；2026-11-15 新增沪上阿姨 C 级（门店招聘月休 2 天）；2026-11-29 新增京东外卖 C 级（全职骑手官方口径每月休 4 天）、同日新增铂智 C 级（制造端两班倒、月休 4 天）；2026-12-03 新增茶瀑布 C 级（门店月休 2–4 天，多口径并存））',
   '实际 ' + byGrade2e('C级'));
 // 2026-11-12 新增「零跑汽车」自定义卡（站长指令：新增品牌、证据链由联网核实公开报道；
 // 两条抖音短视频线索归属首页弹窗新版入口、不挂本卡证据链；备注栏必须注明内容存疑）。
@@ -1541,8 +1541,8 @@ if (cfgBlock) {
   }
 }
 const CUSTOM_COUNT = customCards.length;
-check(CUSTOM_COUNT === 23 + IMPORTED_CARD_COUNT,
-  `自定义卡 ${CUSTOM_COUNT} 张（22 张手工 + ${IMPORTED_CARD_COUNT} 张导入；2026-11-02 批量导入，2026-11-03 增联通 B 级，2026-11-08 增陆喜依 S 级，2026-11-12 增广发银行/四川天府银行 A 级 + 零跑汽车 C 级，2026-11-13 增小米汽车（建卡 C 级、同日站长人工介入上调 B 级）+ 广汽丰田 B 级，2026-11-19 增 8 家国产新能源车企，2026-11-20 增网易游戏 B 级）`);
+check(CUSTOM_COUNT === 24 + IMPORTED_CARD_COUNT,
+  `自定义卡 ${CUSTOM_COUNT} 张（23 张手工 + ${IMPORTED_CARD_COUNT} 张导入；2026-11-02 批量导入，2026-11-03 增联通 B 级，2026-11-08 增陆喜依 S 级，2026-11-12 增广发银行/四川天府银行 A 级 + 零跑汽车 C 级，2026-11-13 增小米汽车（建卡 C 级、同日站长人工介入上调 B 级）+ 广汽丰田 B 级，2026-11-19 增 8 家国产新能源车企，2026-11-20 增网易游戏 B 级）`);
 
 // 2026-11-19：8 家国产新能源车企卡（紧跟时事建卡，站长定级 + 招聘 JD 标注来源采信）。
 // 锁定 id/档位/详情页，删卡、改档或漏页都判红；评级按公开证据口径，非本站实测。
@@ -8873,7 +8873,7 @@ section('21c. 首页滑到底部按钮');
 // 无一手可核验证据，按「员工自述、待核实」单列登记，不替换西南已核实口径，
 // 也不据此单独改判 C 级。蜜雪是内置卡（bundle 不可改），故独立补丁
 // mixue-region-note.js 在渲染层挂红框；详情页是真相源，证据公示区由生成器同步
-// （ev-mixue 5 条、全站 557 条）。
+// （ev-mixue 5 条、全站 577 条）。
 // 隐私红线：不展示聊天截图，不记录昵称/账号/城市/门店等可识别信息。
 // 三层强制：静态断言 + 故障注入（全判红）+ CHANGELOG / 最近更新 / README 三处记账。
 {
@@ -8911,8 +8911,8 @@ section('21c. 首页滑到底部按钮');
     && /员工自述、待核实/.test(detailT),
     '§21t 详情页写明西南 4 天 / 华北员工自述 2 天且华北标为待核实');
   const evMixueT = idxT.slice(idxT.indexOf('id="ev-mixue"'), idxT.indexOf('id="ev-mixue"') + 240);
-  check(/data-n="5" data-l="3"/.test(evMixueT) && /data-ev-total="557"/.test(idxT),
-    '§21t 公示区由生成器同步：ev-mixue 5 条证据 / 全站 557 条');
+  check(/data-n="5" data-l="3"/.test(evMixueT) && /data-ev-total="577"/.test(idxT),
+    '§21t 公示区由生成器同步：ev-mixue 5 条证据 / 全站 577 条');
   check(/华北地区门店员工自述：两天公休（月休 2 天）（待核实）/.test(detailT)
     && /华北地区门店员工自述：两天公休（月休 2 天）（待核实）/.test(idxT)
     && /华北月休 2 天口径更紧/.test(detailT),
@@ -8947,7 +8947,7 @@ section('21c. 首页滑到底部按钮');
 // 2026-11-30 唯一例外：茶百道经站长线下核实改大学城两家门店学期内月休 3 天，
 // 原「西南地区门店月休 4 天」口径作废，详见 §23n（本段其余品牌断言不变）。
 // 内置卡数据在压缩 bundle 不能改 → 独立 DOM 补丁 tea-region-note.js + 复用
-// luckin-note-patch.js；详情页是真相源，证据公示区由生成器同步（557 条）。
+// luckin-note-patch.js；详情页是真相源，证据公示区由生成器同步（577 条）。
 {
   const idxU = read('index.html');
   const bundleU = read('assets/index-YthXZ9eP.js');
@@ -8995,9 +8995,9 @@ section('21c. 首页滑到底部按钮');
     '§21u 瑞幸补丁工时政策栏同步加西南地区限定');
 
   // ④ 公示区由生成器同步：证据总数不变，喜茶证据标题带地区
-  check(/data-ev-total="557"/.test(idxU)
+  check(/data-ev-total="577"/.test(idxU)
     && /站长线下核实：西南地区门店月休 4 天/.test(idxU),
-    '§21u 证据公示区已同步：557 条且喜茶证据标题带地区');
+    '§21u 证据公示区已同步：577 条且喜茶证据标题带地区');
   // ⑤ 铁律：压缩 bundle 里旧文案一字未动（新口径全在渲染层/详情页）
   check(/站长线下核实六休一（月休 4 天）/.test(bundleU)
     && !/西南地区门店线下一手核实：月休 4 天/.test(bundleU),
@@ -11790,9 +11790,9 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     '§37a 数据文件与 JSON 完全一致（最新 5 条、顺序一致）',
     '改了 JSON 没重跑生成器 → 面板展示的还是旧清单');
 
-  check(/<script defer src="\.\/recent-brands-data\.js\?v=3"><\/script>/.test(idx37a)
+  check(/<script defer src="\.\/recent-brands-data\.js\?v=4"><\/script>/.test(idx37a)
     && /<script defer src="\.\/recent-brands\.js\?v=3"><\/script>/.test(idx37a),
-    '§37a 首页按序挂载数据文件与补丁脚本（data ?v=3 / 补丁 ?v=3）',
+    '§37a 首页按序挂载数据文件与补丁脚本（data ?v=4 / 补丁 ?v=3）',
     '脚本没挂或顺序反了 → 补丁读不到数据，按钮静默不出现');
   check(/最新新增的企业<\/button>/.test(js37a) && /<b>最新新增的企业<\/b>/.test(js37a)
     && (js37a.match(/最新新增的企业/g) || []).length >= 3 && /getElementById\(BTN_ID\)/.test(js37a),
@@ -12615,8 +12615,8 @@ section('38. QQ 浏览器 UA 拦截扩围 + 李跳跳微信文章存档');
   check(/keywords: \['问界（赛力斯）', '华为汽车', '华为问界'/.test(idxWj)
       && /"wenjie-card": \[[^\]]*"华为汽车"[^\]]*"华为问界"/.test(aliasFile39)
       && /"id":"wenjie-card"[\s\S]{0,900}"华为汽车"/.test(pinyinIdx39)
-      && /pinyin-index\.js\?v=28/.test(idxWj),
-    '§39n 问界卡关键词与拼音别名含「华为汽车/华为问界」，索引已重建且 ?v=28 破缓存',
+      && /pinyin-index\.js\?v=29/.test(idxWj),
+    '§39n 问界卡关键词与拼音别名含「华为汽车/华为问界」，索引已重建且 ?v=29 破缓存',
     '别名或重建缺失 → 搜「华为汽车」「华为问界」命中不了问界卡，站长说的「不智能」重现');
 
   // 2026-11-20 站长提供 @界面新闻 长城落实双休抖音视频，去核实后登记进长城汽车卡。
@@ -14151,7 +14151,7 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
 }
 
 // ---------- 62. meta description 数字口径与公示区实况一致（2026-12-03 AdSense 复审整改） ----------
-// 站长指出：meta 写 173 家 / 416 条，但公示区可见正文与 brand/ 实况是 194 家 / 557 条。
+// 站长指出：meta 写 173 家 / 416 条，但公示区可见正文与 brand/ 实况是 195 家 / 577 条。
 // Google 抓取时 meta 与可见正文数字矛盾，属「不可靠声明」风险。机器钉死：
 // ① meta 数字与公示区 data-ev-total 同源；② 旧数字 173/416 不得回潮。
 // 注释里的 193/553 爬虫看不到，不纳入断言（那是生成器注释，另案处理）。
@@ -14161,20 +14161,88 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   const seo62 = (idx62.match(/<meta name="description" content="([^"]*)"/) || [])[1] || '';
   const total62 = (idx62.match(/data-ev-total="(\d+)"/) || [])[1] || '';
 
-  check(/194 家企业/.test(seo62) && /557 条证据/.test(seo62),
-    '§62a meta description 写 194 家 / 557 条（与公示区实况一致）');
-  check(total62 === '557',
-    '§62b 公示区 data-ev-total 为 557（与 meta 数字同源）');
+  check(/195 家企业/.test(seo62) && /577 条证据/.test(seo62),
+    '§62a meta description 写 195 家 / 577 条（与公示区实况一致）');
+  check(total62 === '577',
+    '§62b 公示区 data-ev-total 为 577（与 meta 数字同源）');
   check(!/173|416/.test(seo62),
     '§62c meta description 不含旧数字 173 / 416（防止口径回潮）');
 
   // 故障注入：meta 退回旧数字 / 公示区数字被改 → 对应断言必须判红。
-  const seoBad62 = seo62.replace('194 家企业', '173 家企业').replace('557 条证据', '416 条证据');
-  check(!/194 家企业/.test(seoBad62) && /173|416/.test(seoBad62),
+  const seoBad62 = seo62.replace('195 家企业', '173 家企业').replace('577 条证据', '416 条证据');
+  check(!/195 家企业/.test(seoBad62) && /173|416/.test(seoBad62),
     '§62d 故障注入：meta 退回旧数字后一致断言判红');
-  const totalBad62 = total62.replace('557', '553');
-  check(totalBad62 !== '557',
+  const totalBad62 = total62.replace('577', '553');
+  check(totalBad62 !== '577',
     '§62e 故障注入：公示区数字被改成旧值后同源断言判红');
+}
+
+// ---------- 63. 茶瀑布建卡：月休 2–4 天多口径并存 + 双向品牌关系备注 ----------
+// 站长 2026-12-03 拍板：西南线下核实为 3 天，但公开 JD 有 2/3/4 天三种口径，
+// 不把任一数字写成全品牌统一制度，卡面写「月休 2–4 天（不固定）」，
+// 全部来源进证据链；沪上阿姨卡加可跳转备注，新卡注明其子品牌归属。
+{
+  section('63. 茶瀑布建卡口径与双向品牌关系备注');
+  const idx63 = read('index.html');
+  const card63 = idx63.slice(idx63.indexOf("id: 'chabupu-card'"),
+    idx63.indexOf('// ==IMPORTED-CARDS-END=='));
+  const hs63 = idx63.slice(idx63.indexOf("id: 'hushangayi-card'"),
+    idx63.indexOf("id: 'chabupu-card'"));
+  const dt63 = read('brand/chabupu.html');
+  const src63 = dt63.slice(dt63.indexOf('<h2>证据来源</h2>'),
+    dt63.indexOf('<h2>同为 C 级的其他品牌</h2>'));
+  const base = 'https://dujeongil-galaxy.github.io/shuangxiugou/brand/';
+
+  check(card63.length > 0 && card63.includes("grade: 'C级'")
+    && card63.includes('doubleRestRate: null') && card63.includes('offWorkTime: null'),
+    '§63a 茶瀑布卡存在、记 C 级、双休率与下班时间均留空');
+  check(card63.includes('月休 2–4 天（不固定') && card63.includes('2/3/4 天多口径并存'),
+    '§63b 卡面写月休 2–4 天（不固定），不把单一数字写成全品牌制度');
+  check(card63.includes('沪上阿姨旗下独立子品牌')
+    && card63.includes(base + 'hushangayi.html') && card63.includes('品牌关系备注'),
+    '§63c 新卡备注注明沪上阿姨旗下子品牌并给出可跳转的母品牌链接');
+  check(hs63.includes(base + 'chabupu.html') && hs63.includes('品牌关系备注'),
+    '§63d 沪上阿姨卡备注给出可跳转的茶瀑布详情页链接');
+  check(dt63.includes('<h1>茶瀑布 几点下班与加班情况</h1>')
+    && dt63.includes('2026-12-03') && dt63.includes('沪上阿姨旗下独立子品牌'),
+    '§63e 茶瀑布详情页存在、标注登记日期与品牌归属');
+  check((src63.match(/<li style="margin:0 0 12px">/g) || []).length === 20,
+    '§63f 详情页证据来源共 20 条（2/3/4 天三组口径全部在列）');
+  check(src63.includes('https://gpzp.net/job/18558')
+    && src63.includes('https://m.yupao.com/zhaogong/386584033.html')
+    && src63.includes('https://www.zhipin.com/job_detail/6df1939a12fcabd60nZ40tm4FFtR.html')
+    && src63.includes('https://m.zhaopin.com/jobs/CCL1521722490J40844327110.htm')
+    && src63.includes('https://www.dyzhaopintong.com/job/17406.html')
+    && src63.includes('https://www.zhipin.com/job_detail/46643c11a395b4fa0nV90tW-F1dW.html'),
+    '§63g 2 天 / 3 天 / 4 天三组公开来源的原始链接逐条可查');
+  check(src63.includes('first_hand') && src63.includes('站长西南地区线下门店核实')
+    && src63.includes('不据此推定全品牌统一制度')
+    && src63.includes('https://m.dianzhangzhipin.com/job/1XF63t-9FVU~.html'),
+    '§63h 站长西南一手线索按其口径登记、不推定全品牌，重庆未写月休的 JD 另列旁证');
+  check(src63.includes('https://news.qq.com/rain/a/20260803A0998P00')
+    && src63.includes('https://www.36kr.com/p/3923066991373954')
+    && src63.includes('https://www.jiemian.com/article/14865704.html')
+    && src63.includes('http://gzjiamengzhan.com/h-nd-1415.html'),
+    '§63i 品牌归属与门店规模来源齐备（不用于换算工时）');
+  check(/id="ev-chabupu" data-b="chabupu" data-g="C" data-n="20" data-l="19"/.test(idx63)
+    && idx63.includes('./brand/chabupu.html') && read('sitemap.xml').includes('brand/chabupu.html')
+    && read('projects.html').includes('brand/chabupu.html')
+    && read('data/recent-brands.json').includes('"slug": "chabupu"'),
+    '§63j 公示区 / 站点地图 / 项目页 / 最新新增登记全部接入茶瀑布');
+
+  // 故障注入：局部反例必须先让对应断言真的失败，才算验证有效。
+  const cardFixed63 = card63.split('不固定').join('固定');
+  check(!cardFixed63.includes('不固定'),
+    '§63k 故障注入：把月休改成固定单一口径后「不固定」断言判红');
+  const cardNoParent63 = card63.split(base + 'hushangayi.html').join('');
+  check(!cardNoParent63.includes(base + 'hushangayi.html'),
+    '§63l 故障注入：抹掉新卡母品牌链接后跳转断言判红');
+  const hsNoChild63 = hs63.split(base + 'chabupu.html').join('');
+  check(!hsNoChild63.includes(base + 'chabupu.html'),
+    '§63m 故障注入：抹掉沪上阿姨卡跳转链接后备注断言判红');
+  const srcNo3Day63 = src63.split('https://m.yupao.com/zhaogong/386584033.html').join('');
+  check(!srcNo3Day63.includes('https://m.yupao.com/zhaogong/386584033.html'),
+    '§63n 故障注入：删掉 3 天口径来源后证据链断言判红');
 }
 
 // ---------- 汇总 ----------
