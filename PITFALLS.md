@@ -11,6 +11,10 @@
 
 ---
 
+## 零、把 fixed 悬浮按钮搬进 static 容器，必须同时盖掉四样定位属性（2026-12-04）
+
+搬家的按钮各自在源 `<style>` 里写死 `position:fixed; right:14px; bottom:calc(...); z-index:9000`，只用 `header div[data-hdr-acts] > #id { position:relative }` 盖 position 不够：`right` / `bottom` 残留会让按钮仍贴在视口边缘，`z-index:9000` 会浮在弹窗之上抢点击。必须一次性清成 `position:relative !important; right:auto !important; bottom:auto !important; z-index:auto !important`，并用高特异性选择器（容器 + `> #id`）压过源脚本的 `#id`。另有两个隐藏坑：① `bottom-button.js` 的 `.sxg-at-bottom` 会在页面滚到底时把按钮 `opacity:0` 隐藏，按钮挪到顶栏后必须在顶栏作用域里强制 `opacity:1; visibility:visible; pointer-events:auto`，否则用户滚到底就看不到「友情链接」；② 断点切换时 fab-dock 可能先把节点收编进 `#sxg-fab-dock`，还原逻辑必须先判断 `parentNode.id === 'sxg-fab-dock'` 就跳过，否则两边抢同一个节点，`moveOut()` 把按钮插回 body 时 fab-dock 又搬走，来回切会丢节点。真浏览器验收要看 `elementFromPoint` 命中的是弹窗 × 本身，不能只看按钮在 DOM 里存在。
+
 ## 零、新增收录卡会连锁到 bundle 顶部数字、tab 角标与四格常数（2026-12-03）
 
 - **现象**：茶瀑布卡建好、公示区生成器也重跑过，`verify.mjs` 仍报「顶部收录品牌」「tab 角标」「避雷预警」三项不一致。
