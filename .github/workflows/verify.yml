@@ -381,6 +381,11 @@ jobs:
       - name: 顶栏全部展开与帮助入口常显测试
         run: node scripts/test-header-expand.cjs
 
+      # 2026-12-04 悬浮按钮归位顶栏：5 组整组搬进 header、幂等、断点宽窄双向还原、
+      # 窄屏 dock 节点不抢、居左换行样式、近底部强制可见，三条故障注入。配套 verify §64。
+      - name: 悬浮按钮归位顶栏测试
+        run: node scripts/test-header-float-migrate.cjs
+
       # 2026-11-12 §36v 站长「平台变少 / 以后不要出现误拦截」：
       # 分享弹窗 14 个平台恒定渲染、弹窗 DOM 零外链特征（无 <a>/href/target=_blank，
       # 分享接口地址不进 DOM）、外链走 window.open、被拦时复制链接并明说。
