@@ -3650,4 +3650,12 @@ verify 新增 §23m 扫两个品牌页 + index 自定义卡 + 备注补丁 + 缓
 
 **根因与坑**：① 竖列补丁不是「把节点 append 进容器」就完事——`IDS` 搬迁清单、`kids` 的 fixed 清理选择器、`sizeTargets` 的缩放选择器是三张独立清单，只加清单会让按钮搬过去却仍保持 `position:fixed` 飞回原位，只加缩放会让按钮搬过去却不跟随 hover 放大；源 `ai-link.js` 还自带 `:hover{scale(1.08)}`，必须用更高特异性的 `!important` 规则盖掉。② CDP 真浏览器验收时 `.dyp` 弹窗遮罩会拦鼠标，`elementFromPoint` 命中的是遮罩，读到的 transform 还是默认值，很容易误判「hover 没生效」——本次先测出 `hovered:false`，清掉遮罩后同一坐标即 `matrix(1.22)`。③ 临时 CDP 脚本里的 ROOT 若写成正斜杠字符串，`path.join(ROOT, '/index.html')` 在 Windows 得到反斜杠路径，`startsWith(ROOT)` 失配导致静态服务全程 404，页面空白却以为补丁没生效；ROOT 必须先 `path.resolve()` 归一化。④ 全量校验必须在仓库目录下跑：`§21h-10a` 用相对路径 `existsSync('brand/huawei.html')`，从会话工作目录启动会误报一条无关红。
 
+## 第一百二十一章：「尊重减少动态效果」不能把功能一起关掉，hover 放大是功能不是动画（2026-12-04 7c46f869）
+
+**现象**：站长复核右侧竖列后直接指出「鼠标放置会变大」没做到——除了颜色变化，按钮尺寸纹丝不动。真浏览器量测：normal 下 AI 55→63px，reduce 下 52→52px，但 hover 背景色照变。
+
+**根因**：上一版在 `@media (prefers-reduced-motion:reduce)` 里写了 `transform:none!important`，把表达「悬停放大」的 `transform` 跟仅为装饰的 `transition` 一起关掉；而源脚本的 hover 背景色规则没有被媒体查询关掉，于是用户只看到颜色变化。只测默认 media 就宣称「hover 会变大」，漏掉了系统偏好这一整类用户。
+
+**判据**：① `prefers-reduced-motion` 只关 `transition` / `animation`，不碰 `transform`、尺寸、flex 排列这类承载状态与可点区域的属性——减动效是「不要动画」，不是「不要功能」；② hover 验收必须至少跑 normal 与 reduce 两遍并量真实 px，不能只看 `matches(':hover')` 或默认模式；③ 多个按钮共用一套交互、其中一个颜色例外时，把「暗色名单」和「颜色锁」拆成独立变量（本次 `kidsNoAi` / `aiAll`），别让例外成员混进共用数组；④ 排序要求（AI 必须在提醒之上）要钉进 IDS 顺序断言，且测试节点在原始 DOM 里的顺序要和竖列顺序不同，才能证明是清单在排而不是 DOM 在排。
+
 **判据**：① 往组合式 UI 容器加成员，逐处核对「搬迁 / 清栈位 / 交互样式」三张清单，断言分别钉住，故障注入「从清单摘掉新成员」必须判红；② 真浏览器验证 hover 前先移除已知遮罩，并回报 `elementFromPoint` 命中节点，不能只看 `matches(':hover')`；③ Windows 下 CDP 临时脚本的路径一律 `path.resolve()`；④ 校验脚本从仓库根执行，遇到与本次改动无关的断言红先查工作目录再查代码。
