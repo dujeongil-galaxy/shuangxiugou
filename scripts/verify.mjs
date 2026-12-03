@@ -14316,6 +14316,60 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     '§64n 故障注入：把断点反转（窄屏生效）后断点断言判红');
 }
 
+// ---------- 65. README 摘要与全家数字口径整理（2026-12-04） ----------
+// 整理三件事：导航章节误插的逐条更新记录外移、最近更新摘要与标题声明的条数对齐、
+// README / README-详情 / 核实清单三处的卡片与收录数字回到同一口径（196 张 / 195 家）。
+// 规则不能只写文档：本节机器钉死，三条故障注入分别验证回流会判红。
+{
+  const rd65 = read('README.md');
+  const det65 = read('README-详情.md');
+  const cl65 = read('员工实测数据核实修改清单.md');
+
+  // 1) 最近更新摘要：标题声明「最近三条」且章节内确实是三条带哈希的记录
+  const huStart = rd65.indexOf('## 🆕 最近更新');
+  let huSec = huStart >= 0 ? rd65.slice(huStart) : '';
+  const huEnd = [huSec.indexOf('\n---', 5), huSec.indexOf('\n## ', 5)]
+    .filter((x) => x > 0).sort((a, b) => a - b)[0];
+  if (huEnd) huSec = huSec.slice(0, huEnd);
+  const huItems = huSec.match(/^- \*\*20\d\d-\d\d-\d\d · 提交 `[0-9a-f]{7,}`/gm) || [];
+  check(/## 🆕 最近更新（最近三条）/.test(rd65)
+    && huItems.length === 3,
+    '§65a README 最近更新摘要标题声明三条、章节内恰好三条带真实哈希（多一条即判红）');
+
+  // 2) 导航章节只列可用性分组，不混逐条更新记录（该记录已在 CHANGELOG / 最近更新.md）
+  const navStart = rd65.indexOf('## 🧭 同类项目导航');
+  let navSec = navStart >= 0 ? rd65.slice(navStart) : '';
+  const navEnd = navSec.indexOf('\n---', 5);
+  if (navEnd > 0) navSec = navSec.slice(0, navEnd);
+  check(!/20\d\d-\d\d-\d\d · 提交 `[0-9a-f]{7,}`/.test(navSec),
+    '§65b 同类项目导航章节无逐条更新记录（错位回流即判红）');
+
+  // 3) README 无过期硬编码：旧卡片合计、写死的 bundle 版本、旧收录家数
+  check(!/共 191 张/.test(rd65)
+    && !/index-YthXZ9eP\.js\?v=50/.test(rd65)
+    && !/192 家/.test(rd65),
+    '§65c README 无过期的卡片合计 / bundle 版本号 / 收录家数硬编码');
+
+  // 4) 三处口径同源：卡片 53+143=196，虚拟卡一张，实际收录 195 家
+  check(/53 张内置品牌卡 \+ 143 张自定义卡（共 196 张/.test(rd65)
+    && /合计 196 张（53 内置 \+ 143 自定义）/.test(det65)
+    && /实际收录企业 195 家/.test(det65)
+    && /53 张内置卡 \+ 143 张自定义卡 = 196 张/.test(cl65)
+    && /收录 195 家/.test(cl65),
+    '§65d README / README-详情 / 核实清单三处卡片与收录口径同源（196 张 / 195 家）');
+
+  // 5) 故障注入：局部反例必须让对应断言真的失败
+  const rd65Extra = huSec + '\n- **2026-12-03 · 提交 `b287a1fc`**（chore）：更早一条。';
+  check((rd65Extra.match(/^- \*\*20\d\d-\d\d-\d\d · 提交 `[0-9a-f]{7,}`/gm) || []).length === 4,
+    '§65e 故障注入：摘要多塞一条后条数断言判红');
+  const navBad65 = navSec + '\n- 2026-11-29 · 提交 `03d9da68` —— 错位记录。';
+  check(/20\d\d-\d\d-\d\d · 提交 `[0-9a-f]{7,}`/.test(navBad65),
+    '§65f 故障注入：更新记录回流导航章节后断言判红');
+  const rd65Old = rd65.replace('共 196 张', '共 191 张').replace('195 家', '192 家');
+  check(/共 191 张/.test(rd65Old) && /192 家/.test(rd65Old),
+    '§65g 故障注入：旧数字回潮后口径断言判红');
+}
+
 // ---------- 汇总 ----------
 console.log('\n' + '='.repeat(60));
 if (QUIET === false) {
