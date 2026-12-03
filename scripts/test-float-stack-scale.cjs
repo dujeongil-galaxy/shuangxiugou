@@ -67,13 +67,14 @@ console.log('test-float-stack-scale.cjs —— 右侧竖列整合 + 默认稍大
   const w = dom.window, d = w.document;
   const stack = d.getElementById('sxg-float-stack');
   check('① 桌面建竖列容器', !!stack);
-  const expect = ['sxg-remind-btn', 'sxg-video-btn', 'sxg-ai-fab',
+  const expect = ['sxg-ai-fab', 'sxg-remind-btn', 'sxg-video-btn',
     'sxg-bottom-btn', 'sxg-nav', 'sxg-top-btn'];
   check('① 六组节点全进竖列（含 AI 对话）',
     expect.every(id => stack && stack.querySelector('#' + id)));
-  check('① AI 按钮夹在视频与友情链接之间，TOP 仍在列底',
+  // HTML 里 AI 原本排在视频之后；竖列必须按 IDS 把它提到列首（提醒之上）
+  check('① AI 被提到提醒之上（列首），TOP 仍在列底',
     [...stack.children].map(el => el.id).join(',')
-      === 'sxg-remind-btn,sxg-video-btn,sxg-ai-fab,sxg-bottom-btn,sxg-nav,sxg-top-btn');
+      === 'sxg-ai-fab,sxg-remind-btn,sxg-video-btn,sxg-bottom-btn,sxg-nav,sxg-top-btn');
   check('① 导航子项随容器一起走',
     !!stack.querySelector('#sxg-nav-evidence') && !!stack.querySelector('#sxg-nav-ver'));
   check('① 验收标记 ready', d.documentElement.getAttribute('data-sxg-float-stack-ready') === 'ready');
@@ -103,16 +104,23 @@ console.log('test-float-stack-scale.cjs —— 右侧竖列整合 + 默认稍大
   check('② AI 按钮同样清 fixed 栈位 + 默认/hover 缩放',
     (css.match(/#sxg-float-stack > #sxg-ai-fab/g) || []).length >= 3
     && /#sxg-float-stack > #sxg-ai-fab:hover/.test(css));
+  check('② AI 颜色锁死 #0F766E，暗色名单剔除 AI',
+    /background:#0F766E!important;color:#fff!important/.test(css)
+    && /var kidsNoAi = kidsArr\.filter/.test(SRC)
+    && /kidsNoAi \+ '\{background:#1e2429/.test(SRC));
+  const reduceTail = css.slice(css.indexOf('prefers-reduced-motion:reduce'));
+  check('② 减动效只关过渡不关缩放（hover 仍变大）',
+    /@media \(min-width:641px\) and \(prefers-reduced-motion:reduce\)\{/.test(css)
+    && /transition:none!important/.test(reduceTail) && !/transform:none!important/.test(reduceTail));
 }
 
 // ③ 尺寸常量关系
 {
   const api = mkDom(false).window.SXGFloatStack;
   check('③ 默认稍大、hover 更大', api.BASE === 1.06 && api.HOVER === 1.22 && api.BASE < api.HOVER);
-  check('③ 六组清单齐全含 AI 与导航串',
+  check('③ 六组清单齐全，AI 列首、TOP 列底',
     api.IDS.length === 6 && api.IDS.includes('sxg-nav') && api.IDS.includes('sxg-ai-fab')
-    && api.IDS.indexOf('sxg-ai-fab') > api.IDS.indexOf('sxg-video-btn')
-    && api.IDS.indexOf('sxg-ai-fab') < api.IDS.indexOf('sxg-bottom-btn')
+    && api.IDS[0] === 'sxg-ai-fab' && api.IDS[1] === 'sxg-remind-btn'
     && api.IDS[api.IDS.length - 1] === 'sxg-top-btn');
 }
 
@@ -122,7 +130,8 @@ console.log('test-float-stack-scale.cjs —— 右侧竖列整合 + 默认稍大
   const d = dom.window.document;
   check('④ 窄屏不建竖列容器', !d.getElementById('sxg-float-stack'));
   check('④ 窄屏节点仍在 body',
-    ['sxg-remind-btn', 'sxg-nav', 'sxg-top-btn'].every(id => d.getElementById(id).parentNode === d.body));
+    ['sxg-ai-fab', 'sxg-remind-btn', 'sxg-nav', 'sxg-top-btn']
+      .every(id => d.getElementById(id).parentNode === d.body));
 
   // 从窄屏切宽屏
   Object.defineProperty(dom.window, 'matchMedia', {
@@ -141,7 +150,8 @@ console.log('test-float-stack-scale.cjs —— 右侧竖列整合 + 默认稍大
   });
   dom.window.SXGFloatStack.sweep();
   check('④ 切回窄屏节点回 body',
-    ['sxg-remind-btn', 'sxg-nav', 'sxg-top-btn'].every(id => d.getElementById(id).parentNode === d.body));
+    ['sxg-ai-fab', 'sxg-remind-btn', 'sxg-nav', 'sxg-top-btn']
+      .every(id => d.getElementById(id).parentNode === d.body));
   check('④ 切回窄屏标记清除',
     d.documentElement.getAttribute('data-sxg-float-stack-ready') === 'idle');
 }
@@ -185,6 +195,17 @@ console.log('test-float-stack-scale.cjs —— 右侧竖列整合 + 默认稍大
       .test(restored));
   const idsNoAi = SRC.match(/var IDS\s*=\s*\[([\s\S]*?)\];/)[1].split("'sxg-ai-fab',").join('');
   check('⑦ 故障注入：从清单摘掉 AI 后断言判红', !idsNoAi.includes("'sxg-ai-fab'"));
+  const idsAiLast = idsNoAi.trim().replace(/\s/g, '') + ",'sxg-ai-fab'";
+  check('⑦ 故障注入：AI 挪到列底后列首断言判红', !idsAiLast.startsWith("'sxg-ai-fab'"));
+  const noAiColor = SRC.split('background:#0F766E!important;color:#fff!important;')
+    .join('background:#1e2429!important;color:#5eead4!important;');
+  check('⑦ 故障注入：AI 绿色锁被换掉后颜色断言判红',
+    !/background:#0F766E!important;color:#fff!important/.test(noAiColor));
+  const reduceOff = SRC.replace(
+    "'  ' + allSel + '{transition:none!important}'",
+    "'  ' + allSel + '{transform:none!important;transition:none!important}'");
+  check('⑦ 故障注入：减动效恢复关缩放后断言判红',
+    /transform:none!important/.test(reduceOff.slice(reduceOff.indexOf('prefers-reduced-motion:reduce'))));
 }
 
 console.log('========== 结果：' + passed + ' 项通过，' + failed + ' 项失败 ==========');

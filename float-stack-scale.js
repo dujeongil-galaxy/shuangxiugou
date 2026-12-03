@@ -9,8 +9,13 @@
        · 「不只是渐变，是按钮会放大」——要的是尺寸真的变大；
        · 「按钮稍微大点，放上去再大」——默认就比原来稍大，悬停再放更大。
      本补丁取代 float-hover-scale.js（后者停挂但文件保留可复用）。
-     2026-12-04 站长追加：左下角绿色 AI 对话按钮（#sxg-ai-fab）也并进同一竖列，
-     夹在视频与友情链接之间；TOP 仍留在列底。窄屏依旧交 fab-dock 收编。
+     2026-12-04 站长追加：左下角绿色 AI 对话按钮（#sxg-ai-fab）并进同一竖列，
+     位置固定在最上面（提醒按钮之上）；颜色是唯一例外，默认 / hover / 暗色
+     一律锁死 #0F766E，不跟随其他按钮的 hover 变色与暗色换肤。TOP 仍留列底。
+     窄屏依旧交 fab-dock 收编。
+     同日复核：站长环境开了系统「减少动态效果」，旧兜底把 transform 一并关掉，
+     结果 hover 只剩源脚本的颜色变化、尺寸纹丝不动——判为 bug。减动效现在只
+     取消过渡动画，尺寸放大照常生效（瞬时到位），hover 必须真变大是硬需求。
 
    实现纪律（守住项目红线）：
      1) 只搬 DOM + 只注入一段 <style>；不改压缩 bundle、不改 5 个源脚本
@@ -22,7 +27,8 @@
         scale 不占布局流，hover 放大不顶开相邻按钮。
      4) 断点：只在桌面端（>640px）生效；窄屏按钮由 fab-dock.js 收编成右侧
         dock 宽条，本补丁完全不介入；resize 跨断点双向还原、按原索引归位。
-     5) 尊重 prefers-reduced-motion：系统要求减动效时不缩放、不过渡。
+     5) 尊重 prefers-reduced-motion：系统要求减动效时只取消过渡动画，
+        缩放本身保留——hover 变大是功能不是装饰，不能跟着动画一起被关掉。
      6) 幂等：容器只建一次、样式只注入一次；导航串整组搬（4 项 + 版本号
         随容器一起走），近底部隐藏类在竖列里强制可见。
    ========================================================================== */
@@ -35,12 +41,13 @@
   var MARK = 'data-sxg-float-stack';
   var BOOT_ID = 'data-sxg-float-stack-ready';
 
-  /* 6 组顶层节点：提醒 / 视频 / AI 对话 / 友情链接 / 导航串（含 4 项 + 版本号）/ TOP。
-     GUESTS（Login / 匿名邮箱）本就在顶栏或由各自脚本安置，不在此列。 */
+  /* 6 组顶层节点：AI 对话（站长指定必须在提醒之上）/ 提醒 / 视频 / 友情链接 /
+     导航串（含 4 项 + 版本号）/ TOP。GUESTS（Login / 匿名邮箱）本就在顶栏
+     或由各自脚本安置，不在此列。数组顺序即竖列从上到下的顺序。 */
   var IDS = [
+    'sxg-ai-fab',
     'sxg-remind-btn',
     'sxg-video-btn',
-    'sxg-ai-fab',
     'sxg-bottom-btn',
     'sxg-nav',
     'sxg-top-btn'
@@ -117,18 +124,23 @@
     var st = document.createElement('style');
     st.id = STYLE_ID;
     var S = '#' + STACK_ID;
-    var kids = [
+    var aiSel = S + ' > #sxg-ai-fab';
+    var kidsArr = [
+      aiSel,
       S + ' > #sxg-remind-btn',
       S + ' > #sxg-video-btn',
-      S + ' > #sxg-ai-fab',
       S + ' > #sxg-bottom-btn',
       S + ' > #sxg-top-btn',
       S + ' > #sxg-nav'
-    ].join(',');
+    ];
+    var kids = kidsArr.join(',');
+    /* AI 是颜色例外：暗色换肤的名单里必须剔除它，否则夜间模式会把绿钮染灰 */
+    var kidsNoAi = kidsArr.filter(function (s) { return s !== aiSel; }).join(',');
+    var aiAll = [aiSel, aiSel + ':hover', aiSel + ':focus-visible'].join(',');
     var sizeTargets = [
+      aiSel,
       S + ' > #sxg-remind-btn',
       S + ' > #sxg-video-btn',
-      S + ' > #sxg-ai-fab',
       S + ' > #sxg-bottom-btn',
       S + ' > #sxg-top-btn',
       S + ' .sxg-nav-item'
@@ -148,6 +160,12 @@
       '  ' + kids + '{position:relative!important;right:auto!important;',
       '    bottom:auto!important;left:auto!important;top:auto!important;',
       '    z-index:auto!important;margin:0!important;flex:0 0 auto}',
+
+      /* AI 按钮颜色唯一例外：默认 / hover / 键盘聚焦都锁死原绿色，
+         盖掉源 ai-link.js 与其它按钮共用的 hover 变色、暗色换肤 */
+      '  ' + aiAll + '{background:#0F766E!important;color:#fff!important;',
+      '    border-color:#0F766E!important;',
+      '    box-shadow:0 4px 14px rgba(15,118,110,.35)!important}',
 
       /* 默认稍大 + hover 再放大：整个按钮一起缩放，右边缘固定不越屏 */
       '  ' + allSel + '{transform:scale(' + BASE + ')!important;',
@@ -177,18 +195,21 @@
       '  ' + S + ' > #sxg-bottom-btn.sxg-at-bottom{opacity:1!important;',
       '    visibility:visible!important;pointer-events:auto!important}',
 
-      /* 暗色适配：与站内其他按钮同族 */
+      /* 暗色适配：与站内其他按钮同族，但 AI 不在名单里（颜色固定） */
       '  @media (prefers-color-scheme:dark){',
-      '    ' + kids + '{background:#1e2429!important;color:#5eead4!important;',
+      '    ' + kidsNoAi + '{background:#1e2429!important;color:#5eead4!important;',
       '      border-color:#3aa68c!important}',
       '    ' + S + ' .sxg-nav-ver{background:#111827!important;color:#9ca3af!important}',
+      '    ' + aiAll + '{background:#0F766E!important;color:#fff!important;',
+      '      border-color:#0F766E!important}',
       '  }',
       '}',
 
-      /* 减动效：不缩放、不过渡，按钮维持源脚本原尺寸 */
+      /* 减动效：只取消过渡动画，尺寸放大照常生效（瞬时到位）。
+         旧版在这里写 transform:none，系统开了减少动态效果就只剩 hover 颜色
+         变化、按钮纹丝不动——功能被当成动画一起关了，站长复核判红。 */
       '@media (min-width:641px) and (prefers-reduced-motion:reduce){',
-      '  ' + allSel + '{transform:none!important;transition:none!important}',
-      '  ' + hoverSel + ',' + focusSel + '{transform:none!important}',
+      '  ' + allSel + '{transition:none!important}',
       '}'
     ].join('');
     document.head.appendChild(st);
