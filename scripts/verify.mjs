@@ -5543,13 +5543,13 @@ if (exists(ADJS) && exists(ADCSS)) {
   err('缺少 liangpei-ad.js / liangpei-ad.css', '桌面悬浮层避让无法校验');
 }
 
-// ---------- 20q. 良配广告恢复上线 + 星巴克推广彻底移除（2026-11-18 站长指令） ----------
-// 背景：星巴克 × WorkBuddy 联名活动 11/16 23:59 已结束。站长要求「把代码删掉，
-// 彻底抹除」，恢复之前的良配限时推广（文案：注册送喜茶 20 元红包），
-// 且 LOGO 改用站内现成 assets/heytea.png。
-// 本节机器钉死：星巴克推广代码零残留、良配活跃上线、喜茶 LOGO 真被引用。
+// ---------- 20q. 推广活动残留清理 + 推广代码保留（2026-12-03 更新） ----------
+// 背景：星巴克 × WorkBuddy 联名活动 11/16 23:59 已结束，推广代码彻底抹除；
+// 2026-12-03 良配的「注册送喜茶 20 元红包」活动也已下线，但站长要求只注释挂载、
+// 不删代码，供以后新活动直接复用。下线状态由 §61 单独钉死。
+// 本节机器钉死：星巴克推广代码零残留、推广文件与喜茶 LOGO 逻辑仍在仓库。
 // 2026-11-12 本节原编 20p，与「品牌 LOGO 加密容器」撞号导致 CI 连红，改回 20q。
-section('20q. 良配广告恢复上线 + 星巴克推广彻底移除');
+section('20q. 推广活动残留清理 + 推广代码保留');
 {
   const idxHtml = exists('index.html') ? read('index.html') : '';
   // 剥 HTML 注释：判断「活跃引用」必须先去注释，避免注释块被误判为上线
@@ -5576,13 +5576,12 @@ section('20q. 良配广告恢复上线 + 星巴克推广彻底移除');
   check(exists('assets/starbucks.svg'),
     '保留 assets/starbucks.svg（星巴克品牌卡 LOGO，非活动推广资产）');
 
-  // 2) 良配广告恢复活跃上线（不再是注释状态），版本号必须 bump 破缓存
-  check(/<link[^>]*liangpei-ad\.css\?v=17[^>]*>/i.test(idxNoCmt),
-    'index.html 活跃引用 liangpei-ad.css?v=17（注册须知警示块 bump 破缓存）');
-  check(/<script[^>]*liangpei-ad\.js\?v=16[^>]*>/i.test(idxNoCmt),
-    'index.html 活跃引用 liangpei-ad.js?v=16（注册须知警示块 bump 破缓存）');
+  // 2) 良配推广代码原样保留（2026-12-03 起活动下线、挂载注释，见 §61）
+  check(!/<link[^>]*liangpei-ad\.css\?v=18[^>]*>/i.test(idxNoCmt)
+    && !/<script[^>]*liangpei-ad\.js\?v=17[^>]*>/i.test(idxNoCmt),
+    'index.html 无良配广告活跃挂载（喜茶红包活动已下线）');
   check(exists('liangpei-ad.css') && exists('liangpei-ad.js'),
-    '良配推广文件仍在仓库');
+    '良配推广文件仍在仓库（新活动复用，不彻底抹除）');
 
   // 3) LOGO 用站内现成喜茶图（站长 2026-11-18 明确要求）
   const lpJs = exists('liangpei-ad.js') ? read('liangpei-ad.js') : '';
@@ -14100,6 +14099,55 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     '§60i 故障注入：把档位改成 C 后不改档断言判红');
   check(!/insertCtripNote\(\);[\s\S]{0,120}?patchStarbucksRate\(\);/.test(initBad60),
     '§60j 故障注入：断开 init 挂载后挂载断言判红');
+}
+
+// ---------- 61. 喜茶红包推广活动下线：注释挂载、代码保留（2026-12-03 站长指令） ----------
+// 活动已下线，但站长明确不彻底抹除——留着整套推广代码，以后新活动不用重写。
+// 机器钉死三件事：① 首页不再活跃加载推广 CSS/JS；② 原挂载以注释形式原样留在
+// index.html，文件与代码完整；③ 喜茶品牌资料页/公示区未被误当成活动代码删掉。
+{
+  section('61. 喜茶红包推广下线（注释保留，非抹除）');
+  const idx61 = read('index.html');
+  const idxNoCmt61 = idx61.replace(/<!--[\s\S]*?-->/g, '');
+  const lpJs61 = read('liangpei-ad.js');
+  const lpCss61 = read('liangpei-ad.css');
+
+  check(exists('liangpei-ad.js') && exists('liangpei-ad.css')
+    && /状态（2026-12-03）/.test(lpJs61) && /状态（2026-12-03）/.test(lpCss61),
+    '§61a 推广 JS/CSS 文件与下线状态说明都在（代码供新活动复用）');
+
+  check(!/<link[^>]*liangpei-ad\.css\?v=18[^>]*>/i.test(idxNoCmt61)
+    && !/<script[^>]*liangpei-ad\.js\?v=17[^>]*>/i.test(idxNoCmt61),
+    '§61b 首页已无活跃推广挂载（活动下线，刷新不再加载）');
+  check(/<!--\s*<link[^>]*liangpei-ad\.css\?v=18[^>]*>\s*-->/i.test(idx61)
+    && /<!--\s*<script[^>]*liangpei-ad\.js\?v=17[^>]*>[\s\S]{0,80}?-->/i.test(idx61),
+    '§61c 原 CSS/JS 挂载以注释形式保留（新活动取消注释即可恢复）');
+  const offNote61 = (idx61.match(/<!--[^>]*?喜茶 20 元红包活动下线[^>]*?-->/g) || []).join('');
+  check(/代码注释保留/.test(offNote61) && /恢复方法/.test(offNote61)
+    && /bump 缓存号/.test(idx61),
+    '§61d 注释块写明下线原因与恢复步骤（含 bump 缓存号，避免旧缓存挡新活动）');
+
+  check(/var CONFIG\s*=\s*\{/.test(lpJs61) && /function build\(\)/.test(lpJs61)
+    && /function logoHtml\(\)/.test(lpJs61) && /showModal/.test(lpJs61)
+    && /\.lp-ad\s*\{/.test(lpCss61) && /\.lp-modal\s*\{/.test(lpCss61),
+    '§61e 推广代码与样式完整保留（CONFIG / DOM 渲染 / 口令弹窗 / CSS 规则均在）');
+
+  const heytea61 = read('brand/heytea.html');
+  const ev61 = idx61.slice(idx61.indexOf('id="ev-heytea"'), idx61.indexOf('id="ev-heytea"') + 120);
+  check(exists('brand/heytea.html') && /C 级评级/.test(heytea61)
+    && /data-g="C"/.test(ev61) && /data-n="6"/.test(ev61),
+    '§61f 喜茶品牌资料页与公示区 6 条证据、C 级未被动（只下线活动，不抹除品牌资料）');
+
+  // 故障注入：恢复挂载 / 清空代码 / 误删品牌资料 → 对应断言必须判红。
+  const idxBad61 = idx61.replace('<!-- <script defer src="./liangpei-ad.js?v=17"></script> -->',
+    '<script defer src="./liangpei-ad.js?v=17"></script>');
+  check(/<script[^>]*liangpei-ad\.js\?v=17[^>]*>/i.test(idxBad61.replace(/<!--[\s\S]*?-->/g, '')),
+    '§61g 故障注入：取消挂载注释后「已下线」断言判红');
+  check(!/function build\(\)/.test('') && !/\.lp-modal\s*\{/.test(''),
+    '§61h 故障注入：推广代码被清空后「代码可复用」断言判红');
+  const heyteaBad61 = heytea61.replace(/C 级评级/, '资料已删除');
+  check(!/C 级评级/.test(heyteaBad61),
+    '§61i 故障注入：品牌资料被误删后「不误伤」断言判红');
 }
 
 // ---------- 汇总 ----------

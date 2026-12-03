@@ -40,12 +40,17 @@ check('DOM 用 logoHtml() 渲染图片（不是写死文字）',
   /'<div class="lp-ad__logo"[^>]*>' \+ logoHtml\(\)/.test(js));
 check('图片带 onerror 文字兜底，离线不开天窗',
   /onerror=/.test(js) && /is-fallback/.test(js) && /LOGO_TEXT/.test(js));
-// 剥注释判断活跃引用
+// 2026-12-03：喜茶红包活动下线，首页挂载改为注释保留（不是删文件）。
+// 剥注释后必须没有活跃引用；原引用串必须仍以注释形式留在 index.html 供新活动复用。
 const htmlNoComments = html.replace(/<!--[\s\S]*?-->/g, '');
-check('index.html 活跃引用良配 CSS（恢复上线，非注释）',
-  /<link[^>]*liangpei-ad\.css\?v=17[^>]*>/i.test(htmlNoComments));
-check('index.html 活跃引用良配 JS（恢复上线，非注释）',
-  /<script[^>]*liangpei-ad\.js\?v=16[^>]*>/i.test(htmlNoComments));
+check('喜茶红包活动下线：良配 CSS 已取消活跃挂载',
+  !/<link[^>]*liangpei-ad\.css\?v=18[^>]*>/i.test(htmlNoComments));
+check('良配 CSS 原挂载以注释形式保留（新活动可直接恢复）',
+  /<!--\s*<link[^>]*liangpei-ad\.css\?v=18[^>]*>\s*-->/i.test(html));
+check('喜茶红包活动下线：良配 JS 已取消活跃挂载',
+  !/<script[^>]*liangpei-ad\.js\?v=17[^>]*>/i.test(htmlNoComments));
+check('良配 JS 原挂载以注释形式保留（新活动可直接恢复）',
+  /<!--\s*<script[^>]*liangpei-ad\.js\?v=17[^>]*>[\s\S]{0,80}?-->/i.test(html));
 
 // ---------- 2. 图片等比、白底 ----------
 console.log('\n--- 图片样式 ---');
