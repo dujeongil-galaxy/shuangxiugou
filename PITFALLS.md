@@ -11,6 +11,16 @@
 
 ---
 
+## 零、判断「脚本是否活跃挂载」要先剥注释；注释里的关键字也会误伤代码判定（2026-12-04）
+
+撤销顶栏归位时，把 `<script defer src="./header-float-migrate.js?v=1"></script>` 用 HTML 注释停挂（保留文件供复用），verify §64a / 单测 ④ 却判红——正则直接匹配整个 `index.html`，**注释里的脚本标签同样命中**，于是「已停挂」被误判成「仍活跃」。同理，hover 脚本注释里写了「没有 mouseenter 监听器」，`!/mouseenter/.test(src)` 这种判「有无 JS 鼠标监听」的断言也被注释文本带偏。
+
+修法两条，缺一不可：
+1. 凡判断 DOM 是否真挂载，先把 HTML 过一遍 `html.replace(/<!--[\s\S]*?-->/g, '')` 再匹配；
+2. 凡判断源码里有没有某种代码形态（定时器、事件监听），先剥 JS 注释 `src.replace(/\/\*[\s\S]*?\*\//g, '')` 再匹配。
+
+故障注入同理：要构造「恢复活跃挂载」的反例，得把注释整段替换成裸标签，而不是只在原串上做字符串拼接后仍留在注释里。
+
 ## 零、把 fixed 悬浮按钮搬进 static 容器，必须同时盖掉四样定位属性（2026-12-04）
 
 搬家的按钮各自在源 `<style>` 里写死 `position:fixed; right:14px; bottom:calc(...); z-index:9000`，只用 `header div[data-hdr-acts] > #id { position:relative }` 盖 position 不够：`right` / `bottom` 残留会让按钮仍贴在视口边缘，`z-index:9000` 会浮在弹窗之上抢点击。必须一次性清成 `position:relative !important; right:auto !important; bottom:auto !important; z-index:auto !important`，并用高特异性选择器（容器 + `> #id`）压过源脚本的 `#id`。另有两个隐藏坑：① `bottom-button.js` 的 `.sxg-at-bottom` 会在页面滚到底时把按钮 `opacity:0` 隐藏，按钮挪到顶栏后必须在顶栏作用域里强制 `opacity:1; visibility:visible; pointer-events:auto`，否则用户滚到底就看不到「友情链接」；② 断点切换时 fab-dock 可能先把节点收编进 `#sxg-fab-dock`，还原逻辑必须先判断 `parentNode.id === 'sxg-fab-dock'` 就跳过，否则两边抢同一个节点，`moveOut()` 把按钮插回 body 时 fab-dock 又搬走，来回切会丢节点。真浏览器验收要看 `elementFromPoint` 命中的是弹窗 × 本身，不能只看按钮在 DOM 里存在。
