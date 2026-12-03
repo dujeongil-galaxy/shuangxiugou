@@ -9,6 +9,15 @@
 
 ---
 
+### 近期 bug 根因（fix）：系统开了「减少动态效果」后 hover 只有颜色变、按钮不放大（2026-12-04 · 提交 `7c46f869`）
+
+- **现象**：站长复核右侧竖列截图指出「鼠标放置会变大」根本没做到——除了颜色变化，按钮尺寸纹丝不动；同时要求 AI 按钮必须在提醒之上，颜色固定不变（唯一例外）。真浏览器量测：normal 下 AI 55→63px，reduce 下 52→52px，但 hover 背景色照变。
+- **根因**：上一版在 `@media (prefers-reduced-motion:reduce)` 里写了 `transform:none!important`，把表达「悬停放大」的 `transform` 和仅为装饰的 `transition` 一起关掉；源脚本的 hover 背景色规则没被关，于是用户只看到颜色变化。只测默认 media 就宣布「hover 会变大」，漏掉了系统偏好这一整类用户。
+- **修法**：`float-stack-scale.js?v=3` 减动效块只写 `transition:none!important`，默认 `scale(1.06)` / hover `scale(1.22)` 照常生效（瞬时到位）；IDS 把 AI 提到列首（提醒之上），TOP 仍在列底；拆出 `kidsNoAi` 暗色名单与 `aiAll` 颜色锁，AI 默认 / hover / 聚焦 / 暗色一律锁 `#0F766E` / `#fff`，其余按钮保留原 hover 变色与暗色换肤。
+- **验证**：verify §64 新增 §64r（颜色例外）、§64s（减动效不关缩放）与三条故障注入（AI 不置顶 / 颜色回退 / 恢复 `transform:none`），全量 2540 项全绿；单测 39 项全过，旧两版 16 / 20 项全过。真浏览器 normal / reduce / dark 三模式逐按钮量测：六枚 hover 全部 1.06→1.22，AI 三模式背景恒为 `rgb(15,118,110)`，AI y=382 < 提醒 y=443，TOP 列底，窄屏 AI 仍在 dock。
+
+---
+
 ### 近期 bug 根因（fix）：meta 描述数字与公示区实况不一致，Google 判「不可靠声明」风险（2026-12-03 · 提交 `e26bb98`）
 
 - **现象**：`index.html` 的 meta description 写「查 173 家企业……416 条证据」，而同页公示区可见正文与 `brand/*.html` 实况是 194 家 / 557 条。爬虫抓到的是 meta 与正文数字自相矛盾，属 AdSense「不可靠声明」风险，复审前必须消掉。
