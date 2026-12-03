@@ -3643,3 +3643,11 @@ verify 新增 §23m 扫两个品牌页 + index 自定义卡 + 备注补丁 + 缓
 **根因**：弹窗显隐已存在三种互斥口径——「每次必弹」「N 分钟冷却后弹」「同一会话只弹一次」，各自对应不同的存储选择：无记忆 / localStorage 时间戳 / sessionStorage 会话标记。11-13 从「15 分钟冷却」改成「刷新必弹」时把冷却逻辑整个删掉，因此这次要恢复「会话级记忆」不能简单复活旧代码（那是时间戳冷却），而要按新语义选 sessionStorage。
 
 **判据**：① 先按「标记该活多久」选存储——刷新保留+关页清空用 sessionStorage，跨会话永久用 localStorage，无记忆用内存变量，别混；② 写入时机要钉在「真正弹出后」（`open()` 里），不是「决定要弹时」，避免弹窗还没出现就耗尽一次机会；③ 切存储是高频回归点——故障注入把 sessionStorage 换成 localStorage 后，行为测试要能抓到「关页重开仍不弹」对应的状态差异（写标记落到 local 而非 session）；④ 刷新语义在 jsdom 里无法跨 window 共享 sessionStorage，用「eval 前预置标记」模拟刷新后保留，是贴合浏览器真实行为的做法；真浏览器验收仍要跑「首次弹 / reload 不弹 / 新标签页弹」三态才算数。
+
+## 第一百二十章：往已有竖列加新按钮，清单 / 清理 / 缩放三处都要动；真浏览器 hover 先清遮罩（2026-12-04 42fd3a0d）
+
+**现象**：站长看真浏览器截图指出左下角绿色 AI 按钮（`ai-link.js` 创建的 `#sxg-ai-fab`）没跟上右侧竖列，要求一起并进去。
+
+**根因与坑**：① 竖列补丁不是「把节点 append 进容器」就完事——`IDS` 搬迁清单、`kids` 的 fixed 清理选择器、`sizeTargets` 的缩放选择器是三张独立清单，只加清单会让按钮搬过去却仍保持 `position:fixed` 飞回原位，只加缩放会让按钮搬过去却不跟随 hover 放大；源 `ai-link.js` 还自带 `:hover{scale(1.08)}`，必须用更高特异性的 `!important` 规则盖掉。② CDP 真浏览器验收时 `.dyp` 弹窗遮罩会拦鼠标，`elementFromPoint` 命中的是遮罩，读到的 transform 还是默认值，很容易误判「hover 没生效」——本次先测出 `hovered:false`，清掉遮罩后同一坐标即 `matrix(1.22)`。③ 临时 CDP 脚本里的 ROOT 若写成正斜杠字符串，`path.join(ROOT, '/index.html')` 在 Windows 得到反斜杠路径，`startsWith(ROOT)` 失配导致静态服务全程 404，页面空白却以为补丁没生效；ROOT 必须先 `path.resolve()` 归一化。④ 全量校验必须在仓库目录下跑：`§21h-10a` 用相对路径 `existsSync('brand/huawei.html')`，从会话工作目录启动会误报一条无关红。
+
+**判据**：① 往组合式 UI 容器加成员，逐处核对「搬迁 / 清栈位 / 交互样式」三张清单，断言分别钉住，故障注入「从清单摘掉新成员」必须判红；② 真浏览器验证 hover 前先移除已知遮罩，并回报 `elementFromPoint` 命中节点，不能只看 `matches(':hover')`；③ Windows 下 CDP 临时脚本的路径一律 `path.resolve()`；④ 校验脚本从仓库根执行，遇到与本次改动无关的断言红先查工作目录再查代码。
