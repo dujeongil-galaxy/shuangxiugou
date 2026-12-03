@@ -83,7 +83,12 @@ console.log('test-float-hover-scale.cjs —— 右侧圆钮 hover 渐变放大')
 
 // ④ 挂载与停挂
 {
-  check('④ hover 补丁活跃挂载', /<script defer src="\.\/float-hover-scale\.js\?v=\d+"><\/script>/.test(INDEX));
+  // 2026-12-04 本补丁已被 float-stack-scale.js 取代并停挂；文件保留供复用，
+  // 本测试只回归保留文件自身的行为，故断言改为「停挂但文件在」。
+  check('④ hover 补丁停挂但文件保留（回归测试）',
+    !/<script defer src="\.\/float-hover-scale\.js\?v=\d+"><\/script>/
+      .test(INDEX.replace(/<!--[\s\S]*?-->/g, ''))
+    && fs.existsSync(path.join(ROOT, 'float-hover-scale.js')));
   const indexNoCmt = INDEX.replace(/<!--[\s\S]*?-->/g, '');
   check('④ 归位脚本停挂（注释保留）',
     !/<script defer src="\.\/header-float-migrate\.js\?v=\d+"><\/script>/.test(indexNoCmt));

@@ -386,10 +386,17 @@ jobs:
       - name: 悬浮按钮归位顶栏测试（保留脚本回归）
         run: node scripts/test-header-float-migrate.cjs
 
-      # 2026-12-04 右侧圆钮 hover 渐变放大：四枚圆钮默认小号、:hover 整个按钮放大回原尺寸、
-      # 纯 CSS 过渡、>640px 生效、减动效兜底、不动 bundle，四条故障注入。配套 verify §64。
-      - name: 悬浮圆钮 hover 渐变放大测试
+      # 2026-12-04 右侧圆钮 hover 渐变放大脚本已停挂（改为右侧竖列整合），文件保留供复用；
+      # 此测试仍覆盖保留文件本身，防止以后取消注释恢复时行为已坏。配套 verify §64。
+      - name: 悬浮圆钮 hover 渐变放大测试（保留脚本回归）
         run: node scripts/test-float-hover-scale.cjs
+
+      # 2026-12-04 右侧悬浮整合成一条竖列：桌面把右侧三枚圆钮 + 底部横排导航串 + TOP
+      # 搬进右侧竖列，按钮默认 scale(1.06)、hover scale(1.22) 尺寸真放大，纯 CSS :hover
+      # 过渡；>640px 生效、窄屏交 fab-dock、断点双向还原、幂等、不动 bundle，四条故障注入。
+      # 配套 verify §64。
+      - name: 右侧竖列整合与 hover 放大测试
+        run: node scripts/test-float-stack-scale.cjs
 
       # 2026-11-12 §36v 站长「平台变少 / 以后不要出现误拦截」：
       # 分享弹窗 14 个平台恒定渲染、弹窗 DOM 零外链特征（无 <a>/href/target=_blank，
