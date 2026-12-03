@@ -14150,6 +14150,33 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     '§61i 故障注入：品牌资料被误删后「不误伤」断言判红');
 }
 
+// ---------- 62. meta description 数字口径与公示区实况一致（2026-12-03 AdSense 复审整改） ----------
+// 站长指出：meta 写 173 家 / 416 条，但公示区可见正文与 brand/ 实况是 194 家 / 557 条。
+// Google 抓取时 meta 与可见正文数字矛盾，属「不可靠声明」风险。机器钉死：
+// ① meta 数字与公示区 data-ev-total 同源；② 旧数字 173/416 不得回潮。
+// 注释里的 193/553 爬虫看不到，不纳入断言（那是生成器注释，另案处理）。
+{
+  section('62. meta description 数字口径一致（AdSense 复审）');
+  const idx62 = read('index.html');
+  const seo62 = (idx62.match(/<meta name="description" content="([^"]*)"/) || [])[1] || '';
+  const total62 = (idx62.match(/data-ev-total="(\d+)"/) || [])[1] || '';
+
+  check(/194 家企业/.test(seo62) && /557 条证据/.test(seo62),
+    '§62a meta description 写 194 家 / 557 条（与公示区实况一致）');
+  check(total62 === '557',
+    '§62b 公示区 data-ev-total 为 557（与 meta 数字同源）');
+  check(!/173|416/.test(seo62),
+    '§62c meta description 不含旧数字 173 / 416（防止口径回潮）');
+
+  // 故障注入：meta 退回旧数字 / 公示区数字被改 → 对应断言必须判红。
+  const seoBad62 = seo62.replace('194 家企业', '173 家企业').replace('557 条证据', '416 条证据');
+  check(!/194 家企业/.test(seoBad62) && /173|416/.test(seoBad62),
+    '§62d 故障注入：meta 退回旧数字后一致断言判红');
+  const totalBad62 = total62.replace('557', '553');
+  check(totalBad62 !== '557',
+    '§62e 故障注入：公示区数字被改成旧值后同源断言判红');
+}
+
 // ---------- 汇总 ----------
 console.log('\n' + '='.repeat(60));
 if (QUIET === false) {
