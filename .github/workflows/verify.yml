@@ -381,10 +381,15 @@ jobs:
       - name: 顶栏全部展开与帮助入口常显测试
         run: node scripts/test-header-expand.cjs
 
-      # 2026-12-04 悬浮按钮归位顶栏：5 组整组搬进 header、幂等、断点宽窄双向还原、
-      # 窄屏 dock 节点不抢、居左换行样式、近底部强制可见，三条故障注入。配套 verify §64。
-      - name: 悬浮按钮归位顶栏测试
+      # 2026-12-04 悬浮按钮归位顶栏脚本已停挂（观感拥挤，改回右侧悬浮），文件保留供复用；
+      # 此测试仍覆盖保留文件本身，防止以后取消注释恢复时行为已坏。配套 verify §64。
+      - name: 悬浮按钮归位顶栏测试（保留脚本回归）
         run: node scripts/test-header-float-migrate.cjs
+
+      # 2026-12-04 右侧圆钮 hover 渐变放大：四枚圆钮默认小号、:hover 整个按钮放大回原尺寸、
+      # 纯 CSS 过渡、>640px 生效、减动效兜底、不动 bundle，四条故障注入。配套 verify §64。
+      - name: 悬浮圆钮 hover 渐变放大测试
+        run: node scripts/test-float-hover-scale.cjs
 
       # 2026-11-12 §36v 站长「平台变少 / 以后不要出现误拦截」：
       # 分享弹窗 14 个平台恒定渲染、弹窗 DOM 零外链特征（无 <a>/href/target=_blank，

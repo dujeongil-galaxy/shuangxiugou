@@ -14245,80 +14245,75 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     '§63n 故障注入：删掉 3 天口径来源后证据链断言判红');
 }
 
-// ---------- 64. 悬浮按钮归位顶栏：桌面居左横排、窄屏 still dock（2026-12-04） ----------
-// 站长看图反馈：右侧一圈悬浮圆钮 + 底部导航胶囊按钮太多、位置散；要求桌面端
-// 全部搬到顶栏、按参考图那样横排居左。本节机器钉死：5 组节点清单齐全、
-// 只搬 DOM + 覆盖样式不碰 bundle、窄屏仍由 fab-dock 收编、断点双向还原、
-// 验收标记真生效；三条故障注入分别验证「删节点 / 去掉居左 / 误改窄屏口径」会判红。
+// ---------- 64. 撤销顶栏归位 + 右侧圆钮 hover 渐变放大（2026-12-04 站长复核） ----------
+// 站长看过顶栏归位实图后改口：四枚圆钮挤在顶栏观感不好，改回右侧悬浮原位，
+// TOP 回右下做返回顶部窗口；并要求「默认小号、鼠标放上去整个按钮渐变放大，
+// 判定方式为鼠标是否放上去」。本节机器钉死：归位脚本停挂但文件保留可复用、
+// hover 补丁活跃挂载、只作用于四枚圆钮（导航串不参与）、默认小号 + hover 大号
+// + CSS transition、只在 >640px 生效、减动效兜底、不动 bundle；四条故障注入
+// 分别验「恢复归位挂载 / 抹掉 :hover / 把小号改成大号 / 断点反转」会判红。
 {
   const idx64 = read('index.html');
+  const hov = read('float-hover-scale.js');
   const mig = read('header-float-migrate.js');
   const bundle64 = read('assets/index-YthXZ9eP.js');
 
-  // 1) 挂载：独立补丁脚本，排在 fab-dock / header-to-dock 之后（最后搬迁）
-  const mountRe = /<script defer src="\.\/header-float-migrate\.js\?v=(\d+)"><\/script>/;
-  const mMount = idx64.match(mountRe);
-  check(!!mMount, '§64a index.html 活跃挂载 header-float-migrate.js');
-  const iMig = idx64.indexOf('./header-float-migrate.js');
+  // 1) 归位脚本停挂（文件保留可复用），hover 补丁活跃挂载且排在 fab-dock 之后
+  const idxNoCmt64 = idx64.replace(/<!--[\s\S]*?-->/g, '');
+  check(exists('header-float-migrate.js')
+    && !/<script defer src="\.\/header-float-migrate\.js\?v=\d+"><\/script>/.test(idxNoCmt64),
+    '§64a header-float-migrate.js 文件保留、活跃挂载已撤销（改回右侧悬浮）');
+  check(/<script defer src="\.\/float-hover-scale\.js\?v=\d+"><\/script>/.test(idx64),
+    '§64b index.html 活跃挂载 float-hover-scale.js');
+  const iHover = idx64.indexOf('./float-hover-scale.js');
   const iDock = idx64.indexOf('./fab-dock.js');
-  const iH2D = idx64.indexOf('./header-to-dock.js');
-  check(iMig > iDock && iMig > iH2D && iDock > 0 && iH2D > 0,
-    '§64b 归位脚本排在 fab-dock / header-to-dock 之后（所有悬浮脚本建完再搬）');
+  check(iHover > iDock && iDock > 0,
+    '§64c hover 补丁排在 fab-dock 之后（源脚本建完再挂样式）');
 
-  // 2) 搬迁清单：5 组顶层节点齐全（导航串整组搬，子项随容器走）
-  const IDS_EXPECT = ['sxg-remind-btn', 'sxg-video-btn', 'sxg-bottom-btn', 'sxg-top-btn', 'sxg-nav'];
-  const idsBlock = (mig.match(/var IDS\s*=\s*\[([\s\S]*?)\];/) || ['', ''])[1];
+  // 2) 缩放清单：四枚圆钮齐全，导航串不在列
+  const IDS_EXPECT = ['sxg-remind-btn', 'sxg-video-btn', 'sxg-bottom-btn', 'sxg-top-btn'];
+  const idsBlock = (hov.match(/var IDS\s*=\s*\[([\s\S]*?)\];/) || ['', ''])[1];
   check(IDS_EXPECT.every(function (id) { return idsBlock.includes("'" + id + "'"); })
-    && (idsBlock.match(/'sxg-/g) || []).length === 5,
-    '§64c 搬迁清单含提醒/视频/友情链接/TOP/导航串 5 组（不漏不重，导航子项随容器）');
+    && (idsBlock.match(/'sxg-/g) || []).length === 4,
+    '§64d 缩放清单含提醒/视频/友情链接/TOP 四枚（导航串不参与，TOP 保持右下）');
 
-  // 3) 只搬 DOM + 覆盖样式，不碰压缩 bundle
+  // 3) 默认小号 scale(0.78)、hover 大号 scale(1)、transition 渐变，纯 CSS :hover 判定
+  check(/var SMALL\s*=\s*0?\.78/.test(hov) && /var BIG\s*=\s*1\b/.test(hov)
+    && /transform:scale\(' \+ SMALL \+ '\)!important/.test(hov)
+    && /transform:scale\(' \+ BIG \+ '\)!important/.test(hov),
+    '§64e 默认 scale(.78) 小号、:hover scale(1) 大号（整个按钮一起缩放）');
+  const hovNoCmt = hov.replace(/\/\*[\s\S]*?\*\//g, '');
+  check(/':hover'/.test(hov) && /transition:transform \.26s cubic-bezier/.test(hov)
+    && !/setTimeout\(.*hover|mouseenter|mouseleave/i.test(hovNoCmt),
+    '§64f 判定靠 CSS :hover + transition 渐变（非定时器/非 JS 事件切换）');
+  check(/transform-origin:center center!important/.test(hov),
+    '§64g 以按钮自身中心为轴缩放，不位移、不顶开相邻圆钮');
+
+  // 4) 断点 + 减动效 + bundle
+  check(/@media \(min-width:641px\)\{/.test(hov)
+    && /prefers-reduced-motion:reduce/.test(hov),
+    '§64h 只在 >640px 生效（窄屏交 fab-dock），减动效时关闭缩放');
   check(!/header-float-migrate|sxg-hdr-migrated|data-hdr-acts/.test(bundle64),
-    '§64d 压缩 bundle 零改动（归位逻辑全在独立补丁脚本）');
-  check(/ACTS_SEL\s*=\s*'header div\[data-hdr-acts\]'/.test(mig)
-    && /document\.querySelector\(ACTS_SEL\)/.test(mig),
-    '§64e 目标容器锁定 header div[data-hdr-acts]（顶栏原生按钮区）');
+    '§64i 压缩 bundle 零改动（hover 逻辑全在独立补丁脚本）');
+  check(/if \(document\.getElementById\(STYLE_ID\)\) return;/.test(hov)
+    && /setAttribute\(MARK, 'ready'\)/.test(hov),
+    '§64j 幂等注入 <style> + 验收标记 data-sxg-float-hover-scale=ready');
 
-  // 4) 样式覆盖：把 fixed / right / bottom / z-index 清掉，回到文档流；
-  //    选择器用 header div[data-hdr-acts] > #id 高特异性盖过源脚本的 #id
-  check(/>'\s*\+\s*IDS|ACTS_SEL\s*\+\s*'\s*>\s*#sxg-/.test(mig)
-    && /position:relative!important;right:auto!important;bottom:auto!important/.test(mig)
-    && /z-index:auto!important/.test(mig),
-    '§64f 覆盖源脚本 fixed 栈位（高特异性选择器 + position:relative/right,bottom,z-index auto）');
-  check(/justify-content:flex-start!important/.test(mig)
-    && /flex-wrap:wrap!important/.test(mig)
-    && /min-height:64px/.test(mig),
-    '§64g 顶栏按钮区居左横排、自动换行（按钮多时不逐字竖排、不把 logo 顶掉）');
-  check(/\.sxg-at-bottom\{[\s\S]*?opacity:1!important/.test(mig),
-    '§64h 近底部隐藏类在顶栏被强制可见（友情链接挪到顶栏后不能滚到底就消失）');
-
-  // 5) 断点：窄屏不介入、仍交 fab-dock；resize 双向还原
-  check(/var MQ\s*=\s*'\(max-width: 640px\)'/.test(mig)
-    && /isNarrow\(\)\)\s*\{\s*ensureStyle\(\);\s*moveIn\(box\);/.test(mig)
-    && /\}\s*else\s*\{\s*moveOut\(\);/.test(mig),
-    '§64i 断点口径：>640px 归位顶栏、<=640px 走 moveOut 交给 fab-dock（与既有窄屏口径一致）');
-  check(/mq\.addEventListener\('change', sweep\)/.test(mig)
-    && /window\.addEventListener\('resize', sweep\)/.test(mig)
-    && /sxg-fab-dock/.test(mig),
-    '§64j resize / matchMedia 双通道监听，跨断点两侧都还原（dock 里的节点不抢）');
-  check(/document\.getElementById\(IDS\[i\]\)/.test(mig)
-    && /el\.parentNode\s*!==\s*box\s*\)\s*box\.appendChild\(el\)/.test(mig)
-    && /data-sxg-hdr-migrated/.test(mig)
-    && /setAttribute\(BOOT_ID, done === IDS\.length/.test(mig),
-    '§64k 幂等搬迁 + 验收标记 data-sxg-hdr-float-migrated=ready（真渲染可判定归位生效）');
-
-  // 6) 故障注入：局部反例必须让对应断言真的失败
-  const idsBroken64 = idsBlock.split("'sxg-nav'").join("'sxg-nav-X'");
-  check(!IDS_EXPECT.every(function (id) { return idsBroken64.includes("'" + id + "'"); }),
-    '§64l 故障注入：抹掉导航串节点后清单断言判红');
-  const migNoLeft64 = mig.split('justify-content:flex-start!important').join('justify-content:flex-end!important');
-  check(!/justify-content:flex-start!important/.test(migNoLeft64),
-    '§64m 故障注入：把居左改成靠右后居左断言判红');
-  const migNarrowIn64 = mig.replace(
-    'if (!isNarrow()) {\n        ensureStyle();\n        moveIn(box);\n      } else {\n        moveOut();',
-    'if (!isNarrow()) {\n        ensureStyle();\n        moveOut();\n      } else {\n        moveIn(box);');
-  check(/if \(!isNarrow\(\)\) \{\s*ensureStyle\(\);\s*moveOut\(\);/.test(migNarrowIn64),
-    '§64n 故障注入：把断点口径反转（窄屏归位/宽屏还原）后口径断言判红');
+  // 5) 故障注入：局部反例必须让对应断言真的失败
+  check(/<script defer src="\.\/header-float-migrate\.js\?v=\d+"><\/script>/.test(
+    idx64.split('<!-- <script defer src="./header-float-migrate.js?v=1"></script> -->')
+      .join('<script defer src="./header-float-migrate.js?v=1"></script>')),
+    '§64k 故障注入：恢复归位脚本活跃挂载后停挂断言判红');
+  const hovNoHover = hov.split("':hover'").join("':active'");
+  check(!/':hover'/.test(hovNoHover),
+    '§64l 故障注入：把 :hover 换成 :active 后判定断言判红');
+  const hovBigSmall = hov.replace('var BIG = 1;', 'var BIG = 0.78;');
+  check(!/var BIG\s*=\s*1\b/.test(hovBigSmall)
+    && !/var BIG\s*=\s*1\b/.test(hov.split('var BIG = 1;      // hover 大号：回到原尺寸（源脚本定义的 46/44px）').join('')),
+    '§64m 故障注入：把 hover 大号改成小号后尺寸断言判红');
+  const hovWide = hov.split('@media (min-width:641px)').join('@media (max-width:640px)');
+  check(!/@media \(min-width:641px\)\{/.test(hovWide),
+    '§64n 故障注入：把断点反转（窄屏生效）后断点断言判红');
 }
 
 // ---------- 汇总 ----------

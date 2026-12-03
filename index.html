@@ -11045,12 +11045,14 @@
        默认新版（2 个抖音链接 + 站长随笔、隐藏事实核查），点击切旧版（含事实核查）。
        独立文件补丁 .dyp__acts，不改 douyin-prompt.js / factcheck-button.js 本体。 -->
   <script defer src="./dyp-version-toggle.js?v=8"></script>
-  <!-- 顶栏归位（2026-12-04 站长指令）：桌面端把右侧提醒/视频/友情链接/TOP
-       四枚圆钮 + 底部导航胶囊串（证据链公示/同类项目导航/成功案例/手气不错/版本号）
-       整组搬进顶栏按钮区，居左横排自动换行；只搬 DOM + 覆盖样式，不改压缩 bundle、
-       不改 5 个源脚本各自的 fixed 栈位。窄屏完全不介入，仍由 fab-dock.js 收编进右侧 dock；
-       resize 跨断点双向还原。必须排在所有悬浮脚本 / fab-dock / header-to-dock 之后。 -->
-  <script defer src="./header-float-migrate.js?v=1"></script>
+  <!-- 顶栏归位已撤销（2026-12-04 站长复核）：四枚圆钮搬进顶栏后观感拥挤，
+       改回右侧悬浮原位；TOP 回到右下做返回顶部窗口。header-float-migrate.js 文件保留
+       不删（取消下面注释 + 去掉 hover-scale 的挂载即可复用），只停掉挂载： -->
+  <!-- <script defer src="./header-float-migrate.js?v=1"></script> -->
+  <!-- 右侧悬浮圆钮 hover 放大（2026-12-04 站长指令）：桌面端四枚圆钮默认小号、
+       鼠标悬停时整个按钮渐变放大，纯 CSS :hover 过渡、不写 JS 定时器；TOP 保持右下。
+       窄屏仍由 fab-dock.js 收编，本补丁只在 >640px 生效。不改压缩 bundle。 -->
+  <script defer src="./float-hover-scale.js?v=1"></script>
   <!-- 首页黑色「全网打工人已转移消费额」卡片改为「滚动式广告位」（2026-11-09 站长指令升级：黑卡不保留，原位放滚动式广告位轮播——两张站点自绘矢量设计稿，陆喜依广告图与 CTA 提示词都是真链接可点跳天猫支持双休企业；卡片内容居中、箭头移到卡片下方导航条不再压住招商卡标题；支持手动切换与自动轮播；不动其它架构） -->
   <!-- 广告位补丁已前移到 <head> 用 async 加载（2026-11-10 站长「超过 10 秒都没加载成功」）：
        原来它排在第 40 个 defer 脚本，必须等 692KB body 解析完 + 前 39 个脚本执行完才跑，
