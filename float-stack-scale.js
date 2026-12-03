@@ -9,6 +9,8 @@
        · 「不只是渐变，是按钮会放大」——要的是尺寸真的变大；
        · 「按钮稍微大点，放上去再大」——默认就比原来稍大，悬停再放更大。
      本补丁取代 float-hover-scale.js（后者停挂但文件保留可复用）。
+     2026-12-04 站长追加：左下角绿色 AI 对话按钮（#sxg-ai-fab）也并进同一竖列，
+     夹在视频与友情链接之间；TOP 仍留在列底。窄屏依旧交 fab-dock 收编。
 
    实现纪律（守住项目红线）：
      1) 只搬 DOM + 只注入一段 <style>；不改压缩 bundle、不改 5 个源脚本
@@ -33,11 +35,12 @@
   var MARK = 'data-sxg-float-stack';
   var BOOT_ID = 'data-sxg-float-stack-ready';
 
-  /* 5 组顶层节点：提醒 / 视频 / 友情链接 / 导航串（含 4 项 + 版本号）/ TOP。
+  /* 6 组顶层节点：提醒 / 视频 / AI 对话 / 友情链接 / 导航串（含 4 项 + 版本号）/ TOP。
      GUESTS（Login / 匿名邮箱）本就在顶栏或由各自脚本安置，不在此列。 */
   var IDS = [
     'sxg-remind-btn',
     'sxg-video-btn',
+    'sxg-ai-fab',
     'sxg-bottom-btn',
     'sxg-nav',
     'sxg-top-btn'
@@ -73,7 +76,7 @@
     return el;
   }
 
-  /* 归位：把 5 组节点搬进右侧竖列容器。返回已归位数，0 表示节点还没建好。 */
+  /* 归位：把 6 组节点搬进右侧竖列容器。返回已归位数，0 表示节点还没建好。 */
   function moveIn() {
     var stack = getStack();
     var done = 0;
@@ -117,6 +120,7 @@
     var kids = [
       S + ' > #sxg-remind-btn',
       S + ' > #sxg-video-btn',
+      S + ' > #sxg-ai-fab',
       S + ' > #sxg-bottom-btn',
       S + ' > #sxg-top-btn',
       S + ' > #sxg-nav'
@@ -124,6 +128,7 @@
     var sizeTargets = [
       S + ' > #sxg-remind-btn',
       S + ' > #sxg-video-btn',
+      S + ' > #sxg-ai-fab',
       S + ' > #sxg-bottom-btn',
       S + ' > #sxg-top-btn',
       S + ' .sxg-nav-item'

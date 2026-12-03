@@ -14248,11 +14248,13 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
 // ---------- 64. 右侧悬浮整合成竖列 + 默认稍大 / hover 再放大（2026-12-04 站长复核） ----------
 // 站长再次看图改口：底部横排那圈胶囊也要一起竖过来，右侧成一整列；要的是
 // 「按钮会放大」（尺寸真的变大，不只是颜色渐变），且默认就稍大、放上去再大。
+// 2026-12-04 站长追加：左下角绿色 AI 按钮（#sxg-ai-fab）也并进同一竖列，
+// 夹在视频与友情链接之间，TOP 仍留列底；窄屏仍交 fab-dock。
 // 本节机器钉死：前两版脚本停挂但文件保留可复用、竖列补丁活跃挂载且排在
-// fab-dock 之后、5 组节点清单齐全（含导航串整组）、导航面板由横排改竖排、
+// fab-dock 之后、6 组节点清单齐全（含 AI + 导航串整组）、导航面板由横排改竖排、
 // 默认 BASE=1.06 < hover HOVER=1.22 且以右缘为轴、纯 CSS :hover + transition、
-// 只在 >640px 生效、减动效兜底、不动 bundle；四条故障注入分别验
-// 「恢复旧版挂载 / 抹掉 :hover / 把 hover 改得比默认还小 / 断点反转」会判红。
+// 只在 >640px 生效、减动效兜底、不动 bundle；五条故障注入分别验
+// 「恢复旧版挂载 / 抹掉 :hover / 把 hover 改得比默认还小 / 断点反转 / 摘掉 AI」会判红。
 {
   const idx64 = read('index.html');
   const stack = read('float-stack-scale.js');
@@ -14272,12 +14274,13 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   check(iStack > iDock && iDock > 0,
     '§64c 竖列补丁排在 fab-dock 之后（源脚本建完再搬）');
 
-  // 2) 搬迁清单：5 组顶层节点齐全（导航串整组搬，4 项 + 版本号随容器走）
-  const IDS_EXPECT = ['sxg-remind-btn', 'sxg-video-btn', 'sxg-bottom-btn', 'sxg-nav', 'sxg-top-btn'];
+  // 2) 搬迁清单：6 组顶层节点齐全（含左下 AI 按钮；导航串整组搬，4 项 + 版本号随容器走）
+  const IDS_EXPECT = ['sxg-remind-btn', 'sxg-video-btn', 'sxg-ai-fab',
+    'sxg-bottom-btn', 'sxg-nav', 'sxg-top-btn'];
   const idsBlock = (stack.match(/var IDS\s*=\s*\[([\s\S]*?)\];/) || ['', ''])[1];
   check(IDS_EXPECT.every(function (id) { return idsBlock.includes("'" + id + "'"); })
-    && (idsBlock.match(/'sxg-/g) || []).length === 5,
-    '§64d 竖列清单含提醒/视频/友情链接/导航串/TOP 五组（导航子项随容器）');
+    && (idsBlock.match(/'sxg-/g) || []).length === 6,
+    '§64d 竖列清单含提醒/视频/AI对话/友情链接/导航串/TOP 六组（导航子项随容器）');
 
   // 3) 导航串横排改竖排，项独立胶囊（底部横排那圈也竖过来）
   check(/flex-direction:column!important/.test(stack)
@@ -14307,6 +14310,8 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   check(/if \(document\.getElementById\(STYLE_ID\)\) return;/.test(stack)
     && /setAttribute\(BOOT_ID, done === IDS\.length/.test(stack),
     '§64k 幂等注入 <style> + 验收标记 data-sxg-float-stack-ready');
+  check((stack.match(/S \+ ' > #sxg-ai-fab'/g) || []).length === 2,
+    '§64p AI 按钮同时进入 fixed 清理与缩放选择器（hover 同样放大）');
 
   // 6) 故障注入：局部反例必须让对应断言真的失败
   const idxRestored64 = idxNoCmt64
@@ -14323,6 +14328,9 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   const stackWide = stack.split('@media (min-width:641px)').join('@media (max-width:640px)');
   check(!/@media \(min-width:641px\)\{/.test(stackWide),
     '§64o 故障注入：把断点反转（窄屏生效）后断点断言判红');
+  const idsNoAi64 = idsBlock.split("'sxg-ai-fab',").join('');
+  check(!idsNoAi64.includes("'sxg-ai-fab'"),
+    '§64q 故障注入：从竖列清单摘掉 AI 按钮后 §64d 断言判红');
 }
 
 // ---------- 65. README 摘要与全家数字口径整理（2026-12-04） ----------

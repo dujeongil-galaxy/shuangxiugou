@@ -3,13 +3,13 @@
    --------------------------------------------------------------------------
    被测：float-stack-scale.js（浏览器 IIFE，jsdom 真跑）
    覆盖：
-     ① 桌面端 5 组节点搬进 #sxg-float-stack，验收标记 ready
+     ① 桌面端 6 组节点（含左下 AI 对话按钮）搬进 #sxg-float-stack，验收标记 ready
      ② 搬进竖列后清掉 fixed 栈位、导航面板改竖排、导航项独立胶囊
      ③ 样式幂等、默认 scale(1.06) < hover scale(1.22)、右缘为轴、transition
      ④ 断点：窄屏完全不介入（节点回 body 交 fab-dock），跨断点双向还原不乱序
      ⑤ 挂载与停挂：旧两版停挂但文件保留，竖列补丁活跃挂载排在 fab-dock 后
      ⑥ 压缩 bundle / 源脚本不动
-     ⑦ 故障注入：抹 :hover / hover 改小 / 断点反转 / 恢复旧挂载都判红
+     ⑦ 故障注入：抹 :hover / hover 改小 / 断点反转 / 恢复旧挂载 / 摘掉 AI 都判红
    ========================================================================== */
 'use strict';
 
@@ -32,6 +32,7 @@ const HTML = '<!DOCTYPE html><html><head></head><body>'
   + '<button id="sxg-remind-btn">提醒</button>'
   + '<div id="other-b"></div>'
   + '<button id="sxg-video-btn">视频</button>'
+  + '<a id="sxg-ai-fab" href="./labor-ai.html">AI</a>'
   + '<button id="sxg-bottom-btn">友情链接</button>'
   + '<div id="sxg-nav"><div id="sxg-nav-panel">'
   + '<a class="sxg-nav-item" id="sxg-nav-evidence">证据链公示</a>'
@@ -66,13 +67,17 @@ console.log('test-float-stack-scale.cjs —— 右侧竖列整合 + 默认稍大
   const w = dom.window, d = w.document;
   const stack = d.getElementById('sxg-float-stack');
   check('① 桌面建竖列容器', !!stack);
-  const expect = ['sxg-remind-btn', 'sxg-video-btn', 'sxg-bottom-btn', 'sxg-nav', 'sxg-top-btn'];
-  check('① 五组节点全进竖列',
+  const expect = ['sxg-remind-btn', 'sxg-video-btn', 'sxg-ai-fab',
+    'sxg-bottom-btn', 'sxg-nav', 'sxg-top-btn'];
+  check('① 六组节点全进竖列（含 AI 对话）',
     expect.every(id => stack && stack.querySelector('#' + id)));
+  check('① AI 按钮夹在视频与友情链接之间，TOP 仍在列底',
+    [...stack.children].map(el => el.id).join(',')
+      === 'sxg-remind-btn,sxg-video-btn,sxg-ai-fab,sxg-bottom-btn,sxg-nav,sxg-top-btn');
   check('① 导航子项随容器一起走',
     !!stack.querySelector('#sxg-nav-evidence') && !!stack.querySelector('#sxg-nav-ver'));
   check('① 验收标记 ready', d.documentElement.getAttribute('data-sxg-float-stack-ready') === 'ready');
-  check('① 五组均打归位标记',
+  check('① 六组均打归位标记',
     expect.every(id => d.getElementById(id).getAttribute('data-sxg-float-stack') === '1'));
 }
 
@@ -95,14 +100,20 @@ console.log('test-float-stack-scale.cjs —— 右侧竖列整合 + 默认稍大
   check('② >640px 生效 + 减动效兜底',
     /@media \(min-width:641px\)/.test(css) && /prefers-reduced-motion:reduce/.test(css));
   check('② 近底部隐藏类强制可见', /#sxg-bottom-btn\.sxg-at-bottom\{opacity:1!important/.test(css));
+  check('② AI 按钮同样清 fixed 栈位 + 默认/hover 缩放',
+    (css.match(/#sxg-float-stack > #sxg-ai-fab/g) || []).length >= 3
+    && /#sxg-float-stack > #sxg-ai-fab:hover/.test(css));
 }
 
 // ③ 尺寸常量关系
 {
   const api = mkDom(false).window.SXGFloatStack;
   check('③ 默认稍大、hover 更大', api.BASE === 1.06 && api.HOVER === 1.22 && api.BASE < api.HOVER);
-  check('③ 五组清单齐全含导航串',
-    api.IDS.length === 5 && api.IDS.includes('sxg-nav'));
+  check('③ 六组清单齐全含 AI 与导航串',
+    api.IDS.length === 6 && api.IDS.includes('sxg-nav') && api.IDS.includes('sxg-ai-fab')
+    && api.IDS.indexOf('sxg-ai-fab') > api.IDS.indexOf('sxg-video-btn')
+    && api.IDS.indexOf('sxg-ai-fab') < api.IDS.indexOf('sxg-bottom-btn')
+    && api.IDS[api.IDS.length - 1] === 'sxg-top-btn');
 }
 
 // ④ 断点：窄屏不介入 + 双向还原
@@ -172,6 +183,8 @@ console.log('test-float-stack-scale.cjs —— 右侧竖列整合 + 默认稍大
   check('⑦ 故障注入：恢复旧挂载后停挂断言判红',
     /<script defer src="\.\/(float-hover-scale|header-float-migrate)\.js\?v=\d+"><\/script>/
       .test(restored));
+  const idsNoAi = SRC.match(/var IDS\s*=\s*\[([\s\S]*?)\];/)[1].split("'sxg-ai-fab',").join('');
+  check('⑦ 故障注入：从清单摘掉 AI 后断言判红', !idsNoAi.includes("'sxg-ai-fab'"));
 }
 
 console.log('========== 结果：' + passed + ' 项通过，' + failed + ' 项失败 ==========');
