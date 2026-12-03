@@ -10073,6 +10073,78 @@
         tagsRow.parentNode.insertBefore(note, tagsRow.nextSibling);
       }
 
+      // 携程「客服本人双休拒答」站长亲历备注框（2026-12-03 站长指令）
+      // 站长询问携程客服本人是否双休，对方拒绝回答。按站长要求以真话如实记载，
+      // 仅作一线线索：不进证据链、不改档（办公岗 A 级 85% 不变），客服排班岗
+      // 与办公岗分层、本就双休率留空。携程是 bundle 内置卡，走 DOM 补丁注入层。
+      // 与 insertMeituanNote **平行实现**：标题匹配 → 无卡摘除 → 子树隐藏摘除 →
+      // 已在正确位置什么都不做（幂等）→ 位置不对先摘后插。
+      function insertCtripNote() {
+        var note = document.getElementById('ctrip-note');
+
+        var cards = document.querySelectorAll('div.bg-white.rounded-2xl.border');
+        var ctCard = null;
+        for (var i = 0; i < cards.length; i++) {
+          var titleEl = cards[i].querySelector('h2,h3');
+          var title = titleEl ? titleEl.textContent.trim() : '';
+          if (title.indexOf('携程') === 0) {
+            ctCard = cards[i];
+          }
+        }
+
+        function sxgHiddenSubtreeCtrip(el) {
+          var n = el;
+          while (n && n !== document.body) {
+            if (n.style && n.style.display === 'none') return true;
+            n = n.parentNode;
+          }
+          return false;
+        }
+        var ctHidden = ctCard && sxgHiddenSubtreeCtrip(ctCard);
+
+        if (!ctCard) {
+          if (note && note.parentNode) note.parentNode.removeChild(note);
+          return;
+        }
+        if (ctHidden) {
+          if (note && note.parentNode) note.parentNode.removeChild(note);
+          return;
+        }
+
+        var tagsRow = ctCard.querySelector('.flex-wrap');
+        if (!tagsRow) {
+          diagWarn('insertCtripNote 找不到携程卡的产品标签行（.flex-wrap），未插入说明框');
+          return;
+        }
+
+        var noteInsideCt = false;
+        if (note) {
+          if (ctCard.contains && ctCard.contains(note)) {
+            noteInsideCt = true;
+          } else {
+            var anc = note.parentNode;
+            while (anc) {
+              if (anc === ctCard) { noteInsideCt = true; break; }
+              anc = anc.parentNode;
+            }
+          }
+        }
+        if (note && noteInsideCt
+                 && note.parentNode === tagsRow.parentNode
+                 && note.previousSibling === tagsRow) {
+          return;
+        }
+
+        if (note && note.parentNode) note.parentNode.removeChild(note);
+        if (!note) {
+          note = document.createElement('div');
+          note.id = 'ctrip-note';
+          note.style.cssText = 'margin-top:12px;padding:10px 14px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:8px;color:#475569;font-size:13px;line-height:1.7;';
+          note.innerHTML = '<strong>站长亲历（一线线索）：</strong>站长询问携程客服本人是否双休，对方拒绝回答；仅作一线线索，不进入证据链、不据此改档——携程办公岗 A 级 85% 不变，客服等排班岗位与办公岗分层、双休率本就留空。';
+        }
+        tagsRow.parentNode.insertBefore(note, tagsRow.nextSibling);
+      }
+
       // 农业银行「评级变动」公示框（2026-11-04 站长要求）
       // 农行由 C 级上调为 A 级，原因：各网点每周关门一天（不固定）+ 员工轮流双休（周休2天）
       // 与工/建/中/成都行一致，站长已线下核实
@@ -10487,6 +10559,7 @@
         insertMeiyijiaNote();
         insertMolinaNote();
         insertMeituanNote();
+        insertCtripNote();
         patchStarbucksRate();
         filterCustomCards();
         scheduleHeadingFix();
@@ -10560,6 +10633,7 @@
             try { insertMeiyijiaNote(); } catch (err) { diagError('insertMeiyijiaNote 抛异常', err); }
             try { insertMolinaNote(); } catch (err) { diagError('insertMolinaNote 抛异常', err); }
             try { insertMeituanNote(); } catch (err) { diagError('insertMeituanNote 抛异常', err); }
+            try { insertCtripNote(); } catch (err) { diagError('insertCtripNote 抛异常', err); }
             try { patchStarbucksRate(); } catch (err) { diagError('patchStarbucksRate 抛异常', err); }
           });
         }
@@ -10577,6 +10651,7 @@
             try { insertMeiyijiaNote(); } catch (err) { diagError('insertMeiyijiaNote 抛异常', err); }
             try { insertMolinaNote(); } catch (err) { diagError('insertMolinaNote 抛异常', err); }
             try { insertMeituanNote(); } catch (err) { diagError('insertMeituanNote 抛异常', err); }
+            try { insertCtripNote(); } catch (err) { diagError('insertCtripNote 抛异常', err); }
             try { patchStarbucksRate(); } catch (err) { diagError('patchStarbucksRate 抛异常', err); }
           }, 100);
         }

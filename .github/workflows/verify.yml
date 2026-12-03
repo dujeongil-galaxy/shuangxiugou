@@ -193,6 +193,12 @@ jobs:
       - name: 美团骑手口径说明框测试
         run: node scripts/test-meituan-note.cjs
 
+      # 携程「客服本人双休拒答」站长亲历备注框：询问客服本人是否双休被拒答，
+      # 仅作一线线索、不进证据链、不改档（办公岗 A 级 85% 不变）。机制与美团
+      # 平行，verify §60 含故障注入；三组故障注入（文案/评级/挂载）均判红。
+      - name: 携程客服拒答亲历备注测试
+        run: node scripts/test-ctrip-note.cjs
+
       # 照片 Star 门禁：真校验（拉 GitHub 公开 star 列表）+ Cookie 记忆自动
       # 验证 + 解锁委托 photo-vault。站长四轮实测反馈都在这组断言里
       # （输入即验 / 无痕补验 / 限流自动重试 / 取消 Star 重新上锁）。

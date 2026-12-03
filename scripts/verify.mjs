@@ -14048,6 +14048,60 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     '§59e 故障注入：删掉层级覆盖规则后断言判红');
 }
 
+// ---------- 60. 携程「客服本人双休拒答」站长亲历备注（2026-12-03 站长指令） ----------
+// 站长询问携程客服本人是否双休，对方拒绝回答。按站长要求以真话如实记载，
+// 仅作一线线索：不进证据链、不据此改档——办公岗 A 级 85% 不变，客服排班岗
+// 与办公岗分层、双休率本就留空。钉住这几点，防止以后被「拒答就判 C」或
+// 「查不到即无双休」的倒置口径误改，也防备注泄漏进证据链。
+{
+  section('60. 携程客服拒答亲历备注口径');
+  const idx60 = read('index.html');
+  const dt60 = read('brand/ctrip.html');
+
+  check(exists('scripts/test-ctrip-note.cjs')
+    && /function insertCtripNote\(\)/.test(idx60)
+    && /getElementById\('ctrip-note'\)/.test(idx60)
+    && /title\.indexOf\('携程'\) === 0/.test(idx60),
+    '§60a 携程亲历备注框函数/测试在场，标题用携程前缀不误伤他卡');
+
+  const noteFn60 = idx60.slice(idx60.indexOf('function insertCtripNote()'), idx60.indexOf('function insertAbcNote()'));
+  check(/询问携程客服本人是否双休/.test(noteFn60) && /拒绝回答/.test(noteFn60)
+    && /仅作一线线索/.test(noteFn60) && /不进入证据链/.test(noteFn60)
+    && /不据此改档/.test(noteFn60),
+    '§60b 文案照站长原话：询问客服本人双休被拒答、仅作一线线索、不进证据链不改档',
+    '文案被删改 → 站长亲历口径失真');
+  check(/A 级 85% 不变/.test(noteFn60) && /排班岗位与办公岗分层/.test(noteFn60)
+    && /双休率本就留空/.test(noteFn60),
+    '§60c 文案写明办公岗 A 级 85% 不变、客服排班岗分层留空');
+
+  const ctEv60 = idx60.slice(idx60.indexOf('id="ev-ctrip"'), idx60.indexOf('id="ev-ctrip"') + 120);
+  check(/data-g="A"/.test(ctEv60) && /data-n="3"/.test(ctEv60)
+    && /A 级/.test(dt60) && /85%/.test(dt60),
+    '§60d 携程仍 A 级 85%、公示区仍 3 条证据（亲历线索不改档）');
+  check(!/拒绝回答/.test(dt60) && !/客服本人是否双休/.test(dt60),
+    '§60e 亲历线索只在首页卡备注，未写进详情页证据链');
+
+  const init60 = (idx60.match(/insertCtripNote\(\);/g) || []).length;
+  const try60 = (idx60.match(/try \{ insertCtripNote\(\); \}/g) || []).length;
+  check(init60 >= 3 && try60 === 2,
+    '§60f 三个挂载点齐（init/input/click），两处异步带异常捕获', { init60, try60 });
+  if (exists('.github/workflows/verify.yml')) {
+    check(read('.github/workflows/verify.yml').includes('test-ctrip-note.cjs'),
+      '§60g CI 已接入携程亲历备注测试');
+  }
+
+  // 故障注入：抹掉亲历原话 / 把档位改成 C / 断开 init 挂载 → 对应断言必须判红。
+  const txtBad60 = noteFn60.replace(/询问携程客服本人是否双休/, '询问其他公司客服');
+  const gradeBad60 = ctEv60.replace(/data-g="A"/, 'data-g="C"');
+  const initBad60 = noteFn60 + '\n        patchStarbucksRate();';
+  check(!/询问携程客服本人是否双休/.test(txtBad60),
+    '§60h 故障注入：抹掉亲历原话后文案断言判红');
+  check(!/data-g="A"/.test(gradeBad60) && /data-g="C"/.test(gradeBad60),
+    '§60i 故障注入：把档位改成 C 后不改档断言判红');
+  check(!/insertCtripNote\(\);[\s\S]{0,120}?patchStarbucksRate\(\);/.test(initBad60),
+    '§60j 故障注入：断开 init 挂载后挂载断言判红');
+}
+
 // ---------- 汇总 ----------
 console.log('\n' + '='.repeat(60));
 if (QUIET === false) {
