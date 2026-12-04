@@ -9,6 +9,13 @@
 
 ---
 
+### 近期 bug 根因（fix）：线上 AI 回答太简短，改 Worker 提示词却要部署才生效（2026-12-04 · 提交 `863d455e` · 17:22:48 +08:00）
+
+- **现象**：站长发截图反馈线上 AI 回答太短，还把正常倾诉误判成违法/侵权、一句话打发。此前已在 `ai-worker/src/worker.js` 的 `systemPrompt` 改好口径（删「300 字以内」、禁一句话拒绝），但线上没变化。
+- **根因**：真正生效的提示词在 Cloudflare Worker，源码改动必须 `wrangler deploy` 才上线；本机无 wrangler、无 CF API Token、无登录态缓存、无可连的 Cloudflare 连接器，`wrangler whoami` 180s 超时、线上 workers.dev 也连不通，不能代部署。前端 `labor-ai.html` 里的 `SYSTEM_PROMPT` 只是历史存档、从不发给模型，改它无效。
+- **修法**：改前端可控的那一层——`askCF()` 组 payload 时用 `withReplyDirective(parts)` 给 `parts[0].text` 前缀同一条完整作答要求（【回答完整度要求】回答要完整、给足依据和可操作步骤，先给结论再展开；不要只丢一句结论、不要一句话打发）。`parts.slice()` 走副本，不改传入数组，用户气泡（`display`）与 `chatLog` 仍取原始 parts；`question`/`history` 原样；Worker 以后部署了两条口径一致、不打架。静态资源 push 即生效。
+- **验证**：verify 新增 §68a–g（含两条故障注入：payload 不注入 / 改成原地污染均判红），全量 2601 项全绿；`test-ai-reply-depth.cjs` 11 项全过（纯文本注入、question/history 原样、原始 parts 不污染、带图图片 part 保留）；`test-ai-cf-stream.cjs` 同步注入真指令函数后 10 项全过。已挂 CI。
+
 ### 近期 bug 根因（fix）：悬浮球离底部到底钮太挤（2026-12-04 · 提交 `30809611` · 15:41:55 +08:00）
 
 - **现象**：站长复核折叠态截图指出球顶/球底与上下两颗代理钮贴得太近，尤其球底离下方「到底」钮只有 10px，视觉上像碰在一起。

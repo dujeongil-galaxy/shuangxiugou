@@ -1,5 +1,9 @@
 # 踩坑与失效模式报告
 
+## 零、改了后台提示词却「没生效」——先分清它靠部署还是靠 push（2026-12-04）
+
+线上 AI 回答太短，Worker 的 `systemPrompt` 早已改好却不见效：那文件在 Cloudflare Worker 上，**必须 `wrangler deploy` 才上线**，GitHub push 只推源码、不部署 Worker。而前端 `labor-ai.html` 里的 `SYSTEM_PROMPT` 是从不发给模型的死代码，改它同样无效。本机若没有 wrangler / CF Token / 登录态（`wrangler whoami` 超时、workers.dev 连不通），不要硬部署——改前端可控的 `parts[0].text`（真正发给模型的用户正文），静态资源 push 即生效。注意注入必须走副本 `parts.slice()`：原地改写会污染 `chatLog` 与用户气泡显示，把内部指令回显给访客。派生的单测若只抽 `askCF` 函数体，新增的注入函数不在作用域会 ReferenceError，抽函数时要把它一并注入。
+
 本文记录本项目（双休购主站）**实际发生过的**代码故障与静默失效。
 
 **这不是理论清单。** 每一条都对应一次真实返工，其中多条是「改完检查全绿、页面却完全没变」。

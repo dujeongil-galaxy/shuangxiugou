@@ -255,9 +255,9 @@ Star 只认第一次点亮。系统检测到取消后，即便重新点亮也不
 **55 条完整根因（现象 / 根因 / 修法 / 验证 / 真实提交哈希）见 [BUG-ROOT-CAUSES.md](./BUG-ROOT-CAUSES.md)**，按时间倒序；README 只留最近三条。
 
 **修 bug 三处留痕（§21n 机器反查）**：`README.md` 本节摘要、`BUG-ROOT-CAUSES.md` 新增章节、`最近更新.md` 顶部条目，都要带真实提交哈希与 commit 时间；verify 按 `git log` 最近一次 `fix:` 提交反查，缺一处判红。最近三条：
+- **2026-12-04 · `863d455e`**（fix）：线上 AI 回答太短。Worker 提示词要 `wrangler deploy` 才生效、本机无 CF 凭据，改在前端 `labor-ai.html` 的 `askCF()` 给 `parts[0].text` 注入完整作答要求——push 即生效。走副本不污染气泡/chatLog，question/history 原样。verify §68 七条、2601 项全绿，新单测 11 项含两条故障注入。Worker 部署后口径同。
 - **2026-12-04 · `30809611`**（fix）：手机悬浮球离底部到底钮只剩 10px 太挤。球底距 70→84px，上方顶部钮 128→148px，菜单底 150→164px、max-height 282→296px 保持不压球；`mobile-fab-ball.js?v=6`。verify 2594 项全绿、单测 37 项全过，真浏览器量测上下净空 12px / 24px。
 - **2026-12-04 · `7c46f86`**（fix）：hover 真变大、AI 置顶并锁色——站长系统开了「减少动态效果」，旧兜底把 transform 跟过渡一起关掉，只剩源脚本 hover 变色；改为减动效只关 transition，1.06→1.22 照常放大，AI 移到提醒之上且默认/hover/暗色固定 #0F766E。verify §64 加颜色与减动效断言及三条故障注入，2540 项全绿，单测 39 项全过；真浏览器三模式确认六枚 hover 全变大、AI 颜色不变。
-- **2026-12-04 · `49da7145`**（fix）：手机折叠态露出整条原生 dock、展开菜单压住 × 球；根因是 opacity/visibility 兜底不牢。改为折叠态 `display:none`、顶部/到底原生钮恒隐藏 + DOM `hidden` 双兜底，菜单底距 130→150px。`mobile-fab-ball.js?v=5`，verify 2592 项全绿、单测 36 项全过，真浏览器确认折叠只剩 ↑/球/↓、菜单不压球。
 
 > 首屏加载遮罩是**设计行为、不是 bug**（见上一节），别照着「修」它。
 

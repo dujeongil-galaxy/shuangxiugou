@@ -2,6 +2,13 @@
 
 本文件记录 **2026-10-13 至今** 本仓库的改动，**严格按时间倒序**。
 
+### fix：前端注入完整作答指令，线上 AI 回答不再只丢一句（2026-12-04 · 提交 `863d455e`）
+
+- **背景**：站长反馈线上 AI 回答太简短，且把正常倾诉误判成违法/侵权、一句话打发。Worker 提示词口径此前已在 `ai-worker/src/worker.js` 改好，但线上没变化。
+- **根因**：Worker 源码改动必须 `wrangler deploy` 才生效；本机无 wrangler / CF Token / 登录态 / 可用连接器（`whoami` 180s 超时、workers.dev 不通），不能代部署。前端 `SYSTEM_PROMPT` 是死代码，改它无效。
+- **改动**：`labor-ai.html` 的 `askCF()` 加 `SXG_REPLY_DEPTH_DIRECTIVE` 常量与 `withReplyDirective(parts)`，组 payload 时给 `parts[0].text` 前缀完整作答要求；走 `parts.slice()` 副本，`question`/`history` 原样，带图图片 part 保留。静态资源 push 即生效，免去 Worker 部署。
+- **验证**：verify §68a–g（含两条故障注入），全量 2601 项全绿；新增 `test-ai-reply-depth.cjs` 11 项全过；`test-ai-cf-stream.cjs` 同步注入真函数后 10 项全过；全部 AI 单测与悬浮球 37 项无回归。新测试挂 CI。
+
 ### fix：悬浮球上移 14px，离底部到底钮 24px 净空（2026-12-04 · 提交 `30809611`）
 
 - **背景**：站长复核折叠态截图指出球与上下两颗代理钮贴太近，尤其球底离下方「到底」钮只有 10px，视觉上像碰到；要求球顶再抬一点。
