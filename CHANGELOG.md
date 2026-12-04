@@ -1,3 +1,9 @@
+### fix：修复 3 条 404 证据链接（2026-12-05 · 提交 `c32766be`）
+
+- 全账号链接审计（844 条外链 + 258 条站内链接）：本站三条证据链接确认 404——裁判文书网旧路由 `id=202403101894` / `id=202404118291` 两条，智联岗位 `CC315847110J40833442707` 一条。友链（含 crab-pain、why-i-like-korea）全部 200，无死链。
+- 裁判文书两条改为 `https://wenshu.court.gov.cn/` 检索入口，链接文字保留案号供核对；智联岗位改为按「京北方」搜索页。同步 `index.html`、`brand/byd.html`、`brand/tianfu.html`、`brand/xingyu.html`。
+- verify.mjs 新增 §36f-2：旧死链不得回潮 + 新检索入口必须在页内 + 1 组故障注入；2622 项全绿。压缩 bundle `assets/index-YthXZ9eP.js` 未改（红线），浏览器 dump-dom 复验渲染后页面 0 条旧死链。
+
 ### feat：友链新增 crab-pain 螃蟹有痛觉吗（2026-12-04 · 提交 `2e96c053`）
 
 - 站长二次改名 one-crab-note → crab-pain 后要求重挂友链：friend-links-footer.js 的 LINKS 新增「螃蟹有痛觉吗？」→ https://dujeongil-galaxy.github.io/crab-pain/ ，位置在投资理财之前（按建仓时间，crab-pain 2026-12-04 最晚）。
