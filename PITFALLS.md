@@ -3659,3 +3659,11 @@ verify 新增 §23m 扫两个品牌页 + index 自定义卡 + 备注补丁 + 缓
 **判据**：① `prefers-reduced-motion` 只关 `transition` / `animation`，不碰 `transform`、尺寸、flex 排列这类承载状态与可点区域的属性——减动效是「不要动画」，不是「不要功能」；② hover 验收必须至少跑 normal 与 reduce 两遍并量真实 px，不能只看 `matches(':hover')` 或默认模式；③ 多个按钮共用一套交互、其中一个颜色例外时，把「暗色名单」和「颜色锁」拆成独立变量（本次 `kidsNoAi` / `aiAll`），别让例外成员混进共用数组；④ 排序要求（AI 必须在提醒之上）要钉进 IDS 顺序断言，且测试节点在原始 DOM 里的顺序要和竖列顺序不同，才能证明是清单在排而不是 DOM 在排。
 
 **判据**：① 往组合式 UI 容器加成员，逐处核对「搬迁 / 清栈位 / 交互样式」三张清单，断言分别钉住，故障注入「从清单摘掉新成员」必须判红；② 真浏览器验证 hover 前先移除已知遮罩，并回报 `elementFromPoint` 命中节点，不能只看 `matches(':hover')`；③ Windows 下 CDP 临时脚本的路径一律 `path.resolve()`；④ 校验脚本从仓库根执行，遇到与本次改动无关的断言红先查工作目录再查代码。
+
+## 第一百二十二章：广告位避让脚本会误伤「用户主动点开」的悬浮菜单（2026-12-04 9e02ab52）
+
+**现象**：手机悬浮球点开后，遮罩虽然 `position:fixed; inset:0` 铺满屏幕、opacity 也是 1，但 `visibility:hidden` 且 `pointer-events:none`，`elementFromPoint(30,420)` 命中的是页面 `<p>` 而不是遮罩——点遮罩收起完全失效。
+
+**根因**：`black-card-adslot.js` 会给所有 fixed 浮层自动打 `data-sxg-adslot-avoid="1"`，滚动到广告位附近时用 `html.sxg-adslot-near [data-sxg-adslot-avoid]{visibility:hidden!important;pointer-events:none!important}` 强制隐藏。这条规则专为「被动常驻悬浮钮挡住广告」设计，但球、遮罩、展开菜单是**用户主动点开**的临时窗口，被同一条规则一并隐藏——诊断时遮罩 `outerHTML` 里那个 `data-sxg-adslot-avoid` 属性就是线索。
+
+**判据**：① 浮层被"看不见 / 点不到"时，先读 `outerHTML`、`getComputedStyle` 的 visibility / pointer-events 和 `elementFromPoint` 命中节点，别只看 rect 和 opacity——rect 铺满也可能根本不接收点击；② 主动菜单展开态必须用 `!important` 压过广告避让的 `!important`（球、遮罩、dock 子项三处都要），收起态才允许被避让；③ 新增 fixed 浮层时要意识到会被避让脚本自动打标，验收必须覆盖「滚动到广告位附近再展开」这一态。
