@@ -10684,11 +10684,11 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     const idxOf = (s) => flfBody36f.indexOf(s);
     const anchor36f = ['shuangxiugou.top', 't20190521_296651', 'content_1660113', 't20201103_394939',
       'dating-data-factcheck', 'why-i-like-korea', 'putian-hospital-list',
-      'etc-fee-comparison', 'chengdu-metro-16-years', 'investment-formulas/blob/main/formulas.md'];
+      'etc-fee-comparison', 'chengdu-metro-16-years', 'crab-pain', 'investment-formulas/blob/main/formulas.md'];
     const orderedOk = anchor36f.every((s, i) => idxOf(s) !== -1
       && (i === 0 || anchor36f.slice(0, i).every((p) => idxOf(p) < idxOf(s))));
     check(orderedOk,
-      '§36f 友链顺序钉死：双休.top 置顶 → 三法规（.top 顺序）→ dating → korea → putian → etc → chengdu → 投资理财最后（formulas.md）',
+      '§36f 友链顺序钉死：双休.top 置顶 → 三法规（.top 顺序）→ dating → korea → putian → etc → chengdu → crab-pain → 投资理财最后（formulas.md）',
       '顺序错乱或某条缺失 → 与站长 2026-11-29 指定的排布不一致');
     check(!/QPetGamesWeb|qpetlover\.cn/.test(flfBody36f)
       && !/'https:\/\/dujeongil-galaxy\.github\.io\/'/.test(flfBody36f),
@@ -10700,12 +10700,23 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
       && !flfBody36f.includes('https://dujeongil-galaxy.github.io/a-reason-for-korea/'),
       '§36f 哈韩友链活 href 指向 why-i-like-korea（旧 a-reason-for-korea 已 404）',
       '旧域名回潮或新域名丢失 → 友链点开 404');
+    // 2026-12-04 二次改名：one-crab-note → crab-pain，旧域名已 404。
+    check(flfBody36f.includes('https://dujeongil-galaxy.github.io/crab-pain/')
+      && !flfBody36f.includes('https://dujeongil-galaxy.github.io/one-crab-note/'),
+      '§36f 螃蟹友链活 href 指向 crab-pain（旧 one-crab-note 已 404）',
+      '旧域名回潮或新域名丢失 → 友链点开 404');
     // 故障注入：旧 href 回潮后 §36f 断言必须判红。
     const flfOldHref36f = flfBody36f.replace('https://dujeongil-galaxy.github.io/why-i-like-korea/',
       'https://dujeongil-galaxy.github.io/a-reason-for-korea/');
     check(!flfOldHref36f.includes('https://dujeongil-galaxy.github.io/why-i-like-korea/')
       && flfOldHref36f.includes('https://dujeongil-galaxy.github.io/a-reason-for-korea/'),
       '§36f 故障注入：旧域名回潮后新域名断言判红',
+      '注入后仍全绿 → 断言是摆设');
+    const flfCrabOld36f = flfBody36f.replace('https://dujeongil-galaxy.github.io/crab-pain/',
+      'https://dujeongil-galaxy.github.io/one-crab-note/');
+    check(!flfCrabOld36f.includes('https://dujeongil-galaxy.github.io/crab-pain/')
+      && flfCrabOld36f.includes('https://dujeongil-galaxy.github.io/one-crab-note/'),
+      '§36f 故障注入：螃蟹旧域名 one-crab-note 回潮后新域名断言判红',
       '注入后仍全绿 → 断言是摆设');
   }
 
@@ -10720,9 +10731,9 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
 
   // ④ 脚本在 index.html 的 ?v 随内容变更 bump，否则浏览器缓存旧脚本（新友链看不到）
   check(/black-card-adslot\.js\?v=26/.test(idx36f)
-    && /friend-links-footer\.js\?v=21/.test(idx36f)
+    && /friend-links-footer\.js\?v=22/.test(idx36f)
     && /bottom-button\.js\?v=7/.test(idx36f),
-    '§36f friend-links-footer.js ?v 已 bump 到 21（仓库改名换友链 href）、bottom-button.js 到 7（精准滚动）',
+    '§36f friend-links-footer.js ?v 已 bump 到 22（新增 crab-pain 友链）、bottom-button.js 到 7（精准滚动）',
     '?v 没 bump → 浏览器缓存旧脚本，精准定位与新友链不生效');
 }
 
