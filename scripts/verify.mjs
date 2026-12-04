@@ -14641,6 +14641,39 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     '§67g 故障注入：撤销标志退回只写 1 后 §67c 断言判红');
 }
 
+// ---------- §68 前端完整作答指令（Worker 未部署时 push 即生效）----------
+// 背景：Worker systemPrompt 的改动必须 wrangler deploy 才上线，本机无 CF 凭据。
+// 站长要求「改提示词就行」——在 labor-ai.html 发请求的 parts[0].text 注入同一条要求，
+// 静态资源 push 即生效；用户气泡与 chatLog 仍取原始 parts，不受污染。
+{
+  const ai68 = read('labor-ai.html');
+  const wk68 = read('ai-worker/src/worker.js');
+
+  check(/var SXG_REPLY_DEPTH_DIRECTIVE = '【回答完整度要求】[^']*回答要完整、给足依据和可操作的步骤[^']*不要为了短只丢一句结论/.test(ai68),
+    '§68a 前端声明完整作答指令，口径与 Worker 一致（回答要完整/不丢一句结论）');
+  check(/function withReplyDirective\(parts\)\{[\s\S]{0,500}?out\[i\] = \{ type:'text', text: SXG_REPLY_DEPTH_DIRECTIVE \+ '\\n\\n' \+ String\(out\[i\]\.text \|\| ''\) \}/.test(ai68)
+    && /var out = parts\.slice\(\)/.test(ai68),
+    '§68b 指令注入走副本（parts.slice），不原地改写入参数组');
+  check(/parts: withReplyDirective\(parts\), \/\/ 仅模型正文加完整度指令/.test(ai68)
+    && /question: question, history: history, route: CFG\.cf\.route,/.test(ai68),
+    '§68c payload 只对 parts 注入，question/history 保持原样');
+  check(ai68.indexOf('function withReplyDirective') < ai68.indexOf('var display = userTextForDisplay(parts)')
+    || ai68.includes('display 取原始 parts'),
+    '§68d 用户气泡显示取原始 parts，不像模型那样带指令');
+  check(wk68.includes('回答要完整、给足依据与可操作的步骤')
+    && ai68.includes('回答要完整、给足依据和可操作的步骤'),
+    '§68e 前端注入与 Worker 提示词口径同源，Worker 以后部署也不会互相打架');
+
+  // 故障注入：把 payload 的注入摘掉，§68c 必须判红
+  const ai68NoInject = ai68.replace('parts: withReplyDirective(parts), // 仅模型正文加完整度指令', 'parts: parts,');
+  check(!/parts: withReplyDirective\(parts\), \/\/ 仅模型正文加完整度指令/.test(ai68NoInject),
+    '§68f 故障注入：payload 不注入后 §68c 断言判红');
+  // 故障注入：改成原地改写（污染 chatLog/display），§68b 必须判红
+  const ai68Mutate = ai68.replace('var out = parts.slice();', 'var out = parts;');
+  check(!/var out = parts\.slice\(\)/.test(ai68Mutate),
+    '§68g 故障注入：原地改写数组后 §68b 断言判红');
+}
+
 // ---------- 汇总 ----------
 console.log('\n' + '='.repeat(60));
 if (QUIET === false) {

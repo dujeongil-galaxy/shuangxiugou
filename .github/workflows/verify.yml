@@ -247,6 +247,11 @@ jobs:
       - name: AI 前端流式解析测试
         run: node scripts/test-ai-cf-stream.cjs
 
+      # 2026-12-04 线上 AI 回答太短：静态前端给 parts[0].text 注入完整作答要求，
+      # push 即生效、不依赖 Worker 部署。测注入是否真进 payload、不污染显示/历史。
+      - name: AI 完整作答指令注入测试
+        run: node scripts/test-ai-reply-depth.cjs
+
       # 打赏页「没点交易所就不该出现选择币种」：jsdom 真跑初始态与点击态。
       - name: 打赏页币种展开门禁测试
         run: node scripts/test-sponsor-coin-gate.cjs

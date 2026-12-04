@@ -1100,6 +1100,24 @@ function textOf(content){
       这样首字 20 秒不来会提示切线路，但正常长回答持续出字不会被误杀。
    ③ 老 Worker 没有 /api/stream，POST 到它会被当普通提问回 JSON（content-type 非 event-stream）
       → 自动走下面的非流式分支，前端无需预先探测，缓存旧页面也能用。 */
+
+/* 回答完整度指令（2026-12-04 站长要求：「AI 回答太简短」）。
+   真正生效的提示词在 Worker 的 systemPrompt，改那里要重新部署才上线；本机无 CF 凭据，
+   所以同步在前端发给模型的用户正文 parts[0].text 前注入同一条要求——纯静态资源，push 即生效。
+   只发给模型，不污染用户气泡（display 取原始 parts）与 chatLog；线上 Worker 未部署新提示词时
+   靠这条也能让模型不再只丢一句结论。Worker 以后部署了，两条要求口径一致、不冲突。 */
+var SXG_REPLY_DEPTH_DIRECTIVE = '【回答完整度要求】回答要完整、给足依据和可操作的步骤，先给结论再展开；不要为了短只丢一句结论，也不要只用一句话把用户打发。';
+function withReplyDirective(parts){
+  if (!Array.isArray(parts) || !parts.length) return parts;
+  var out = parts.slice();
+  for (var i = 0; i < out.length; i++){
+    if (out[i] && out[i].type === 'text'){
+      out[i] = { type:'text', text: SXG_REPLY_DEPTH_DIRECTIVE + '\n\n' + String(out[i].text || '') };
+      return out;
+    }
+  }
+  return out;
+}
 async function askCF(question, history, parts, onPiece){
   var base = CFG.cf.endpoint.replace(/\/$/, '');
   var hasImage = parts && parts.some(function(p){ return p && p.type === 'image_url'; });
@@ -1108,7 +1126,8 @@ async function askCF(question, history, parts, onPiece){
   var sat = '';
   try { sat = localStorage.getItem('sxg_star_session') || ''; } catch(e){}
   var payload = {
-    question: question, history: history, route: CFG.cf.route, parts: parts,
+    question: question, history: history, route: CFG.cf.route,
+    parts: withReplyDirective(parts), // 仅模型正文加完整度指令；question/history 原样
     sat: sat, // OAuth 回调签发的加密令牌，服务端据此实时查 GitHub 判档
     quotaTier: starStatus().quotaTier, // 仅兼容老 Worker，权威判档不看此字段
     modelTier: hasImage ? -1 : currentModelTier(), // -1 = 带图，Worker 用视觉模型

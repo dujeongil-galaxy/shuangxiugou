@@ -36,9 +36,17 @@ function extractAskCF() {
   return m[0];
 }
 
+// 抽完整度指令常量 + 注入函数（2026-12-04 新增，askCF 会调它，测试必须带真代码）
+function extractReplyDirective() {
+  const c = HTML.match(/var SXG_REPLY_DEPTH_DIRECTIVE = '[^']*';/);
+  const f = HTML.match(/function withReplyDirective\(parts\)\{[\s\S]*?\n\}/);
+  if (!c || !f) throw new Error('SXG_REPLY_DEPTH_DIRECTIVE / withReplyDirective 未找到');
+  return c[0] + '\n' + f[0] + '\n';
+}
+
 // 用桩环境构造一个可调用的 askCF
 function makeAskCF(fetchImpl) {
-  const src = extractAskCF() + '\nreturn askCF;';
+  const src = extractReplyDirective() + extractAskCF() + '\nreturn askCF;';
   const CFG = { cf: { endpoint: 'https://worker.example/worker', route: 'cf' } };
   const starStatus = () => ({ logged: false, quotaTier: 'guest', days: 0 });
   // askCF 构造 payload 时会调页面全局 currentModelTier()；测试只桩 fetch，
