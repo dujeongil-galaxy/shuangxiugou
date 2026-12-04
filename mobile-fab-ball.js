@@ -1,0 +1,263 @@
+/* ==========================================================================
+   mobile-fab-ball.js —— 手机端悬浮球（iPhone AssistiveTouch 式：点球才弹菜单）
+   --------------------------------------------------------------------------
+   2026-12-04 站长指令：手机端参考 iPhone 悬浮球，默认只显示一颗球，点一下
+   才弹出菜单，菜单由助手设计。先本地预览，不推送。
+
+   实现纪律（守住项目红线）：
+     1) 只建一颗球 + 一层遮罩 + 注入一段 <style>；不改 fab-dock.js 的收编/
+        还原逻辑、不改 mobile-fixes.css 的 order、不动压缩 bundle。
+     2) 菜单本体直接复用 #sxg-fab-dock 里现成的按钮——href、点击行为、事件
+        一个不改；本补丁只控制它的显隐、把它排成卡片、点项后自动收起。
+     3) 只在 ≤640px 生效；切回桌面移除球与遮罩，dock 由 fab-dock.js 还原，
+        再交给 float-stack-scale.js 搬进右侧竖列。
+     4) 收起态用 visibility + opacity（不用 display:none），保留 fab-dock.js
+        的 --sxg-dock-h / --sxg-dock-top 计算不受影响。
+     5) 四种收起方式：再点球 / 点遮罩 / 点菜单项 / Esc；幂等可重入。
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  var MQ = '(max-width: 640px)';
+  var STYLE_ID = 'sxg-fab-ball-style';
+  var BALL_ID = 'sxg-fab-ball';
+  var VEIL_ID = 'sxg-fab-veil';
+  var DOCK_ID = 'sxg-fab-dock';
+  var OPEN_ATTR = 'data-sxg-fab-ball';
+  var STATE = 'open';
+
+  /* 菜单项：有稳定 id 的入口按此顺序排；提交/Star/打赏/分享由 header-to-dock.js
+     与 share-entry.js 收编进 dock（bundle 生成、无稳定 id），靠下面的
+     `> *:not(#sxg-nav)` 通配自动纳入并排在后面，功能入口一个不丢。
+     版本号不可点、垫在最底。 */
+  var ITEMS = [
+    'sxg-ai-fab',
+    'sxg-remind-btn',
+    'sxg-video-btn',
+    'sxg-bottom-btn',
+    'sxg-nav-evidence',
+    'sxg-nav-projects',
+    'sxg-nav-stories',
+    'sxg-nav-notes',
+    'sxg-top-btn',
+    'login-github-btn',
+    'sxg-anon-mail-btn',
+    'sxg-share-entry-btn'
+  ];
+  var VER = 'sxg-nav-ver';
+
+  function isNarrow() {
+    if (window.matchMedia) return window.matchMedia(MQ).matches;
+    return window.innerWidth <= 640;
+  }
+  function isOpen() {
+    return document.documentElement.getAttribute(OPEN_ATTR) === STATE;
+  }
+  function setOpen(open) {
+    if (open && !isNarrow()) return;
+    document.documentElement.setAttribute(OPEN_ATTR, open ? STATE : 'closed');
+    var ball = document.getElementById(BALL_ID);
+    if (ball) ball.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
+  function ensureStyle() {
+    if (document.getElementById(STYLE_ID)) return;
+    var st = document.createElement('style');
+    st.id = STYLE_ID;
+    st.textContent = [
+      '@media (max-width:640px){',
+      /* 收起态：整列隐藏，只留球；visibility 保留布局，不动 dock 的高度计算 */
+      '  #' + DOCK_ID + '{opacity:0!important;visibility:hidden!important;',
+      '    transform:translateY(0) scale(.86)!important;',
+      '    transform-origin:right bottom!important;pointer-events:none!important;',
+      '    transition:opacity .22s ease,visibility .22s ease,',
+      '      transform .24s cubic-bezier(.22,.9,.3,1.2)!important}',
+      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + '{',
+      '    opacity:1!important;visibility:visible!important;pointer-events:auto!important;',
+      '    transform:none!important}',
+      /* dock 本体被广告避让脚本打标后，展开态同样要压过它的 !important */
+      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > *{visibility:visible!important}',
+
+      /* 悬浮球：右侧偏下，半透明磨砂白 + 绿边，中心九点阵；展开变 × */
+      '  #' + BALL_ID + '{position:fixed!important;right:14px!important;',
+      '    top:auto!important;left:auto!important;',
+      '    bottom:calc(var(--sxg-bar-h,0px) + 24px + env(safe-area-inset-bottom,0px))!important;',
+      '    width:52px!important;height:52px!important;border-radius:50%!important;',
+      '    border:1.5px solid rgba(15,118,110,.55)!important;',
+      '    background:rgba(255,255,255,.86)!important;',
+      '    -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);',
+      '    box-shadow:0 6px 22px rgba(15,23,42,.24)!important;',
+      '    z-index:9500!important;padding:0!important;',
+      '    display:flex!important;align-items:center!important;justify-content:center!important;',
+      /* 同遮罩：球也不能被广告位避让脚本隐藏（用户主动入口优先） */
+      '    visibility:visible!important;pointer-events:auto!important}',
+      '  #' + BALL_ID + '::before{content:"";width:20px;height:20px;',
+      '    background:radial-gradient(circle,#0F766E 1.8px,transparent 2.2px) 0 0/7px 7px;',
+      '    opacity:.85}',
+      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + BALL_ID + '::before{',
+      '    content:"×";background:none;width:auto;height:auto;',
+      '    font:700 30px/1 system-ui;color:#0F766E;opacity:1}',
+
+      /* 遮罩：展开时盖住页面，点它收起 */
+      '  #' + VEIL_ID + '{position:fixed;inset:0;z-index:9400;',
+      '    background:rgba(15,23,42,.30);opacity:0;visibility:hidden;',
+      '    transition:opacity .22s ease,visibility .22s ease}',
+      /* 展开态两条必须 !important：black-card-adslot.js 会给所有 fixed 浮层打
+         data-sxg-adslot-avoid，广告位附近时以 !important 强制 visibility:hidden /
+         pointer-events:none。悬浮球是用户主动点开的菜单窗口，不能被广告避让误伤。 */
+      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + VEIL_ID + '{',
+      '    opacity:1!important;visibility:visible!important;pointer-events:auto!important}',
+
+      /* 展开菜单：把 dock 变成右侧白色圆角卡片，从球上方弹出 */
+      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + '{',
+      '    right:12px!important;top:auto!important;',
+      '    bottom:calc(var(--sxg-bar-h,0px) + 88px + env(safe-area-inset-bottom,0px))!important;',
+      '    width:158px!important;max-height:calc(100dvh - 220px)!important;',
+      '    overflow-y:auto!important;overflow-x:hidden!important;',
+      '    padding:8px!important;gap:1px!important;',
+      '    background:rgba(255,255,255,.98)!important;',
+      '    border:1px solid rgba(15,118,110,.18)!important;',
+      '    border-radius:18px!important;',
+      '    box-shadow:0 16px 44px rgba(15,23,42,.26)!important}',
+      /* 菜单行：左侧圆点 + 中文标签，去掉原 68px 宽条的边框与阴影 */
+      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > *:not(#sxg-nav){',
+      '    width:142px!important;min-width:142px!important;max-width:142px!important;',
+      '    height:38px!important;min-height:38px!important;',
+      '    padding:0 12px!important;gap:10px!important;',
+      '    border:0!important;border-radius:11px!important;',
+      '    background:transparent!important;color:#0F766E!important;',
+      '    box-shadow:none!important;justify-content:flex-start!important;',
+      '    font-size:0!important}',
+      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > *:not(#sxg-nav)::before{',
+      '    content:""!important;display:inline-block!important;',
+      '    width:7px!important;height:7px!important;border-radius:50%!important;',
+      '    background:#0F766E!important;flex:none!important}',
+      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > *:not(#sxg-nav)::after{',
+      '    font:600 13px/1.2 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif!important;',
+      '    color:#0F766E!important;text-align:left!important}',
+      /* 菜单顺序（从上到下） */
+      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #sxg-ai-fab{order:1!important}',
+      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #sxg-remind-btn{order:2!important}',
+      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #sxg-video-btn{order:3!important}',
+      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #sxg-bottom-btn{order:4!important}',
+      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #sxg-nav-evidence{order:5!important}',
+      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #sxg-nav-projects{order:6!important}',
+      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #sxg-nav-stories{order:7!important}',
+      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #sxg-nav-notes{order:8!important}',
+      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #sxg-top-btn{order:9!important}',
+      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #login-github-btn{order:10!important}',
+      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #sxg-anon-mail-btn{order:11!important}',
+      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #sxg-share-entry-btn{order:12!important}',
+      /* 版本号：灰底小字垫底、不可点 */
+      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #' + VER + '{',
+      '    order:999!important;height:auto!important;min-height:34px!important;',
+      '    padding:6px 12px!important;color:#6b7280!important;',
+      '    font-size:11px!important;line-height:1.4!important;white-space:normal!important}',
+      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #' + VER + '::before{content:none!important}',
+      '}',
+      /* 桌面：球与遮罩彻底消失，dock 交回 fab-dock + 竖列补丁 */
+      '@media (min-width:641px){',
+      '  #' + BALL_ID + ',#' + VEIL_ID + '{display:none!important}',
+      '}'
+    ].join('');
+    document.head.appendChild(st);
+  }
+
+  function ensureUi() {
+    if (!isNarrow() || !document.body) return;
+    ensureStyle();
+    if (!document.getElementById(BALL_ID)) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.id = BALL_ID;
+      b.setAttribute('aria-label', '打开快捷菜单');
+      b.setAttribute('aria-expanded', 'false');
+      b.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        setOpen(!isOpen());
+      });
+      document.body.appendChild(b);
+    }
+    if (!document.getElementById(VEIL_ID)) {
+      var v = document.createElement('div');
+      v.id = VEIL_ID;
+      v.addEventListener('click', function () { setOpen(false); });
+      document.body.appendChild(v);
+    }
+    bindOnce();
+  }
+
+  var bound = false;
+  function bindOnce() {
+    if (bound) return;
+    bound = true;
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' || ev.keyCode === 27) setOpen(false);
+    });
+    /* 点任意菜单项后自动收起（留一帧让按钮自己的 click 先执行） */
+    document.addEventListener('click', function (ev) {
+      if (!isOpen() || !ev.target) return;
+      var t = ev.target;
+      while (t && t !== document.body) {
+        if (t.id === BALL_ID || t.id === VEIL_ID) return;
+        if (t.parentNode && t.parentNode.id === DOCK_ID && t.id !== VER) {
+          window.setTimeout(function () { setOpen(false); }, 120);
+          return;
+        }
+        t = t.parentNode;
+      }
+    }, false);
+  }
+
+  function removeUi() {
+    setOpen(false);
+    document.documentElement.removeAttribute(OPEN_ATTR);
+    var b = document.getElementById(BALL_ID);
+    if (b && b.parentNode) b.parentNode.removeChild(b);
+    var v = document.getElementById(VEIL_ID);
+    if (v && v.parentNode) v.parentNode.removeChild(v);
+  }
+
+  function sweep() {
+    if (isNarrow()) {
+      ensureUi();
+      /* 初始也要写实 closed，别让状态属性缺席（jsdom / 真浏览器都读得到默认收起） */
+      if (!isOpen() && document.documentElement.getAttribute(OPEN_ATTR) !== 'closed') {
+        document.documentElement.setAttribute(OPEN_ATTR, 'closed');
+      }
+    } else {
+      removeUi();
+    }
+  }
+
+  window.addEventListener('resize', sweep);
+  window.addEventListener('orientationchange', sweep);
+  if (window.matchMedia) {
+    var mq = window.matchMedia(MQ);
+    if (mq.addEventListener) mq.addEventListener('change', sweep);
+    else if (mq.addListener) mq.addListener(sweep);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', sweep);
+  } else {
+    sweep();
+  }
+  window.setTimeout(sweep, 500);
+  window.setTimeout(sweep, 1200);
+  if (window.MutationObserver) {
+    var tries = 0;
+    var obs = new MutationObserver(function () {
+      sweep();
+      if (++tries > 60) obs.disconnect();
+    });
+    try { obs.observe(document.body, { childList: true, subtree: true }); } catch (e) {}
+  }
+
+  window.SXGMobileFabBall = {
+    sweep: sweep, isNarrow: isNarrow, isOpen: isOpen, setOpen: setOpen,
+    ITEMS: ITEMS, VER: VER, BALL_ID: BALL_ID, VEIL_ID: VEIL_ID,
+    STYLE_ID: STYLE_ID, OPEN_ATTR: OPEN_ATTR, STATE: STATE
+  };
+})();

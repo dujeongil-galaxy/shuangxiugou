@@ -16,6 +16,9 @@
      同日复核：站长环境开了系统「减少动态效果」，旧兜底把 transform 一并关掉，
      结果 hover 只剩源脚本的颜色变化、尺寸纹丝不动——判为 bug。减动效现在只
      取消过渡动画，尺寸放大照常生效（瞬时到位），hover 必须真变大是硬需求。
+     站长再追加：提醒 / 视频 / 友情链接三枚「鼠标放上去不要改变颜色，保持白色底框」——
+     源脚本 hover 会从白底绿字翻成渐变绿底白字，这里连同 hover / 键盘聚焦 / 暗色
+     模式一起锁死白底绿字绿框；尺寸放大照旧，AI 仍是固定绿色的唯一例外。
 
    实现纪律（守住项目红线）：
      1) 只搬 DOM + 只注入一段 <style>；不改压缩 bundle、不改 5 个源脚本
@@ -134,8 +137,19 @@
       S + ' > #sxg-nav'
     ];
     var kids = kidsArr.join(',');
-    /* AI 是颜色例外：暗色换肤的名单里必须剔除它，否则夜间模式会把绿钮染灰 */
-    var kidsNoAi = kidsArr.filter(function (s) { return s !== aiSel; }).join(',');
+    /* 颜色不随 hover / 暗色改动的按钮：AI（固定绿）+ 提醒 / 视频 / 友情链接（固定白底）。
+       其余的 TOP 与导航项照旧用 hover 变色与暗色换肤。 */
+    var whiteArr = [
+      S + ' > #sxg-remind-btn',
+      S + ' > #sxg-video-btn',
+      S + ' > #sxg-bottom-btn'
+    ];
+    var whiteSel = whiteArr.join(',');
+    var whiteHoverAll = [whiteSel, whiteSel + ':hover', whiteSel + ':focus-visible'].join(',');
+    /* 暗色换肤名单剔除所有固定色按钮，否则夜间模式会把它们染成深底青字 */
+    var kidsNoAi = kidsArr.filter(function (s) {
+      return s !== aiSel && whiteArr.indexOf(s) < 0;
+    }).join(',');
     var aiAll = [aiSel, aiSel + ':hover', aiSel + ':focus-visible'].join(',');
     var sizeTargets = [
       aiSel,
@@ -166,6 +180,12 @@
       '  ' + aiAll + '{background:#0F766E!important;color:#fff!important;',
       '    border-color:#0F766E!important;',
       '    box-shadow:0 4px 14px rgba(15,118,110,.35)!important}',
+
+      /* 提醒 / 视频 / 友情链接：hover / 聚焦 / 暗色一律白底绿字绿框，
+         盖掉三份源脚本「hover 翻渐变绿底白字」的规则；只动配色，尺寸放大照旧 */
+      '  ' + whiteHoverAll + '{background:#fff!important;color:#0F766E!important;',
+      '    border-color:#0F766E!important;',
+      '    box-shadow:0 6px 18px rgba(15,118,110,.22)!important}',
 
       /* 默认稍大 + hover 再放大：整个按钮一起缩放，右边缘固定不越屏 */
       '  ' + allSel + '{transform:scale(' + BASE + ')!important;',
@@ -201,6 +221,8 @@
       '      border-color:#3aa68c!important}',
       '    ' + S + ' .sxg-nav-ver{background:#111827!important;color:#9ca3af!important}',
       '    ' + aiAll + '{background:#0F766E!important;color:#fff!important;',
+      '      border-color:#0F766E!important}',
+      '    ' + whiteHoverAll + '{background:#fff!important;color:#0F766E!important;',
       '      border-color:#0F766E!important}',
       '  }',
       '}',

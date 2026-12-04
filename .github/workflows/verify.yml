@@ -398,6 +398,12 @@ jobs:
       - name: 右侧竖列整合与 hover 放大测试
         run: node scripts/test-float-stack-scale.cjs
 
+      # 2026-12-04 手机端悬浮球：默认一颗球、点一下才弹菜单（菜单复用 fab-dock 现成入口），
+      # 点球/遮罩/菜单项/Esc 四种收起、桌面彻底移除、断点双向还原、幂等、不动源脚本。
+      # 配套 verify §66。
+      - name: 手机端悬浮球菜单测试
+        run: node scripts/test-mobile-fab-ball.cjs
+
       # 2026-11-12 §36v 站长「平台变少 / 以后不要出现误拦截」：
       # 分享弹窗 14 个平台恒定渲染、弹窗 DOM 零外链特征（无 <a>/href/target=_blank，
       # 分享接口地址不进 DOM）、外链走 window.open、被拦时复制链接并明说。

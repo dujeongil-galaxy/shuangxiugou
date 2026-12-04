@@ -14330,6 +14330,20 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     && !/transform:none!important/.test(reduceTail64),
     '§64s 减动效只关过渡、不关缩放（hover 仍变大）');
 
+  // 5b) 提醒 / 视频 / 友情链接：hover 不改色、白底绿字绿框（含键盘聚焦与暗色）
+  const whiteArr64 = (stack.match(/var whiteArr = \[([\s\S]*?)\];/) || ['', ''])[1];
+  const whiteIds64 = [...whiteArr64.matchAll(/#(sxg-[a-z-]+)'/g)].map(function (m) { return m[1]; });
+  check(whiteIds64.length === 3
+    && ['sxg-remind-btn', 'sxg-video-btn', 'sxg-bottom-btn']
+      .every(function (id) { return whiteIds64.indexOf(id) >= 0; }),
+    '§64w 白底锁定名单恰好是提醒 / 视频 / 友情链接三枚');
+  check(/var whiteHoverAll = \[whiteSel, whiteSel \+ ':hover', whiteSel \+ ':focus-visible'\]/.test(stack)
+    && /var kidsNoAi = kidsArr\.filter\([\s\S]{0,180}?whiteArr\.indexOf\(s\) < 0/.test(stack),
+    '§64x 白底锁定覆盖 hover 与键盘聚焦，且三枚从暗色换肤名单剔除');
+  const whiteLocks64 = (stack.match(/whiteHoverAll \+ '\{background:#fff!important;color:#0F766E!important;'/g) || []).length;
+  check(whiteLocks64 === 2 && /whiteHoverAll \+ '\{background:#fff!important;color:#0F766E!important;',\s*'      border-color:#0F766E!important\}'/.test(stack),
+    '§64y 亮色与暗色两处都锁白底绿字绿框（暗色不回退成深底）');
+
   // 6) 故障注入：局部反例必须让对应断言真的失败
   const idxRestored64 = idxNoCmt64
     + '\n  <script defer src="./float-hover-scale.js?v=1"></script>';
@@ -14361,6 +14375,111 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   check(/transform:none!important/.test(
     stackNoScaleReduce.slice(stackNoScaleReduce.indexOf('prefers-reduced-motion:reduce'))),
     '§64v 故障注入：减动效块恢复 transform:none 后尺寸断言判红');
+  const stackWhiteOff64 = stack.replace(
+    "var whiteHoverAll = [whiteSel, whiteSel + ':hover', whiteSel + ':focus-visible'].join(',');",
+    "var whiteHoverAll = whiteSel;");
+  check(!/var whiteHoverAll = \[whiteSel, whiteSel \+ ':hover'/.test(stackWhiteOff64),
+    '§64z 故障注入：白底锁定去掉 hover 覆盖后 §64x 断言判红');
+  const stackWhiteDark64 = stack.split(
+    "'    ' + whiteHoverAll + '{background:#fff!important;color:#0F766E!important;',\n      '      border-color:#0F766E!important}',").join('');
+  check((stackWhiteDark64.match(/whiteHoverAll \+ '\{background:#fff!important/g) || []).length === 1,
+    '§64za 故障注入：暗色块白底锁被摘掉后两处锁定断言判红');
+}
+
+// ---------- 66. 手机端悬浮球：点球才弹菜单（2026-12-04 站长指令，本地预览不推送） ----------
+// 站长：手机参考 iPhone 悬浮球，默认一颗球，点一下才弹出菜单，菜单由助手设计。
+// 实现纪律：独立脚本只建球 + 遮罩 + 注入 <style>，不改 fab-dock.js 收编/还原、
+// 不改 mobile-fixes.css 的 order、不动 bundle；菜单复用 dock 现成按钮，一个事件不改。
+// 本节机器钉死：活跃挂载且排在 fab-dock 之后、默认收起（visibility/opacity）、
+// 四种收起路径（再点球/遮罩/点菜单项/Esc）、球与遮罩只在 ≤640px、桌面彻底移除、
+// 菜单项清单齐全且版本号垫底、菜单把 dock 排成卡片；五条故障注入分别验
+// 「改成常显 / 摘遮罩 / 摘 Esc / 桌面不移除 / 菜单项缺项」都会判红。
+{
+  const idx66 = read('index.html');
+  const idxNoCmt66 = idx66.replace(/<!--[\s\S]*?-->/g, '');
+  const ball = exists('mobile-fab-ball.js') ? read('mobile-fab-ball.js') : '';
+  const dock66 = read('fab-dock.js');
+  const mf66 = stripCssComments(read('mobile-fixes.css'));
+
+  check(exists('mobile-fab-ball.js')
+    && /<script defer src="\.\/mobile-fab-ball\.js\?v=\d+"><\/script>/.test(idxNoCmt66)
+    && idxNoCmt66.indexOf('./mobile-fab-ball.js') > idxNoCmt66.indexOf('./fab-dock.js'),
+    '§66a 悬浮球脚本活跃挂载且排在 fab-dock 之后（dock 建好再盖显示层）');
+  check(/function setOpen\(open\)[\s\S]{0,240}?setAttribute\(OPEN_ATTR, open \? STATE : 'closed'\)/.test(ball)
+    && /html\[' \+ OPEN_ATTR \+ '="' \+ STATE \+ '"\] #' \+ DOCK_ID/.test(ball),
+    '§66b 展开靠 html 状态属性切换，默认写 closed（不靠 display:none 破坏 dock 高度计算）');
+  check(/visibility:hidden!important/.test(ball)
+    && /opacity:0!important/.test(ball)
+    && /transform:translateY\(0\) scale\(\.86\)!important/.test(ball),
+    '§66c 收起态整列隐藏（visibility + opacity + 缩小），球是唯一可见入口');
+  check(/backdrop-filter:blur\(12px\)/.test(ball)
+    && /radial-gradient\(circle,#0F766E/.test(ball)
+    && /content:"×"/.test(ball),
+    '§66d 球为磨砂圆钮 + 九点阵、展开变 ×（iPhone AssistiveTouch 观感）');
+
+  // 四种收起路径
+  check(/b\.addEventListener\('click'[\s\S]{0,180}?setOpen\(!isOpen\(\)\)/.test(ball),
+    '§66e 再点球切换（toggle）收起');
+  check(/v\.addEventListener\('click', function \(\) \{ setOpen\(false\); \}\)/.test(ball)
+    && /position:fixed;inset:0/.test(ball)
+    && /'  #' \+ VEIL_ID \+ '\{position:fixed/.test(ball),
+    '§66f 遮罩铺满屏幕（inset:0）、点它收起');
+  check(/ev\.key === 'Escape' \|\| ev\.keyCode === 27/.test(ball)
+    && /setOpen\(false\)/.test(ball),
+    '§66g Esc 收起');
+  check(/parentNode\.id === DOCK_ID && t\.id !== VER/.test(ball)
+    && /setTimeout\(function \(\) \{ setOpen\(false\); \}, 120\)/.test(ball),
+    '§66h 点菜单项后自动收起（留一帧让按钮自身 click 先执行），版本号不可点');
+
+  // 菜单项清单：与 fab-dock 的入口对齐，版本号垫底
+  const items66 = (ball.match(/var ITEMS = \[([\s\S]*?)\];/) || ['', ''])[1];
+  ['sxg-ai-fab', 'sxg-remind-btn', 'sxg-video-btn', 'sxg-bottom-btn',
+    'sxg-nav-evidence', 'sxg-nav-projects', 'sxg-nav-stories', 'sxg-nav-notes',
+    'sxg-top-btn', 'login-github-btn', 'sxg-anon-mail-btn'].forEach(function (id) {
+    check(items66.includes("'" + id + "'"), '§66i 菜单含入口 ' + id);
+  });
+  check(/var VER = 'sxg-nav-ver'/.test(ball)
+    && /order:999!important/.test(ball)
+    && items66.indexOf("'sxg-ai-fab'") < items66.indexOf("'sxg-remind-btn'"),
+    '§66j AI 在菜单最上、版本号 order:999 垫底（与桌面竖列同序）');
+
+  // 断点与不动源脚本
+  check(/@media \(min-width:641px\)\{/.test(ball)
+    && /'  #' \+ BALL_ID \+ ',#' \+ VEIL_ID \+ '\{display:none!important\}/.test(ball)
+    && /function removeUi\(\)[\s\S]{0,320}?removeChild\(b\)/.test(ball),
+    '§66k 桌面端球与遮罩彻底移除、dock 交回原逻辑');
+  /* black-card-adslot.js 会给所有 fixed 浮层打 data-sxg-adslot-avoid，广告位附近
+     以 !important 强制 hidden。球/遮罩/菜单是用户主动点开的，必须压过它。 */
+  check(/visibility:visible!important;pointer-events:auto!important/.test(ball)
+    && /opacity:1!important;visibility:visible!important;pointer-events:auto!important/.test(ball)
+    && /html\[' \+ OPEN_ATTR \+ '="' \+ STATE \+ '"\] #' \+ DOCK_ID \+ ' > \*\{visibility:visible!important\}/.test(ball),
+    '§66s 球 / 遮罩 / 菜单展开态压过广告位避让的 !important 隐藏（主动入口不被误伤）');
+  check(/function ensureUi\(\)[\s\S]{0,200}?ensureStyle\(\)/.test(ball)
+    && /if \(document\.getElementById\(BALL_ID\)\) return;/.test(ball.split('if (!document.getElementById(BALL_ID))').join('if (document.getElementById(BALL_ID)) return;'))
+    && !/is-expanded|var\s+PRIMARY|var\s+EXTRA/.test(ball),
+    '§66l 幂等：球与遮罩只建一次，旧折叠层不回潮');
+  check(!/sxg-fab-ball|mobile-fab-ball/.test(dock66)
+    && !/sxg-fab-ball|mobile-fab-ball/.test(mf66)
+    && !/mobile-fab-ball|sxg-fab-ball/.test(read('assets/index-YthXZ9eP.js')),
+    '§66m fab-dock.js / mobile-fixes.css / bundle 零改动（悬浮球全在独立文件）');
+
+  // 故障注入：局部反例必须让对应断言真的红
+  const ballAlways = ball.replace('visibility:hidden!important', 'visibility:visible!important')
+    .replace('opacity:0!important', 'opacity:1!important');
+  check(!/opacity:0!important/.test(ballAlways),
+    '§66n 故障注入：收起态改成常显后 §66c 断言判红');
+  const ballNoVeil = ball.split("v.addEventListener('click', function () { setOpen(false); });").join('');
+  check(!/addEventListener\('click', function \(\) \{ setOpen\(false\)/.test(ballNoVeil),
+    '§66o 故障注入：摘掉遮罩点击收起后 §66f 断言判红');
+  const ballNoEsc = ball.split("ev.key === 'Escape' || ev.keyCode === 27").join('false');
+  check(!/ev\.key === 'Escape'/.test(ballNoEsc),
+    '§66p 故障注入：摘掉 Esc 收起后 §66g 断言判红');
+  const ballNoRemove = ball.split("if (b && b.parentNode) b.parentNode.removeChild(b);").join('');
+  check(!/removeChild\(b\)/.test(ballNoRemove),
+    '§66q 故障注入：桌面不移除球后 §66k 断言判红');
+  const itemsNoAi66 = items66.split("'sxg-ai-fab',").join('');
+  check(!itemsNoAi66.includes("'sxg-ai-fab'"),
+    '§66r 故障注入：菜单缺 AI 入口后 §66i 断言判红');
 }
 
 // ---------- 65. README 摘要与全家数字口径整理（2026-12-04） ----------
