@@ -10,15 +10,15 @@
        · 「按钮稍微大点，放上去再大」——默认就比原来稍大，悬停再放更大。
      本补丁取代 float-hover-scale.js（后者停挂但文件保留可复用）。
      2026-12-04 站长追加：左下角绿色 AI 对话按钮（#sxg-ai-fab）并进同一竖列，
-     位置固定在最上面（提醒按钮之上）；颜色是唯一例外，默认 / hover / 暗色
-     一律锁死 #0F766E，不跟随其他按钮的 hover 变色与暗色换肤。TOP 仍留列底。
+     位置固定在最上面（提醒按钮之上）；颜色是唯一例外——默认 / hover / 暗色
+     一律锁死同一亮绿，不跟随其他按钮的 hover 变色与暗色换肤。TOP 仍留列底。
      窄屏依旧交 fab-dock 收编。
      同日复核：站长环境开了系统「减少动态效果」，旧兜底把 transform 一并关掉，
      结果 hover 只剩源脚本的颜色变化、尺寸纹丝不动——判为 bug。减动效现在只
      取消过渡动画，尺寸放大照常生效（瞬时到位），hover 必须真变大是硬需求。
-     站长再追加：提醒 / 视频 / 友情链接三枚「鼠标放上去不要改变颜色，保持白色底框」——
-     源脚本 hover 会从白底绿字翻成渐变绿底白字，这里连同 hover / 键盘聚焦 / 暗色
-     模式一起锁死白底绿字绿框；尺寸放大照旧，AI 仍是固定绿色的唯一例外。
+     同日站长追加配色：每颗按钮一个色，从上到下走「绿 → 蓝 → 紫」，色差拉开、
+     一律用 500 亮色阶不用深色；AI 仍是固定色的唯一例外，只把深青绿换成亮绿
+     当渐变起点，固定不变色的语义不动。hover / 键盘聚焦 / 暗色只放大不变色。
 
    实现纪律（守住项目红线）：
      1) 只搬 DOM + 只注入一段 <style>；不改压缩 bundle、不改 5 个源脚本
@@ -59,21 +59,20 @@
   var BASE = 1.06;  // 默认稍大（源脚本原尺寸 46/44px 基础上放大 6%）
   var HOVER = 1.22; // 悬停再放大（整个按钮一起放大到 122%）
 
-  /* 竖列渐变配色（2026-12-04 站长指令）：参考首页顶部标题的
-     emerald→teal→green 渐变（首页实测 linear-gradient 三色
-     oklch(.596 .145 163)=#059669 / oklch(.6 .118 184)=#0d9488 /
-     oklch(.696 .17 162)=#22c55e），每颗按钮一个色、从上到下过渡。
-     AI 仍是唯一例外：颜色固定 #0F766E，不参与渐变。版本号非按钮，保持灰。 */
+  /* 竖列渐变配色（2026-12-04 站长二次指令）：站长嫌原 emerald→teal→green
+     同色系「别扭」，改走「绿 → 蓝 → 紫」三色族、色差拉开，一律 500 亮色阶、
+     不用深色（白字都清晰）。AI 仍是固定色例外：亮绿当渐变起点，不随 hover /
+     暗色变。版本号非按钮，保持灰。 */
   var RAINBOW = [
-    '#0F766E', // 0 AI          固定绿（例外，不参与渐变）
-    '#0D9488', // 1 提醒        teal-600
-    '#12836F', // 2 视频        teal 深一档
-    '#0F8F6B', // 3 友情链接    teal→emerald
-    '#059669', // 4 证据链公示  emerald-600
-    '#0E9F6E', // 5 同类项目导航 emerald-600 亮
-    '#16A34A', // 6 成功案例    green-600
-    '#22C55E', // 7 手气不错    green-500
-    '#15803D'  // 8 TOP         green-700 收尾（深底白字清晰）
+    '#10B981', // 0 AI          固定亮绿 emerald-500（例外，不随 hover/暗色变）
+    '#22C55E', // 1 提醒        green-500 绿
+    '#14B8A6', // 2 视频        teal-500 青绿
+    '#06B6D4', // 3 友情链接    cyan-500 青
+    '#3B82F6', // 4 证据链公示  blue-500 蓝
+    '#6366F1', // 5 同类项目导航 indigo-500 靛蓝
+    '#8B5CF6', // 6 成功案例    violet-500 紫
+    '#A855F7', // 7 手气不错    purple-500 亮紫
+    '#D946EF'  // 8 TOP         fuchsia-500 品红收尾
   ];
 
   var homes = [];
@@ -154,9 +153,10 @@
       S + ' > #sxg-nav'
     ];
     var kids = kidsArr.join(',');
-    /* 渐变配色（2026-12-04 站长指令）：每颗按钮一种色，从上到下 emerald→teal→green
-       过渡；AI 仍是固定绿例外。hover / 键盘聚焦 / 暗色一律保持各自颜色，只放大不变色。
-       版本号非按钮，继续用灰底。gradCss 放在样式表最后，盖过暗色块的深底换肤。 */
+    /* 渐变配色（2026-12-04 站长二次指令）：每颗按钮一种色，从上到下 绿→蓝→紫
+       过渡、全 500 亮色阶不用深色；AI 仍是固定亮绿例外。hover / 键盘聚焦 / 暗色
+       一律保持各自颜色，只放大不变色。版本号非按钮，继续用灰底。
+       gradCss 放在样式表最后，盖过暗色块的深底换肤。 */
     var gradPairs = [
       [S + ' > #sxg-remind-btn', RAINBOW[1]],
       [S + ' > #sxg-video-btn', RAINBOW[2]],
@@ -206,9 +206,9 @@
 
       /* AI 按钮颜色唯一例外：默认 / hover / 键盘聚焦都锁死原绿色，
          盖掉源 ai-link.js 与其它按钮共用的 hover 变色、暗色换肤 */
-      '  ' + aiAll + '{background:#0F766E!important;color:#fff!important;',
-      '    border-color:#0F766E!important;',
-      '    box-shadow:0 4px 14px rgba(15,118,110,.35)!important}',
+      '  ' + aiAll + '{background:#10B981!important;color:#fff!important;',
+      '    border-color:#10B981!important;',
+      '    box-shadow:0 4px 14px rgba(16,185,129,.35)!important}',
 
 
       /* 默认稍大 + hover 再放大：整个按钮一起缩放，右边缘固定不越屏 */
@@ -225,13 +225,13 @@
       '    flex-direction:column!important;align-items:flex-end!important;',
       '    gap:8px!important;position:static!important}',
       '  ' + S + ' .sxg-nav-item{display:inline-flex!important;align-items:center!important;',
-      '    height:40px!important;padding:0 15px!important;border:1.5px solid #0F766E!important;',
+      '    height:40px!important;padding:0 15px!important;border:1.5px solid #10B981!important;',
       '    border-radius:20px!important;font-size:13px!important;white-space:nowrap!important;',
-      '    background:#fff!important;color:#0F766E!important;',
-      '    box-shadow:0 6px 18px rgba(15,118,110,.22)!important}',
+      '    background:#fff!important;color:#10B981!important;',
+      '    box-shadow:0 6px 18px rgba(16,185,129,.22)!important}',
       '  ' + S + ' .sxg-nav-item:first-child,',
       '  ' + S + ' a.sxg-nav-item:last-of-type{border-radius:20px!important;',
-      '    border-right:1.5px solid #0F766E!important}',
+      '    border-right:1.5px solid #10B981!important}',
       '  ' + S + ' .sxg-nav-ver{margin-left:0!important;background:#f3f4f6!important;',
       '    color:#6b7280!important;pointer-events:none!important;cursor:default!important}',
 
@@ -244,8 +244,8 @@
       '    ' + kidsNoAi + '{background:#1e2429!important;color:#5eead4!important;',
       '      border-color:#3aa68c!important}',
       '    ' + S + ' .sxg-nav-ver{background:#111827!important;color:#9ca3af!important}',
-      '    ' + aiAll + '{background:#0F766E!important;color:#fff!important;',
-      '      border-color:#0F766E!important}',
+      '    ' + aiAll + '{background:#10B981!important;color:#fff!important;',
+      '      border-color:#10B981!important}',
       '  }',
       /* 渐变配色放最后：默认 / hover / 聚焦 / 暗色都锁各自颜色，盖掉上面暗色深底换肤 */
       '  ' + gradCss,

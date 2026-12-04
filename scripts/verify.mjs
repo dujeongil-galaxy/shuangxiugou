@@ -14262,7 +14262,7 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
 // 站长再次看图改口：底部横排那圈胶囊也要一起竖过来，右侧成一整列；要的是
 // 「按钮会放大」（尺寸真的变大，不只是颜色渐变），且默认就稍大、放上去再大。
 // 2026-12-04 站长追加并复核：绿色 AI 按钮（#sxg-ai-fab）并进竖列，必须在提醒
-// 按钮之上（列首），颜色是唯一例外（默认/hover/暗色都锁死 #0F766E，不换肤）；
+// 按钮之上（列首），颜色是唯一例外（默认/hover/暗色都锁死亮绿 #10B981，不换肤）；
 // TOP 仍留列底，窄屏仍交 fab-dock。站长环境开了系统「减少动态效果」，旧兜底
 // 把 transform 一起关掉导致 hover 只有颜色变化、尺寸不动，判为 bug：现在减动效
 // 只取消过渡，放大照常生效。
@@ -14334,10 +14334,10 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   check(/var aiSel = S \+ ' > #sxg-ai-fab'/.test(stack)
     && kidsArr64.trim().startsWith('aiSel') && sizeArr64.trim().startsWith('aiSel'),
     '§64p AI 按钮同时进入 fixed 清理与缩放选择器（hover 同样放大）');
-  check(/background:#0F766E!important;color:#fff!important/.test(stack)
+  check(/background:#10B981!important;color:#fff!important/.test(stack)
     && /var kidsNoAi = kidsArr\.filter/.test(stack)
     && /kidsNoAi \+ '\{background:#1e2429/.test(stack),
-    '§64r AI 颜色默认/hover/暗色锁死 #0F766E（暗色名单剔除 AI）');
+    '§64r AI 颜色默认/hover/暗色锁死亮绿 #10B981（暗色名单剔除 AI）');
   const reduceTail64 = stack.slice(stack.indexOf('prefers-reduced-motion:reduce'));
   check(/transition:none!important/.test(reduceTail64)
     && !/transform:none!important/.test(reduceTail64),
@@ -14348,8 +14348,20 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   const rainbow64 = (stack.match(/var RAINBOW = \[([\s\S]*?)\];/) || ['', ''])[1];
   const colors64 = [...rainbow64.matchAll(/'(#[0-9A-Fa-f]{6})'/g)].map(function (m) { return m[1]; });
   check(colors64.length === 9 && new Set(colors64).size === 9
-    && colors64[0] === '#0F766E' && colors64[8] === '#15803D',
-    '§64w 渐变色板 9 档各不相同、AI 固定 #0F766E、TOP 收尾绿');
+    && colors64[0] === '#10B981' && colors64[8] === '#D946EF',
+    '§64w 渐变色板 9 档各不相同、AI 固定亮绿 #10B981、TOP 收尾紫');
+  /* 绿→蓝→紫三族齐备 + 全 500 亮色阶（最大通道 >= 0xB0，不用深色）。
+     500 色阶高通道都 >= 0xB0；旧深绿 #0F766E(最高 76) / #15803D(最高 80) 判红。 */
+  function bright64(hex) {
+    return [1, 3, 5].map(function (i) { return parseInt(hex.slice(i, i + 2), 16); })
+      .some(function (v) { return v >= 0xB0; });
+  }
+  check(colors64.slice(1).every(bright64)
+    && colors64.includes('#22C55E') && colors64.includes('#3B82F6')
+    && colors64.includes('#8B5CF6')
+    && colors64.indexOf('#22C55E') < colors64.indexOf('#3B82F6')
+    && colors64.indexOf('#3B82F6') < colors64.indexOf('#8B5CF6'),
+    '§64w-2 绿→蓝→紫三族齐备且顺序正确，全部亮色阶不用深色');
   const gradPairs64 = (stack.match(/var gradPairs = \[([\s\S]*?)\];/) || ['', ''])[1];
   const gradIds64 = [...gradPairs64.matchAll(/sxg-[a-z-]+/g)].map(function (m) { return m[0]; });
   check(gradIds64.length === 8
@@ -14386,10 +14398,14 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   const idsAiLast64 = idsNoAi64.trim().replace(/\s/g, '') + ",'sxg-ai-fab'";
   check(!idsAiLast64.startsWith("'sxg-ai-fab'"),
     '§64t 故障注入：把 AI 挪到 TOP 下面后列首断言判红');
-  const stackAiTint = stack.split('background:#0F766E!important;color:#fff!important;')
+  const stackAiTint = stack.split('background:#10B981!important;color:#fff!important;')
     .join('background:#1e2429!important;color:#5eead4!important;');
-  check(!/background:#0F766E!important;color:#fff!important/.test(stackAiTint),
-    '§64u 故障注入：AI 绿色锁被换成暗色换肤后颜色断言判红');
+  check(!/background:#10B981!important;color:#fff!important/.test(stackAiTint),
+    '§64u 故障注入：AI 亮绿锁被换成暗色换肤后颜色断言判红');
+  const stackDark64 = rainbow64.replace("'#22C55E'", "'#15803D'");
+  const darkColors64 = [...stackDark64.matchAll(/'(#[0-9A-Fa-f]{6})'/g)].map(function (m) { return m[1]; });
+  check(!darkColors64.slice(1).every(bright64),
+    '§64w-2 故障注入：色板混入深绿 #15803D 后「不用深色」断言判红');
   const stackNoScaleReduce = stack.replace(
     "'  ' + allSel + '{transition:none!important}'",
     "'  ' + allSel + '{transform:none!important;transition:none!important}'");

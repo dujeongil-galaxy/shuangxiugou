@@ -104,8 +104,8 @@ console.log('test-float-stack-scale.cjs —— 右侧竖列整合 + 默认稍大
   check('② AI 按钮同样清 fixed 栈位 + 默认/hover 缩放',
     (css.match(/#sxg-float-stack > #sxg-ai-fab/g) || []).length >= 3
     && /#sxg-float-stack > #sxg-ai-fab:hover/.test(css));
-  check('② AI 颜色锁死 #0F766E，暗色名单剔除 AI',
-    /background:#0F766E!important;color:#fff!important/.test(css)
+  check('② AI 颜色锁死亮绿 #10B981，暗色名单剔除 AI',
+    /background:#10B981!important;color:#fff!important/.test(css)
     && /var kidsNoAi = kidsArr\.filter/.test(SRC)
     && /kidsNoAi \+ '\{background:#1e2429/.test(SRC));
   const reduceTail = css.slice(css.indexOf('prefers-reduced-motion:reduce'));
@@ -197,10 +197,10 @@ console.log('test-float-stack-scale.cjs —— 右侧竖列整合 + 默认稍大
   check('⑦ 故障注入：从清单摘掉 AI 后断言判红', !idsNoAi.includes("'sxg-ai-fab'"));
   const idsAiLast = idsNoAi.trim().replace(/\s/g, '') + ",'sxg-ai-fab'";
   check('⑦ 故障注入：AI 挪到列底后列首断言判红', !idsAiLast.startsWith("'sxg-ai-fab'"));
-  const noAiColor = SRC.split('background:#0F766E!important;color:#fff!important;')
+  const noAiColor = SRC.split('background:#10B981!important;color:#fff!important;')
     .join('background:#1e2429!important;color:#5eead4!important;');
-  check('⑦ 故障注入：AI 绿色锁被换掉后颜色断言判红',
-    !/background:#0F766E!important;color:#fff!important/.test(noAiColor));
+  check('⑦ 故障注入：AI 亮绿锁被换掉后颜色断言判红',
+    !/background:#10B981!important;color:#fff!important/.test(noAiColor));
   const reduceOff = SRC.replace(
     "'  ' + allSel + '{transition:none!important}'",
     "'  ' + allSel + '{transform:none!important;transition:none!important}'");
