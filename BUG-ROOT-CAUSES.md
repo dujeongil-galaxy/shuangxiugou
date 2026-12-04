@@ -9,6 +9,13 @@
 
 ---
 
+### 近期 bug 根因（fix）：手机折叠态仍露出整条原生 dock、展开菜单压住 × 球（2026-12-04 · 提交 `49da7145` · 14:43:06 +08:00）
+
+- **现象**：站长截图复核：手机折叠态那颗九点球和上下箭头都在，但整条原生 dock（↑顶部 / 证据链 / 同类项目 / 成功案例 / 手气不错 / 视频 / AI 对话）仍露在页面右侧，上下两颗代理钮压在原生按钮上；展开菜单底边也压到变 × 的球。
+- **根因**：收起态只给 `#sxg-fab-dock` 写了 `opacity:0!important; visibility:hidden!important`，两条都不够硬——子元素的 `visibility:visible` 会把父级的 hidden 翻回来，状态属性 `data-sxg-fab-ball` 晚一拍写实也会整条漏出；顶部/到底原生按钮虽在展开态 `display:none`，但手机端其它时刻没有统一兜底。菜单底距 130px 对球顶 122px 只有 8px 净空，真机字体/安全区一变就贴住。
+- **修法**：`mobile-fab-ball.js?v=5`——折叠态新增 `html[data-sxg-fab-ball="closed"] #sxg-fab-dock{display:none!important}`，展开态显式 `display:flex!important` 恢复；顶部/到底原生钮手机端任何状态都 `display:none!important`，并在 DOM 层打 `hidden` 属性（桌面 `removeUi()` 清掉），形成双保险；菜单底距 130→150px、`max-height` 同步 262→282px，净空 28px。
+- **验证**：verify §66i-2 / §66y-2 / §66zc / §66zd（含两条故障注入）全量 2592 项全绿；`test-mobile-fab-ball.cjs` 36 项全过；真浏览器 390×844 量测折叠态 dock `display:none`、展开态 dock 底 694px / 球顶 722px（净空 28px）、菜单内无顶部/到底，截图肉眼复核通过。仅本地提交，未 push。
+
 ### 近期 bug 根因（fix）：手机菜单被遮罩盖住点不到滚不动、AI 回答过短、Star 撤销标志残留锁档（2026-12-04 · 提交 `2b5fd25a`）
 
 **现象**：手机悬浮球点开后阴影（遮罩）正常出现、菜单也渲染出来，但菜单项点下去没反应、滚轮滚不动菜单。另两桩：站内 AI 遇到带情绪的问题只回一句干巴巴的拒绝、回答普遍过短；模型档位锁在第 0 档不动。

@@ -11,6 +11,10 @@
 
 ---
 
+## 零、折叠态藏整条浮层不能只靠 opacity/visibility，必须 `display:none`（2026-12-04）
+
+手机悬浮球收起态里，`#sxg-fab-dock` 写 `opacity:0!important; visibility:hidden!important` 看似藏住，真机截图却整条露出。两个坑：① 子元素若被别的规则写成 `visibility:visible!important`，父级 hidden 会被翻回来；② 状态属性 `data-sxg-fab-ball` 晚一拍写实，收起态选择器根本没命中。修法是折叠态加 `html[data-sxg-fab-ball="closed"] #sxg-fab-dock{display:none!important}` 硬兜底，展开态再显式 `display:flex!important` 恢复；被移出菜单的原生按钮还要在手机端任何状态都 `display:none!important`，并打 DOM `hidden` 属性形成双保险（桌面要清掉 `hidden`，否则竖列拿不到节点）。另外菜单底距别只留 8px 净空——真机安全区/字体一变就压住球，这次从 130px 抬到 150px。
+
 ## 零、故障注入的反例串要构造在「判据实际读取的那份文本」上（2026-12-04）
 
 停挂断言读的是**剥掉 HTML 注释后**的 `index.html`（`idxNoCmt`），故障注入却去原文里 `replace` 一段注释节点——剥过注释的文本里根本没有那段注释，替换是空操作，反例串仍是"已停挂"，断言假绿/假红。正确做法：直接在判据读取的那份文本后面**追加**一条反例（`idxNoCmt + '<script defer src="./old.js?v=1"></script>'`），再拿同一条正则去验它确实判红。jsdom 单测同理：块作用域里的 `indexNoCmt` 在后面的 `check` 块访问不到，要就地重算。故障注入不是"写个看似反例的字符串"，必须保证喂给判据的输入真的通过了判据的那条路径。

@@ -2,6 +2,13 @@
 
 本文件记录 **2026-10-13 至今** 本仓库的改动，**严格按时间倒序**。
 
+### fix：手机折叠态 dock 硬隐藏 + 菜单底距抬至 150px（2026-12-04 · 提交 `49da7145`）
+
+- **背景**：站长截图复核指出——手机上九点球和 ↑/↓ 两颗代理钮都在，但整条原生 dock 还露在折叠态页面里，代理钮压在原生按钮上；展开菜单底边也压住变 × 的球，要求「菜单底再抬高一点，别压到球」，并把残留代码修干净再叫。
+- **根因**：收起态只靠 `opacity:0!important` + `visibility:hidden!important`，子元素 `visibility:visible` 可翻回父级 hidden，状态属性晚一拍写实整条就漏；顶部/到底原生钮只在展开态隐藏，其它时刻无统一兜底；菜单底距 130px 对球顶 122px 仅 8px 净空。
+- **改动**：`mobile-fab-ball.js?v=5` 加 `markMovedOut(on)` 给原生顶部/到底钮打/清 DOM `hidden`，折叠态新增 `html[data-sxg-fab-ball="closed"] #sxg-fab-dock{display:none!important}`、展开态显式恢复 `display:flex!important`，手机端任何状态都对这两枚原生钮 `display:none!important`；菜单底距 130→150px、`max-height` 262→282px；`index.html` 缓存号 v4→v5 并同步注释。
+- **验证**：verify §66i-2 扩展、§66y-2 改口径、新增 §66zc/§66zd（含故障注入），全量 2592 项全绿；`test-mobile-fab-ball.cjs` 36 项全过。真浏览器 390×844 量测折叠态 dock `display:none`、展开 dock 底 694px / 球顶 722px，截图肉眼复核通过。仅本地提交、未 push。
+
 ### feat：顶部 / 到底移出展开菜单，改到悬浮球上下各一颗独立圆钮（2026-12-04 · 提交 `2295b0b8`）
 
 - **背景**：站长复核展开菜单截图，指出菜单里还留着「顶部」「到底」是残留——要求这两项从菜单移除，改成在折叠态那颗九点悬浮球的**上面放顶部、下面放到底**两颗独立按钮。
