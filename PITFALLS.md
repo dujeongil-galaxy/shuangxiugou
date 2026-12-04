@@ -11,6 +11,10 @@
 
 ---
 
+## 零、悬浮球与上下代理钮的净空要按包围盒算，别只记一个 bottom 值（2026-12-04）
+
+三颗 fixed 圆钮竖排时，球 `bottom:70px`（高 52）、下钮 `bottom:20px`（高 40），看似差 50px 很多，实际净空只有 `70-(20+40)=10px`；上方 `128-(70+52)=6px` 更挤。站长看截图判「碰到了」。改布局必须把三颗的 `bottom` 与高度一起算净空，并同步菜单底距（球顶 +28px），否则抬球就变成菜单压球。现在球 84px / 上钮 148px / 下钮 20px / 菜单底 164px，净空 12px / 24px / 28px；verify §66x-2 机器钉死下净空 ≥20px，退回旧值判红。
+
 ## 零、折叠态藏整条浮层不能只靠 opacity/visibility，必须 `display:none`（2026-12-04）
 
 手机悬浮球收起态里，`#sxg-fab-dock` 写 `opacity:0!important; visibility:hidden!important` 看似藏住，真机截图却整条露出。两个坑：① 子元素若被别的规则写成 `visibility:visible!important`，父级 hidden 会被翻回来；② 状态属性 `data-sxg-fab-ball` 晚一拍写实，收起态选择器根本没命中。修法是折叠态加 `html[data-sxg-fab-ball="closed"] #sxg-fab-dock{display:none!important}` 硬兜底，展开态再显式 `display:flex!important` 恢复；被移出菜单的原生按钮还要在手机端任何状态都 `display:none!important`，并打 DOM `hidden` 属性形成双保险（桌面要清掉 `hidden`，否则竖列拿不到节点）。另外菜单底距别只留 8px 净空——真机安全区/字体一变就压住球，这次从 130px 抬到 150px。
