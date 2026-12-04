@@ -194,6 +194,12 @@ footer{text-align:center;font-size:11px;color:#98a1b2;padding:10px 12px 16px;fle
 <meta name="google-adsense-account" content="ca-pub-5270311938787209">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5270311938787209" crossorigin="anonymous"></script>
 <script src="./ua-guard.js?v=22"></script>
+<!-- 劳动法全文语料（2026-12-04 站长指令「确保三条来源内容全部喂给 AI」）：
+     三部法律完整条文（人大网劳动法 107 条 / 劳动合同法 98 条 / 人社部实施条例 38 条），
+     已按 Worker 对 parts[].text 的 4000 字上限切成 6 块；askCF 发请求时拼进 parts，
+     用户气泡与 chatLog 不显示。静态资源 push 即生效，不依赖 Worker 部署；
+     回答劳动法问题时优先以用户消息里的全文原文为准，Worker 摘要只作兜底速查。 -->
+<script src="./legal-corpus.js?v=1"></script>
   <!-- SXG-AISEO:BEGIN -->
 <meta property="og:site_name" content="双休购 ShuangxiuGo" />
 <meta name="twitter:title" content="休休查 - 双休购 ShuangxiuGo｜查公司双休评级，避雷单休大小周" />
@@ -1107,16 +1113,38 @@ function textOf(content){
    只发给模型，不污染用户气泡（display 取原始 parts）与 chatLog；线上 Worker 未部署新提示词时
    靠这条也能让模型不再只丢一句结论。Worker 以后部署了，两条要求口径一致、不冲突。 */
 var SXG_REPLY_DEPTH_DIRECTIVE = '【回答完整度要求】回答要完整、给足依据和可操作的步骤，先给结论再展开；不要为了短只丢一句结论，也不要只用一句话把用户打发。';
+/* 劳动法全文语料注入（2026-12-04）：把三部法律完整条文（6 块，每块 <=4000 字）
+   拼进 parts 发给模型，Worker 的 systemPrompt 摘要不再是唯一法条来源。
+   - 语料是静态资源 legal-corpus.js，push 即生效；Worker 未部署也有全文依据。
+   - 走副本不污染用户气泡 / chatLog（display 取原始 parts）。
+   - Worker 最多收 8 个 part：提问 1 + 语料 6 = 7，留 1 个给附件；
+     有图片附件时按剩余名额截语料，保证图片不被挤掉（图片是另一条线路）。
+   - 语料块排在提问之后、附件之前，提问始终是 parts[0]（Worker 兜底用）。 */
+function withLegalCorpus(parts){
+  if (!Array.isArray(parts) || !parts.length) return parts;
+  var corpus = window.SXG_LEGAL_CORPUS;
+  if (!Array.isArray(corpus) || !corpus.length) return parts;
+  var out = parts.slice();
+  var images = out.filter(function(p){ return p && p.type === 'image_url'; }).length;
+  var room = Math.max(0, 8 - out.length - images); // part 上限 8，图片另占名额
+  var use = corpus.slice(0, Math.min(corpus.length, room));
+  if (!use.length) return out;
+  var blocks = use.map(function(t, i){
+    return { type:'text', text: '【劳动法全文资料 ' + (i + 1) + '/' + use.length + '，回答劳动法问题时以此原文为准】\n' + t };
+  });
+  out.splice(1, 0, blocks);
+  return Array.prototype.concat.apply([], out);
+}
 function withReplyDirective(parts){
   if (!Array.isArray(parts) || !parts.length) return parts;
   var out = parts.slice();
   for (var i = 0; i < out.length; i++){
     if (out[i] && out[i].type === 'text'){
       out[i] = { type:'text', text: SXG_REPLY_DEPTH_DIRECTIVE + '\n\n' + String(out[i].text || '') };
-      return out;
+      break;
     }
   }
-  return out;
+  return withLegalCorpus(out);
 }
 async function askCF(question, history, parts, onPiece){
   var base = CFG.cf.endpoint.replace(/\/$/, '');

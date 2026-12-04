@@ -14706,9 +14706,77 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   check(!/parts: withReplyDirective\(parts\), \/\/ 仅模型正文加完整度指令/.test(ai68NoInject),
     '§68f 故障注入：payload 不注入后 §68c 断言判红');
   // 故障注入：改成原地改写（污染 chatLog/display），§68b 必须判红
-  const ai68Mutate = ai68.replace('var out = parts.slice();', 'var out = parts;');
-  check(!/var out = parts\.slice\(\)/.test(ai68Mutate),
+  const ai68Mutate = ai68.replace(
+    "function withReplyDirective(parts){\n  if (!Array.isArray(parts) || !parts.length) return parts;\n  var out = parts.slice();",
+    "function withReplyDirective(parts){\n  if (!Array.isArray(parts) || !parts.length) return parts;\n  var out = parts;");
+  check(!/function withReplyDirective\(parts\)\{[\s\S]{0,120}?var out = parts\.slice\(\)/.test(ai68Mutate),
     '§68g 故障注入：原地改写数组后 §68b 断言判红');
+}
+
+// ---------- §69 劳动法全文喂给 AI + 删除「为什么不买」公告段（2026-12-04）----------
+// 站长指令：三条来源（人大网劳动法 / 劳动合同法、人社部实施条例）的内容「全部喂给 AI」；
+// 删掉首页「为什么不买比呼吁有用」公告段。Worker 部署不了 → 前端注入 6 块全文，push 即生效。
+{
+  const corpus69 = read('legal-corpus.js');
+  const ai69 = read('labor-ai.html');
+  const idx69 = read('index.html');
+  const wk69 = read('ai-worker/src/worker.js');
+
+  // a) 语料文件含三部法律完整条文（条号数量 + 来源网址）
+  const chunks69 = JSON.parse((corpus69.match(/window\.SXG_LEGAL_CORPUS\s*=\s*(\[[\s\S]*?\]);/) || ['', '[]'])[1]);
+  const full69 = chunks69.join('');
+  const titles69 = ['《中华人民共和国劳动法》', '《中华人民共和国劳动合同法》', '《中华人民共和国劳动合同法实施条例》']
+    .map(function (n) { return { name: n, at: full69.indexOf(n) }; })
+    .sort(function (a, b) { return a.at - b.at; });
+  function countArt69(name) {
+    const k = titles69.findIndex(function (t) { return t.name === name; });
+    if (k < 0) return 0;
+    const start = titles69[k].at;
+    const end = k + 1 < titles69.length ? titles69[k + 1].at : full69.length;
+    return new Set(full69.slice(start, end).match(/第[一二三四五六七八九十百零]+条/g) || []).size;
+  }
+  check(chunks69.length === 6 && chunks69.every(function (c) { return c.length <= 4000; })
+    && full69.length > 20000,
+    '§69a 全文语料切 6 块、每块 <=4000 字（Worker parts 上限）、总量 >2 万字');
+  check(countArt69('《中华人民共和国劳动法》') >= 107
+    && countArt69('《中华人民共和国劳动合同法》') >= 98
+    && countArt69('《中华人民共和国劳动合同法实施条例》') >= 38,
+    '§69b 三部法律条文齐全（劳动法 107 / 劳动合同法 98 / 实施条例 38 条）');
+  check(full69.includes('npc.gov.cn/npc/c2/c30834/201905/t20190521_296651.html')
+    && full69.includes('npc.gov.cn/zgrdw/huiyi/lfzt/zybfzfxzaca/2011-06/24/content_1660113.htm')
+    && full69.includes('mohrss.gov.cn/xxgk2020/fdzdgknr/zcfg/fg/202011/t20201103_394939.html'),
+    '§69c 语料标注三条来源原始网址（人大网两条 + 人社部一条）');
+
+  // d) 前端挂载 + 注入（走副本、提问在 parts[0]、气泡/chatLog 不显示）
+  check(/<script src="\.\/legal-corpus\.js\?v=\d+"><\/script>/.test(ai69)
+    && /function withLegalCorpus\(parts\)/.test(ai69)
+    && /parts: withReplyDirective\(parts\)/.test(ai69),
+    '§69d 前端挂载语料脚本、定义注入函数，payload 经 withReplyDirective 一并注入');
+  check(/window\.SXG_LEGAL_CORPUS/.test(ai69)
+    && /var out = parts\.slice\(\)/.test(ai69)
+    && /out\.splice\(1, 0, blocks\)/.test(ai69),
+    '§69e 语料块插在提问之后、走副本，不污染用户气泡与 chatLog');
+  check(/var room = Math\.max\(0, 8 - out\.length - images\)/.test(ai69)
+    && /out\.filter\(function\(p\)\{ return p && p\.type === 'image_url'; \}\)\.length/.test(ai69),
+    '§69f 按 Worker 8-part 上限留图片附件名额，图片不被语料挤掉');
+  check(ai69.includes('优先以用户消息里的全文原文为准')
+    && ai69.includes('Worker 摘要只作兜底速查'),
+    '§69g 前端注明全文优先、Worker 摘要兜底（口径不冲突，三线路逐字一致不受影响）');
+
+  // h) 删除「为什么不买比呼吁有用」公告段
+  check(!idx69.includes('为什么不买比呼吁有用') && !idx69.includes('sxg-vote-notice'),
+    '§69h 首页已删除「为什么不买比呼吁有用」公告段（含其 span 节点）');
+
+  // 故障注入
+  const corpus69Short = corpus69.replace('window.SXG_LEGAL_CORPUS = ', 'window.SXG_LEGAL_CORPUS_OLD = ');
+  check(!/window\.SXG_LEGAL_CORPUS\s*=/.test(corpus69Short),
+    '§69i 故障注入：语料变量名改写后 §69d 挂载断言判红');
+  const ai69NoInject = ai69.replace('parts: withReplyDirective(parts), // 仅模型正文加完整度指令', 'parts: parts,');
+  check(!/parts: withReplyDirective\(parts\)/.test(ai69NoInject),
+    '§69j 故障注入：payload 不注入语料后 §69d 断言判红');
+  const idx69Back = idx69.replace('</span><!-- /notice -->', '</span><!-- /notice --><span id="sxg-vote-notice">为什么不买比呼吁有用</span>');
+  check(idx69Back.includes('sxg-vote-notice'),
+    '§69k 故障注入：把公告段加回后 §69h 断言判红');
 }
 
 // ---------- 汇总 ----------

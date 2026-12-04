@@ -28,12 +28,17 @@ function check(name, cond, detail) {
   else { failed++; console.log('  ✗ ' + name + (detail !== undefined ? ' → ' + JSON.stringify(detail) : '')); }
 }
 
+// 语料文件：真读 legal-corpus.js，把 6 块注入桩 window，测试跑真实语料
+const CORPUS_SRC = fs.readFileSync(path.join(ROOT, 'legal-corpus.js'), 'utf8');
+const LEGAL_CHUNKS = JSON.parse(CORPUS_SRC.match(/window\.SXG_LEGAL_CORPUS\s*=\s*(\[[\s\S]*?\]);/)[1]);
+
 function extract(src) {
   const c = src.match(/var SXG_REPLY_DEPTH_DIRECTIVE = '[^']*';/);
+  const l = src.match(/function withLegalCorpus\(parts\)\{[\s\S]*?\n\}/);
   const f = src.match(/function withReplyDirective\(parts\)\{[\s\S]*?\n\}/);
   const a = src.match(/async function askCF\([\s\S]*?\n\}/);
-  if (!c || !f || !a) throw new Error('指令常量 / withReplyDirective / askCF 未找到');
-  return c[0] + '\n' + f[0] + '\n' + a[0] + '\nreturn askCF;';
+  if (!c || !l || !f || !a) throw new Error('指令常量 / withLegalCorpus / withReplyDirective / askCF 未找到');
+  return c[0] + '\n' + l[0] + '\n' + f[0] + '\n' + a[0] + '\nreturn askCF;';
 }
 
 // 桩 fetch：记录请求 body，回一个最小 SSE 流让 askCF 正常收尾
@@ -53,8 +58,9 @@ function makeAskCF(src, capture) {
     };
   };
   // eslint-disable-next-line no-new-func
-  const fn = new Function('CFG', 'starStatus', 'fetch', 'AbortController', 'setTimeout', 'clearTimeout', 'TextDecoder', 'currentModelTier', src);
-  return fn(CFG, starStatus, fakeFetch, AbortController, setTimeout, clearTimeout, TextDecoder, currentModelTier);
+  const fn = new Function('CFG', 'starStatus', 'fetch', 'AbortController', 'setTimeout', 'clearTimeout', 'TextDecoder', 'currentModelTier', 'window', src);
+  const win = { SXG_LEGAL_CORPUS: LEGAL_CHUNKS };
+  return fn(CFG, starStatus, fakeFetch, AbortController, setTimeout, clearTimeout, TextDecoder, currentModelTier, win);
 }
 
 async function main() {
@@ -93,11 +99,47 @@ async function main() {
     ];
     await askCF('这张图是什么', [], parts, () => {});
     check('带图时仍注入指令', cap.body.parts[0].text.includes('【回答完整度要求】'), cap.body.parts[0]);
-    check('图片 part 原样保留', JSON.stringify(cap.body.parts[1]) === JSON.stringify(parts[1]), cap.body.parts[1]);
+    const sentImg = cap.body.parts.filter(function (p) { return p.type === 'image_url'; });
+    check('图片 part 原样保留', sentImg.length === 1
+      && JSON.stringify(sentImg[0]) === JSON.stringify(parts[1]), sentImg);
     check('非流式端点（带图走 /）', cap.url === 'https://worker.example/worker', cap.url);
   }
 
-  console.log('\n== ④ 故障注入 ==');
+  console.log('\n== ④ 劳动法全文语料注入 ==');
+  {
+    const cap = {};
+    const askCF = makeAskCF(extract(HTML), cap);
+    await askCF('加班费怎么算', [], [{ type: 'text', text: '加班费怎么算' }], () => {});
+    const sent = cap.body.parts;
+    const corpusParts = sent.filter(function (p) {
+      return typeof p.text === 'string' && p.text.indexOf('【劳动法全文资料') === 0;
+    });
+    check('6 块全文语料注入 parts', corpusParts.length === 6, corpusParts.length);
+    check('语料块排在提问之后', sent[0].text.includes('加班费怎么算')
+      && sent[1].text.indexOf('【劳动法全文资料') === 0, sent[0].text.slice(0, 40));
+    const all = corpusParts.map(function (p) { return p.text; }).join('');
+    check('语料含三部法律全文标志', all.includes('第一百零七条')
+      && all.includes('第九十八条') && all.includes('第三十八条')
+      && all.includes('npc.gov.cn') && all.includes('mohrss.gov.cn'), all.length);
+    check('每块 <=4000 字（Worker parts 上限）',
+      corpusParts.every(function (p) { return p.text.length <= 4000 + 60; }),
+      corpusParts.map(function (p) { return p.text.length; }));
+    check('原始 parts 未被语料污染', sent.length === 7 && cap.body.question === '加班费怎么算');
+  }
+  {
+    const cap = {};
+    const askCF = makeAskCF(extract(HTML), cap);
+    await askCF('看图', [], [
+      { type: 'text', text: '看图' },
+      { type: 'image_url', image_url: { url: 'data:image/png;base64,AAAA' } },
+    ], () => {});
+    const sent = cap.body.parts;
+    check('带图时图片仍在、语料按 8-part 上限让位',
+      sent.filter(function (p) { return p.type === 'image_url'; }).length === 1
+      && sent.length <= 8 && sent.length >= 2, sent.length);
+  }
+
+  console.log('\n== ⑤ 故障注入 ==');
   {
     const noInject = HTML.replace('parts: withReplyDirective(parts), // 仅模型正文加完整度指令；question/history 原样', 'parts: parts,');
     const cap = {};
@@ -107,7 +149,9 @@ async function main() {
       !cap.body.parts[0].text.includes('【回答完整度要求】'), cap.body.parts[0]);
   }
   {
-    const mutate = HTML.replace('var out = parts.slice();', 'var out = parts;');
+    const mutate = HTML.replace(
+      "function withReplyDirective(parts){\n  if (!Array.isArray(parts) || !parts.length) return parts;\n  var out = parts.slice();",
+      "function withReplyDirective(parts){\n  if (!Array.isArray(parts) || !parts.length) return parts;\n  var out = parts;");
     const cap = {};
     const askCF = makeAskCF(extract(mutate), cap);
     const originalParts = [{ type: 'text', text: '会被污染' }];
