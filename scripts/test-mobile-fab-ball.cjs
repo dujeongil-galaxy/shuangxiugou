@@ -188,9 +188,12 @@ console.log('test-mobile-fab-ball.cjs —— 手机端悬浮球（点球才弹�
       const noProxy = SRC.split('if (!document.getElementById(TOP_PROXY_ID)) {').join('if (false) {');
       check('⑧ 故障注入：摘掉顶部代理钮创建后源码判红',
         !/if \(!document\.getElementById\(TOP_PROXY_ID\)\)/.test(noProxy));
-      check('⑦ 折叠态 dock display:none 硬兜底 + 菜单底距 150px',
+      check('⑦ 折叠态 dock display:none 硬兜底 + 菜单底距 164px',
         /closed"\] #' \+ DOCK_ID \+ '\{display:none!important\}/.test(SRC)
-        && /\+ 150px \+ env\(safe-area-inset-bottom,0px\)\)/.test(SRC));
+        && /\+ 164px \+ env\(safe-area-inset-bottom,0px\)\)/.test(SRC));
+      check('⑦ 球上移至 84px，离底部到底钮 24px 净空',
+        /BALL_ID \+ '\{[\s\S]{0,400}?bottom:calc\(var\(--sxg-bar-h,0px\) \+ 84px/.test(SRC)
+        && /BOTTOM_PROXY_ID \+ '\{bottom:calc\(var\(--sxg-bar-h,0px\) \+ 20px/.test(SRC));
       const noClosed = SRC.replace("closed\"] #' + DOCK_ID + '{display:none!important}", "closed\"] #' + DOCK_ID + '{display:flex!important}");
       check('⑧ 故障注入：折叠态兜底改回 flex 后源码判红',
         !/closed"\] #' \+ DOCK_ID \+ '\{display:none!important\}/.test(noClosed));

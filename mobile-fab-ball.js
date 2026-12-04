@@ -110,11 +110,12 @@
       '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > *{visibility:visible!important}',
 
       /* 悬浮球：右侧偏下，半透明磨砂白 + 绿边，中心九点阵；展开变 ×。
-         2026-12-04 顶部/到底移到球的上下两颗独立小钮，球从 24px 上移到 70px，
-         给下方「到底」钮留出空间；三钮右侧对齐、成一竖列。 */
+         2026-12-04 顶部/到底移到球的上下两颗独立小钮；站长复核球底离下方
+         到底钮仅 10px 太挤，球再从 70px 上移到 84px，把下方净空放到 24px；
+         三钮右侧对齐、成一竖列。 */
       '  #' + BALL_ID + '{position:fixed!important;right:14px!important;',
       '    top:auto!important;left:auto!important;',
-      '    bottom:calc(var(--sxg-bar-h,0px) + 70px + env(safe-area-inset-bottom,0px))!important;',
+      '    bottom:calc(var(--sxg-bar-h,0px) + 84px + env(safe-area-inset-bottom,0px))!important;',
       '    width:52px!important;height:52px!important;border-radius:50%!important;',
       '    border:1.5px solid rgba(15,118,110,.55)!important;',
       '    background:rgba(255,255,255,.86)!important;',
@@ -145,7 +146,7 @@
       '    color:#0F766E!important;font:700 18px/1 system-ui!important;',
       /* 广告位避让同球：主动入口不被误伤 */
       '    visibility:visible!important;pointer-events:auto!important}',
-      '  #' + TOP_PROXY_ID + '{bottom:calc(var(--sxg-bar-h,0px) + 128px + env(safe-area-inset-bottom,0px))!important}',
+      '  #' + TOP_PROXY_ID + '{bottom:calc(var(--sxg-bar-h,0px) + 148px + env(safe-area-inset-bottom,0px))!important}',
       '  #' + BOTTOM_PROXY_ID + '{bottom:calc(var(--sxg-bar-h,0px) + 20px + env(safe-area-inset-bottom,0px))!important}',
       '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + TOP_PROXY_ID + ',',
       '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + BOTTOM_PROXY_ID + '{display:none!important}',
@@ -166,10 +167,10 @@
          收起、滚轮事件被遮罩接走滚不动。这是真浏览器 elementFromPoint 抓出来的坑。 */
       '    z-index:9600!important;',
       '    right:12px!important;top:auto!important;',
-      /* 菜单底 150px = 球顶(70+52) + 28px 净空，站长复核后从 130px 再抬 20px，
-         确保任何机型/系统导航栏高度下都不压住变 × 的球 */
-      '    bottom:calc(var(--sxg-bar-h,0px) + 150px + env(safe-area-inset-bottom,0px))!important;',
-      '    width:158px!important;max-height:calc(100dvh - 282px)!important;',
+      /* 菜单底 164px = 球顶(84+52) + 28px 净空。球为避开下方到底钮再抬 14px，
+         菜单底同步 +14px，保持不压住变 × 的球；顶部留白仍是 132px。 */
+      '    bottom:calc(var(--sxg-bar-h,0px) + 164px + env(safe-area-inset-bottom,0px))!important;',
+      '    width:158px!important;max-height:calc(100dvh - 296px)!important;',
       '    overflow-y:auto!important;overflow-x:hidden!important;',
       '    padding:8px!important;gap:1px!important;',
       '    background:rgba(255,255,255,.98)!important;',
