@@ -1,3 +1,9 @@
+### feat：友链新增 crab-pain 螃蟹有痛觉吗（2026-12-04 · 提交 `2e96c053`）
+
+- 站长二次改名 one-crab-note → crab-pain 后要求重挂友链：friend-links-footer.js 的 LINKS 新增「螃蟹有痛觉吗？」→ https://dujeongil-galaxy.github.io/crab-pain/ ，位置在投资理财之前（按建仓时间，crab-pain 2026-12-04 最晚）。
+- §36f 的友链顺序数组加入 crab-pain、活 href 断言锁定新域名并禁 one-crab-note 回潮、补一组故障注入；资源缓存号 `friend-links-footer.js?v=21→22`。
+- 隔离 worktree 校验 2619 项全绿（基线 2617 + 2 条新断言）；主工作副本的并行广告改动未触碰。
+
 # 改动记录（CHANGELOG）
 
 本文件记录 **2026-10-13 至今** 本仓库的改动，**严格按时间倒序**。
