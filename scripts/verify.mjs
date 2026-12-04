@@ -10673,7 +10673,7 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
 
   // ②a 友链顺序（2026-11-29 站长指令，钉死不许乱）：
   //    ①各行业双休公司置顶 → ②劳动法 ③劳动合同法 ④实施条例（按 .top 顺序）→
-  //    ⑤dating-data-factcheck ⑥a-reason-for-korea → ⑦putian ⑧etc-fee ⑨chengdu（建仓时间）→
+  //    ⑤dating-data-factcheck ⑥why-i-like-korea → ⑦putian ⑧etc-fee ⑨chengdu（建仓时间）→
   //    ⑩投资理财最后（挂 formulas.md）。qpet、根域名不放。
   //    注意：脚本头部有长注释提及各仓库名，先剥掉 JS 注释再比对，防止注释干扰顺序。
   {
@@ -10683,7 +10683,7 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
       .replace(/^[ \t]*\/\/[^\n]*/gm, '');
     const idxOf = (s) => flfBody36f.indexOf(s);
     const anchor36f = ['shuangxiugou.top', 't20190521_296651', 'content_1660113', 't20201103_394939',
-      'dating-data-factcheck', 'a-reason-for-korea', 'putian-hospital-list',
+      'dating-data-factcheck', 'why-i-like-korea', 'putian-hospital-list',
       'etc-fee-comparison', 'chengdu-metro-16-years', 'investment-formulas/blob/main/formulas.md'];
     const orderedOk = anchor36f.every((s, i) => idxOf(s) !== -1
       && (i === 0 || anchor36f.slice(0, i).every((p) => idxOf(p) < idxOf(s))));
@@ -10694,6 +10694,19 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
       && !/'https:\/\/dujeongil-galaxy\.github\.io\/'/.test(flfBody36f),
       '§36f qpet 与根域名仓库不放友链（站长 2026-11-29 指令）',
       'qpet/根域名回流 → 与站长指令冲突');
+    // 2026-12-04 仓库改名：哈韩站 a-reason-for-korea → why-i-like-korea。
+    // 注释里允许留旧名做留档，但活 href 必须指向新域名，否则友链点开 404。
+    check(flfBody36f.includes('https://dujeongil-galaxy.github.io/why-i-like-korea/')
+      && !flfBody36f.includes('https://dujeongil-galaxy.github.io/a-reason-for-korea/'),
+      '§36f 哈韩友链活 href 指向 why-i-like-korea（旧 a-reason-for-korea 已 404）',
+      '旧域名回潮或新域名丢失 → 友链点开 404');
+    // 故障注入：旧 href 回潮后 §36f 断言必须判红。
+    const flfOldHref36f = flfBody36f.replace('https://dujeongil-galaxy.github.io/why-i-like-korea/',
+      'https://dujeongil-galaxy.github.io/a-reason-for-korea/');
+    check(!flfOldHref36f.includes('https://dujeongil-galaxy.github.io/why-i-like-korea/')
+      && flfOldHref36f.includes('https://dujeongil-galaxy.github.io/a-reason-for-korea/'),
+      '§36f 故障注入：旧域名回潮后新域名断言判红',
+      '注入后仍全绿 → 断言是摆设');
   }
 
   // ③ JEV 条目本身不写互惠/互挂口径。
@@ -10707,9 +10720,9 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
 
   // ④ 脚本在 index.html 的 ?v 随内容变更 bump，否则浏览器缓存旧脚本（新友链看不到）
   check(/black-card-adslot\.js\?v=26/.test(idx36f)
-    && /friend-links-footer\.js\?v=20/.test(idx36f)
+    && /friend-links-footer\.js\?v=21/.test(idx36f)
     && /bottom-button\.js\?v=7/.test(idx36f),
-    '§36f friend-links-footer.js ?v 已 bump 到 20（锚点定位）、bottom-button.js 到 7（精准滚动）',
+    '§36f friend-links-footer.js ?v 已 bump 到 21（仓库改名换友链 href）、bottom-button.js 到 7（精准滚动）',
     '?v 没 bump → 浏览器缓存旧脚本，精准定位与新友链不生效');
 }
 

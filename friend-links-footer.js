@@ -18,7 +18,7 @@
   /* 友链清单（2026-11-29 站长指令重排，顺序不许乱）：
      ① 各行业双休公司（shuangxiugou.top）置顶；
      ② 三个法规链接按 .top 站「相关法律法规链接」区的顺序，从第二位开始；
-     ③ dating-data-factcheck、④ a-reason-for-korea；
+     ③ dating-data-factcheck、④ why-i-like-korea（原 a-reason-for-korea，2026-12-04 仓库改名）；
      ⑤ 其余仓库按建仓时间排（GitHub API created_at）：
         putian-hospital-list 2026-09-30 → etc-fee-comparison 2026-10-05 →
         chengdu-metro-16-years 2026-11-28；
@@ -52,7 +52,7 @@
       desc: '婚恋数据核查 + 防骗钱指南 + 行动守则，恋爱前先看清数据',
     },
     {
-      href: 'https://dujeongil-galaxy.github.io/a-reason-for-korea/',
+      href: 'https://dujeongil-galaxy.github.io/why-i-like-korea/',
       text: '哈韩的一个理由',
       desc: '关于猫、善意与清醒的喜欢',
     },
