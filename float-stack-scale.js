@@ -59,6 +59,23 @@
   var BASE = 1.06;  // 默认稍大（源脚本原尺寸 46/44px 基础上放大 6%）
   var HOVER = 1.22; // 悬停再放大（整个按钮一起放大到 122%）
 
+  /* 竖列渐变配色（2026-12-04 站长指令）：参考首页顶部标题的
+     emerald→teal→green 渐变（首页实测 linear-gradient 三色
+     oklch(.596 .145 163)=#059669 / oklch(.6 .118 184)=#0d9488 /
+     oklch(.696 .17 162)=#22c55e），每颗按钮一个色、从上到下过渡。
+     AI 仍是唯一例外：颜色固定 #0F766E，不参与渐变。版本号非按钮，保持灰。 */
+  var RAINBOW = [
+    '#0F766E', // 0 AI          固定绿（例外，不参与渐变）
+    '#0D9488', // 1 提醒        teal-600
+    '#12836F', // 2 视频        teal 深一档
+    '#0F8F6B', // 3 友情链接    teal→emerald
+    '#059669', // 4 证据链公示  emerald-600
+    '#0E9F6E', // 5 同类项目导航 emerald-600 亮
+    '#16A34A', // 6 成功案例    green-600
+    '#22C55E', // 7 手气不错    green-500
+    '#15803D'  // 8 TOP         green-700 收尾（深底白字清晰）
+  ];
+
   var homes = [];
 
   function isNarrow() {
@@ -137,18 +154,30 @@
       S + ' > #sxg-nav'
     ];
     var kids = kidsArr.join(',');
-    /* 颜色不随 hover / 暗色改动的按钮：AI（固定绿）+ 提醒 / 视频 / 友情链接（固定白底）。
-       其余的 TOP 与导航项照旧用 hover 变色与暗色换肤。 */
-    var whiteArr = [
-      S + ' > #sxg-remind-btn',
-      S + ' > #sxg-video-btn',
-      S + ' > #sxg-bottom-btn'
+    /* 渐变配色（2026-12-04 站长指令）：每颗按钮一种色，从上到下 emerald→teal→green
+       过渡；AI 仍是固定绿例外。hover / 键盘聚焦 / 暗色一律保持各自颜色，只放大不变色。
+       版本号非按钮，继续用灰底。gradCss 放在样式表最后，盖过暗色块的深底换肤。 */
+    var gradPairs = [
+      [S + ' > #sxg-remind-btn', RAINBOW[1]],
+      [S + ' > #sxg-video-btn', RAINBOW[2]],
+      [S + ' > #sxg-bottom-btn', RAINBOW[3]],
+      [S + ' #sxg-nav-evidence', RAINBOW[4]],
+      [S + ' #sxg-nav-projects', RAINBOW[5]],
+      [S + ' #sxg-nav-stories', RAINBOW[6]],
+      [S + ' #sxg-nav-notes', RAINBOW[7]],
+      [S + ' > #sxg-top-btn', RAINBOW[8]]
     ];
-    var whiteSel = whiteArr.join(',');
-    var whiteHoverAll = [whiteSel, whiteSel + ':hover', whiteSel + ':focus-visible'].join(',');
-    /* 暗色换肤名单剔除所有固定色按钮，否则夜间模式会把它们染成深底青字 */
+    var gradCss = '';
+    gradPairs.forEach(function (pair) {
+      var sel = pair[0], c = pair[1];
+      var all = [sel, sel + ':hover', sel + ':focus-visible'].join(',');
+      gradCss += '  ' + all + '{background:' + c + '!important;color:#fff!important;'
+        + 'border-color:' + c + '!important;'
+        + 'box-shadow:0 6px 18px ' + c + '55!important}';
+    });
+    /* 暗色换肤名单剔除 AI（其余按钮由末尾 gradCss 统一锁各自渐变色） */
     var kidsNoAi = kidsArr.filter(function (s) {
-      return s !== aiSel && whiteArr.indexOf(s) < 0;
+      return s !== aiSel;
     }).join(',');
     var aiAll = [aiSel, aiSel + ':hover', aiSel + ':focus-visible'].join(',');
     var sizeTargets = [
@@ -181,11 +210,6 @@
       '    border-color:#0F766E!important;',
       '    box-shadow:0 4px 14px rgba(15,118,110,.35)!important}',
 
-      /* 提醒 / 视频 / 友情链接：hover / 聚焦 / 暗色一律白底绿字绿框，
-         盖掉三份源脚本「hover 翻渐变绿底白字」的规则；只动配色，尺寸放大照旧 */
-      '  ' + whiteHoverAll + '{background:#fff!important;color:#0F766E!important;',
-      '    border-color:#0F766E!important;',
-      '    box-shadow:0 6px 18px rgba(15,118,110,.22)!important}',
 
       /* 默认稍大 + hover 再放大：整个按钮一起缩放，右边缘固定不越屏 */
       '  ' + allSel + '{transform:scale(' + BASE + ')!important;',
@@ -222,9 +246,9 @@
       '    ' + S + ' .sxg-nav-ver{background:#111827!important;color:#9ca3af!important}',
       '    ' + aiAll + '{background:#0F766E!important;color:#fff!important;',
       '      border-color:#0F766E!important}',
-      '    ' + whiteHoverAll + '{background:#fff!important;color:#0F766E!important;',
-      '      border-color:#0F766E!important}',
       '  }',
+      /* 渐变配色放最后：默认 / hover / 聚焦 / 暗色都锁各自颜色，盖掉上面暗色深底换肤 */
+      '  ' + gradCss,
       '}',
 
       /* 减动效：只取消过渡动画，尺寸放大照常生效（瞬时到位）。
@@ -275,6 +299,6 @@
 
   window.SXGFloatStack = {
     sweep: sweep, homes: homes, IDS: IDS, STACK_ID: STACK_ID,
-    BASE: BASE, HOVER: HOVER
+    BASE: BASE, HOVER: HOVER, RAINBOW: RAINBOW
   };
 })();

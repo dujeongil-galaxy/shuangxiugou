@@ -14343,19 +14343,27 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     && !/transform:none!important/.test(reduceTail64),
     '§64s 减动效只关过渡、不关缩放（hover 仍变大）');
 
-  // 5b) 提醒 / 视频 / 友情链接：hover 不改色、白底绿字绿框（含键盘聚焦与暗色）
-  const whiteArr64 = (stack.match(/var whiteArr = \[([\s\S]*?)\];/) || ['', ''])[1];
-  const whiteIds64 = [...whiteArr64.matchAll(/#(sxg-[a-z-]+)'/g)].map(function (m) { return m[1]; });
-  check(whiteIds64.length === 3
-    && ['sxg-remind-btn', 'sxg-video-btn', 'sxg-bottom-btn']
-      .every(function (id) { return whiteIds64.indexOf(id) >= 0; }),
-    '§64w 白底锁定名单恰好是提醒 / 视频 / 友情链接三枚');
-  check(/var whiteHoverAll = \[whiteSel, whiteSel \+ ':hover', whiteSel \+ ':focus-visible'\]/.test(stack)
-    && /var kidsNoAi = kidsArr\.filter\([\s\S]{0,180}?whiteArr\.indexOf\(s\) < 0/.test(stack),
-    '§64x 白底锁定覆盖 hover 与键盘聚焦，且三枚从暗色换肤名单剔除');
-  const whiteLocks64 = (stack.match(/whiteHoverAll \+ '\{background:#fff!important;color:#0F766E!important;'/g) || []).length;
-  check(whiteLocks64 === 2 && /whiteHoverAll \+ '\{background:#fff!important;color:#0F766E!important;',\s*'      border-color:#0F766E!important\}'/.test(stack),
-    '§64y 亮色与暗色两处都锁白底绿字绿框（暗色不回退成深底）');
+  // 5b) 渐变配色（2026-12-04）：每颗按钮一种色、从上到下 emerald→teal→green；
+  //     AI 固定绿例外，版本号不参与；hover / 聚焦 / 暗色保持各自颜色。
+  const rainbow64 = (stack.match(/var RAINBOW = \[([\s\S]*?)\];/) || ['', ''])[1];
+  const colors64 = [...rainbow64.matchAll(/'(#[0-9A-Fa-f]{6})'/g)].map(function (m) { return m[1]; });
+  check(colors64.length === 9 && new Set(colors64).size === 9
+    && colors64[0] === '#0F766E' && colors64[8] === '#15803D',
+    '§64w 渐变色板 9 档各不相同、AI 固定 #0F766E、TOP 收尾绿');
+  const gradPairs64 = (stack.match(/var gradPairs = \[([\s\S]*?)\];/) || ['', ''])[1];
+  const gradIds64 = [...gradPairs64.matchAll(/sxg-[a-z-]+/g)].map(function (m) { return m[0]; });
+  check(gradIds64.length === 8
+    && ['sxg-remind-btn', 'sxg-video-btn', 'sxg-bottom-btn', 'sxg-nav-evidence',
+      'sxg-nav-projects', 'sxg-nav-stories', 'sxg-nav-notes', 'sxg-top-btn']
+      .every(function (id) { return gradIds64.indexOf(id) >= 0; })
+    && gradIds64.indexOf('sxg-nav-ver') < 0,
+    '§64x 渐变名单恰好 8 颗（提醒/视频/友情链接/4 导航/TOP），版本号不着色');
+  check(/var all = \[sel, sel \+ ':hover', sel \+ ':focus-visible'\]/.test(stack)
+    && /gradCss \+= '  ' \+ all \+ '\{background:' \+ c \+ '!important;color:#fff!important;'/.test(stack),
+    '§64y 每颗渐变色同时覆盖默认 / hover / 键盘聚焦（hover 只放大不变色）');
+  check(/kidsNoAi = kidsArr\.filter\([\s\S]{0,120}?return s !== aiSel;/.test(stack)
+    && /'  ' \+ gradCss,[\s\S]{0,80}?'\}',/.test(stack),
+    '§64y-2 暗色名单剔除 AI、gradCss 置于暗色块之后（渐变不被深底换肤盖掉）');
 
   // 6) 故障注入：局部反例必须让对应断言真的失败
   const idxRestored64 = idxNoCmt64
@@ -14388,15 +14396,15 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   check(/transform:none!important/.test(
     stackNoScaleReduce.slice(stackNoScaleReduce.indexOf('prefers-reduced-motion:reduce'))),
     '§64v 故障注入：减动效块恢复 transform:none 后尺寸断言判红');
-  const stackWhiteOff64 = stack.replace(
-    "var whiteHoverAll = [whiteSel, whiteSel + ':hover', whiteSel + ':focus-visible'].join(',');",
-    "var whiteHoverAll = whiteSel;");
-  check(!/var whiteHoverAll = \[whiteSel, whiteSel \+ ':hover'/.test(stackWhiteOff64),
-    '§64z 故障注入：白底锁定去掉 hover 覆盖后 §64x 断言判红');
-  const stackWhiteDark64 = stack.split(
-    "'    ' + whiteHoverAll + '{background:#fff!important;color:#0F766E!important;',\n      '      border-color:#0F766E!important}',").join('');
-  check((stackWhiteDark64.match(/whiteHoverAll \+ '\{background:#fff!important/g) || []).length === 1,
-    '§64za 故障注入：暗色块白底锁被摘掉后两处锁定断言判红');
+  const stackGradOff64 = stack.replace(
+    "var all = [sel, sel + ':hover', sel + ':focus-visible'].join(',');",
+    "var all = sel;");
+  check(!/var all = \[sel, sel \+ ':hover', sel \+ ':focus-visible'\]/.test(stackGradOff64),
+    '§64z 故障注入：渐变色去掉 hover / 聚焦覆盖后 §64y 断言判红');
+  const stackGradDark64 = stack.replace(
+    "'  ' + gradCss,", "'  /* gradCss removed */,");
+  check(!/'  ' \+ gradCss,/.test(stackGradDark64),
+    '§64za 故障注入：gradCss 从暗色块之后摘掉后 §64y-2 断言判红');
 }
 
 // ---------- 66. 手机端悬浮球：点球才弹菜单（2026-12-04 站长指令，本地预览不推送） ----------
