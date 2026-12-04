@@ -2,6 +2,11 @@
 
 本文件记录 **2026-10-13 至今** 本仓库的改动，**严格按时间倒序**。
 
+### fix：哈韩友链改 why-i-like-korea 新域名（2026-12-04 · 提交 `2edbe566`）
+
+- 站长：其他站点挂的友链也要同步改。仓库 a-reason-for-korea 改名 why-i-like-korea 后旧 Pages 路径 404，本站统一友链脚本 friend-links-footer.js 的活 href 仍指向旧域名。
+- 改 friend-links-footer.js href 与注释留档；index.html 缓存号 ?v=20→21；verify.mjs §36f 锚点、断言同步，新增「旧域名回潮」正向断言 + 故障注入。node scripts/verify.mjs 2603 项全绿。
+
 ### fix：前端注入完整作答指令，线上 AI 回答不再只丢一句（2026-12-04 · 提交 `863d455e`）
 
 - **背景**：站长反馈线上 AI 回答太简短，且把正常倾诉误判成违法/侵权、一句话打发。Worker 提示词口径此前已在 `ai-worker/src/worker.js` 改好，但线上没变化。
