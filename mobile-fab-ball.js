@@ -14,6 +14,8 @@
      4) 收起态用 visibility + opacity（不用 display:none），保留 fab-dock.js
         的 --sxg-dock-h / --sxg-dock-top 计算不受影响。
      5) 四种收起方式：再点球 / 点遮罩 / 点菜单项 / Esc；幂等可重入。
+     6) 2026-12-04 站长追加：顶部 / 到底从菜单移除，折叠态球体上下各一颗独立圆钮
+        （↑ 顶部在上、↓ 到底在下），点击触发原生按钮 click() 沿用滚动逻辑；展开时隐藏。
    ========================================================================== */
 (function () {
   'use strict';
@@ -23,27 +25,35 @@
   var BALL_ID = 'sxg-fab-ball';
   var VEIL_ID = 'sxg-fab-veil';
   var DOCK_ID = 'sxg-fab-dock';
+  /* 2026-12-04 站长追加：顶部 / 到底从展开菜单里移除，改成折叠态球体上下各一颗
+     独立小圆钮（↑ 顶部在上、↓ 到底在下）。代理钮点击时触发原生按钮的 click()，
+     滚动行为完全沿用源脚本，不改 top-button.js / bottom-button.js。 */
+  var TOP_PROXY_ID = 'sxg-fab-top-proxy';
+  var BOTTOM_PROXY_ID = 'sxg-fab-bottom-proxy';
   var OPEN_ATTR = 'data-sxg-fab-ball';
   var STATE = 'open';
 
   /* 菜单项：有稳定 id 的入口按此顺序排；提交/Star/打赏/分享由 header-to-dock.js
      与 share-entry.js 收编进 dock（bundle 生成、无稳定 id），靠下面的
      `> *:not(#sxg-nav)` 通配自动纳入并排在后面，功能入口一个不丢。
+     2026-12-04 站长指令：顶部 / 到底两项从菜单移除，改到折叠态球体上下各放一颗
+     独立小圆钮（见 TOP_PROXY_ID / BOTTOM_PROXY_ID），故这两枚不在菜单清单内。
      版本号不可点、垫在最底。 */
   var ITEMS = [
     'sxg-ai-fab',
     'sxg-remind-btn',
     'sxg-video-btn',
-    'sxg-bottom-btn',
     'sxg-nav-evidence',
     'sxg-nav-projects',
     'sxg-nav-stories',
     'sxg-nav-notes',
-    'sxg-top-btn',
     'login-github-btn',
     'sxg-anon-mail-btn',
     'sxg-share-entry-btn'
   ];
+  /* 通配纳入菜单的入口里必须排除这两枚：它们在 dock 内会被 `> *:not(#sxg-nav)`
+     的规则排成菜单行，需显式 display:none 才能让菜单里彻底不出现。 */
+  var MOVED_OUT = ['sxg-top-btn', 'sxg-bottom-btn'];
   var VER = 'sxg-nav-ver';
 
   function isNarrow() {
@@ -78,10 +88,12 @@
       /* dock 本体被广告避让脚本打标后，展开态同样要压过它的 !important */
       '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > *{visibility:visible!important}',
 
-      /* 悬浮球：右侧偏下，半透明磨砂白 + 绿边，中心九点阵；展开变 × */
+      /* 悬浮球：右侧偏下，半透明磨砂白 + 绿边，中心九点阵；展开变 ×。
+         2026-12-04 顶部/到底移到球的上下两颗独立小钮，球从 24px 上移到 70px，
+         给下方「到底」钮留出空间；三钮右侧对齐、成一竖列。 */
       '  #' + BALL_ID + '{position:fixed!important;right:14px!important;',
       '    top:auto!important;left:auto!important;',
-      '    bottom:calc(var(--sxg-bar-h,0px) + 24px + env(safe-area-inset-bottom,0px))!important;',
+      '    bottom:calc(var(--sxg-bar-h,0px) + 70px + env(safe-area-inset-bottom,0px))!important;',
       '    width:52px!important;height:52px!important;border-radius:50%!important;',
       '    border:1.5px solid rgba(15,118,110,.55)!important;',
       '    background:rgba(255,255,255,.86)!important;',
@@ -97,6 +109,25 @@
       '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + BALL_ID + '::before{',
       '    content:"×";background:none;width:auto;height:auto;',
       '    font:700 30px/1 system-ui;color:#0F766E;opacity:1}',
+
+      /* 顶部 / 到底代理钮：折叠态球体上下各一颗圆钮，与球同款磨砂白 + 绿边；
+         展开菜单时隐藏（菜单会从球上方弹出盖住它们的位置）。箭头用 textContent。 */
+      '  #' + TOP_PROXY_ID + ',#' + BOTTOM_PROXY_ID + '{position:fixed!important;right:16px!important;',
+      '    top:auto!important;left:auto!important;',
+      '    width:40px!important;height:40px!important;border-radius:50%!important;',
+      '    border:1.5px solid rgba(15,118,110,.55)!important;',
+      '    background:rgba(255,255,255,.86)!important;',
+      '    -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);',
+      '    box-shadow:0 4px 14px rgba(15,23,42,.2)!important;',
+      '    z-index:9500!important;padding:0!important;',
+      '    display:flex!important;align-items:center!important;justify-content:center!important;',
+      '    color:#0F766E!important;font:700 18px/1 system-ui!important;',
+      /* 广告位避让同球：主动入口不被误伤 */
+      '    visibility:visible!important;pointer-events:auto!important}',
+      '  #' + TOP_PROXY_ID + '{bottom:calc(var(--sxg-bar-h,0px) + 128px + env(safe-area-inset-bottom,0px))!important}',
+      '  #' + BOTTOM_PROXY_ID + '{bottom:calc(var(--sxg-bar-h,0px) + 20px + env(safe-area-inset-bottom,0px))!important}',
+      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + TOP_PROXY_ID + ',',
+      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + BOTTOM_PROXY_ID + '{display:none!important}',
 
       /* 遮罩：展开时盖住页面，点它收起 */
       '  #' + VEIL_ID + '{position:fixed;inset:0;z-index:9400;',
@@ -114,8 +145,9 @@
          收起、滚轮事件被遮罩接走滚不动。这是真浏览器 elementFromPoint 抓出来的坑。 */
       '    z-index:9600!important;',
       '    right:12px!important;top:auto!important;',
-      '    bottom:calc(var(--sxg-bar-h,0px) + 88px + env(safe-area-inset-bottom,0px))!important;',
-      '    width:158px!important;max-height:calc(100dvh - 220px)!important;',
+      /* 菜单底 130px = 球顶(70+52) + 8px 间距，别压住变 × 的球 */
+      '    bottom:calc(var(--sxg-bar-h,0px) + 130px + env(safe-area-inset-bottom,0px))!important;',
+      '    width:158px!important;max-height:calc(100dvh - 262px)!important;',
       '    overflow-y:auto!important;overflow-x:hidden!important;',
       '    padding:8px!important;gap:1px!important;',
       '    background:rgba(255,255,255,.98)!important;',
@@ -138,19 +170,20 @@
       '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > *:not(#sxg-nav)::after{',
       '    font:600 13px/1.2 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif!important;',
       '    color:#0F766E!important;text-align:left!important}',
-      /* 菜单顺序（从上到下） */
+      /* 顶部 / 到底已移出菜单，改成折叠态球体上下两颗独立小钮；菜单里必须彻底不显示 */
+      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #sxg-top-btn,',
+      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #sxg-bottom-btn{display:none!important}',
+      /* 菜单顺序（从上到下），去掉顶部 / 到底后重新连号 */
       '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #sxg-ai-fab{order:1!important}',
       '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #sxg-remind-btn{order:2!important}',
       '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #sxg-video-btn{order:3!important}',
-      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #sxg-bottom-btn{order:4!important}',
-      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #sxg-nav-evidence{order:5!important}',
-      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #sxg-nav-projects{order:6!important}',
-      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #sxg-nav-stories{order:7!important}',
-      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #sxg-nav-notes{order:8!important}',
-      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #sxg-top-btn{order:9!important}',
-      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #login-github-btn{order:10!important}',
-      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #sxg-anon-mail-btn{order:11!important}',
-      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #sxg-share-entry-btn{order:12!important}',
+      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #sxg-nav-evidence{order:4!important}',
+      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #sxg-nav-projects{order:5!important}',
+      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #sxg-nav-stories{order:6!important}',
+      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #sxg-nav-notes{order:7!important}',
+      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #login-github-btn{order:8!important}',
+      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #sxg-anon-mail-btn{order:9!important}',
+      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #sxg-share-entry-btn{order:10!important}',
       /* 版本号：灰底小字垫底、不可点 */
       '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #' + VER + '{',
       '    order:999!important;height:auto!important;min-height:34px!important;',
@@ -158,9 +191,9 @@
       '    font-size:11px!important;line-height:1.4!important;white-space:normal!important}',
       '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #' + VER + '::before{content:none!important}',
       '}',
-      /* 桌面：球与遮罩彻底消失，dock 交回 fab-dock + 竖列补丁 */
+      /* 桌面：球 / 遮罩 / 两颗代理钮彻底消失，dock 交回 fab-dock + 竖列补丁 */
       '@media (min-width:641px){',
-      '  #' + BALL_ID + ',#' + VEIL_ID + '{display:none!important}',
+      '  #' + BALL_ID + ',#' + VEIL_ID + ',#' + TOP_PROXY_ID + ',#' + BOTTOM_PROXY_ID + '{display:none!important}',
       '}'
     ].join('');
     document.head.appendChild(st);
@@ -187,6 +220,37 @@
       v.id = VEIL_ID;
       v.addEventListener('click', function () { setOpen(false); });
       document.body.appendChild(v);
+    }
+    /* 顶部 / 到底代理钮：点击触发原生 sxg-top-btn / sxg-bottom-btn 的 click()，
+       滚动行为完全沿用源脚本（不改 top-button.js / bottom-button.js），并 stopPropagation
+       避免被 document 的「点菜单项收起」逻辑误判。 */
+    if (!document.getElementById(TOP_PROXY_ID)) {
+      var tp = document.createElement('button');
+      tp.type = 'button';
+      tp.id = TOP_PROXY_ID;
+      tp.textContent = '↑';
+      tp.setAttribute('aria-label', '回到顶部');
+      tp.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        var native = document.getElementById('sxg-top-btn');
+        if (native) native.click();
+      });
+      document.body.appendChild(tp);
+    }
+    if (!document.getElementById(BOTTOM_PROXY_ID)) {
+      var bp = document.createElement('button');
+      bp.type = 'button';
+      bp.id = BOTTOM_PROXY_ID;
+      bp.textContent = '↓';
+      bp.setAttribute('aria-label', '滑到底部');
+      bp.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        var native = document.getElementById('sxg-bottom-btn');
+        if (native) native.click();
+      });
+      document.body.appendChild(bp);
     }
     bindOnce();
   }
@@ -220,6 +284,10 @@
     if (b && b.parentNode) b.parentNode.removeChild(b);
     var v = document.getElementById(VEIL_ID);
     if (v && v.parentNode) v.parentNode.removeChild(v);
+    var tp = document.getElementById(TOP_PROXY_ID);
+    if (tp && tp.parentNode) tp.parentNode.removeChild(tp);
+    var bp = document.getElementById(BOTTOM_PROXY_ID);
+    if (bp && bp.parentNode) bp.parentNode.removeChild(bp);
   }
 
   function sweep() {
@@ -260,7 +328,8 @@
 
   window.SXGMobileFabBall = {
     sweep: sweep, isNarrow: isNarrow, isOpen: isOpen, setOpen: setOpen,
-    ITEMS: ITEMS, VER: VER, BALL_ID: BALL_ID, VEIL_ID: VEIL_ID,
+    ITEMS: ITEMS, MOVED_OUT: MOVED_OUT, VER: VER, BALL_ID: BALL_ID, VEIL_ID: VEIL_ID,
+    TOP_PROXY_ID: TOP_PROXY_ID, BOTTOM_PROXY_ID: BOTTOM_PROXY_ID,
     STYLE_ID: STYLE_ID, OPEN_ATTR: OPEN_ATTR, STATE: STATE
   };
 })();

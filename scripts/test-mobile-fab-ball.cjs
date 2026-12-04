@@ -73,6 +73,27 @@ console.log('test-mobile-fab-ball.cjs —— 手机端悬浮球（点球才弹�
   check('① 注入独立样式', !!d.getElementById('sxg-fab-ball-style'));
   check('① 默认收起（closed）', d.documentElement.getAttribute('data-sxg-fab-ball') === 'closed');
   check('① 球 aria-expanded=false', d.getElementById('sxg-fab-ball').getAttribute('aria-expanded') === 'false');
+  check('① 球上/下两颗代理钮建成', !!d.getElementById('sxg-fab-top-proxy') && !!d.getElementById('sxg-fab-bottom-proxy'));
+  check('① 顶部钮 ↑ / 到底钮 ↓', d.getElementById('sxg-fab-top-proxy').textContent === '↑'
+    && d.getElementById('sxg-fab-bottom-proxy').textContent === '↓');
+  check('① ITEMS 不含顶部 / 到底（已移出菜单）',
+    !d.defaultView.SXGMobileFabBall.ITEMS.includes('sxg-top-btn')
+    && !d.defaultView.SXGMobileFabBall.ITEMS.includes('sxg-bottom-btn')
+    && d.defaultView.SXGMobileFabBall.MOVED_OUT.join(',') === 'sxg-top-btn,sxg-bottom-btn');
+}
+
+// ①b 代理钮点击触发原生顶部/到底按钮（滚动逻辑沿用源脚本）
+{
+  const { dom } = mkDom(true);
+  const d = dom.window.document, w = dom.window;
+  let topHits = 0, bottomHits = 0;
+  d.getElementById('sxg-top-btn').addEventListener('click', () => { topHits++; });
+  d.getElementById('sxg-bottom-btn').addEventListener('click', () => { bottomHits++; });
+  click(d.getElementById('sxg-fab-top-proxy'));
+  click(d.getElementById('sxg-fab-bottom-proxy'));
+  check('①b 点顶部代理钮触发原生 sxg-top-btn click', topHits === 1);
+  check('①b 点到底代理钮触发原生 sxg-bottom-btn click', bottomHits === 1);
+  check('①b 点代理钮不误触菜单展开', d.documentElement.getAttribute('data-sxg-fab-ball') === 'closed');
 }
 
 // ② 点球展开 / 再点收起
@@ -119,6 +140,8 @@ console.log('test-mobile-fab-ball.cjs —— 手机端悬浮球（点球才弹�
       w.SXGMobileFabBall.sweep();
       check('⑤ 切桌面球与遮罩被移除',
         !d.getElementById('sxg-fab-ball') && !d.getElementById('sxg-fab-veil'));
+      check('⑤ 切桌面两颗代理钮一并移除',
+        !d.getElementById('sxg-fab-top-proxy') && !d.getElementById('sxg-fab-bottom-proxy'));
       check('⑤ 展开状态被清掉', !d.documentElement.hasAttribute('data-sxg-fab-ball'));
 
       // ⑥ 幂等：窄屏反复 sweep 不重建
@@ -156,6 +179,9 @@ console.log('test-mobile-fab-ball.cjs —— 手机端悬浮球（点球才弹�
         /z-index:9600!important/.test(SRC) && /VEIL_ID \+ '\{position:fixed;inset:0;z-index:9400/.test(SRC));
       const noZ = SRC.replace('z-index:9600!important;', 'z-index:9000!important;');
       check('⑧ 故障注入：菜单 z-index 降回 9000 后源码判红', !/z-index:9600!important/.test(noZ));
+      const noProxy = SRC.split('if (!document.getElementById(TOP_PROXY_ID)) {').join('if (false) {');
+      check('⑧ 故障注入：摘掉顶部代理钮创建后源码判红',
+        !/if \(!document\.getElementById\(TOP_PROXY_ID\)\)/.test(noProxy));
 
       console.log('\n通过 ' + passed + ' 项');
       if (failed) {

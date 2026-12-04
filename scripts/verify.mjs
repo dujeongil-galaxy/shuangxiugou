@@ -14431,23 +14431,51 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     && /setTimeout\(function \(\) \{ setOpen\(false\); \}, 120\)/.test(ball),
     '§66h 点菜单项后自动收起（留一帧让按钮自身 click 先执行），版本号不可点');
 
-  // 菜单项清单：与 fab-dock 的入口对齐，版本号垫底
+  // 菜单项清单：顶部 / 到底已在 2026-12-04 移出菜单，改到球体上下两颗独立圆钮
   const items66 = (ball.match(/var ITEMS = \[([\s\S]*?)\];/) || ['', ''])[1];
-  ['sxg-ai-fab', 'sxg-remind-btn', 'sxg-video-btn', 'sxg-bottom-btn',
+  ['sxg-ai-fab', 'sxg-remind-btn', 'sxg-video-btn',
     'sxg-nav-evidence', 'sxg-nav-projects', 'sxg-nav-stories', 'sxg-nav-notes',
-    'sxg-top-btn', 'login-github-btn', 'sxg-anon-mail-btn'].forEach(function (id) {
+    'login-github-btn', 'sxg-anon-mail-btn'].forEach(function (id) {
     check(items66.includes("'" + id + "'"), '§66i 菜单含入口 ' + id);
   });
+  check(!items66.includes("'sxg-top-btn'") && !items66.includes("'sxg-bottom-btn'")
+    && /var MOVED_OUT = \['sxg-top-btn', 'sxg-bottom-btn'\]/.test(ball)
+    && /> #sxg-top-btn,'[\s\S]{0,160}?> #sxg-bottom-btn\{display:none!important\}/.test(ball),
+    '§66i-2 顶部 / 到底不在菜单清单内，且展开态显式 display:none（改到球上下两颗钮）');
   check(/var VER = 'sxg-nav-ver'/.test(ball)
     && /order:999!important/.test(ball)
     && items66.indexOf("'sxg-ai-fab'") < items66.indexOf("'sxg-remind-btn'"),
     '§66j AI 在菜单最上、版本号 order:999 垫底（与桌面竖列同序）');
 
+  /* 2026-12-04 顶部 / 到底移到球体上下两颗独立圆钮：常量 / 创建 / 点击触发原生 /
+     位置（顶部在上 128px、到底在下 20px、球居中 70px）/ 展开隐藏 / 桌面移除 / 广告避让。 */
+  check(/var TOP_PROXY_ID = 'sxg-fab-top-proxy'/.test(ball)
+    && /var BOTTOM_PROXY_ID = 'sxg-fab-bottom-proxy'/.test(ball)
+    && /if \(!document\.getElementById\(TOP_PROXY_ID\)\)/.test(ball)
+    && /if \(!document\.getElementById\(BOTTOM_PROXY_ID\)\)/.test(ball),
+    '§66v 球上下两颗代理钮（顶部 / 到底）声明且幂等创建');
+  check(/getElementById\('sxg-top-btn'\);[\s\S]{0,80}?native\.click\(\)/.test(ball)
+    && /getElementById\('sxg-bottom-btn'\);[\s\S]{0,80}?native\.click\(\)/.test(ball)
+    && /tp\.textContent = '↑'/.test(ball) && /bp\.textContent = '↓'/.test(ball),
+    '§66w 代理钮箭头 ↑/↓，点击触发原生顶部 / 到底按钮 click()（滚动逻辑沿用源脚本）');
+  check(/'  #' \+ BALL_ID \+ '\{[\s\S]{0,400}?bottom:calc\(var\(--sxg-bar-h,0px\) \+ 70px/.test(ball)
+    && /'  #' \+ TOP_PROXY_ID \+ '\{bottom:calc\(var\(--sxg-bar-h,0px\) \+ 128px/.test(ball)
+    && /'  #' \+ BOTTOM_PROXY_ID \+ '\{bottom:calc\(var\(--sxg-bar-h,0px\) \+ 20px/.test(ball),
+    '§66x 三钮竖排：顶部在上(128px) / 球居中(70px) / 到底在下(20px)');
+  /* 菜单底距必须高于球顶(70+52=122px)，否则展开时菜单卡片压住变 × 的球 */
+  check(/bottom:calc\(var\(--sxg-bar-h,0px\) \+ 130px/.test(ball)
+    && /max-height:calc\(100dvh - 262px\)/.test(ball),
+    '§66y-2 展开菜单底距 130px 在球顶(122px)之上，不压住 × 球');
+  check(/html\[' \+ OPEN_ATTR \+ '="' \+ STATE \+ '"\] #' \+ TOP_PROXY_ID \+ ',[\s\S]{0,120}?display:none!important/.test(ball)
+    && /var tp = document\.getElementById\(TOP_PROXY_ID\)[\s\S]{0,240}?removeChild\(tp\)/.test(ball)
+    && /var bp = document\.getElementById\(BOTTOM_PROXY_ID\)[\s\S]{0,240}?removeChild\(bp\)/.test(ball),
+    '§66y 展开时两颗代理钮隐藏，桌面移除时一并清掉');
+
   // 断点与不动源脚本
   check(/@media \(min-width:641px\)\{/.test(ball)
-    && /'  #' \+ BALL_ID \+ ',#' \+ VEIL_ID \+ '\{display:none!important\}/.test(ball)
-    && /function removeUi\(\)[\s\S]{0,320}?removeChild\(b\)/.test(ball),
-    '§66k 桌面端球与遮罩彻底移除、dock 交回原逻辑');
+    && /'  #' \+ BALL_ID \+ ',#' \+ VEIL_ID \+ ',#' \+ TOP_PROXY_ID \+ ',#' \+ BOTTOM_PROXY_ID \+ '\{display:none!important\}/.test(ball)
+    && /function removeUi\(\)[\s\S]{0,420}?removeChild\(b\)/.test(ball),
+    '§66k 桌面端球 / 遮罩 / 两颗代理钮彻底移除、dock 交回原逻辑');
   /* black-card-adslot.js 会给所有 fixed 浮层打 data-sxg-adslot-avoid，广告位附近
      以 !important 强制 hidden。球/遮罩/菜单是用户主动点开的，必须压过它。 */
   check(/visibility:visible!important;pointer-events:auto!important/.test(ball)
@@ -14488,6 +14516,16 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   const ballNoZ = ball.replace('z-index:9600!important;', 'z-index:9000!important;');
   check(!/html\[' \+ OPEN_ATTR \+ '="' \+ STATE \+ '"\] #' \+ DOCK_ID \+ '\{[\s\S]{0,400}?z-index:9600!important/.test(ballNoZ),
     '§66u 故障注入：菜单 z-index 降回 9000（低于遮罩）后 §66t 断言判红');
+  const ballNoProxy = ball.split("if (!document.getElementById(TOP_PROXY_ID)) {").join('if (false) {')
+    .split("if (!document.getElementById(BOTTOM_PROXY_ID)) {").join('if (false) {');
+  check(!/if \(!document\.getElementById\(TOP_PROXY_ID\)\)/.test(ballNoProxy),
+    '§66z 故障注入：摘掉顶部代理钮创建后 §66v 断言判红');
+  const ballTopBack = ball.split("'sxg-top-btn', 'sxg-bottom-btn'").join("'sxg-top-btn-X', 'sxg-bottom-btn-X'");
+  check(!/var MOVED_OUT = \['sxg-top-btn', 'sxg-bottom-btn'\]/.test(ballTopBack),
+    '§66za 故障注入：移出清单改回旧值后 §66i-2 断言判红');
+  const ballMenuLow = ball.replace('+ 130px + env(safe-area-inset-bottom,0px))!important;', '+ 88px + env(safe-area-inset-bottom,0px))!important;');
+  check(!/bottom:calc\(var\(--sxg-bar-h,0px\) \+ 130px/.test(ballMenuLow),
+    '§66zb 故障注入：菜单底距降回 88px（压住球）后 §66y-2 断言判红');
 }
 
 // ---------- 65. README 摘要与全家数字口径整理（2026-12-04） ----------
