@@ -3667,3 +3667,11 @@ verify 新增 §23m 扫两个品牌页 + index 自定义卡 + 备注补丁 + 缓
 **根因**：`black-card-adslot.js` 会给所有 fixed 浮层自动打 `data-sxg-adslot-avoid="1"`，滚动到广告位附近时用 `html.sxg-adslot-near [data-sxg-adslot-avoid]{visibility:hidden!important;pointer-events:none!important}` 强制隐藏。这条规则专为「被动常驻悬浮钮挡住广告」设计，但球、遮罩、展开菜单是**用户主动点开**的临时窗口，被同一条规则一并隐藏——诊断时遮罩 `outerHTML` 里那个 `data-sxg-adslot-avoid` 属性就是线索。
 
 **判据**：① 浮层被"看不见 / 点不到"时，先读 `outerHTML`、`getComputedStyle` 的 visibility / pointer-events 和 `elementFromPoint` 命中节点，别只看 rect 和 opacity——rect 铺满也可能根本不接收点击；② 主动菜单展开态必须用 `!important` 压过广告避让的 `!important`（球、遮罩、dock 子项三处都要），收起态才允许被避让；③ 新增 fixed 浮层时要意识到会被避让脚本自动打标，验收必须覆盖「滚动到广告位附近再展开」这一态。
+
+## 第一百二十三章：弹出菜单的 z-index 必须高于遮罩，否则「打开了却点不到滚不动」（2026-12-04 · 提交 `2b5fd25a`）
+
+**现象**：手机悬浮球点开后阴影（遮罩）正常出现、菜单也渲染出来了，但菜单项点下去没反应、滚轮滚不动菜单——即「阴影在、菜单在，却点不到也滚不动」。
+
+**根因**：菜单容器 `#sxg-fab-dock` 源样式 `z-index:9000` 低于遮罩 `#sxg-fab-veil` 的 `9400`——遮罩整层盖在菜单前面。真浏览器 `elementFromPoint` 量每个菜单项中心，命中的全是 `sxg-fab-veil` 而不是按钮本身：点菜单项实际点到遮罩触发收起、滚轮事件被遮罩接走。上一版修广告位避让误伤时只给球和遮罩加了 `!important` 可见性保护，漏了把菜单本体提到遮罩之上。
+
+**判据**：① 只要出现「遮罩在、菜单也在，就是点不到/滚不动」，第一反应查 `elementFromPoint` 命中谁——命中遮罩就是 z-index 层级问题，别在事件绑定上瞎找；② 弹出层三件套（球 / 遮罩 / 菜单）要有明确的层级梯次：遮罩 9400 < 菜单 9600，球 9500 另算且互不遮挡，别让菜单沿用源 dock 的低 z-index；③ 收起态 visibility 不接收点击是正常，展开态必须逐项确认命中节点是按钮自身；④ 滚动验证要在菜单真溢出的矮视口做（900px 高菜单不溢出、`scrollH==clientH`，滚不动是假象），用 390×667 量出 `scrollTop 0→190` 才算数。
