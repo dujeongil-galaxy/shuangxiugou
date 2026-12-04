@@ -10737,6 +10737,36 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     '?v 没 bump → 浏览器缓存旧脚本，精准定位与新友链不生效');
 }
 
+// ---------- 36f-2. 证据外链死链回潮（2026-12-05 全账号审计） ----------
+{
+  const DEAD36j = [
+    'https://wenshu.court.gov.cn/website/parse/doc/detail?id=202403101894',
+    'https://wenshu.court.gov.cn/website/parse/doc/detail?id=202404118291',
+    'https://m.zhaopin.com/jobs/CC315847110J40833442707.htm',
+  ];
+  const LIVE36j = [
+    'https://wenshu.court.gov.cn/',
+    'https://www.zhaopin.com/sou/jl507/kw%E4%BA%AC%E5%8C%97%E6%96%B9',
+  ];
+  const files36j = ['index.html', 'brand/byd.html', 'brand/tianfu.html', 'brand/xingyu.html'];
+  const joined36j = files36j.map((f) => read(f)).join('\n');
+  check(DEAD36j.every((u) => !joined36j.includes(u)),
+    '§36f-2 三条 404 证据链接（裁判文书 x2 / 智联岗位 x1）不得回潮',
+    '旧链接回潮 → 访客点开 404');
+  check(LIVE36j.every((u) => joined36j.includes(u)),
+    '§36f-2 替换后的检索入口（裁判文书网 / 智联按公司名）必须在页内',
+    '新入口丢失 → 访客失去可访问的证据路径');
+  const mutated36j = joined36j
+    .replace(/https:\/\/wenshu\.court\.gov\.cn\/"/g,
+      'https://wenshu.court.gov.cn/website/parse/doc/detail?id=202403101894"')
+    .replace('https://www.zhaopin.com/sou/jl507/kw%E4%BA%AC%E5%8C%97%E6%96%B9', DEAD36j[2]);
+  /* 注意：新入口 https://wenshu.court.gov.cn/ 是旧死链 URL 的前缀，
+     不能用 includes(new) 判消失，只能验证注入后主断言的「旧链接不得存在」会判红。 */
+  check(DEAD36j.some((u) => mutated36j.includes(u)),
+    '§36f-2 故障注入：旧死链回潮后主断言判红',
+    '注入后仍全绿 → 断言是摆设');
+}
+
 // ---------- 36g. 手机端：内容避让右侧悬浮按钮组（穿模规则写死，2026-11-11 站长） ----------
 {
   const mfc36g = exists('mobile-fixes.css') ? stripCssComments(read('mobile-fixes.css')) : '';
