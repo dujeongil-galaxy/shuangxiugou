@@ -304,7 +304,10 @@
       try {
         localStorage.setItem('sxg_github_logged_in', '1');
         localStorage.setItem('sxg_github_has_star', d.status === 'starred' ? '1' : '0');
-        if (d.starRevoked) localStorage.setItem('sxg_star_revoked', '1');
+        // 服务端权威值双向写回：撤销标志只写 1 不清 0，会让重新 Star 的人
+        // 在本地永远停留在 revoked 档（模型锁第 0 档、额度 5 次/小时）。
+        // 以服务端本次判定为准，1/0 都写，避免首屏快照过期把人锁死。
+        localStorage.setItem('sxg_star_revoked', d.starRevoked ? '1' : '0');
         if (typeof d.starDays === 'number') localStorage.setItem('sxg_star_days', String(d.starDays));
         if (d.starredAtDate) localStorage.setItem('sxg_star_date', d.starredAtDate);
       } catch (e) {}

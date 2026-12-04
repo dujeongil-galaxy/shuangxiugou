@@ -151,6 +151,11 @@ console.log('test-mobile-fab-ball.cjs —— 手机端悬浮球（点球才弹�
       check('⑧ 故障注入：桌面不移除球后源码判红', !/removeChild\(b\)/.test(noRemove));
       const noAi = SRC.split("'sxg-ai-fab',").join('');
       check('⑧ 故障注入：菜单缺 AI 后源码判红', !noAi.includes("'sxg-ai-fab',"));
+      // 展开菜单 z-index 必须高于遮罩，否则菜单被遮罩挡住点不到/滚不动
+      check('⑦ 展开菜单 z-index(9600) 高于遮罩(9400)',
+        /z-index:9600!important/.test(SRC) && /VEIL_ID \+ '\{position:fixed;inset:0;z-index:9400/.test(SRC));
+      const noZ = SRC.replace('z-index:9600!important;', 'z-index:9000!important;');
+      check('⑧ 故障注入：菜单 z-index 降回 9000 后源码判红', !/z-index:9600!important/.test(noZ));
 
       console.log('\n通过 ' + passed + ' 项');
       if (failed) {

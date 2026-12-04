@@ -6848,8 +6848,8 @@ section('21c. 首页滑到底部按钮');
       && !/localStorage\.setItem\('sxg_ai_blacklisted'/.test(hmp),
       '旧前端硬拉黑机制（那两个 localStorage key）已彻底移除；AI 页告知按站长授权可直说「拉黑」，首页回调仍禁',
       '把 sxg_ai_blacklisted 等旧 key 写回 → 旧前端硬拉黑复活；首页回调说拉黑 → 撞对外口径');
-    check(/header-menu-patch\.js\?v=20/.test(read('index.html')),
-      '首页脚本内容已变，缓存号 bump 到 v20');
+    check(/header-menu-patch\.js\?v=21/.test(read('index.html')),
+      '首页脚本内容已变，缓存号 bump 到 v21');
     check(/ipNotice/.test(la) && /visitorIp/.test(la) && /个人敏感信息/.test(la)
       && /请求过于频繁将触发短时限流/.test(la) && /请间隔片刻再试/.test(la),
       '安全公告：显示访问 IP + 勿发敏感信息 + 高频只说「触发短时限流、间隔再试」（不谎称封禁）');
@@ -6880,9 +6880,9 @@ section('21c. 首页滑到底部按钮');
         && !/免费额度/.test(read('privacy.html')),
         '§21h-5 对外文案不写「免费」：按钮只留 Cloudflare，无「免费额度/免费开放」',
         '把「免费开放」括号或「免费额度」写回 → 截图里那两处又出现「免费」字样');
-      check(/header-menu-patch\.js\?v=20/.test(read('index.html'))
-        && !/header-menu-patch\.js\?v=19/.test(read('index.html')),
-        '§21h-5 首页补丁脚本内容已变，缓存号 bump 到 v20',
+      check(/header-menu-patch\.js\?v=21/.test(read('index.html'))
+        && !/header-menu-patch\.js\?v=20/.test(read('index.html')),
+        '§21h-5 首页补丁脚本内容已变，缓存号 bump 到 v21',
         '文案/逻辑改了但缓存号没 bump → 老访客浏览器仍读旧弹窗文案');
       // §21h-5a（2026-11-30）：Login GitHub 已登录不再重复跳 OAuth，弹状态窗；
       // 但状态窗必须留「换账号重新登录」出口，否则令牌过期 / 换账号后被锁死。
@@ -14454,6 +14454,11 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     && /opacity:1!important;visibility:visible!important;pointer-events:auto!important/.test(ball)
     && /html\[' \+ OPEN_ATTR \+ '="' \+ STATE \+ '"\] #' \+ DOCK_ID \+ ' > \*\{visibility:visible!important\}/.test(ball),
     '§66s 球 / 遮罩 / 菜单展开态压过广告位避让的 !important 隐藏（主动入口不被误伤）');
+  /* 真浏览器踩坑：菜单 dock 源 z-index=9000 < 遮罩 9400，展开时若不高过遮罩，
+     遮罩会整层盖在菜单前面——点菜单项=点遮罩收起、滚轮被遮罩接走滚不动。 */
+  check(/html\[' \+ OPEN_ATTR \+ '="' \+ STATE \+ '"\] #' \+ DOCK_ID \+ '\{[\s\S]{0,400}?z-index:9600!important/.test(ball)
+    && /' \+ VEIL_ID \+ '\{position:fixed;inset:0;z-index:9400/.test(ball),
+    '§66t 展开菜单 z-index(9600) 高于遮罩(9400)，菜单可点可滚不被遮罩挡住');
   check(/function ensureUi\(\)[\s\S]{0,200}?ensureStyle\(\)/.test(ball)
     && /if \(document\.getElementById\(BALL_ID\)\) return;/.test(ball.split('if (!document.getElementById(BALL_ID))').join('if (document.getElementById(BALL_ID)) return;'))
     && !/is-expanded|var\s+PRIMARY|var\s+EXTRA/.test(ball),
@@ -14480,6 +14485,9 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   const itemsNoAi66 = items66.split("'sxg-ai-fab',").join('');
   check(!itemsNoAi66.includes("'sxg-ai-fab'"),
     '§66r 故障注入：菜单缺 AI 入口后 §66i 断言判红');
+  const ballNoZ = ball.replace('z-index:9600!important;', 'z-index:9000!important;');
+  check(!/html\[' \+ OPEN_ATTR \+ '="' \+ STATE \+ '"\] #' \+ DOCK_ID \+ '\{[\s\S]{0,400}?z-index:9600!important/.test(ballNoZ),
+    '§66u 故障注入：菜单 z-index 降回 9000（低于遮罩）后 §66t 断言判红');
 }
 
 // ---------- 65. README 摘要与全家数字口径整理（2026-12-04） ----------
@@ -14534,6 +14542,42 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   const rd65Old = rd65.replace('共 196 张', '共 191 张').replace('195 家', '192 家');
   check(/共 191 张/.test(rd65Old) && /192 家/.test(rd65Old),
     '§65g 故障注入：旧数字回潮后口径断言判红');
+}
+
+// ---------- 67. AI 回答简短 / Star 撤销标志不清零（2026-12-04） ----------
+// 排查结论：① labor-ai.html 里的 SYSTEM_PROMPT 是死代码（全站只声明不使用），
+// 真正发给模型的是 Worker 自己的 systemPrompt；② Worker 里有一条前端没有的
+// 「回答尽量简洁（300 字以内）」指令，且没有禁止「一句话拒绝」的兜底；
+// ③ 首页 refreshStarState 只把撤销标志写 1、不清 0，服务端改判 starred 后
+// 本地仍停在 revoked 档 → 模型锁第 0 档。本节机器钉死三处修复 + 三条故障注入。
+{
+  const wk67 = read('ai-worker/src/worker.js');
+  const hd67 = read('header-menu-patch.js');
+  const ai67 = read('labor-ai.html');
+
+  check(!wk67.includes('300 字以内')
+    && wk67.includes('回答要完整、给足依据与可操作的步骤'),
+    '§67a Worker 提示词不再要求 300 字以内，改为完整作答（旧口径回潮即判红）');
+  check(wk67.includes('绝不只用一句「我不能提供建议」打发')
+    && wk67.includes('合法可行的替代做法'),
+    '§67b Worker 明令禁止一句话拒绝，必须先接情绪再说边界与合法替代');
+  check(hd67.includes("localStorage.setItem('sxg_star_revoked', d.starRevoked ? '1' : '0')")
+    && !/if \(d\.starRevoked\) localStorage\.setItem\('sxg_star_revoked'/.test(hd67),
+    '§67c 首页复核按服务端结果双向写回撤销标志 1/0（只写 1 不清 0 即判红）');
+  check(ai67.includes('真正生效的提示词在 ai-worker/src/worker.js'),
+    '§67d 前端死提示词旁标注真正生效位置，防止后续改错文件');
+
+  // 故障注入：局部反例必须让对应断言真的失败
+  const wk67Short = wk67.replace('回答要完整、给足依据与可操作的步骤', '回答尽量简洁（300 字以内）');
+  check(wk67Short.includes('300 字以内') && !wk67Short.includes('回答要完整、给足依据与可操作的步骤'),
+    '§67e 故障注入：把 300 字指令塞回去后 §67a 断言判红');
+  const wk67Refuse = wk67.replace('绝不只用一句「我不能提供建议」打发', '可以用一句话拒绝');
+  check(!wk67Refuse.includes('绝不只用一句「我不能提供建议」打发'),
+    '§67f 故障注入：删掉一句话拒绝禁令后 §67b 断言判红');
+  const hd67Stale = hd67.replace("localStorage.setItem('sxg_star_revoked', d.starRevoked ? '1' : '0')",
+    "if (d.starRevoked) localStorage.setItem('sxg_star_revoked', '1')");
+  check(/if \(d\.starRevoked\) localStorage\.setItem\('sxg_star_revoked'/.test(hd67Stale),
+    '§67g 故障注入：撤销标志退回只写 1 后 §67c 断言判红');
 }
 
 // ---------- 汇总 ----------

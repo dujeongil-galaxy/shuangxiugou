@@ -110,6 +110,9 @@
 
       /* 展开菜单：把 dock 变成右侧白色圆角卡片，从球上方弹出 */
       '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + '{',
+      /* 菜单必须盖在遮罩（9400）之上，否则整个遮罩挡在菜单前面：点菜单项=点遮罩
+         收起、滚轮事件被遮罩接走滚不动。这是真浏览器 elementFromPoint 抓出来的坑。 */
+      '    z-index:9600!important;',
       '    right:12px!important;top:auto!important;',
       '    bottom:calc(var(--sxg-bar-h,0px) + 88px + env(safe-area-inset-bottom,0px))!important;',
       '    width:158px!important;max-height:calc(100dvh - 220px)!important;',
