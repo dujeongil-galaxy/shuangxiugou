@@ -14440,8 +14440,12 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   });
   check(!items66.includes("'sxg-top-btn'") && !items66.includes("'sxg-bottom-btn'")
     && /var MOVED_OUT = \['sxg-top-btn', 'sxg-bottom-btn'\]/.test(ball)
-    && /> #sxg-top-btn,'[\s\S]{0,160}?> #sxg-bottom-btn\{display:none!important\}/.test(ball),
-    '§66i-2 顶部 / 到底不在菜单清单内，且展开态显式 display:none（改到球上下两颗钮）');
+    && /> #sxg-top-btn,'[\s\S]{0,160}?> #sxg-bottom-btn\{display:none!important\}/.test(ball)
+    /* 2026-12-04 复核：折叠态也露出原生 dock，改为手机端任何状态都 display:none + DOM hidden 双兜底 */
+    && /function markMovedOut\(on\)/.test(ball)
+    && /if \(on\) el\.setAttribute\('hidden', ''\);[\s\S]{0,80}?else el\.removeAttribute\('hidden'\)/.test(ball)
+    && /markMovedOut\(true\)/.test(ball) && /markMovedOut\(false\)/.test(ball),
+    '§66i-2 顶部 / 到底不在菜单清单内，手机端任何状态均 display:none + hidden（改到球上下两颗钮）');
   check(/var VER = 'sxg-nav-ver'/.test(ball)
     && /order:999!important/.test(ball)
     && items66.indexOf("'sxg-ai-fab'") < items66.indexOf("'sxg-remind-btn'"),
@@ -14462,10 +14466,11 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     && /'  #' \+ TOP_PROXY_ID \+ '\{bottom:calc\(var\(--sxg-bar-h,0px\) \+ 128px/.test(ball)
     && /'  #' \+ BOTTOM_PROXY_ID \+ '\{bottom:calc\(var\(--sxg-bar-h,0px\) \+ 20px/.test(ball),
     '§66x 三钮竖排：顶部在上(128px) / 球居中(70px) / 到底在下(20px)');
-  /* 菜单底距必须高于球顶(70+52=122px)，否则展开时菜单卡片压住变 × 的球 */
-  check(/bottom:calc\(var\(--sxg-bar-h,0px\) \+ 130px/.test(ball)
-    && /max-height:calc\(100dvh - 262px\)/.test(ball),
-    '§66y-2 展开菜单底距 130px 在球顶(122px)之上，不压住 × 球');
+  /* 菜单底距必须高于球顶(70+52=122px)，否则展开时菜单卡片压住变 × 的球。
+     站长复核后再抬 20px：130 → 150，净空 28px。 */
+  check(/bottom:calc\(var\(--sxg-bar-h,0px\) \+ 150px/.test(ball)
+    && /max-height:calc\(100dvh - 282px\)/.test(ball),
+    '§66y-2 展开菜单底距 150px 在球顶(122px)之上留 28px 净空，不压住 × 球');
   check(/html\[' \+ OPEN_ATTR \+ '="' \+ STATE \+ '"\] #' \+ TOP_PROXY_ID \+ ',[\s\S]{0,120}?display:none!important/.test(ball)
     && /var tp = document\.getElementById\(TOP_PROXY_ID\)[\s\S]{0,240}?removeChild\(tp\)/.test(ball)
     && /var bp = document\.getElementById\(BOTTOM_PROXY_ID\)[\s\S]{0,240}?removeChild\(bp\)/.test(ball),
@@ -14523,9 +14528,17 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   const ballTopBack = ball.split("'sxg-top-btn', 'sxg-bottom-btn'").join("'sxg-top-btn-X', 'sxg-bottom-btn-X'");
   check(!/var MOVED_OUT = \['sxg-top-btn', 'sxg-bottom-btn'\]/.test(ballTopBack),
     '§66za 故障注入：移出清单改回旧值后 §66i-2 断言判红');
-  const ballMenuLow = ball.replace('+ 130px + env(safe-area-inset-bottom,0px))!important;', '+ 88px + env(safe-area-inset-bottom,0px))!important;');
-  check(!/bottom:calc\(var\(--sxg-bar-h,0px\) \+ 130px/.test(ballMenuLow),
+  const ballMenuLow = ball.replace('+ 150px + env(safe-area-inset-bottom,0px))!important;', '+ 88px + env(safe-area-inset-bottom,0px))!important;');
+  check(!/bottom:calc\(var\(--sxg-bar-h,0px\) \+ 150px/.test(ballMenuLow),
     '§66zb 故障注入：菜单底距降回 88px（压住球）后 §66y-2 断言判红');
+  /* 折叠态整条 dock 必须 display:none：只留 opacity/visibility 时子元素 visibility
+     会翻上来，正是站长截图里「残留代码」的根源。 */
+  check(/html\[' \+ OPEN_ATTR \+ '="closed"\] #' \+ DOCK_ID \+ '\{display:none!important\}/.test(ball)
+    && /html\[' \+ OPEN_ATTR \+ '="' \+ STATE \+ '"\] #' \+ DOCK_ID \+ '\{[\s\S]{0,80}?display:flex!important/.test(ball),
+    '§66zc 折叠态整条 dock 硬隐藏（display:none），展开态显式恢复 flex');
+  const ballNoClosedHide = ball.replace('closed"] #\' + DOCK_ID + \'{display:none!important}', 'closed"] #\' + DOCK_ID + \'{display:flex!important}');
+  check(!/html\[' \+ OPEN_ATTR \+ '="closed"\] #' \+ DOCK_ID \+ '\{display:none!important\}/.test(ballNoClosedHide),
+    '§66zd 故障注入：折叠态兜底改回 display:flex 后 §66zc 断言判红');
 }
 
 // ---------- 65. README 摘要与全家数字口径整理（2026-12-04） ----------

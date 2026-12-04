@@ -80,6 +80,9 @@ console.log('test-mobile-fab-ball.cjs —— 手机端悬浮球（点球才弹�
     !d.defaultView.SXGMobileFabBall.ITEMS.includes('sxg-top-btn')
     && !d.defaultView.SXGMobileFabBall.ITEMS.includes('sxg-bottom-btn')
     && d.defaultView.SXGMobileFabBall.MOVED_OUT.join(',') === 'sxg-top-btn,sxg-bottom-btn');
+  check('① 原生顶部/到底钮打 hidden（DOM 层兜底不露残留）',
+    d.getElementById('sxg-top-btn').hasAttribute('hidden')
+    && d.getElementById('sxg-bottom-btn').hasAttribute('hidden'));
 }
 
 // ①b 代理钮点击触发原生顶部/到底按钮（滚动逻辑沿用源脚本）
@@ -143,6 +146,9 @@ console.log('test-mobile-fab-ball.cjs —— 手机端悬浮球（点球才弹�
       check('⑤ 切桌面两颗代理钮一并移除',
         !d.getElementById('sxg-fab-top-proxy') && !d.getElementById('sxg-fab-bottom-proxy'));
       check('⑤ 展开状态被清掉', !d.documentElement.hasAttribute('data-sxg-fab-ball'));
+      check('⑤ 桌面清掉 hidden，原生顶部/到底交回竖列',
+        !d.getElementById('sxg-top-btn').hasAttribute('hidden')
+        && !d.getElementById('sxg-bottom-btn').hasAttribute('hidden'));
 
       // ⑥ 幂等：窄屏反复 sweep 不重建
       Object.defineProperty(w, 'matchMedia', {
@@ -182,6 +188,12 @@ console.log('test-mobile-fab-ball.cjs —— 手机端悬浮球（点球才弹�
       const noProxy = SRC.split('if (!document.getElementById(TOP_PROXY_ID)) {').join('if (false) {');
       check('⑧ 故障注入：摘掉顶部代理钮创建后源码判红',
         !/if \(!document\.getElementById\(TOP_PROXY_ID\)\)/.test(noProxy));
+      check('⑦ 折叠态 dock display:none 硬兜底 + 菜单底距 150px',
+        /closed"\] #' \+ DOCK_ID \+ '\{display:none!important\}/.test(SRC)
+        && /\+ 150px \+ env\(safe-area-inset-bottom,0px\)\)/.test(SRC));
+      const noClosed = SRC.replace("closed\"] #' + DOCK_ID + '{display:none!important}", "closed\"] #' + DOCK_ID + '{display:flex!important}");
+      check('⑧ 故障注入：折叠态兜底改回 flex 后源码判红',
+        !/closed"\] #' \+ DOCK_ID \+ '\{display:none!important\}/.test(noClosed));
 
       console.log('\n通过 ' + passed + ' 项');
       if (failed) {

@@ -63,6 +63,18 @@
   function isOpen() {
     return document.documentElement.getAttribute(OPEN_ATTR) === STATE;
   }
+  /* DOM 层硬兜底：原生顶部 / 到底钮打 hidden 属性。即便别的脚本晚一步把它们
+     塞回 dock、或某条样式把 display 翻成 flex，hidden 语义仍在；CSS 的
+     `display:none!important` 与这里形成双保险。桌面 removeUi() 会清掉 hidden，
+     交回 fab-dock / float-stack 正常使用。 */
+  function markMovedOut(on) {
+    MOVED_OUT.forEach(function (id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      if (on) el.setAttribute('hidden', '');
+      else el.removeAttribute('hidden');
+    });
+  }
   function setOpen(open) {
     if (open && !isNarrow()) return;
     document.documentElement.setAttribute(OPEN_ATTR, open ? STATE : 'closed');
@@ -76,15 +88,24 @@
     st.id = STYLE_ID;
     st.textContent = [
       '@media (max-width:640px){',
-      /* 收起态：整列隐藏，只留球；visibility 保留布局，不动 dock 的高度计算 */
+      /* 收起态：整列隐藏，只留球 + 上下两颗代理钮。
+         2026-12-04 站长复核：截图里折叠态仍露出整条原生 dock（顶部/证据链/…/AI），
+         单靠 opacity+visibility 不够稳——visibility 会被子元素 visible 翻上来，
+         状态属性晚一拍写实也会漏。这里加 display:none 硬兜底；展开态再显式恢复
+         flex，确保任何来源的 display 覆盖都压不过。 */
+      '  html[' + OPEN_ATTR + '="closed"] #' + DOCK_ID + '{display:none!important}',
       '  #' + DOCK_ID + '{opacity:0!important;visibility:hidden!important;',
       '    transform:translateY(0) scale(.86)!important;',
       '    transform-origin:right bottom!important;pointer-events:none!important;',
       '    transition:opacity .22s ease,visibility .22s ease,',
       '      transform .24s cubic-bezier(.22,.9,.3,1.2)!important}',
       '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + '{',
-      '    opacity:1!important;visibility:visible!important;pointer-events:auto!important;',
-      '    transform:none!important}',
+      '    display:flex!important;opacity:1!important;visibility:visible!important;',
+      '    pointer-events:auto!important;transform:none!important}',
+      /* 顶部 / 到底已移出菜单：手机端任何状态都彻底不显示，
+         从根上杜绝「残留代码」再次从 dock 里冒出来（DOM 层另有 hidden 属性兜底）。 */
+      '  #' + DOCK_ID + ' > #sxg-top-btn,',
+      '  #' + DOCK_ID + ' > #sxg-bottom-btn{display:none!important}',
       /* dock 本体被广告避让脚本打标后，展开态同样要压过它的 !important */
       '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > *{visibility:visible!important}',
 
@@ -145,9 +166,10 @@
          收起、滚轮事件被遮罩接走滚不动。这是真浏览器 elementFromPoint 抓出来的坑。 */
       '    z-index:9600!important;',
       '    right:12px!important;top:auto!important;',
-      /* 菜单底 130px = 球顶(70+52) + 8px 间距，别压住变 × 的球 */
-      '    bottom:calc(var(--sxg-bar-h,0px) + 130px + env(safe-area-inset-bottom,0px))!important;',
-      '    width:158px!important;max-height:calc(100dvh - 262px)!important;',
+      /* 菜单底 150px = 球顶(70+52) + 28px 净空，站长复核后从 130px 再抬 20px，
+         确保任何机型/系统导航栏高度下都不压住变 × 的球 */
+      '    bottom:calc(var(--sxg-bar-h,0px) + 150px + env(safe-area-inset-bottom,0px))!important;',
+      '    width:158px!important;max-height:calc(100dvh - 282px)!important;',
       '    overflow-y:auto!important;overflow-x:hidden!important;',
       '    padding:8px!important;gap:1px!important;',
       '    background:rgba(255,255,255,.98)!important;',
@@ -280,6 +302,7 @@
   function removeUi() {
     setOpen(false);
     document.documentElement.removeAttribute(OPEN_ATTR);
+    markMovedOut(false);
     var b = document.getElementById(BALL_ID);
     if (b && b.parentNode) b.parentNode.removeChild(b);
     var v = document.getElementById(VEIL_ID);
@@ -297,6 +320,7 @@
       if (!isOpen() && document.documentElement.getAttribute(OPEN_ATTR) !== 'closed') {
         document.documentElement.setAttribute(OPEN_ATTR, 'closed');
       }
+      markMovedOut(true);
     } else {
       removeUi();
     }
