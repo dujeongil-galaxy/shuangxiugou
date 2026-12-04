@@ -2,6 +2,12 @@
 
 本文件记录 **2026-10-13 至今** 本仓库的改动，**严格按时间倒序**。
 
+### feat：竖列按钮改渐变配色，AI 固定绿例外（2026-12-04 · 提交 `3e474ed3`）
+
+- 站长指令：右侧竖列九枚按钮参考首页标题 emerald→teal→green 渐变，每颗一色、从上到下过渡；AI 仍固定 `#0F766E`，版本号非按钮不着色。hover / 键盘聚焦 / 暗色一律锁各自颜色，只放大不变色。
+- 改 `float-stack-scale.js`：新增 `RAINBOW` 九档色板与 `gradPairs` 八颗按钮映射，生成 `gradCss` 放在样式表末尾盖过暗色块深底换肤；`index.html` 缓存号 `?v=4→5`；`scripts/verify.mjs` §64w / §64x / §64y / §64y-2 改口径并配两条故障注入。
+- 验证：`node scripts/verify.mjs` 全量 2604 项全绿，`node scripts/test-float-stack-scale.cjs` 39 项全过；不动压缩 bundle 与源脚本。
+
 ### fix：哈韩友链改 why-i-like-korea 新域名（2026-12-04 · 提交 `2edbe566`）
 
 - 站长：其他站点挂的友链也要同步改。仓库 a-reason-for-korea 改名 why-i-like-korea 后旧 Pages 路径 404，本站统一友链脚本 friend-links-footer.js 的活 href 仍指向旧域名。
