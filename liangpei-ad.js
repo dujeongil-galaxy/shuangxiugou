@@ -4,7 +4,7 @@
    本轮站长指令：
      · 桌面端把原右侧广告整体挪到左侧（≥1440px 竖排卡片靠左）；
      · 手机端仍吸底，且继续发布 --sxg-bar-h，悬浮球 / 展开菜单自动上移避让；
-     · 广告内容换成两项蚂蚁阿福活动：① 1 分钱领体脂秤；② 对 AI 发 {10元红包}；
+     · 广告内容换成两项蚂蚁阿福活动：① 1 分钱领体脂秤；② 对 AI 发 10元红包；
      · 点击广告只打开「弹出菜单」，不再点击就跳转任何外链。
    文件名沿用 liangpei-ad.*，是为了复用已验证的秒级显示 / 底部占位 / 弹窗骨架，
    不重写一套广告系统。 */
@@ -23,7 +23,7 @@
     storageKey: 'lp_ad_dismissed_at',
     reappearAfter: 7 * 24 * 60 * 60 * 1000,
     showAfter: 200,
-    copyPhrase: '{10元红包}'
+    copyPhrase: '10元红包'
   };
 
   var LOGO_TEXT = '阿福';
@@ -47,11 +47,11 @@
       ].join('')
     },
     redpacket: {
-      title: '10 元支付宝红包｜对 AI 发送 {10元红包}',
+      title: '10 元支付宝红包｜对 AI 发送 10元红包',
       tag: '红包福利',
       hint: '小米 / 华为 / 苹果手表手环绑定后体验 AI 健康分析',
       body: [
-        '<p>打开蚂蚁阿福 APP，直接对 AI 发送 <b>{10元红包}</b>。</p>',
+        '<p>打开蚂蚁阿福 APP，直接对 AI 发送 <b>10元红包</b>。</p>',
         '<p>出现「绑手表手环 领10元支付红包」活动卡后，点「去领取」。</p>',
         '<p>小米、华为或苹果手表手环绑定蚂蚁阿福 App，体验 AI 健康分析，即可领取 10 元支付宝红包。名额有限先到先得，领完福利别忘了每天来查看睡眠日报和步数 AI 分析。</p>',
         '<p>如页面未出现活动卡，可能是名额已领完或不在邀约范围内，请以蚂蚁阿福 APP 内实际显示为准。</p>'
@@ -128,7 +128,7 @@
           '<button class="lp-modal__option" type="button" data-activity="redpacket">' +
             '<span class="lp-modal__option-tag">红包福利</span>' +
             '<strong>10 元支付宝红包</strong>' +
-            '<small>打开蚂蚁阿福 APP，对 AI 发送 {10元红包}</small>' +
+            '<small>打开蚂蚁阿福 APP，对 AI 发送 10元红包</small>' +
             '<span class="lp-modal__arrow" aria-hidden="true">›</span>' +
           '</button>' +
         '</div>' +

@@ -5580,9 +5580,9 @@ section('20q. 推广活动残留清理 + 推广代码保留');
   check(!/<link[^>]*liangpei-ad\.css\?v=18[^>]*>/i.test(idxNoCmt)
     && !/<script[^>]*liangpei-ad\.js\?v=17[^>]*>/i.test(idxNoCmt),
     'index.html 无旧良配活动活跃挂载（旧版本仍只在注释里）');
-  check(/<link[^>]*liangpei-ad\.css\?v=19[^>]*>/i.test(idxNoCmt)
-    && /<script[^>]*liangpei-ad\.js\?v=19[^>]*>/i.test(idxNoCmt),
-    'index.html 已活跃挂载蚂蚁阿福推广（CSS v19 / JS v19 破缓存）');
+  check(/<link[^>]*liangpei-ad\.css\?v=20[^>]*>/i.test(idxNoCmt)
+    && /<script[^>]*liangpei-ad\.js\?v=20[^>]*>/i.test(idxNoCmt),
+    'index.html 已活跃挂载蚂蚁阿福推广（CSS v20 / JS v20 破缓存）');
   check(exists('liangpei-ad.css') && exists('liangpei-ad.js'),
     '原良配推广文件仍在仓库并复用（不彻底抹除）');
 
@@ -5653,8 +5653,10 @@ section('20q. 推广活动残留清理 + 推广代码保留');
   check(/lp-modal__caution/.test(lpJs) && /lp-modal__caution/.test(lpCss)
     && /邀约提示/.test(lpJs),
     '体脂秤详情含邀约提示块（JS 结构 + CSS 样式都在，防只写一半）');
-  check(/CONFIG\.copyPhrase/.test(lpJs) && /copyPhrase:\s*'\{10元红包\}'/.test(lpJs),
-    '弹窗口令本体渲染 CONFIG.copyPhrase＝{10元红包}（不是旧小程序 scheme）');
+  check(/CONFIG\.copyPhrase/.test(lpJs) && /copyPhrase:\s*'10元红包'/.test(lpJs),
+    '弹窗口令本体渲染 CONFIG.copyPhrase＝10元红包（不是旧小程序 scheme）');
+  check(!/\{10元红包\}/.test(lpJs) && !/\{10元红包\}/.test(lpCss),
+    '红包口令明文就是 10元红包：JS / CSS 均无花括号写法回潮');
   check(/lp-modal__close|lp-modal__mask/.test(lpJs) && /Escape/.test(lpJs),
     '弹窗可关闭：× / 点遮罩 / Esc 三通道');
   check(/\.lp-modal\s*\{/.test(lpCss) && /display:\s*none/.test(lpCss.match(/\.lp-modal\s*\{([\s\S]*?)\}/)?.[1] || ''),
@@ -14867,9 +14869,9 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   const bar70 = (adCss70.match(/@media\s*\(max-width:\s*1439px\)\s*\{([\s\S]*?)\n\}/) || ['', ''])[1];
 
   // a) 挂载与位置
-  check(/<link[^>]*liangpei-ad\.css\?v=19[^>]*>/i.test(idxNoCmt70)
-    && /<script[^>]*liangpei-ad\.js\?v=19[^>]*>/i.test(idxNoCmt70),
-    '§70a 首页活跃挂载蚂蚁阿福推广（CSS v19 / JS v19）');
+  check(/<link[^>]*liangpei-ad\.css\?v=20[^>]*>/i.test(idxNoCmt70)
+    && /<script[^>]*liangpei-ad\.js\?v=20[^>]*>/i.test(idxNoCmt70),
+    '§70a 首页活跃挂载蚂蚁阿福推广（CSS v20 / JS v20）');
   check(/\.lp-ad\s*\{[^}]*left:\s*16px/.test(wide70)
     && /\.lp-ad\s*\{[^}]*right:\s*auto/.test(wide70)
     && !/\.lp-ad\s*\{[^}]*right:\s*16px/.test(wide70),
@@ -14889,10 +14891,13 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   ];
   check(scaleLines70.every((s) => adJs70.includes(s)),
     '§70d 体脂秤详情保留站长给的两条入口、下单邮费、返红包与邀约范围原文');
-  check(adJs70.includes('直接对 AI 发送 <b>{10元红包}</b>')
+  check(adJs70.includes('直接对 AI 发送 <b>10元红包</b>')
     && adJs70.includes('点「去领取」')
-    && /copyPhrase:\s*'\{10元红包\}'/.test(adJs70),
-    '§70e 红包详情写明对 AI 发送 {10元红包} → 点「去领取」，口令常量同源');
+    && /copyPhrase:\s*'10元红包'/.test(adJs70),
+    '§70e 红包详情写明对 AI 发送 10元红包 → 点「去领取」，口令常量同源');
+  const bracesBad70 = adJs70.replace(/copyPhrase:\s*'10元红包'/, "copyPhrase: '{10元红包}'");
+  check(!/\{10元红包\}/.test(adJs70) && /\{10元红包\}/.test(bracesBad70),
+    '§70e-2 故障注入：把口令改回 {10元红包} 后花括号红线判红');
   const adJsCode70 = adJs70.replace(/\/\*[\s\S]*?\*\//g, '');
   check(!/注册即送|喜茶 20 元|小程序:\/\/良配/.test(adJsCode70),
     '§70f 生效代码无旧良配 / 喜茶活动文案残留（历史注释不算）');
@@ -15107,6 +15112,24 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   const bad59 = card59.replace("grade: 'U级'", "grade: 'S级'");
   check(!/grade: 'U级'/.test(bad59) && /grade: 'S级'/.test(bad59),
     '§59f 故障注入：把 U 级改成 S 级后档位断言判红');
+}
+
+// ---------- 74. README 多语言同步规则（2026-12-05 站长指令） ----------
+{
+  section('74. README 多语言同步规则');
+  const rule74 = {
+    zh: 'README 同步规则（2026-12-05 新增，长期有效）',
+    en: 'README sync rule (added 2026-12-05, long-term)',
+    ja: 'README 同期ルール（2026-12-05 追加・長期有効）',
+    ko: 'README 동기화 규칙(2026-12-05 추가, 장기 유효)'
+  };
+  const files74 = { zh: 'README.md', en: 'README.en.md', ja: 'README.ja.md', ko: 'README.ko.md' };
+  const texts74 = Object.fromEntries(Object.keys(files74).map((k) => [k, read(files74[k])]));
+  check(Object.keys(rule74).every((k) => texts74[k].includes(rule74[k])),
+    '§74a 四语 README 顶部都有同步规则：中文更新时必须同步翻译并更新其他语言');
+  const bad74 = texts74.zh.replace(rule74.zh, '');
+  check(!bad74.includes(rule74.zh),
+    '§74b 故障注入：删掉中文 README 的规则后 §74a 判红');
 }
 
 // ---------- 汇总 ----------

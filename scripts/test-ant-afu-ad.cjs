@@ -3,7 +3,7 @@
 //   ① 桌面 ≥1440px 广告在左侧、右侧留给悬浮按钮列；
 //   ② 手机继续吸底并发布 --sxg-bar-h，悬浮球/菜单自动上移；
 //   ③ 点击广告只弹二层菜单（体脂秤 / 10 元红包），不跳转、不开新窗；
-//   ④ 两项活动文案按站长原话进详情，红包口令是 {10元红包}。
+//   ④ 两项活动文案按站长原话进详情，红包口令是 10元红包。
 const fs = require('fs');
 const path = require('path');
 const { JSDOM } = require('jsdom');
@@ -39,9 +39,9 @@ check('窄屏广告仍吸底并发布 --sxg-bar-h',
 check('桌面 / 隐藏态 --sxg-bar-h 写 0',
   /var h = \(wide \|\| aside\.classList\.contains\('is-hidden'\)\) \? 0 : aside\.offsetHeight;/.test(js));
 const htmlNoCmt = html.replace(/<!--[\s\S]*?-->/g, '');
-check('首页活跃挂载的是新版本（CSS v19 / JS v19）',
-  /<link[^>]*liangpei-ad\.css\?v=19[^>]*>/.test(htmlNoCmt)
-  && /<script[^>]*liangpei-ad\.js\?v=19[^>]*>/.test(htmlNoCmt));
+check('首页活跃挂载的是新版本（CSS v20 / JS v20）',
+  /<link[^>]*liangpei-ad\.css\?v=20[^>]*>/.test(htmlNoCmt)
+  && /<script[^>]*liangpei-ad\.js\?v=20[^>]*>/.test(htmlNoCmt));
 
 // 手机 B 版对比开关：默认 A 版不受影响，只有 ?afuAd=2 才加载覆盖样式。
 const v2Css = fs.existsSync(path.join(ROOT, 'liangpei-ad-v2.css'))
@@ -73,9 +73,11 @@ const requiredScale = [
 for (const line of requiredScale) {
   check(`体脂秤原文保留：${line.slice(0, 18)}…`, js.includes(line));
 }
-check('红包详情写明对 AI 发送 {10元红包} 并点「去领取」',
-  js.includes('直接对 AI 发送 <b>{10元红包}</b>')
+check('红包详情写明对 AI 发送 10元红包 并点「去领取」',
+  js.includes('直接对 AI 发送 <b>10元红包</b>')
   && js.includes('点「去领取」'));
+check('红包口令就是 10元红包，JS / CSS 均无花括号变体',
+  !/\{10元红包\}/.test(js) && !/\{10元红包\}/.test(v2Css));
 check('生效代码不含旧良配 / 喜茶活动口径（历史注释不算）',
   !/注册即送|喜茶 20 元|小程序:\/\/良配/.test(jsCode));
 check('点击广告没有任何导航 / 新窗代码',
@@ -133,7 +135,7 @@ check('返回菜单可用', !menu.hidden && detail.hidden);
 options[1].click();
 check('选 10 元红包 → 显示口令和复制按钮',
   menu.hidden && !detail.hidden
-  && detail.querySelector('.lp-modal__code').textContent === '{10元红包}'
+  && detail.querySelector('.lp-modal__code').textContent === '10元红包'
   && !!detail.querySelector('.lp-modal__copy'));
 detail.querySelector('.lp-modal__copy').click();
 
@@ -162,6 +164,9 @@ check('故障注入：改回右侧后左侧断言判红',
 const badJs = js.replace('cta.addEventListener(\'click\', function (e) {', 'cta.addEventListener(\'click\', function (e) {/*disabled*/');
 check('故障注入：CTA 点击逻辑改写后交互断言判红',
   !/cta\.addEventListener\('click', function \(e\) \{\s*e\.preventDefault\(\);/.test(badJs));
+const badPhrase = js.replace("copyPhrase: '10元红包'", "copyPhrase: '{10元红包}'");
+check('故障注入：口令改回 {10元红包} 后明文断言判红',
+  /\{10元红包\}/.test(badPhrase) && !badPhrase.includes("copyPhrase: '10元红包'"));
 const badV2Html = htmlNoCmt.replace('/[?&]afuAd=2(?:&|$)/.test(window.location.search)', 'false');
 check('故障注入：B 版开关被改成 false 后开关断言判红',
   badV2Html !== htmlNoCmt && !/afuAd=2/.test(badV2Html));
