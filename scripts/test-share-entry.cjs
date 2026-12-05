@@ -83,9 +83,9 @@ function fire(w, el, type) {
     /<svg[^>]*viewBox="0 0 24 24"/.test(SHARE_SRC) && !/https?:\/\/[^"']*\.(png|svg|woff)/.test(SHARE_SRC));
   check('share-entry.js 给分享按钮注入 cursor:pointer（hover 变手型，与顶栏按钮一致）',
     /\.sxg-share-entry-btn\{cursor:pointer\}/.test(SHARE_SRC));
-  check('index.html 挂载 share-entry.js?v=5，且排在 anon-mail.js 之后',
+  check('index.html 挂载 share-entry.js?v=6，且排在 anon-mail.js 之后',
     (function () {
-      const iShare = HTML.indexOf('./share-entry.js?v=5');
+      const iShare = HTML.indexOf('./share-entry.js?v=6');
       const iAnon = HTML.indexOf('./anon-mail.js?v=5');
       return iShare > 0 && iAnon > 0 && iShare > iAnon;
     })());
@@ -135,8 +135,8 @@ function fire(w, el, type) {
     const dock = d.getElementById('sxg-fab-dock');
     check('进 dock（不再留顶栏）', !!share && share.parentNode === dock);
     check('slot=dock', !!share && share.getAttribute('data-sxg-share-slot') === 'dock');
-    check('短标签「分享」就位（dock CSS 靠 ::after 显示）',
-      !!share && share.getAttribute('data-sxg-dock-label') === '分享');
+    check('短标签「分享本站」就位（dock CSS 靠 ::after 显示）',
+      !!share && share.getAttribute('data-sxg-dock-label') === '分享本站');
   }
   {
     /* dock 还没建好：先挂 body + pending 藏起，下一轮 sweep 安置 */

@@ -171,7 +171,8 @@
       }
       btn.className = HEADER_CLASS + ' sxg-share-entry-btn';
       btn.style.whiteSpace = 'nowrap';
-      btn.setAttribute('data-sxg-dock-label', '分享');
+      /* 2026-12-05 站长指令：手机菜单文案与 PC 端统一（「分享本站」，不再缩写为「分享」） */
+      btn.setAttribute('data-sxg-dock-label', '分享本站');
       btn.setAttribute('data-sxg-share-slot', 'dock');
       if (btn.parentNode !== dock) dock.appendChild(btn);
       return true;

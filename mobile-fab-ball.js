@@ -170,7 +170,9 @@
       /* 菜单底 164px = 球顶(84+52) + 28px 净空。球为避开下方到底钮再抬 14px，
          菜单底同步 +14px，保持不压住变 × 的球；顶部留白仍是 132px。 */
       '    bottom:calc(var(--sxg-bar-h,0px) + 164px + env(safe-area-inset-bottom,0px))!important;',
-      '    width:158px!important;max-height:calc(100dvh - 296px)!important;',
+      /* 2026-12-05 站长指令：菜单文案统一 PC 端完整版（「提交数据 / 申诉」等），
+         比旧缩写长，菜单 158→186px、行 142→170px，仍留右侧 12px 不压球。 */
+      '    width:186px!important;max-height:calc(100dvh - 296px)!important;',
       '    overflow-y:auto!important;overflow-x:hidden!important;',
       '    padding:8px!important;gap:1px!important;',
       '    background:rgba(255,255,255,.98)!important;',
@@ -179,7 +181,7 @@
       '    box-shadow:0 16px 44px rgba(15,23,42,.26)!important}',
       /* 菜单行：左侧圆点 + 中文标签，去掉原 68px 宽条的边框与阴影 */
       '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > *:not(#sxg-nav){',
-      '    width:142px!important;min-width:142px!important;max-width:142px!important;',
+      '    width:170px!important;min-width:170px!important;max-width:170px!important;',
       '    height:38px!important;min-height:38px!important;',
       '    padding:0 12px!important;gap:10px!important;',
       '    border:0!important;border-radius:11px!important;',

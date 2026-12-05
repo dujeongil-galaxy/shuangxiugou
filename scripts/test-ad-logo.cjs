@@ -1,13 +1,9 @@
-// 广告位 LOGO 渲染验证。
+// 广告位 LOGO 渲染验证（2026-12-04：原良配位复用为蚂蚁阿福）。
 //
-// 起因（用户截图）：早期「良配」两字 LOGO 显示成竖排两行，用户原话
+// 老坑：早期「良配」两字 LOGO 显示成竖排两行，用户原话
 // 「我从未说过竖着写，你不觉得很别扭？」。根因是容器宽度与「2 字 × 字号」
 // 正好相等（48px vs 2×24px），一点字距偏差就折行。
-//
-// 2026-11-18 起站长要求 LOGO 改用站内现成 assets/heytea.png（喜茶黑白标识），
-// 不再画紫底白字。本测试改成钉死「图片真的被引用、等比不拉伸、白底看得清」，
-// 同时保留 nowrap + 容器宽度断言 —— 图片加载失败会回退文字「良配」，
-// 那条老坑不能因为换了图片就复活。
+// 现在图片是站内 assets/ad-afu.svg，但仍保留图片失败回退文字「阿福」的 nowrap 断言。
 const fs = require('fs');
 const path = require('path');
 const { JSDOM } = require('jsdom');
@@ -22,35 +18,31 @@ const check = (l, c, x) => {
   else { fail++; fails.push(l); console.log('  ✗', l, x !== undefined ? JSON.stringify(x) : ''); }
 };
 
-console.log('=== 广告位 LOGO 验证（喜茶图 + 文字兜底）===\n');
+console.log('=== 广告位 LOGO 验证（蚂蚁阿福 SVG + 文字兜底）===\n');
 
 const css = read('liangpei-ad.css');
 const js = read('liangpei-ad.js');
 const html = read('index.html');
 
-// ---------- 1. 站内现成 LOGO 真的被引用 ----------
+// ---------- 1. 站内 LOGO 真的被引用 ----------
 console.log('--- LOGO 引用 ---');
 const logoM = /logoSrc:\s*'([^']*)'/.exec(js);
 check('JS 里能读到 logoSrc', !!logoM, logoM && logoM[1]);
-check('LOGO 指向站内现成 assets/heytea.png',
-  logoM && logoM[1] === './assets/heytea.png', logoM && logoM[1]);
-check('assets/heytea.png 文件真实存在',
-  fs.existsSync(path.join(ROOT, 'assets/heytea.png')));
+check('LOGO 指向站内 assets/ad-afu.svg',
+  logoM && logoM[1] === './assets/ad-afu.svg', logoM && logoM[1]);
+check('assets/ad-afu.svg 文件真实存在',
+  fs.existsSync(path.join(ROOT, 'assets/ad-afu.svg')));
 check('DOM 用 logoHtml() 渲染图片（不是写死文字）',
   /'<div class="lp-ad__logo"[^>]*>' \+ logoHtml\(\)/.test(js));
 check('图片带 onerror 文字兜底，离线不开天窗',
   /onerror=/.test(js) && /is-fallback/.test(js) && /LOGO_TEXT/.test(js));
-// 2026-12-03：喜茶红包活动下线，首页挂载改为注释保留（不是删文件）。
-// 剥注释后必须没有活跃引用；原引用串必须仍以注释形式留在 index.html 供新活动复用。
 const htmlNoComments = html.replace(/<!--[\s\S]*?-->/g, '');
-check('喜茶红包活动下线：良配 CSS 已取消活跃挂载',
-  !/<link[^>]*liangpei-ad\.css\?v=18[^>]*>/i.test(htmlNoComments));
-check('良配 CSS 原挂载以注释形式保留（新活动可直接恢复）',
-  /<!--\s*<link[^>]*liangpei-ad\.css\?v=18[^>]*>\s*-->/i.test(html));
-check('喜茶红包活动下线：良配 JS 已取消活跃挂载',
-  !/<script[^>]*liangpei-ad\.js\?v=17[^>]*>/i.test(htmlNoComments));
-check('良配 JS 原挂载以注释形式保留（新活动可直接恢复）',
-  /<!--\s*<script[^>]*liangpei-ad\.js\?v=17[^>]*>[\s\S]{0,80}?-->/i.test(html));
+check('旧良配 CSS/JS 挂载仍只在注释里',
+  !/<link[^>]*liangpei-ad\.css\?v=18[^>]*>/i.test(htmlNoComments)
+  && !/<script[^>]*liangpei-ad\.js\?v=17[^>]*>/i.test(htmlNoComments));
+check('蚂蚁阿福推广 CSS/JS 已活跃挂载（v19 / v19）',
+  /<link[^>]*liangpei-ad\.css\?v=19[^>]*>/i.test(htmlNoComments)
+  && /<script[^>]*liangpei-ad\.js\?v=19[^>]*>/i.test(htmlNoComments));
 
 // ---------- 2. 图片等比、白底 ----------
 console.log('\n--- 图片样式 ---');
@@ -61,7 +53,7 @@ check('图片 object-fit: contain（不拉伸变形）', /object-fit:\s*contain/
 check('图片宽高填满容器', /width:\s*100%/.test(imgBlock) && /height:\s*100%/.test(imgBlock));
 const logoIdx = css.indexOf('.lp-ad__logo {');
 const logoBlock = logoIdx > 0 ? css.slice(logoIdx, css.indexOf('}', logoIdx) + 1) : '';
-check('LOGO 容器白底（喜茶是黑白标识，紫底会吃掉图）',
+check('LOGO 容器白底（阿福 SVG 自带白底）',
   /background:\s*#fff\b/.test(logoBlock), logoBlock.replace(/\s+/g, ' ').slice(0, 140));
 const fbIdx = css.indexOf('.lp-ad__logo.is-fallback {');
 check('保留 .lp-ad__logo.is-fallback 文字兜底段', fbIdx > 0);
@@ -74,7 +66,7 @@ check('通用段设了 white-space: nowrap', /white-space:\s*nowrap/.test(logoBl
 const logoTextM = /var LOGO_TEXT = '([^']*)'/.exec(js);
 const logoText = logoTextM ? logoTextM[1] : '';
 const charCount = logoText.length;
-check('兜底文字是「良配」两个字', logoText === '良配', logoText);
+check('兜底文字是「阿福」两个字', logoText === '阿福', logoText);
 
 function parseBlock(cssText, selector, from = 0) {
   const i = cssText.indexOf(selector, from);
@@ -82,7 +74,7 @@ function parseBlock(cssText, selector, from = 0) {
   return cssText.slice(i, cssText.indexOf('}', i) + 1);
 }
 const blocks = [
-  ['≥1440px 右侧竖排卡片', parseBlock(css, '.lp-ad__logo {', css.indexOf('@media (min-width: 1440px)'))],
+  ['≥1440px 左侧竖排卡片', parseBlock(css, '.lp-ad__logo {', css.indexOf('@media (min-width: 1440px)'))],
   ['<1440px 底部吸底条', parseBlock(css, '.lp-ad__logo {', css.indexOf('@media (max-width: 1439px)'))],
 ];
 for (const [label, block] of blocks) {
@@ -105,15 +97,15 @@ console.log('\n--- 浏览器实测 ---');
 const imgSrc = logoM ? logoM[1] : '';
 const dom = new JSDOM(`<!doctype html><html><head><style>${css}</style></head>
   <body><aside class="lp-ad"><div class="lp-ad__body">
-    <div class="lp-ad__logo" aria-hidden="true"><img class="lp-ad__logo__img" src="${imgSrc}" alt="喜茶"></div>
-    <div class="lp-ad__text"><div class="lp-ad__brand">良配 - AI婚恋</div></div>
+    <div class="lp-ad__logo" aria-hidden="true"><img class="lp-ad__logo__img" src="${imgSrc}" alt="蚂蚁阿福"></div>
+    <div class="lp-ad__text"><div class="lp-ad__brand">蚂蚁阿福 · 健康福利</div></div>
   </div></aside></body></html>`,
   { pretendToBeVisual: true });
 const doc = dom.window.document;
 const logoEl = doc.querySelector('.lp-ad__logo');
 check('渲染出了 logo 容器', !!logoEl);
 const imgEl = doc.querySelector('.lp-ad__logo__img');
-check('渲染出了喜茶 logo 图片', !!imgEl);
+check('渲染出了蚂蚁阿福 logo 图片', !!imgEl);
 check('图片 src 与 JS 配置一致', imgEl && imgEl.getAttribute('src') === imgSrc);
 const sheetText = Array.from(doc.styleSheets)
   .flatMap((s) => Array.from(s.cssRules).map((r) => r.cssText)).join('\n');

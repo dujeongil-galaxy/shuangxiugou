@@ -104,11 +104,19 @@ jobs:
       - name: 推荐位逻辑测试
         run: node scripts/test-alternatives.cjs
 
-      # 广告位 LOGO 必须横排「良配」两字。
+      # 广告位 LOGO 必须横排「阿福」两字（原良配位复用为蚂蚁阿福）。
       # 起因：容器宽度与「2 字 × 字号」正好相等，一个字距偏差就折成竖排两行
       #（用户截图实际发生过）。这类问题 CSS 校验抓不到，只能断言尺寸关系。
       - name: 广告 LOGO 横排测试
         run: node scripts/test-ad-logo.cjs
+
+      # 蚂蚁阿福推广：桌面左侧卡片 / 手机吸底避让悬浮球 / 点击只弹二层菜单不跳转。
+      - name: 蚂蚁阿福广告菜单测试
+        run: node scripts/test-ant-afu-ad.cjs
+
+      # 公益广告位版式重设计：独立补丁不改原脚本；计数器 / 折叠脚注 / 文档流红线。
+      - name: 公益广告位重设计测试
+        run: node scripts/test-adslot-redesign.cjs
 
       # 顶栏下方站点政策声明条：文案一字不差，「这里」必须是真链接且指向
       # 站长给定网址；插入位置必须在 <header> 之后而非滚动公告栏。

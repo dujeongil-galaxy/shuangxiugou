@@ -26,10 +26,12 @@
   var SHARE_ID = 'sxg-share-entry-btn';
 
   /* 三枚原生按钮按文字识别（bundle 压缩产物没有稳定 class / id） */
+  /* 2026-12-05 站长指令：手机菜单文案与 PC 端统一，去掉缩写——
+     「提交」看不出提交什么，PC 原文是「提交数据 / 申诉」；Star / 打赏同理。 */
   var TARGETS = [
-    { re: /提交数据/,            label: '提交' },
-    { re: /Star on GitHub/,      label: 'Star' },
-    { re: /打赏赞助|赞助本项目/, label: '打赏' }
+    { re: /提交数据/,            label: '提交数据 / 申诉' },
+    { re: /Star on GitHub/,      label: 'Star on GitHub' },
+    { re: /打赏赞助|赞助本项目/, label: '打赏赞助' }
   ];
 
   /* homes：{el, parent, index}，只记一次，供切回桌面时原位还原 */

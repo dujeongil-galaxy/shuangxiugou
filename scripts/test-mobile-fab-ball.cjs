@@ -22,6 +22,8 @@ const ROOT = path.join(__dirname, '..');
 const SRC = fs.readFileSync(path.join(ROOT, 'mobile-fab-ball.js'), 'utf8');
 const INDEX = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const DOCK = fs.readFileSync(path.join(ROOT, 'fab-dock.js'), 'utf8');
+const HEADER = fs.readFileSync(path.join(ROOT, 'header-to-dock.js'), 'utf8');
+const SHARE = fs.readFileSync(path.join(ROOT, 'share-entry.js'), 'utf8');
 const MF = fs.readFileSync(path.join(ROOT, 'mobile-fixes.css'), 'utf8');
 const BUNDLE = fs.readFileSync(path.join(ROOT, 'assets/index-YthXZ9eP.js'), 'utf8');
 
@@ -197,6 +199,26 @@ console.log('test-mobile-fab-ball.cjs —— 手机端悬浮球（点球才弹�
       const noClosed = SRC.replace("closed\"] #' + DOCK_ID + '{display:none!important}", "closed\"] #' + DOCK_ID + '{display:flex!important}");
       check('⑧ 故障注入：折叠态兜底改回 flex 后源码判红',
         !/closed"\] #' \+ DOCK_ID \+ '\{display:none!important\}/.test(noClosed));
+
+      // ⑨ 2026-12-05 站长指令：手机菜单文案统一 PC 端（去 ▶，长文案 + 菜单加宽）
+      check('⑨ 视频标签无 ▶ 箭头，与 PC 端一致',
+        /'sxg-video-btn':\s*'视频'/.test(DOCK) && !/'sxg-video-btn':\s*'▶ 视频'/.test(DOCK));
+      check('⑨ 导航项用 PC 完整文案',
+        /'sxg-nav-evidence':\s*'证据链公示'/.test(DOCK)
+        && /'sxg-nav-projects':\s*'同类项目导航'/.test(DOCK));
+      check('⑨ header 三枚不再缩写（提交数据 / 申诉 / Star on GitHub / 打赏赞助）',
+        /label:\s*'提交数据 \/ 申诉'/.test(HEADER)
+        && /label:\s*'Star on GitHub'/.test(HEADER)
+        && /label:\s*'打赏赞助'/.test(HEADER));
+      check('⑨ 分享标签「分享本站」',
+        /setAttribute\('data-sxg-dock-label',\s*'分享本站'\)/.test(SHARE));
+      check('⑨ 菜单加宽 186/170px 容纳完整文案，几何净空未动',
+        /width:186px!important/.test(SRC)
+        && /width:170px!important;min-width:170px!important/.test(SRC)
+        && /max-height:calc\(100dvh - 296px\)/.test(SRC));
+      const badLabel = DOCK.replace("'sxg-video-btn':      '视频'", "'sxg-video-btn':      '▶ 视频'");
+      check('⑨ 故障注入：视频标签改回 ▶ 后源码判红',
+        !/'sxg-video-btn':\s*'视频'/.test(badLabel));
 
       console.log('\n通过 ' + passed + ' 项');
       if (failed) {

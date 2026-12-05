@@ -61,18 +61,22 @@
   /* 撑开的宽条只有 68px，统一用中文短标签；标签是 CSS ::after 的唯一真相源，
      源脚本里的「TOP」/「AI」/ 纯 SVG 一律由 mobile-fixes.css 收起。 */
   var LABELS = {
+    /* 2026-12-05 站长指令：手机菜单文案统一 PC 端，不再用缩写，视频前面
+       的 ▶ 一并去掉。PC 端按钮原文：视频 / 证据链公示 / 同类项目导航 /
+       Login GitHub；缩写「提交」「Star」「打赏」「分享」在 header-to-dock.js
+       与 share-entry.js 里同步改成 PC 原文。菜单 158px 足够容纳这些文案。 */
     'sxg-nav':            '☰ 导航',
     'sxg-remind-btn':     '提醒',
-    'sxg-video-btn':      '▶ 视频',
+    'sxg-video-btn':      '视频',
     'sxg-bottom-btn':     '↓ 到底',
     'sxg-ai-fab':         'AI 对话',
     'sxg-top-btn':        '↑ 顶部',
-    'sxg-nav-evidence':   '证据链',
-    'sxg-nav-projects':   '同类项目',
+    'sxg-nav-evidence':   '证据链公示',
+    'sxg-nav-projects':   '同类项目导航',
     'sxg-nav-stories':    '成功案例',
     'sxg-nav-notes':      '手气不错',
     'sxg-nav-ver':        '当前版本',
-    'login-github-btn':   '登录'
+    'login-github-btn':   'Login GitHub'
   };
 
   var dock = null;

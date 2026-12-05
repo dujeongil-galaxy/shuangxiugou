@@ -5576,28 +5576,31 @@ section('20q. 推广活动残留清理 + 推广代码保留');
   check(exists('assets/starbucks.svg'),
     '保留 assets/starbucks.svg（星巴克品牌卡 LOGO，非活动推广资产）');
 
-  // 2) 良配推广代码原样保留（2026-12-03 起活动下线、挂载注释，见 §61）
+  // 2) 原良配推广代码保留并复用为蚂蚁阿福（2026-12-04），老版本挂载仍只留注释。
   check(!/<link[^>]*liangpei-ad\.css\?v=18[^>]*>/i.test(idxNoCmt)
     && !/<script[^>]*liangpei-ad\.js\?v=17[^>]*>/i.test(idxNoCmt),
-    'index.html 无良配广告活跃挂载（喜茶红包活动已下线）');
+    'index.html 无旧良配活动活跃挂载（旧版本仍只在注释里）');
+  check(/<link[^>]*liangpei-ad\.css\?v=19[^>]*>/i.test(idxNoCmt)
+    && /<script[^>]*liangpei-ad\.js\?v=19[^>]*>/i.test(idxNoCmt),
+    'index.html 已活跃挂载蚂蚁阿福推广（CSS v19 / JS v19 破缓存）');
   check(exists('liangpei-ad.css') && exists('liangpei-ad.js'),
-    '良配推广文件仍在仓库（新活动复用，不彻底抹除）');
+    '原良配推广文件仍在仓库并复用（不彻底抹除）');
 
-  // 3) LOGO 用站内现成喜茶图（站长 2026-11-18 明确要求）
+  // 3) LOGO 用站内蚂蚁阿福 SVG（不引用站外来源，离线有文字兜底）
   const lpJs = exists('liangpei-ad.js') ? read('liangpei-ad.js') : '';
   const lpCss = exists('liangpei-ad.css') ? read('liangpei-ad.css') : '';
-  check(exists('assets/heytea.png'), '站内现成喜茶 LOGO assets/heytea.png 存在');
-  check(/logoSrc:\s*'\.\/assets\/heytea\.png'/.test(lpJs),
-    '良配 JS 的 logoSrc 指向站内 assets/heytea.png（不自己画标）');
+  check(exists('assets/ad-afu.svg'), '站内蚂蚁阿福 LOGO assets/ad-afu.svg 存在');
+  check(/logoSrc:\s*'\.\/assets\/ad-afu\.svg'/.test(lpJs),
+    '推广 JS 的 logoSrc 指向站内 assets/ad-afu.svg（不引用站外图）');
   check(/lp-ad__logo__img/.test(lpJs) && /'<div class="lp-ad__logo"[^>]*>' \+ logoHtml\(\)/.test(lpJs),
-    '良配 DOM 真的用 logoHtml() 渲染图片，不只是配置里写了路径');
+    'DOM 真的用 logoHtml() 渲染图片，不只是配置里写了路径');
   check(/\.lp-ad__logo__img\s*\{[^}]*object-fit:\s*contain/s.test(lpCss),
-    '喜茶 LOGO 等比缩放 object-fit:contain（不拉伸变形）');
+    '蚂蚁阿福 LOGO 等比缩放 object-fit:contain（不拉伸变形）');
   check(/\.lp-ad__logo\s*\{[^}]*background:\s*#fff/s.test(lpCss),
-    'LOGO 容器白底（喜茶是黑白标识，紫底会吃掉图）');
+    'LOGO 容器白底（阿福 SVG 自带白底，紫底会吃掉文字）');
   check(/\.lp-ad__logo\.is-fallback\s*\{[^}]*background:\s*linear-gradient/s.test(lpCss)
-    && /is-fallback/.test(lpJs),
-    '图片加载失败时回退紫底白字「良配」（离线不开天窗）');
+    && /is-fallback/.test(lpJs) && /var LOGO_TEXT = '阿福'/.test(lpJs),
+    '图片加载失败时回退紫底白字「阿福」（离线不开天窗）');
 
   // 3b) 2026-11-18 站长要求秒级显示：6000ms 长空窗 + visibility 卡帧一并修掉。
   //     沿用 0da3a15 星巴克推广条已真渲染验证的那套方案，逐条钉死防回退。
@@ -5623,34 +5626,35 @@ section('20q. 推广活动残留清理 + 推广代码保留');
     && /if \(aside\.classList\.contains\('is-hidden'\)\) reveal\(\)/.test(lpJs),
     'load 兜底：reveal 帧被合并/延后时再强制一次');
 
-  // 4) 窄屏弹窗避让吸底条：良配同样发布 --sxg-bar-h，这条规则继续生效
+  // 4) 窄屏弹窗避让吸底条：蚂蚁阿福同样发布 --sxg-bar-h，悬浮球 / 菜单统一上移
   const dypCssNow = exists('douyin-prompt.css') ? read('douyin-prompt.css') : '';
   check(/bottom:\s*calc\(var\(--sxg-bar-h, 0px\)\s*\+\s*env\(safe-area-inset-bottom, 0px\)\)/.test(dypCssNow),
-    '窄屏弹窗 .dyp__panel 继续避让吸底推广条（--sxg-bar-h，良配同样发布该变量）');
+    '窄屏弹窗 .dyp__panel 继续避让吸底推广条（--sxg-bar-h，蚂蚁阿福同样发布该变量）');
   check(/var h = \(wide \|\| aside\.classList\.contains\('is-hidden'\)\) \? 0 : aside\.offsetHeight;/.test(lpJs),
-    '良配脚本 ≥1440px / 隐藏时 --sxg-bar-h 写 0（避让语义延续）');
+    '广告脚本 ≥1440px / 隐藏时 --sxg-bar-h 写 0（桌面没有吸底条可让位）');
 
-  // 4b) 2026-11-19 站长指令：口令提示从黑色小 toast 改为居中弹窗——
-  //     「上文提示，下文给链接」。旧 toast 的类名必须清零防双实现漂移。
+  // 4b) 2026-12-04 站长指令：点击广告只开弹出菜单，不再点击就跳转。
   check(/showModal/.test(lpJs) && !/showToast/.test(lpJs),
-    '良配 JS 已从 showToast 切换到 showModal（旧 toast 函数清零）');
+    '推广 JS 用 showModal 弹窗（旧 toast 函数清零）');
   check(!/lp-ad-toast/.test(lpJs) && !/lp-ad-toast/.test(lpCss),
     '旧 .lp-ad-toast 类名在 JS/CSS 中零残留（防双实现漂移）');
+  check(/class="lp-ad__cta" type="button"/.test(lpJs)
+    && /showModal\(\);/.test(lpJs) && !/cta\.href\s*=/.test(lpJs)
+    && !/window\.open\(|location\.href\s*=/.test(lpJs),
+    '广告 CTA 是 <button> 且只调 showModal：没有任何跳转 / 新窗代码');
+  check(/lp-modal__menu/.test(lpJs) && /lp-modal__option/.test(lpJs)
+    && /data-activity="scale"/.test(lpJs) && /data-activity="redpacket"/.test(lpJs),
+    '弹窗是二层菜单：体脂秤 / 10 元红包两个选项都在');
+  check(/lp-modal__back/.test(lpJs) && /lp-modal__detail/.test(lpJs)
+    && /\.lp-modal__menu'\)\.hidden = true/.test(lpJs) && /detail\.hidden = false/.test(lpJs),
+    '选中菜单项后在同弹窗展开详情，并有返回菜单按钮');
   check(/lp-modal__steps/.test(lpJs) && /lp-modal__code/.test(lpJs) && /lp-modal__copy/.test(lpJs),
-    '弹窗结构齐全：上文步骤（steps）+ 下文口令（code）+ 复制按钮（copy）');
-  check(/lp-modal__steps[\s\S]*?① [\s\S]*?粘贴到微信[\s\S]*?② [\s\S]*?点自己刚发出/.test(lpJs),
-    '弹窗步骤含两步玩法：粘贴发送 → 点自己发的消息唤起');
-  // 2026-11-19 站长补：客服截图里的 AI 风控注意事项必须进弹窗——
-  // 只教操作不提示「资料敷衍会被封」，访客被封会反过来怪推广。
-  check(/lp-modal__caution/.test(lpJs) && /lp-modal__caution/.test(lpCss),
-    '弹窗含注册须知警示块（JS 结构 + CSS 样式都在，防只写一半）');
-  check(/AI 审核注册资料/.test(lpJs) && /与平台价值观不符/.test(lpJs)
-    && /封禁账号/.test(lpJs) && /邀请也不算成功/.test(lpJs),
-    '注册须知写明 AI 审核 / 资料敷衍 / 价值观不符封禁 / 邀请无效四个要点');
-  check(/lp-modal__title[\s\S]*?lp-modal__caution[\s\S]*?lp-modal__steps/.test(lpJs),
-    '警示块排在标题与操作步骤之间（先提示风险再教操作）');
-  check(/#小程序:\/\/良配\//.test(lpJs) && /lp-modal__code">' \+ CONFIG\.scheme/.test(lpJs),
-    '弹窗口令本体渲染 CONFIG.scheme（小程序链接常驻可见）');
+    '红包详情结构齐全：步骤（steps）+ 口令（code）+ 复制按钮（copy）');
+  check(/lp-modal__caution/.test(lpJs) && /lp-modal__caution/.test(lpCss)
+    && /邀约提示/.test(lpJs),
+    '体脂秤详情含邀约提示块（JS 结构 + CSS 样式都在，防只写一半）');
+  check(/CONFIG\.copyPhrase/.test(lpJs) && /copyPhrase:\s*'\{10元红包\}'/.test(lpJs),
+    '弹窗口令本体渲染 CONFIG.copyPhrase＝{10元红包}（不是旧小程序 scheme）');
   check(/lp-modal__close|lp-modal__mask/.test(lpJs) && /Escape/.test(lpJs),
     '弹窗可关闭：× / 点遮罩 / Esc 三通道');
   check(/\.lp-modal\s*\{/.test(lpCss) && /display:\s*none/.test(lpCss.match(/\.lp-modal\s*\{([\s\S]*?)\}/)?.[1] || ''),
@@ -8083,7 +8087,9 @@ section('21c. 首页滑到底部按钮');
 // 判据：工作区里该文件的内容相对 HEAD 有变化，而 index.html 里它的 ?v 没变 → 判红。
 // 这样在本地提交前跑 verify 就一定会被拦住；CI 里工作树与 HEAD 一致，天然不误报。
 {
-  const htmlIdx = read('index.html');
+  // 只扫描活跃挂载：历史下线活动的 ?v 仍以注释形式留在 index.html，
+  // 若连注释一起扫，会拿旧版本号当当前版本，误判成「内容改了但没 bump」。
+  const htmlIdx = read('index.html').replace(/<!--[\s\S]*?-->/g, '');
   const refs = [...htmlIdx.matchAll(/(?:src|href)="\.\/([A-Za-z0-9_\-\.]+\.(?:js|css))\?v=(\d+)"/g)];
   const seen = new Set();
   const stale = [];
@@ -11006,7 +11012,7 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
   const listOk = /var\s+ORDER\s*=\s*\[[^\]]*sxg-nav[^\]]*sxg-remind-btn[^\]]*sxg-video-btn[^\]]*sxg-bottom-btn[^\]]*sxg-ai-fab[^\]]*sxg-top-btn/.test(dock36q)
     && /var\s+GUESTS\s*=\s*\[[^\]]*sxg-anon-mail-btn[^\]]*login-github-btn/.test(dock36q)
     && /var\s+ALL\s*=\s*ORDER\.concat\(GUESTS\)/.test(dock36q)
-    && /'login-github-btn':\s*'登录'/.test(dock36q)
+    && /'login-github-btn':\s*'Login GitHub'/.test(dock36q)
     && /data-sxg-dock-label/.test(dock36q);
   const archOk = /max-width:\s*640px/.test(dock36q)
     && /--sxg-dock-h/.test(dock36q)
@@ -11018,12 +11024,12 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     '收编清单缺项 / 折叠层回潮 / 桌面端也被搬走 → 悬浮层又变成两套布局各自为政');
 
   // ④ 挂载顺序：dock 脚本必须排在所有悬浮脚本之后。
-  const mountOk = /<script defer src="\.\/fab-dock\.js\?v=5"><\/script>/.test(idx36q)
-    && idx36q.indexOf('fab-dock.js?v=5') > idx36q.indexOf('nav-menu.js?v=7')
+  const mountOk = /<script defer src="\.\/fab-dock\.js\?v=6"><\/script>/.test(idx36q)
+    && idx36q.indexOf('fab-dock.js?v=6') > idx36q.indexOf('nav-menu.js?v=7')
     && Number((idx36q.match(/mobile-fixes\.css\?v=(\d+)/) || [])[1] || 0) >= 26
     && /header-menu-patch\.js\?v=(1[1-9]|[2-9]\d)/.test(idx36q);
   check(mountOk,
-    '§36q index.html 已挂载 fab-dock.js?v=5 且排在所有悬浮脚本之后，mobile-fixes.css 带 ?v 缓存号 / header-menu-patch.js 缓存号随内容同步 bump',
+    '§36q index.html 已挂载 fab-dock.js?v=6 且排在所有悬浮脚本之后，mobile-fixes.css 带 ?v 缓存号 / header-menu-patch.js 缓存号随内容同步 bump',
     '挂载顺序错了 → dock 执行时按钮还没建好，收编为空；?v 没 bump → 浏览器缓存旧 CSS');
 
   // 2026-11-27 站长：手机端取消 ☰ 折叠，四项 + 版本号提升为 dock 一级；
@@ -11224,8 +11230,8 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
 
   // ⑤ 挂载与 ?v 钉子（§21h 纪律）+ jsdom 行为测试挂进 CI（§21o）。
   check(/<script defer src="\.\/anon-mail\.js\?v=5"><\/script>/.test(idx36s)
-    && idx36s.indexOf('anon-mail.js?v=5') > idx36s.indexOf('fab-dock.js?v=5')
-    && /fab-dock\.js\?v=5/.test(idx36s)
+    && idx36s.indexOf('anon-mail.js?v=5') > idx36s.indexOf('fab-dock.js?v=6')
+    && /fab-dock\.js\?v=6/.test(idx36s)
     && Number((idx36s.match(/mobile-fixes\.css\?v=(\d+)/) || [])[1] || 0) >= 26
     && /header-menu-patch\.js\?v=(1[1-9]|[2-9]\d)/.test(idx36s)
     && exists('scripts/test-anon-mail.cjs')
@@ -11520,9 +11526,9 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     && /data-sxg-share-slot/.test(se36w)
     && /dock\.appendChild\(btn\)/.test(se36w)
     && /if \(isNarrow\(\)\) \{\s*var dock = document\.getElementById\(DOCK_ID\)/.test(se36w)
-    && /data-sxg-dock-label',\s*'分享'/.test(se36w)
+    && /data-sxg-dock-label',\s*'分享本站'/.test(se36w)
     && !/menu\.appendChild\(btn\)/.test(se36w),
-    '§36w 落位：桌面分享本站留顶栏第 6 枚（anon → login → sponsor 逐级兜底）；手机端进 #sxg-fab-dock 并显示短标签「分享」（前三枚由 header-to-dock.js 搬，四枚同归 dock）',
+    '§36w 落位：桌面分享本站留顶栏第 6 枚（anon → login → sponsor 逐级兜底）；手机端进 #sxg-fab-dock 并显示短标签「分享本站」（前三枚由 header-to-dock.js 搬，四枚同归 dock）',
     '手机端又塞回顶栏 → 四枚按钮排两行、「分享本站」孤零零掉第三行（2026-11-18 站长截图判丑）；桌面锚点写死一枚 → 匿名缺失时悬空');
 
   // ④ 隐藏开关机制：只隐藏不删（与 §36s 同口径），!important 压过 dock 的 display:flex。
@@ -11540,12 +11546,12 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     '改成纯文字 → 丢失站长要的 LOGO；改掉「匿名邮箱」四个字 → test-anon-mail.cjs 与 dock 短标签一起判红');
 
   // ⑥ 挂载与 ?v：index.html 两个脚本同批 bump，sponsor.html 不挂分享入口（打赏页自己有分享逻辑）。
-  check(/<script defer src="\.\/share-entry\.js\?v=5"><\/script>/.test(idx36w)
-    && idx36w.indexOf('share-entry.js?v=5') > idx36w.indexOf('anon-mail.js?v=5')
+  check(/<script defer src="\.\/share-entry\.js\?v=6"><\/script>/.test(idx36w)
+    && idx36w.indexOf('share-entry.js?v=6') > idx36w.indexOf('anon-mail.js?v=5')
     && /anon-mail\.js\?v=5/.test(idx36w)
     && !/anon-mail\.js\?v=4/.test(idx36w)
     && !/share-entry\.js/.test(sp36w),
-    '§36w index.html 挂载 share-entry.js?v=5（排在 anon-mail.js?v=5 之后）；sponsor.html 不挂本入口（打赏页分享走自己的 shareUrl）',
+    '§36w index.html 挂载 share-entry.js?v=6（排在 anon-mail.js?v=5 之后）；sponsor.html 不挂本入口（打赏页分享走自己的 shareUrl）',
     '?v 没 bump → 线上仍跑旧脚本；把入口也挂到 sponsor.html → 打赏页多出一枚重复分享，与「打赏页分享指向首页」的逻辑打架');
 
   // ⑦ README 规则章节跟着改：六枚 + 第 6 枚落位规则 + 新开关行（避免半年后又「被吃掉」）。
@@ -11600,9 +11606,9 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     '§36y 进 dock 的按钮打中文短标签并追加进容器（dock CSS 靠 ::after + data 属性显示文字）',
     '不打标签 → 68px 按钮里文字被 font-size:0 收起后一片空白');
 
-  check(/<script defer src="\.\/header-to-dock\.js\?v=1"><\/script>/.test(idx36y)
-    && idx36y.indexOf('header-to-dock.js?v=1') > idx36y.indexOf('share-entry.js?v=5'),
-    '§36y index.html 挂载 header-to-dock.js?v=1，排在 share-entry.js?v=5 之后（dock 已建好一次到位）',
+  check(/<script defer src="\.\/header-to-dock\.js\?v=2"><\/script>/.test(idx36y)
+    && idx36y.indexOf('header-to-dock.js?v=2') > idx36y.indexOf('share-entry.js?v=6'),
+    '§36y index.html 挂载 header-to-dock.js?v=2，排在 share-entry.js?v=6 之后（dock 已建好一次到位）',
     '?v 缺失或顺序颠倒 → 线上跑旧逻辑 / dock 未就绪时搬失败');
 }
 
@@ -14777,6 +14783,228 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   const idx69Back = idx69.replace('</span><!-- /notice -->', '</span><!-- /notice --><span id="sxg-vote-notice">为什么不买比呼吁有用</span>');
   check(idx69Back.includes('sxg-vote-notice'),
     '§69k 故障注入：把公告段加回后 §69h 断言判红');
+}
+
+// ---------- 70. 蚂蚁阿福推广位：桌面左移 / 手机吸底避让 / 点广告只弹菜单（2026-12-04） ----------
+// 站长本轮指令：原良配右侧广告复用为蚂蚁阿福，桌面挪到左侧；手机仍在底部且
+// 不能再压住悬浮球菜单；两项活动（体脂秤 / 10 元红包）都要在弹出菜单里选，
+// 点击广告本体不许直接跳转。先本地、不推送，所以本段只钉源码与本地行为。
+{
+  section('70. 蚂蚁阿福广告位（左侧 / 吸底 / 弹窗菜单）');
+  const idx70 = read('index.html');
+  const adJs70 = read('liangpei-ad.js');
+  const adCss70 = read('liangpei-ad.css');
+  const idxNoCmt70 = idx70.replace(/<!--[\s\S]*?-->/g, '');
+  const wide70 = (adCss70.match(/@media\s*\(min-width:\s*1440px\)\s*\{([\s\S]*?)\n\}/) || ['', ''])[1];
+  const bar70 = (adCss70.match(/@media\s*\(max-width:\s*1439px\)\s*\{([\s\S]*?)\n\}/) || ['', ''])[1];
+
+  // a) 挂载与位置
+  check(/<link[^>]*liangpei-ad\.css\?v=19[^>]*>/i.test(idxNoCmt70)
+    && /<script[^>]*liangpei-ad\.js\?v=19[^>]*>/i.test(idxNoCmt70),
+    '§70a 首页活跃挂载蚂蚁阿福推广（CSS v19 / JS v19）');
+  check(/\.lp-ad\s*\{[^}]*left:\s*16px/.test(wide70)
+    && /\.lp-ad\s*\{[^}]*right:\s*auto/.test(wide70)
+    && !/\.lp-ad\s*\{[^}]*right:\s*16px/.test(wide70),
+    '§70b 桌面 ≥1440px 广告在左侧（left:16px / right:auto，旧右侧回潮即判红）');
+  check(/\.lp-ad\s*\{[^}]*bottom:\s*0/.test(bar70)
+    && /setProperty\('--sxg-bar-h', h \+ 'px'\)/.test(adJs70)
+    && /var h = \(wide \|\| aside\.classList\.contains\('is-hidden'\)\) \? 0 : aside\.offsetHeight;/.test(adJs70),
+    '§70c 手机端吸底且发布真实条高；桌面 / 隐藏态写 0，悬浮球与菜单自动上移避让');
+
+  // b) 两项活动原文
+  const scaleLines70 = [
+    '打开蚂蚁阿福 APP，点击底部【健康】频道',
+    '点击左上角“三横”图标',
+    '淘宝 APP 蚂蚁阿福旗舰店 即可 30.01 元 下单体脂秤（需支付 9.9 元邮费）',
+    '可获 30 元 支付宝红包',
+    '不在活动邀约范围内'
+  ];
+  check(scaleLines70.every((s) => adJs70.includes(s)),
+    '§70d 体脂秤详情保留站长给的两条入口、下单邮费、返红包与邀约范围原文');
+  check(adJs70.includes('直接对 AI 发送 <b>{10元红包}</b>')
+    && adJs70.includes('点「去领取」')
+    && /copyPhrase:\s*'\{10元红包\}'/.test(adJs70),
+    '§70e 红包详情写明对 AI 发送 {10元红包} → 点「去领取」，口令常量同源');
+  const adJsCode70 = adJs70.replace(/\/\*[\s\S]*?\*\//g, '');
+  check(!/注册即送|喜茶 20 元|小程序:\/\/良配/.test(adJsCode70),
+    '§70f 生效代码无旧良配 / 喜茶活动文案残留（历史注释不算）');
+
+  // c) 点击只弹菜单，不跳转
+  check(/class="lp-ad__cta" type="button"/.test(adJs70)
+    && /showModal\(\);/.test(adJs70)
+    && !/cta\.href\s*=/.test(adJs70)
+    && !/window\.open\(|location\.href\s*=/.test(adJs70),
+    '§70g CTA 是 button 且只调 showModal：没有 href / 新窗 / 地址跳转');
+  check(/lp-modal__menu/.test(adJs70) && /lp-modal__option/.test(adJs70)
+    && /data-activity="scale"/.test(adJs70) && /data-activity="redpacket"/.test(adJs70)
+    && /lp-modal__back/.test(adJs70),
+    '§70h 弹窗是二层菜单：两项可选 + 同窗展开详情 + 返回菜单');
+  check(/function showModal\(\)/.test(adJs70)
+    && /querySelector\('\.lp-modal__menu'\)\.hidden = false/.test(adJs70)
+    && /querySelector\('\.lp-modal__detail'\)\.hidden = true/.test(adJs70),
+    '§70h-2 每次打开都强制回菜单，不粘上一次详情（真浏览器复核补的坑）');
+
+  // d) 行为测试与故障注入
+  check(exists('scripts/test-ant-afu-ad.cjs'), '§70i 蚂蚁阿福广告行为测试存在');
+  if (exists('.github/workflows/verify.yml')) {
+    check(read('.github/workflows/verify.yml').includes('test-ant-afu-ad.cjs'),
+      '§70j 蚂蚁阿福广告行为测试已挂进 CI');
+  }
+  const wideBad70 = wide70.replace('left: 16px;\n    right: auto;', 'right: 16px;\n    left: auto;');
+  check(!/\.lp-ad\s*\{[^}]*left:\s*16px/.test(wideBad70),
+    '§70k 故障注入：广告改回右侧后 §70b 断言判红');
+  const adJsBad70 = adJs70.replace(/data-activity="scale"/g, 'data-activity="old"');
+  check(!/data-activity="scale"/.test(adJsBad70),
+    '§70l 故障注入：菜单项 id 被改写后 §70h 断言判红');
+}
+
+// ---------- 71. 公益广告位版式重设计补丁（2026-12-05） ----------
+{
+  const patch = exists('adslot-redesign.js') ? read('adslot-redesign.js') : '';
+  const idx71 = read('index.html').replace(/<!--[\s\S]*?-->/g, '');
+  const patchCode = patch.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+
+  check(exists('adslot-redesign.js'), '§71a 公益广告位重设计补丁文件存在');
+  check(/<script[^>]+src="\.\/adslot-redesign\.js\?v=3"/.test(idx71),
+    '§71b 首页活跃挂载重设计补丁（?v=1 破缓存）');
+  check(/<script async src="\.\/black-card-adslot\.js\?v=26"/.test(idx71),
+    '§71c 原 black-card-adslot.js 挂载与版本未动（链接 / 弹窗 / 避让逻辑零改）');
+  check(!/z-index/.test(patchCode),
+    '§71d 补丁不写 z-index，广告位仍在文档流（§36h 红线不破）');
+  check(/sxg-adslot__counter/.test(patch) && /sxg-adslot__details/.test(patch)
+    && /background:#0f766e/.test(patch),
+    '§71e 计数器 / 折叠免责脚注 / 绿色 CTA 三项视觉实现都在补丁里');
+  check(/appendChild\(disc\)/.test(patch) && !/removeChild\(disc\)/.test(patch),
+    '§71f 免责声明只搬进 details，不删原文（AI 生成 / 人工核实 / issue 口径保留）');
+
+  check(exists('scripts/test-adslot-redesign.cjs'), '§71g 重设计行为测试存在');
+  if (exists('.github/workflows/verify.yml')) {
+    check(read('.github/workflows/verify.yml').includes('test-adslot-redesign.cjs'),
+      '§71h 重设计行为测试已挂进 CI');
+  }
+  const badIdx71 = idx71.replace('<script defer src="./adslot-redesign.js?v=3"></script>', '');
+  check(!/<script[^>]+src="\.\/adslot-redesign\.js\?v=3"/.test(badIdx71),
+    '§71i 故障注入：卸掉补丁挂载后 §71b 断言判红');
+  const badPatch71 = patchCode + '\n.sxg-adslot{z-index:9995}';
+  check(/z-index/.test(badPatch71),
+    '§71j 故障注入：补回 z-index 后 §71d 断言判红');
+}
+
+// ---------- 72. 手机菜单文案与 PC 端统一（2026-12-05 站长指令） ----------
+// 站长看手机悬浮球菜单截图反馈：「视频前面的箭头去掉，每个按钮尽量和 PC 端同步，
+// 比如提交，提交什么？」——手机端用的是缩写标签（▶ 视频 / 提交 / Star / 登录 /
+// 分享），PC 端按钮原文是完整文案（视频 / 提交数据 / 申诉 / Star on GitHub /
+// Login GitHub / 分享本站）。三处源头（fab-dock / header-to-dock / share-entry）
+// 必须同时改，只改一处会出现「同一个入口两端不同名」的漂移。
+{
+  section('72. 手机菜单文案与 PC 端统一');
+  const dock72 = exists('fab-dock.js') ? read('fab-dock.js') : '';
+  const hd72 = exists('header-to-dock.js') ? read('header-to-dock.js') : '';
+  const se72 = exists('share-entry.js') ? read('share-entry.js') : '';
+  const ball72 = exists('mobile-fab-ball.js') ? read('mobile-fab-ball.js') : '';
+  const idx72 = read('index.html').replace(/<!--[\s\S]*?-->/g, '');
+
+  check(exists('fab-dock.js') && exists('header-to-dock.js') && exists('share-entry.js'),
+    '§72a 三处标签源头都在（fab-dock / header-to-dock / share-entry 缺一即两端漂移）');
+  check(/'sxg-video-btn':\s*'视频'/.test(dock72)
+    && !/'sxg-video-btn':\s*'▶ 视频'/.test(dock72),
+    '§72b 视频标签去掉 ▶ 箭头，与 PC 端「视频」一致');
+  check(/'sxg-nav-evidence':\s*'证据链公示'/.test(dock72)
+    && /'sxg-nav-projects':\s*'同类项目导航'/.test(dock72),
+    '§72c 导航项用 PC 完整文案「证据链公示 / 同类项目导航」，不是缩写');
+  check(/'login-github-btn':\s*'Login GitHub'/.test(dock72)
+    && !/'login-github-btn':\s*'登录'/.test(dock72),
+    '§72d 登录标签用 PC 端「Login GitHub」，不再只写「登录」');
+  /* 第四处源头：index.html 内联 relocateLoginForNarrow() 晚一步打标签，
+     只改 fab-dock.js 会被它覆盖回「登录」——真浏览器抓出来的坑。 */
+  check(/login\.setAttribute\('data-sxg-dock-label',\s*'Login GitHub'\)/.test(idx72)
+    && !/login\.setAttribute\('data-sxg-dock-label',\s*'登录'\)/.test(idx72),
+    '§72d-2 index.html 内联登录搬移脚本同步用「Login GitHub」（晚到覆盖坑，只改 fab-dock.js 不够）');
+  check(/label:\s*'提交数据 \/ 申诉'/.test(hd72)
+    && /label:\s*'Star on GitHub'/.test(hd72)
+    && /label:\s*'打赏赞助'/.test(hd72),
+    '§72e header 三枚用 PC 原文「提交数据 / 申诉 / Star on GitHub / 打赏赞助」，「提交什么？」不再含糊');
+  check(!/label:\s*'提交'/.test(hd72) && !/label:\s*'Star'[\s,]/.test(hd72)
+    && !/label:\s*'打赏'/.test(hd72),
+    '§72f 旧缩写标签「提交 / Star / 打赏」在三枚配置里清零');
+  check(/setAttribute\('data-sxg-dock-label',\s*'分享本站'\)/.test(se72)
+    && !/setAttribute\('data-sxg-dock-label',\s*'分享'\)/.test(se72),
+    '§72g 分享标签用 PC 端「分享本站」，不再缩写为「分享」');
+  check(/width:186px!important/.test(ball72) && /width:170px!important;min-width:170px!important/.test(ball72),
+    '§72h 菜单加宽到 186/170px 容纳长文案（原 158/142px 会把「提交数据 / 申诉」挤折行）');
+  check(/max-height:calc\(100dvh - 296px\)/.test(ball72),
+    '§72i 菜单高度上限未动（长文案只改宽度，滚动净空沿用已验收几何）');
+  check(/fab-dock\.js\?v=6/.test(idx72) && /header-to-dock\.js\?v=2/.test(idx72)
+    && /share-entry\.js\?v=6/.test(idx72) && /mobile-fab-ball\.js\?v=7/.test(idx72),
+    '§72j 四处源头脚本 ?v 全部 bump（改内容不改缓存号 = 静默失效老坑）');
+
+  if (exists('.github/workflows/verify.yml')) {
+    check(read('.github/workflows/verify.yml').includes('test-mobile-fab-ball.cjs'),
+      '§72k 悬浮球行为测试已挂 CI（文案改动仍走同一套回归）');
+  }
+
+  // 故障注入：把文案改回缩写，§72b / §72e 必须判红
+  const badDock72 = dock72.replace("'sxg-video-btn':      '视频'", "'sxg-video-btn':      '▶ 视频'");
+  check(badDock72 !== dock72 && !/'sxg-video-btn':\s*'视频'/.test(badDock72),
+    '§72l 故障注入：视频标签改回 ▶ 后 §72b 判红');
+  const badHd72 = hd72.replace("label: '提交数据 / 申诉'", "label: '提交'");
+  check(badHd72 !== hd72 && !/label:\s*'提交数据 \/ 申诉'/.test(badHd72),
+    '§72m 故障注入：提交标签改回缩写后 §72e 判红');
+  const badBall72 = ball72.replace('width:186px!important', 'width:158px!important');
+  check(badBall72 !== ball72 && !/width:186px!important/.test(badBall72),
+    '§72n 故障注入：菜单宽改回 158px 后 §72h 判红');
+}
+
+// ---------- §73 公益广告位备选海报图（2026-12-05，仅本地对比，未推送） ----------
+{
+  const sw = exists('adslot-art-switch.js') ? read('adslot-art-switch.js') : '';
+  const idx73 = exists('index.html') ? read('index.html') : '';
+  const keys73 = ['luxiyi', 'pdl', 'sbx', 'recruit'];
+  const vers73 = ['b', 'c'];
+  const files73 = [];
+  for (const v of vers73) for (const k of keys73) {
+    files73.push('ad-art-' + v + '-' + k + '.svg');
+    files73.push('ad-art-' + v + '-' + k + '-mobile.svg');
+  }
+  check(files73.length === 16 && files73.every(f => exists('assets/' + f)),
+    '§73a 两套备选海报各 4 张桌面 + 4 张手机共 16 个 SVG 全部就位');
+
+  const noLink73 = /https?:\/\/(?!www\.w3\.org\/2000\/svg)/;
+  check(files73.every(f => !noLink73.test(read('assets/' + f))),
+    '§73b 备选海报零外链（xmlns 命名空间除外，防悄悄塞追踪图）');
+
+  const texts73 = {
+    luxiyi: ['陆喜依', '刺梨饮品 · 真实双休标杆品牌', '进入天猫旗舰店 →', 'AD · 01 / 04'],
+    pdl: ['胖东来', '货车司机送货，也能体会到尊重', '善待劳动者，正是它登上公益广告位的原因', 'PUBLIC WELFARE AD · 02 / 04'],
+    sbx: ['星巴克', '点击将在新标签页打开腾讯应用宝下载页', 'PUBLIC WELFARE AD · 03 / 04'],
+    recruit: ['虚位以待', '真实双休标杆品牌 · 可申请免费展示', '欢迎联系站长 · 公益展示不收费', 'PUBLIC WELFARE AD · 04 / 04']
+  };
+  const lost73 = [];
+  for (const v of vers73) for (const k of keys73) {
+    const d = read('assets/ad-art-' + v + '-' + k + '.svg');
+    for (const t of texts73[k]) {
+      if (!new RegExp('<text[^>]*>' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '</text>').test(d))
+        lost73.push(v + '/' + k + ':' + t);
+    }
+  }
+  check(lost73.length === 0, '§73c 备选海报沿用原图文案与角标一字未改', lost73.join(' / '));
+
+  check(/adArt=([23])/.test(sw) && /version !== '2' && version !== '3'/.test(sw)
+    && /'ad-luxiyi\.svg': 'ad-art-' \+ prefix \+ '-luxiyi\.svg'/.test(sw),
+    '§73d 切换脚本只对 ?adArt=2/3 生效，默认 A 版零改动');
+  check(/ad-luxiyi-mobile\.svg/.test(sw) && /ad-pangdonglai-mobile\.svg/.test(sw)
+    && /ad-starbucks-mobile\.svg/.test(sw) && /ad-recruit-mobile\.svg/.test(sw),
+    '§73e 桌面 + 手机 8 张图的映射齐全（picture 两条路径都替换）');
+  check(/<script defer src="\.\/adslot-art-switch\.js\?v=1"><\/script>/.test(idx73),
+    '§73f 首页挂载切换脚本 ?v=1（缓存号随内容同步）');
+
+  const badSw73 = sw.replace(/adArt=\(\[23\]\)/, 'adArt=([89])');
+  check(badSw73 !== sw && !/adArt=\(\[23\]\)/.test(badSw73),
+    '§73g 故障注入：切换参数被改写后 §73d 判红');
+  const origArt73 = read('assets/ad-art-b-luxiyi.svg');
+  const lostArt73 = origArt73.replace(/(<text[^>]*>)陆喜依(<\/text>)/, '$1其他品牌$2');
+  check(lostArt73 !== origArt73 && !/<text[^>]*>陆喜依<\/text>/.test(lostArt73),
+    '§73h 故障注入：备选图文案被改写后 §73c 判红');
 }
 
 // ---------- 汇总 ----------

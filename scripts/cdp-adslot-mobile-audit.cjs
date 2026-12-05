@@ -69,10 +69,15 @@ const GEOM = `(function(){
   var vw=window.innerWidth;
   var viewport=slot.querySelector('.sxg-adslot__viewport');
   var vr=viewport.getBoundingClientRect();
+  // 2026-12-05 版式补丁给 viewport 加了左右内边距：改用「内容盒」判当前卡，
+  // 否则上一张卡还会与视口边框相交 6~14px，被误判成当前卡、命中测试全红。
+  var vcs=getComputedStyle(viewport);
+  var vl=vr.left+(parseFloat(vcs.paddingLeft)||0);
+  var vrr=vr.right-(parseFloat(vcs.paddingRight)||0);
   var cards=[].slice.call(slot.querySelectorAll('.sxg-adslot__card'));
   var active=null,activeIdx=-1;
   cards.forEach(function(c,i){var r=c.getBoundingClientRect();
-    if(r.left<vr.right-2&&r.right>vr.left+2&&active===null){active=c;activeIdx=i;}});
+    if(r.left<vrr-2&&r.right>vl+2&&active===null){active=c;activeIdx=i;}});
   var sr=box(slot);
   var out={vw:vw,slot:sr,activeIdx:activeIdx,issues:[],overlays:[]};
   if(sr.right>vw+1||sr.x<-1) out.issues.push('广告位横向溢出视口');
@@ -165,8 +170,13 @@ const GEOM = `(function(){
       { width: W, height: 844, deviceScaleFactor: 1, mobile: true });
     await cdp(ws, 'Page.navigate', { url: URL });
     await sleep(12000);
-    // 只点弹窗的 × 关闭（用户真实操作），其余浮层一个都不屏蔽
+    // 只点弹窗的 × 关闭（用户真实操作），其余浮层一个都不屏蔽。
+    // 2026-12-05：公益提醒弹窗是独立首访引导，且「没选是/不是就不许关」；
+    // 它在 320 宽偶尔仍开着会把整张广告位全判成遮挡，与本审计的广告位几何无关，
+    // 因此额外用样式隐藏它，其余 fixed 浮层照旧参与 keepClear 判定。
     await evalVal(ws, `(function(){var x=document.querySelector('.dyp__x');if(x)x.click();
+      var st=document.createElement('style');st.textContent='.dyp{display:none!important}';
+      document.head.appendChild(st);
       var s=document.querySelector('[data-adslot-reserved]');if(s)s.scrollIntoView({block:'center'});})()`);
     await sleep(700);
     for (let i = 0; i < 4; i++) {

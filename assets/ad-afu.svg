@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 72" role="img" aria-label="蚂蚁阿福">
+  <defs>
+    <linearGradient id="afu-g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7C6BFF"/>
+      <stop offset="1" stop-color="#4F46E5"/>
+    </linearGradient>
+  </defs>
+  <rect width="120" height="72" rx="14" fill="#FFFFFF"/>
+  <circle cx="30" cy="36" r="20" fill="url(#afu-g)"/>
+  <path d="M20 37h6l3-7 5 14 4-9h6" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="58" y="31" font-family="system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif" font-size="15" font-weight="600" fill="#6B7280">蚂蚁</text>
+  <text x="58" y="56" font-family="system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif" font-size="25" font-weight="800" fill="#4F46E5">阿福</text>
+</svg>

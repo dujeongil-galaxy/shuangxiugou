@@ -1,0 +1,160 @@
+/* 蚂蚁阿福广告位 · 手机端 B 版（2026-12-05，仅本地对比，默认不启用）
+   --------------------------------------------------------------------------
+   用途：站长要在手机端对比两版视觉，A 版保持 liangpei-ad.css 原样，
+   B 版只在 URL 带 ?afuAd=2 时由 index.html 的内联开关加载本文件。
+
+   A 版 = 通栏白底吸底条（品牌 + 两行福利 + 实心紫按钮）。
+   B 版 = 留边渐变胶囊卡：紫蓝渐变底、半透明白字、圆角上沿、白色胶囊按钮；
+          弹窗从居中卡片改为底部抽屉（bottom sheet），更贴手机原生习惯。
+
+   纪律：
+     · 只覆盖 ≤640px；桌面和 641–1439px 完全不受影响。
+     · 不改变任何 DOM、文案、点击逻辑，仍只弹二层菜单、不跳转。
+     · bottom:0 + 真实 offsetHeight 继续写入 --sxg-bar-h，
+       悬浮球 / 上下代理钮 / 展开菜单照旧自动上移避让。 */
+@media (max-width: 640px) {
+  html.sxg-afu-ad-v2 .lp-ad {
+    /* B 版只有 57px 高，公益广告位会露进视口并触发 black-card-adslot.js
+       的 [1000,9995) 避让区间；抬到 9996 脱离该区间，避免整条底栏被隐藏。 */
+    z-index: 9996;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    left: 10px;
+    right: 10px;
+    bottom: 0;
+    width: auto;
+    gap: 8px;
+    padding: 9px 10px 9px;
+    padding-bottom: calc(9px + env(safe-area-inset-bottom, 0px));
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-bottom: 0;
+    border-radius: 18px 18px 0 0;
+    background: linear-gradient(120deg, #312e81 0%, #4f46e5 54%, #6366f1 100%);
+    box-shadow: 0 -8px 28px rgba(49, 46, 129, 0.34);
+    color: #fff;
+  }
+
+  html.sxg-afu-ad-v2 .lp-ad__body {
+    gap: 8px;
+  }
+
+  html.sxg-afu-ad-v2 .lp-ad__logo {
+    width: 38px;
+    height: 38px;
+    flex: 0 0 38px;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.94);
+    box-shadow: 0 3px 10px rgba(17, 12, 46, 0.22);
+  }
+
+  html.sxg-afu-ad-v2 .lp-ad__limit {
+    display: inline-block;
+    margin: 0 0 2px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.18);
+    color: #fff;
+    font-size: 10px;
+    line-height: 1.4;
+    vertical-align: 1px;
+  }
+
+  html.sxg-afu-ad-v2 .lp-ad__brand {
+    margin: 0 0 1px;
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 11px;
+    line-height: 1.3;
+  }
+
+  /* 原文仍在 DOM 与弹窗详情里，B 版只是收起态压成一行短标题。 */
+  html.sxg-afu-ad-v2 .lp-ad__title {
+    overflow: hidden;
+    color: #fff;
+    font-size: 0;
+    line-height: 1.35;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  html.sxg-afu-ad-v2 .lp-ad__title::after {
+    content: '1分钱领体脂秤 · 10元红包';
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  html.sxg-afu-ad-v2 .lp-ad__cta {
+    flex: 0 0 auto;
+    margin-top: 0;
+    padding: 8px 11px;
+    border-radius: 999px;
+    background: #fff;
+    color: #3730a3;
+    font-size: 13px;
+    line-height: 1.3;
+    box-shadow: 0 4px 14px rgba(17, 12, 46, 0.2);
+  }
+
+  html.sxg-afu-ad-v2 .lp-ad__cta:active {
+    transform: scale(0.97);
+  }
+
+  html.sxg-afu-ad-v2 .lp-ad__close {
+    top: 3px;
+    right: 3px;
+    color: rgba(255, 255, 255, 0.82);
+  }
+
+  html.sxg-afu-ad-v2 .lp-ad__close:hover {
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+  }
+
+  /* 弹窗改为底部抽屉：贴底、满宽、上圆角；内容仍可滚动，层级仍盖住球。 */
+  html.sxg-afu-ad-v2 .lp-modal {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  html.sxg-afu-ad-v2 .lp-modal__card {
+    width: 100%;
+    max-width: none;
+    max-height: 82dvh;
+    padding: 22px 18px calc(16px + env(safe-area-inset-bottom, 0px));
+    border-radius: 20px 20px 0 0;
+    box-shadow: 0 -14px 44px rgba(15, 23, 42, 0.32);
+  }
+
+  html.sxg-afu-ad-v2 .lp-modal__title {
+    color: #312e81;
+  }
+}
+
+@media (max-width: 374px) {
+  html.sxg-afu-ad-v2 .lp-ad {
+    left: 8px;
+    right: 8px;
+    gap: 6px;
+    padding: 8px;
+    padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  }
+
+  html.sxg-afu-ad-v2 .lp-ad__body {
+    gap: 6px;
+  }
+
+  html.sxg-afu-ad-v2 .lp-ad__logo {
+    width: 34px;
+    height: 34px;
+    flex-basis: 34px;
+    border-radius: 9px;
+  }
+
+  html.sxg-afu-ad-v2 .lp-ad__title::after {
+    font-size: 11px;
+  }
+
+  html.sxg-afu-ad-v2 .lp-ad__cta {
+    padding: 7px 9px;
+    font-size: 12px;
+  }
+}

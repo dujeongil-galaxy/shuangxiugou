@@ -139,6 +139,26 @@
          恢复方法：取消下面 CSS/JS 两处注释，按新活动改 liangpei-ad.js 的 CONFIG，
          再把 ?v=N 的 N +1 破缓存，跑一遍全量校验。 -->
     <!-- <link rel="stylesheet" href="./liangpei-ad.css?v=18"> -->
+    <!-- 2026-12-04 复用为蚂蚁阿福福利推广：桌面改左侧卡片、手机吸底，
+         新挂载用 v19/v18 破缓存；上方历史注释保留供追溯，不要删。 -->
+    <link rel="stylesheet" href="./liangpei-ad.css?v=19">
+    <!-- 2026-12-05 手机端 B 版对比开关：默认 A 版不动；加 ?afuAd=2 才加载渐变胶囊卡 + 底部抽屉。
+         只影响手机端视觉，DOM / 文案 / 点击逻辑与 A 版完全一致，仍只弹菜单不跳转。 -->
+    <script>
+      (function () {
+        try {
+          if (/[?&]afuAd=2(?:&|$)/.test(window.location.search)) {
+            document.documentElement.classList.add('sxg-afu-ad-v2');
+            var link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = './liangpei-ad-v2.css?v=2';
+            document.head.appendChild(link);
+          }
+        } catch (e) {
+          if (typeof console !== 'undefined' && console.warn) console.warn('[afuAd] B 版开关加载失败，已回退 A 版', e);
+        }
+      })();
+    </script>
     <!-- 首页视频推荐弹窗（改完请把 ?v=N 的 N +1 防缓存） -->
     <link rel="stylesheet" href="./douyin-prompt.css?v=29">
     <!-- 移动端排版修复（须在主 CSS 之后：靠覆盖生效；改完请把 ?v=N 的 N +1） -->
@@ -153,6 +173,11 @@
        注意：该样式必须与 black-card-adslot.js 共存——若将来下线补丁，须同步删本样式。 -->
   <style id="sxg-blackcard-prehide">div[class*="rounded-2xl p-5 shadow-xl"]{visibility:hidden}</style>
   <script async src="./black-card-adslot.js?v=26"></script>
+  <!-- 2026-12-05 公益广告位版式重设计：独立补丁，只改视觉与折叠长脚注，
+       不碰 black-card-adslot.js 的 DOM / 链接 / 弹窗 / 避让逻辑。 -->
+  <script defer src="./adslot-redesign.js?v=3"></script>
+  <!-- 公益广告位备选海报图：?adArt=2 现代插画质感 / ?adArt=3 统一视觉语言；默认 A 版不变。 -->
+  <script defer src="./adslot-art-switch.js?v=1"></script>
   <style>.sxg-loading{position:fixed;inset:0;z-index:2147483647;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}.sxg-boot{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:60vh;gap:14px;color:#0f766e;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif}.sxg-boot__spinner{width:34px;height:34px;border:3px solid #ccfbf1;border-top-color:#0f766e;border-radius:50%;animation:sxg-spin .8s linear infinite}.sxg-boot__text{margin:0;font-size:14px;font-weight:600;letter-spacing:.04em}@keyframes sxg-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.sxg-boot__spinner{animation-duration:2s}}</style>
   <meta name="google-adsense-account" content="ca-pub-5270311938787209">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5270311938787209" crossorigin="anonymous"></script>
@@ -10688,7 +10713,8 @@
         if (!login || !dock) return;
         var narrow = window.matchMedia && window.matchMedia('(max-width: 640px)').matches;
         if (narrow) {
-          login.setAttribute('data-sxg-dock-label', '登录');
+          // 2026-12-05 站长指令：手机菜单文案与 PC 端统一（不再缩写为「登录」）
+          login.setAttribute('data-sxg-dock-label', 'Login GitHub');
           if (login.parentNode !== dock) dock.appendChild(login);
         } else if (login.parentNode === dock) {
           // 切回桌面：回到顶栏「赞助之后」原位。赞助按钮由 replaceLinksAndButtons 注入，
@@ -10864,6 +10890,8 @@
        小程序 scheme 分环境、口令复制弹窗、底部占位变量发布等代码原样留在
        liangpei-ad.js 里，新活动来了取消本注释 + 改 CONFIG + bump 缓存号即可。 -->
   <!-- <script defer src="./liangpei-ad.js?v=17"></script> -->
+  <!-- 2026-12-04 蚂蚁阿福推广已启用：v19 为新活动缓存号；点击广告只弹菜单不跳转。 -->
+  <script defer src="./liangpei-ad.js?v=19"></script>
   <!-- 首页视频推荐弹窗：延迟自动弹出，冷却期内不重复弹（localStorage） -->
   <script defer src="./douyin-prompt.js?v=40"></script>
   <!-- 品牌 LOGO 加密容器解密（2026-11-05 站长要求「LOGO 缓存 blob 容器、仓库不得明文、
@@ -11019,7 +11047,7 @@
   <!-- 悬浮层统一容器（2026-11-12 §36q，§36s 改为全部撑开）：必须排在所有
        悬浮脚本之后，defer 保证 DOMContentLoaded 监听器在它们的 build() 之后
        执行。只在 ≤640px 收编按钮；桌面端完全不启用，六枚原位。 -->
-  <script defer src="./fab-dock.js?v=5"></script>
+  <script defer src="./fab-dock.js?v=6"></script>
   <!-- 「匿名邮箱」入口（2026-11-12 §36s）：桌面顶栏第 5 枚按钮，≤640px 直接
        挂进上面刚建好的 #sxg-fab-dock（右侧已隔离的 76px 留白列；与 Login 同为
        客居入口，连同六枚常驻按钮一起撑开），不进已展开的顶栏。点击先弹访问告知
@@ -11029,12 +11057,12 @@
        桌面顶栏第 6 枚，紧跟「匿名邮箱」之后；手机端也留顶栏（四枚之一，排在赞助之后），
        不再进 dock。带内联 SVG 分享图标；点击直接开 share-modal 的分享卡片，
        弹窗脚本没就绪时退化为复制地址。必须排在 anon-mail.js 之后，故放在这里。 -->
-  <script defer src="./share-entry.js?v=5"></script>
+  <script defer src="./share-entry.js?v=6"></script>
 
   <!-- 手机端顶栏四枚按钮全收进右侧 dock（2026-11-18 站长「全部丢右边」）：
        前三枚（提交 / Star / 赞助）由本脚本搬，第四枚「分享本站」由 share-entry.js 自搬；
        桌面端原位不动、断点切回按原序还原。排在 fab-dock / share-entry 之后。 -->
-  <script defer src="./header-to-dock.js?v=1"></script>
+  <script defer src="./header-to-dock.js?v=2"></script>
   <!-- 顶栏正下方 · 站点政策声明条（2026-11-18 站长指令）：文案由站长给定，
        其中「这里」两字是可点击链接 → https://dujeongil-galaxy.github.io/。
        不塞进 #site-notice 滚动公告栏（那条有「零超链接」硬约定，移动文字上的链接点不准），
@@ -11062,7 +11090,7 @@
        点菜单项或 Esc 收起。球底距下方到底钮 24px，菜单底距 164px 不压球；
        折叠态整条 dock display:none。不推送，先本地验收。排在 fab-dock.js 之后；
        桌面端交给竖列补丁。 -->
-  <script defer src="./mobile-fab-ball.js?v=6"></script>
+  <script defer src="./mobile-fab-ball.js?v=7"></script>
   <!-- 首页黑色「全网打工人已转移消费额」卡片改为「滚动式广告位」（2026-11-09 站长指令升级：黑卡不保留，原位放滚动式广告位轮播——两张站点自绘矢量设计稿，陆喜依广告图与 CTA 提示词都是真链接可点跳天猫支持双休企业；卡片内容居中、箭头移到卡片下方导航条不再压住招商卡标题；支持手动切换与自动轮播；不动其它架构） -->
   <!-- 广告位补丁已前移到 <head> 用 async 加载（2026-11-10 站长「超过 10 秒都没加载成功」）：
        原来它排在第 40 个 defer 脚本，必须等 692KB body 解析完 + 前 39 个脚本执行完才跑，
