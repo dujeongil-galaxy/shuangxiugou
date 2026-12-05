@@ -1,5 +1,9 @@
 # 踩坑与失效模式报告
 
+## 零之前之八、隐藏渲染不等于删 DOM；招募卡藏海报后会空（2026-12-05）
+
+站长要求公益广告位只保留信息区、去掉海报大图。正确做法是在补丁 CSS 里 `.sxg-adslot__art-wrap{display:none!important}`，**只隐藏渲染、不删节点**——black-card-adslot.js 的 DOM / href / target / data-sxg-share / 轮播 / 弹窗都是已验过的资产，§29/§35/§36/§73 又钉死这些文件与结构，直接删节点会连锁判红。隐藏后要把信息区往上补齐（meta 顶边距归零、logo/评级/CTA 调大），否则留白过大。招募卡（虚位以待）原本 meta 只有两行小字，海报一藏就成空白卡，需把原图里就有的「虚位以待」文案搬回信息区并补徽标 + 公益展示标签，但不新增任何链接与承诺性表述。补丁每改一次都要 bump 挂载缓存号（本次 v3→v5），否则真浏览器拿旧缓存看不到效果。
+
 ## 零之前之七、按钮 display:block 不会自动居中；登录态别信本地快照（2026-12-05）
 
 `<button>` 即使写 `display:block` 仍是收缩宽度，只有 `text-align:center` 只是文字居中、按钮整体仍靠左。要真正居中须 `width:fit-content` + `margin-left/right:auto`，并且在手机吸底条媒体查询里把 `width` 与左右 margin 还原，否则 flex 布局会把按钮撑满或错位。另：labor-ai 旧登录直连 Worker `/auth/github`，链路失效后本页永远检测不到；登录态与首页对齐的唯一判据是首页 OAuth 回调写入的服务端令牌 `sxg_star_session`，`sxg_github_logged_in` 这类本地快照可手改，不能当登录证据。改完这类判定还要回头看 verify 里的「可执行测试」——它把函数抠出来单跑，新加的依赖函数（如 `hasHomeLogin`）要一并注入，否则明明功能对却假红。`scripts/test-lp-modal.cjs` 是旧良配 `#小程序://` 遗留测试，与蚂蚁阿福无关，基线就有 10 项红，别拿它当本次回归结论。
