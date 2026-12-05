@@ -14984,8 +14984,8 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   const patchCode = patch.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
 
   check(exists('adslot-redesign.js'), '§71a 公益广告位重设计补丁文件存在');
-  check(/<script[^>]+src="\.\/adslot-redesign\.js\?v=3"/.test(idx71),
-    '§71b 首页活跃挂载重设计补丁（?v=1 破缓存）');
+  check(/<script[^>]+src="\.\/adslot-redesign\.js\?v=5"/.test(idx71),
+    '§71b 首页活跃挂载重设计补丁（?v=5 破缓存）');
   check(/<script async src="\.\/black-card-adslot\.js\?v=26"/.test(idx71),
     '§71c 原 black-card-adslot.js 挂载与版本未动（链接 / 弹窗 / 避让逻辑零改）');
   check(!/z-index/.test(patchCode),
@@ -15001,8 +15001,27 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     check(read('.github/workflows/verify.yml').includes('test-adslot-redesign.cjs'),
       '§71h 重设计行为测试已挂进 CI');
   }
-  const badIdx71 = idx71.replace('<script defer src="./adslot-redesign.js?v=3"></script>', '');
-  check(!/<script[^>]+src="\.\/adslot-redesign\.js\?v=3"/.test(badIdx71),
+  check(/\.sxg-adslot__art-wrap\{display:none!important\}/.test(patch),
+    '§71k 四张卡海报大图被补丁隐藏（只留信息区，站长 12-05 截图口径）');
+  check(/\.sxg-adslot__meta\{margin-top:0/.test(patch)
+    && /\.sxg-adslot__avatar\{width:34px/.test(patch)
+    && /\.sxg-adslot__tag\{font-size:13px/.test(patch)
+    && /\.sxg-adslot__cta\{margin-top:11px/.test(patch),
+    '§71l 隐藏海报后信息区上移补齐：logo / 公益展示 / 评级行 / 绿色CTA 仍在且排版收紧');
+  check(!/removeChild/.test(patchCode) && !/\.remove\(/.test(patchCode),
+    '§71m 只隐藏渲染不删 DOM：meta / CTA / jump 节点一个都没移除');
+  check(/function fillRecruitMeta\(slot\)/.test(patch)
+    && /sxg-adslot__recruit-badge/.test(patch) && /虚位以待/.test(patch)
+    && /公益展示/.test(patch) && /fillRecruitMeta\(slot\)/.test(patch),
+    '§71m-2 招募卡虚位以待文案搬回信息区（徽标 + 标题 + 公益展示标签，不新增链接）');
+
+  const badHide71 = patch.replace('.sxg-adslot__art-wrap{display:none!important}',
+    '.sxg-adslot__art-wrap{display:block}');
+  check(!/\.sxg-adslot__art-wrap\{display:none!important\}/.test(badHide71),
+    '§71n 故障注入：海报隐藏规则被改回显示后 §71k 判红');
+
+  const badIdx71 = idx71.replace('<script defer src="./adslot-redesign.js?v=5"></script>', '');
+  check(!/<script[^>]+src="\.\/adslot-redesign\.js\?v=5"/.test(badIdx71),
     '§71i 故障注入：卸掉补丁挂载后 §71b 断言判红');
   const badPatch71 = patchCode + '\n.sxg-adslot{z-index:9995}';
   check(/z-index/.test(badPatch71),

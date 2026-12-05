@@ -35,6 +35,27 @@
     '  border-radius:6px;background:#0f766e;color:#fff;font-size:12px;',
     '  font-weight:800;box-shadow:none}',
 
+    /* 2026-12-05 站长：广告图只保留截图里那段信息区（logo + 公益展示 +
+       评级行 + 绿色 CTA + 跳转说明），四张卡的海报大图一律收掉。
+       只用补丁 CSS 隐藏 .sxg-adslot__art-wrap，DOM / href / target /
+       data-sxg-share / 轮播 / 弹窗一个字不动——§29/§35/§36/§73 管的是
+       文件与结构，隐藏渲染不影响这些断言。 */
+    '.' + CLASS + ' .sxg-adslot__art-wrap{display:none!important}',
+    '.' + CLASS + ' .sxg-adslot__card{padding:20px 14px 22px}',
+    '.' + CLASS + ' .sxg-adslot__meta{margin-top:0;gap:9px 12px}',
+    '.' + CLASS + ' .sxg-adslot__avatar{width:34px;height:34px}',
+    '.' + CLASS + ' .sxg-adslot__name{font-size:16px}',
+    '.' + CLASS + ' .sxg-adslot__tag{font-size:13px;margin-top:0}',
+    '.' + CLASS + ' .sxg-adslot__cta{margin-top:11px}',
+
+    /* 招募卡（虚位以待）原本只有两行小字，海报一藏就空。把原图里就有的
+       「虚位以待」文案搬回信息区，补一个加号徽标，和品牌卡同一视觉骨架；
+       不新增任何链接 / 承诺性表述，脚注里的申请上刊入口保持不变。 */
+    '.' + CLASS + ' .sxg-adslot__recruit-badge{display:inline-flex;align-items:center;',
+    '  justify-content:center;width:34px;height:34px;border-radius:10px;',
+    '  background:#f1eafe;color:#6d28d9;font-size:22px;font-weight:700;line-height:1}',
+    '.' + CLASS + ' .sxg-adslot__recruit-title{color:#123b35;font-size:16px;font-weight:800}',
+
     '.' + CLASS + ' .sxg-adslot__viewport{padding:14px 12px 0}',
     '.' + CLASS + ' .sxg-adslot__card{padding:12px 10px 16px;border-radius:14px;',
     '  border:1px solid #e8f0ee;background:#fff;',
@@ -117,6 +138,26 @@
     box.appendChild(disc);
   }
 
+  function fillRecruitMeta(slot) {
+    var card = slot.querySelector('.sxg-adslot__card--recruit');
+    if (!card) return;
+    var meta = card.querySelector('.sxg-adslot__meta');
+    if (!meta || meta.querySelector('.sxg-adslot__recruit-badge')) return;
+    var badge = document.createElement('span');
+    badge.className = 'sxg-adslot__recruit-badge';
+    badge.setAttribute('aria-hidden', 'true');
+    badge.textContent = '+';
+    var title = document.createElement('strong');
+    title.className = 'sxg-adslot__recruit-title';
+    title.textContent = '虚位以待';
+    var mark = document.createElement('span');
+    mark.className = 'sxg-adslot__mark';
+    mark.textContent = '公益展示';
+    meta.insertBefore(badge, meta.firstChild);
+    meta.insertBefore(title, badge.nextSibling);
+    meta.insertBefore(mark, title.nextSibling);
+  }
+
   function addCounter(slot) {
     var foot = slot.querySelector('.sxg-adslot__foot');
     var dots = slot.querySelector('.sxg-adslot__dots');
@@ -144,6 +185,7 @@
     slot.classList.add(CLASS);
     injectStyle();
     wrapDisclaimer(slot);
+    fillRecruitMeta(slot);
     addCounter(slot);
     syncCounter(slot);
 
