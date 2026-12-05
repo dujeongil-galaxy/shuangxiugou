@@ -1,3 +1,5 @@
+> 语言：**中文** · [English](README.en.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
+
 # 双休购 · ShuangxiuGo
 
 把老板考核你的 KPI，变成打工人考核老板的货币选票。

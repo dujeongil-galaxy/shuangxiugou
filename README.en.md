@@ -1,0 +1,452 @@
+> Language: **English** · [中文](README.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
+
+# ShuangxiuGo · ShuangxiuGo
+
+Turn the KPI your boss uses to evaluate you into a currency ballot with which wage earners evaluate their boss.
+
+> **Project positioning**: This repository is the main site of "ShuangxiuGo" (static deployment via GitHub Pages). The account also has two other repositories, `shuangxiugou-guide` (a static backup of the resource site) and `shuangxiu-go-archive` (an archive of third-party sites); their data is not mixed with this main site.
+>
+> **Inclusion principles**: objective and neutral, no emotional language, and no evasion even when the evidence chain is incomplete; grading is based solely on the number of days off per month, and grade U must include a "missing-evidence statement". The data relationship between the two sites, the full grading criteria and all past corrections are written in **[README-详情.md](README-详情.md#scope)**; only a summary is kept here to avoid an overly long homepage.
+
+> Based on [ZhiqingHeyi/shuangxiugou](https://github.com/ZhiqingHeyi/shuangxiugou), modified; MIT License
+
+## Online use
+
+Open **https://dujeongil-galaxy.github.io/shuangxiugou/**
+
+> **No installation, no configuration, no need to understand code.** Open the URL above directly in a browser (including a mobile browser) to look things up.
+> If the page won't open, you can try [this page that collects all ShuangxiuGo-related projects on GitHub](https://dujeongil-galaxy.github.io/shuangxiugou/projects.html),
+> which marks one by one which repositories have directly openable online sites and which have only code, so you don't click a search result only to find it unusable.
+
+---
+
+## 🧭 Navigation to similar projects
+
+**[Open the similar-projects navigation page →](https://dujeongil-galaxy.github.io/shuangxiugou/projects.html)**
+
+Searching for "ShuangxiuGo" on GitHub turns up more than a dozen repositories, but **only about half of them actually have a website that opens**.
+The navigation page brings together open-source projects related to "ShuangxiuGo / shuangxiugou / two-day weekend" and
+groups them by online-site availability:
+
+- **Directly accessible online** (5) — open and use immediately, no local deployment needed
+- **Repository lists an address but it fails when tested** (2) — a homepage is listed but the connection times out, so you needn't waste another try
+- **Code-only repository with no site** (5) — you must fork it yourself and deploy according to the README
+
+Site availability was tested one by one (last checked 2026-10-09), not copied from the addresses filled in by the repositories.
+Inclusion does not mean this site recommends or endorses those projects; if you find a broken one, feel free to
+[open an Issue to correct it](https://github.com/dujeongil-galaxy/shuangxiugou/issues/new).
+
+---
+
+## 📋 Data verification documents
+
+- [员工实测数据核实修改清单](员工实测数据核实修改清单.md): card-by-card evidence verification records of "actual two-day weekend rate / average off-work time" for 53 built-in brand cards + 143 custom cards (196 in total; of which 1 virtual comparison card is not counted toward the "195 companies included"), including old value → new value, evidence sources and confidence annotations
+- [Changelog (CHANGELOG.md)](CHANGELOG.md): list of changes after 2026-10-13, each with a verifiable real commit hash
+- [最近更新.md](最近更新.md): the full version of the "🆕 Recent updates" section above, each entry with change time + real commit hash; **when fixing a bug, update this section of the README in sync** (enforced by verify §21n)
+- [Repository maintenance notes (MAINTAINING.md)](MAINTAINING.md): change records after this repository was forked, key points of the deployment architecture, and known outstanding issues
+
+---
+
+## ☕ Sponsor this project
+
+This site is built through **secondary development** based on the open-source project [ZhiqingHeyi/shuangxiugou](https://github.com/ZhiqingHeyi/shuangxiugou) (MIT License); the original author's copyright notice and attribution are fully retained.
+
+The current secondary development, data verification and day-to-day maintenance are handled by **[dujeongil-galaxy](https://github.com/dujeongil-galaxy)**. If you appreciate this project, you are welcome to sponsor it: **[`sponsor.html`](https://dujeongil-galaxy.github.io/shuangxiugou/sponsor.html)**
+
+> You are also welcome to **submit your own company's real two-day weekend data** — data verification is the most core work of this project:
+>
+> [Submit Issues](https://github.com/dujeongil-galaxy/shuangxiugou/issues/new)
+
+---
+
+## 🔮 Future development plans
+
+- **Cloud sync for online voting (planned, not implemented for now)**: currently "employees' votes" and check-in data exist only in the visitor's local browser (localStorage); refreshing clears the view data and it is invisible to the site owner. The plan is to later upload users' post-vote data to the GitHub cloud (flowing back into the site via Issues / repository data files) to achieve cross-visitor online aggregation. This involves public write entry points and data verification processes; existing local behavior will not be changed until the plan is finalized; the in-site "employees' votes" form already redirects to a pre-filled GitHub Issue as an interim solution.
+
+---
+
+## ⭐ Give this project a Star
+
+If this site helped you avoid a single-day-off trap or find a good two-day-weekend company, **taking one second to click Star is the greatest support**:
+
+**👉 [Light up a Star ⭐](https://github.com/dujeongil-galaxy/shuangxiugou/stargazers)**
+
+A Star lets more wage earners find this project — the more companies included and the more thorough the data verification, the more useful this avoid-them list becomes.
+
+### "休休查" AI Q&A usage quota
+
+Text Q&A has no Star threshold and is provided via the Cloudflare route (mainland China networks may require a VPN to access). The quota is divided into three tiers by account status:
+
+| Tier | Condition | Quota | Attachment upload |
+| --- | --- | --- | --- |
+| Guest, not logged in | Not logged in | 5 times / 24 hours | Unavailable |
+| Full benefits | Logged in and first Star valid | 20 times / hour | Available |
+| Rate-limited tier | Starred before, then cancelled (not the first Star) | 5 times / hour | Available, but full benefits are not restored |
+
+Only the first time a Star is lit counts. Once the system detects a cancellation, even re-lighting it will not restore full benefits; all subsequent usage is calculated at the rate-limited tier, and small amounts of usage count as well. Attachment upload remains available after cancellation and is not subject to this restriction.
+
+**Only the first Star lighting counts; please do not cancel. Even if you re-light after cancelling, rate limiting will still be triggered, and small amounts of usage are no exception.**
+(2026-11-29 site owner instruction: this sentence was originally attached to the AI page's routeTip; at the site owner's request it was deleted from the page and is no longer displayed, but the original sentence is strictly preserved in the README.)
+
+The page does not display the tier numbers from the table above; it only tells users to read this README; this is the established public position.
+
+### Model tiers: the longer a Star has been lit, the stronger the available model
+
+Text Q&A models are unlocked by the number of days a Star has been lit (Cloudflare route; the domestic route was removed on 2026-11-30):
+
+| Star days | Cloudflare route |
+| --- | --- |
+| Not starred / previously cancelled | Llama 3.2 3B |
+| 1 day | GLM 4.7 Flash |
+| 3 days | Gemma 4 26B |
+| 7 days | GPT-OSS 20B |
+| 15 days | Mistral Small 24B |
+| 30 days | Llama 4 Scout 17B |
+
+Visitors who are not logged in or who have cancelled a Star are fixed to tier 0 (the most economical) and do not participate in day-based unlocking. Uploading images or documents always uses the vision model, regardless of tier. Model tiers are verified server-side by Star days; front-end declarations are for reference only.
+
+---
+
+## 🍴 Fork and secondary development
+
+**Planning to fork or change data based on this project? Please read [`FORK_GUIDE.md`](FORK_GUIDE.md) first.**
+
+### ⚠️ Read before you start: [`PITFALLS.md`](PITFALLS.md) (pitfalls and failure-mode report)
+
+That document records failures that **actually happened** in this project — each one corresponds to a round of rework, and
+many of them are silent failures where "**the checks were all green after the change, but nothing on the page changed at all**".
+
+**The greatest value of this document: it keeps you from retracing pitfalls that have already been stepped in.**
+
+The five categories where you are most likely to get hit:
+
+| Category | One-sentence summary |
+|---|---|
+| **Silent failures** | Syntax is correct, checks are green, but the feature doesn't work. Using copy text as a selector, duplicate CSS selectors, `:has()` not taking effect on real devices, `existsSync(URL)` silently returning false, `202 Accepted` but 0 items submitted, React reusing DOM nodes causing injected content to land on a different card |
+| **Changes that don't take effect** | Data split across two places, a non-deployment copy in the root directory, forgetting to increment `?v=N`, CSS reference order reversed, wrong GitHub issue template format chosen |
+| **Pitfalls in the verification script itself** | Regex matching comments causing false positives, check scope narrower than the risk surface, using positional judgment to find the wrong baseline, error messages stating the opposite |
+| **Layout calculations** | Calculating the width of a single item but not the total, `flex` three-value semantics, a fixed container height as a hidden pitfall, responsive behavior must be verified by range |
+| **Data verification** | "439 companies" actually 92 entries (placeholders), 8 "similar projects" that are actually clones of the same upstream, the other side replying "Done" but not actually mounting anything |
+
+**If you read only one section, read "I. Silent failures" and "VII. Pre-change checklist" at the end of the document.**
+
+---
+
+### Six things most likely to trip you up
+
+1. **Data compliance first**: changing data must be accompanied by an updated evidence statement; do not delete the in-site Disclaimer.
+2. **Changing the wrong place has no effect**: built-in cards are in the minified bundle, custom cards are in `index.html`; changing the bundle requires incrementing `?v=N`.
+3. **Do not try to build before deploying**: `app/` is retained only for historical reasons; the repository no longer has `npm run build`.
+4. **Run verification once after every change**: `npm run verify` must be fully green to count as passing — when a patch fails on this site, no abnormality is visible on the page.
+5. **After adding a check, you must inject a fault to validate it**: a check that has never been deliberately broken may be always true (see section 3 of `PITFALLS.md`).
+6. **When manually inserting nodes into React-rendered DOM, you must assume they will be moved**: clear before inserting, don't insert if the target card is not in the visible list, remove them in sync when the whole subtree is hidden; `insertAppleNote()` and `insertStarbucksNote()` are parallel implementations of the same pattern and must be changed together. For the full code criteria, two real failures and acceptance methods, see [Details: React DOM patch](./README-细则.md#pitfalls-react).
+
+---
+
+## 🖼 Ad-slot design drafts and cache persistence (summary)
+
+- **Design drafts**: the ad-slot designs are vector graphics drawn by the site itself; the four posters are pairwise distinct (① 陆喜依 = dark blue gradient + gold-letter plaque + round seal; ② 胖东来 = brick-red solid color + cream waybill strip + orange binding edge; ③ 星巴克 = solid green + white phone outline + download arrow; ④ 招商 = warm-white paper surface + fine grid + dashed empty-slot frame), and the first does not share the second's style. The 胖东来 card states its attitude toward workers and must not carry a video link (a single short-video link); clicking the whole image/CTA opens a **centered pop-up** (overlay + white card + close via ×/overlay/Esc, in the same style as the 良配 pop-up), and the pop-up gives two real links specified by the site owner — the 淘宝 store (a bare zero-parameter store URL, as long as the store opens) and the 抖音 homepage — recommending 淘宝 shopping while also guiding visitors to their 抖音; the 陆喜依 天猫 store is likewise a bare zero-parameter store URL. The entire old WeChat copy-code / toast setup has been removed and must not resurface. **胖东来 was restored to the listings starting 2026-11-28**, and a **星巴克 card** was added: following the approach of AD1 陆喜依, both the whole image and the CTA are real links that jump directly to the official 星巴克 App download page on 腾讯应用宝 (`sj.qq.com/appdetail/com.starbucks.cn`, zero parameters), and **"where a click will lead" is written in the visible copy** (the card's jump-note line + CTA copy + white text inside the poster + aria-label), with no silent jump; below the card there is another line of note stating "ranking is in no particular order; the listing order has nothing to do with two-day weekend ratings".
+- **Style and placement**: all 天猫 entry points must be genuinely clickable; ad-slot content is always centered. Mobile must use mobile-specific drafts, and poster readability and floating-layer occlusion must be accepted separately.
+- **Cache**: caches are always placed on drive D (`D:/WorkBuddy-Cache/`). For the full design criteria, parameters and real-device acceptance, see [Details: ad-slot design drafts and cache persistence](./README-细则.md#adslot).
+
+---
+
+## 🚨 比亚迪 card exposure registration (summary)
+
+- **The card must really display the exposure statement**; **dead links must not pass themselves off as clickable sources**; **record faithfully, without making factual determinations**, and essays write only the section number without copying the dictated original words; the notes column carries only that one short link specified by the site owner, and the card labels list all sub-brands of the group. For the full text and machine enforcement, see [Details: 比亚迪 exposure registration](./README-细则.md#byd).
+
+---
+
+## 🔗 Evidence chain disclosure jump in the detail pop-up (summary)
+
+- Whether the list value is a built-in React card or a custom card, the same entry point is provided; after clicking, it locates the full position rather than opening the top of the page; there is a single source of truth, looked up at runtime from the disclosure area; when there are no entries, degrade faithfully, without fabricating evidence or pretending there was a match. For details, see [Details: evidence chain disclosure jump](./README-细则.md#evidence).
+
+---
+
+## 📰 2026-11-10 batch criteria (summary)
+
+- Ad slots are uniformly called public-service ad slots; the search clear-out animation is enforced at 6 seconds; news registration makes no causal determination and does not write "retribution"; the essay screen-lock notice has been changed to launch within the year. For the full criteria, see [Details: 11-10 batch](./README-细则.md#batch-1110).
+
+---
+
+## 🧬 Brand-specific content must not spill across cards (summary)
+
+- If something is written about only one company, it may appear only on that company's card; clones inherit only the skeleton, not the content, and new brand patches must register a stripping table; the patch side must also have brand-binding self-healing. Posters likewise must not use the same style. For the full text, see [Details: brand-specific content must not spill across cards](./README-细则.md#brand-scope).
+
+---
+
+## 📌 Asset link rules (hard-coded by the site owner on 2026-11-07, long-term valid; corrected to blob the same day)
+
+**Unless the site owner explicitly says "plain text", all assets provided by the site owner — screenshots, images, short videos, attachments, etc. — must use blob format, and the original asset files must not be submitted to the GitHub repository in plain text.** The repository holds only `.enc` ciphertext containers, which are decrypted locally in the browser and written into `img.src` via `URL.createObjectURL`; the site owner said blob, not blog. For the scope, exceptions and machine enforcement, see [Details: asset link rules](./README-细则.md#assets-blob).
+
+---
+
+## ✍️ Essay writing style (summary)
+
+When rewriting dictated speech into body text: narrate in short sentences, no mechanical parallelism, don't put two things into the same comparative sentence, and preserve emotionally charged original words verbatim; verification locks only facts and structure, not wording. For the full style conventions and the three steps for rewriting body text, see [Details: essay writing style](./README-细则.md#notes-style).
+
+---
+
+## 🧭 Top-bar button composition and two show/hide switches (summary)
+
+**The desktop top bar has a fixed six buttons from left to right**, all injected at runtime by scripts, not in the static markup of `index.html`:
+
+| No. | Button | Generated by |
+|---|---|---|
+| 1 | `+ Submit data / Appeal` | `custom-card-actions.js` |
+| 2 | `★ Star on GitHub` | site native / `header-menu-patch.js` |
+| 3 | `☕ Tip / Sponsor` | site native |
+| 4 | `🔑 Login GitHub` | `header-menu-patch.js` |
+| 5 | `Anonymous email` | `anon-mail.js` |
+| 6 | `Share this site` | `share-entry.js` |
+
+| File | Switch |
+|---|---|
+| `anon-mail.js` | `var ENABLED` |
+| `share-entry.js` | `var ENABLED` |
+| `github-access-help.js` | `var SHOW_TRIGGER` |
+
+Unwanted entry points are hidden via switches rather than deleting the code itself; changing a switch must be accompanied by a `?v` bump. The mobile top bar keeps four buttons, with the other two going into the right-side dock. For full placement, fallbacks, versioning and verification criteria, see [Details: top-bar buttons](./README-细则.md#header).
+
+## 🔗 Share pop-up platform criteria and prevention of false blocking (summary)
+
+- The platform list is fixed at 15 items + copy link, not trimmed by UA / network; icons are perfect circles, 5 on top and 10 below, with 5 columns on mobile as well.
+- Share items are always `<button data-share="key">`, and URLs live only inside the JS closure; clicks go through `openExternal()` with three levels of fallback, and if blocked the link is copied and this is stated explicitly — no "clicked but nothing happened".
+- For the full prohibition list, assertions and three sets of tests, see [Details: share pop-up](./README-细则.md#share).
+
+## 🗂 Every change must be recorded (long-term rule of this project)
+
+> ### 🔒 Hard order: external documents record dates only, never clock times (made explicit by the site owner on 2026-11-16, long-term valid, never to be done again!)
+>
+> **Records in all external documents (README.md / 最近更新.md / CHANGELOG.md / BUG-ROOT-CAUSES.md /
+> PITFALLS.md / README-详情.md) write only the date (`2026-11-16`); it is absolutely forbidden to write
+> the hour and minute (a date followed by a clock time is prohibited). Clock times would expose the site owner's daily schedule and constitute identity information.**
+> Commit hashes are retained as before (`2026-11-16 · commit \`55c36f5\``); a hash is a version credential and does not expose identity.
+> The only exception: T-separated times in code configuration constants (such as `UNLOCK=2026-11-12T14:00+08:00`)
+> are runtime fixed values, not bookkeeping times, and are kept as-is.
+> Machine enforcement: `verify.mjs` §21m-2 scans all external documents and immediately fails on "date + space + clock time";
+> the §21m / CHANGELOG reverse-order assertion has been changed to compare by date alone. The new verification item was fault-injected to confirm it fails.
+
+**In this repository, every single change must leave a record; "change it and be done with it" is not allowed.**
+
+> 2026-11-14: at the partner's request, a third-party promotional section on the homepage was removed in its entirety, along with the related layout patches and mountings; from then on it is neither displayed nor mentioned again.
+
+The reason is practical: this site's data is split between the minified bundle and `index.html`, and the page is rendered by React and then rewritten by scripts,
+**so a failed change often produces no error at all** (see `PITFALLS.md`). When you come back half a year later, the only thing that can tell you
+"why this behavior looks the way it does" is the record from that time.
+
+> **Batch-by-batch details are not piled up here** (rule set by the site owner on 2026-11-07, reaffirmed on 2026-11-14): the full version, in reverse chronological order,
+> with a real commit hash for each entry, is in **[最近更新.md](./最近更新.md)**, and the full factual record is in
+> **[CHANGELOG.md](./CHANGELOG.md)**; the complete original text of long paragraphs goes to **[README-详情.md](./README-详情.md)**,
+> and full bug root-cause text goes to **[BUG-ROOT-CAUSES.md](./BUG-ROOT-CAUSES.md)**. The README contains only summaries and links.
+>
+> - **Most recent batch** (2026-11-14 · commit `15f6c7d`): the pop-up call-to-action changed to green in the new version, while the archived old version keeps red; the old version's signature had the date and "previous" removed.
+
+### Designed behavior (not a bug): full-screen loading overlay + spinner on the first screen
+
+**Symptom**: when opening the homepage, you first see a whole screen of opaque white with a centered spinner + the text "Page loading…"; after about 1–2 seconds (depending on how long the large `assets/index-YthXZ9eP.js` bundle takes to download), the overlay disappears and the full application appears.
+
+**This is expected behavior; don't "fix" it as a bug**: this site is client-rendered (React `createRoot`) and the bundle is large; if it were exposed directly during download + parsing, static blocks outside `#root` such as the "site-wide evidence chain disclosure" would flash onto the first screen first (the FOUC actually observed by the site owner on 2026-11-01). The overlay `#sxg-loading` sits at the beginning of `<body>`, has the highest `z-index` and is opaque white, covering the entire page during loading (including the top announcement bar and the evidence chain block); after React mounts, an inline polling script removes it (checking every 50ms whether `#root` has been replaced, removing it as soon as a match is found, with a 10s fallback timeout to prevent a hang if JS fails). The placeholder inside `#root` is only a no-JS fallback.
+
+**Change history**: on 2026-11-01 the "loading placeholder inside `#root`" approach was tried first (commit `e9f5ac0`) — the site owner tested it and the flash remained (the evidence chain block is outside `#root`, so the placeholder could not cover it); in the same round, switching to a full-screen overlay (commit `ca414e9`) fixed it at the root. For the full change, see [CHANGELOG.md](./CHANGELOG.md).
+
+**Don't touch it**: deleting the overlay or reverting to the "placeholder inside `#root`" will bring the FOUC back. If you want a shorter spinner, just add `<link rel="preload">` to fetch the bundle earlier; don't change the structure.
+
+### Recent bug root causes (summary)
+
+**All 55 complete root causes (symptom / root cause / fix / verification / real commit hash) are in [BUG-ROOT-CAUSES.md](./BUG-ROOT-CAUSES.md)**, in reverse chronological order; the README keeps only the most recent three.
+
+**Three places must record each bug fix (§21n machine cross-check)**: the summary in this section of `README.md`, a new section in `BUG-ROOT-CAUSES.md`, and the top entry in `最近更新.md` — all must carry the real commit hash and commit time; verify cross-checks against the most recent `fix:` commit in `git log` and fails if any one is missing. The most recent three:
+- **2026-12-04 · `0d4e43c8`** (feat): fed the full text of three sources (the Labor Law on the NPC website / the Labor Contract Law, and the implementing regulations of the Ministry of Human Resources and Social Security) to the AI, and deleted the announcement paragraph "why not buying is more useful than making appeals". Created `legal-corpus.js` (23,862 characters split into 6 chunks, each ≤4000 to fit the Worker limit); `askCF` uses a copy and concatenates it into parts without polluting bubbles/chatLog, taking effect on push with no deployment needed. Verify §69 has eleven items including three fault injections, 2617 items all green, 17 unit tests all passing, and a real browser confirmed the injection and the disappearance of the announcement paragraph.
+- **2026-12-04 · `863d455e`** (fix): online AI answers were too short. Worker prompts require `wrangler deploy` to take effect and there are no CF credentials on the local machine, so the full answer requirements are injected into `parts[0].text` in the front-end `askCF()` — effective on push. A copy is used so bubbles/chatLog are not polluted, and question/history are left as-is. Verify §68 has seven items, 2601 items all green, 11 unit tests including two fault injections.
+- **2026-12-05 · `c32766b`** (fix): a full-account link audit found three 404 evidence links (two old judgment-document routes, one 智联 job posting that had been taken down); they were changed to official-site search entry points while keeping the case numbers/company names for verification, four pages updated in sync, §36f-2 assertion + fault injection, 2622 items all green.
+
+> The first-screen loading overlay is **designed behavior, not a bug** (see the previous section); don't try to "fix" it.
+
+### After every change, do these four things in order
+
+| Step | Write where | Write what |
+|---|---|---|
+| ① Change code | — | Keep steps small; solve one thing at a time |
+| ② Run verification | `npm run verify` | **Must be fully green**; new checks must also be fault-injected to verify they can catch problems (see item 5 above) |
+| ③ Record the change | top of `CHANGELOG.md` **+ top of `最近更新.md`** | one entry, including **background / root cause / which files were changed / how it was verified / change time / real commit hash**; `最近更新.md` is the complete version in reverse chronological order, `CHANGELOG.md` is the full factual record |
+| ④ Record the lesson | `PITFALLS.md` | **Write only when a new pitfall is stepped in**: symptom, root cause, correct approach, fault-injection verification method |
+
+> **Split documents when they get too long** (rule set by the site owner on 2026-11-14): the rule is "split when too long, and the outer document only carries a summary" —
+> batch-by-batch details → `最近更新.md` / `CHANGELOG.md`; full bug root-cause text → `BUG-ROOT-CAUSES.md`; original text of long paragraphs → `README-详情.md`.
+> The README keeps only summaries, the most recent few entries and links, and **must not pile up details again**; verify §23 blocks any flow-back based on total line count and general regexes.
+
+### Hard requirements (summary)
+
+- Every CHANGELOG entry carries a real commit time and hash, in reverse chronological order, with no "to be filled in later"; numeric criteria are changed in five places together; the minified bundle is read-only (exception: purely numeric constants); fixing a `fix:` bug requires records in three places and passing the §21n cross-check.
+- **Naming a media outlet means giving a clickable link to the original text** (given on the same screen on the card, in the pop-up and on the detail page; leaving only the media name is not enough).
+- **AI is forbidden from adding navigation items / buttons / entry points on its own (rule set 2026-11-25, long-term valid)**: any navigation item, button or direct entry point may be added only if the site owner **explicitly names it item by item**; AI must not infer, expand or "sync it incidentally" on its own. Note in particular that "navigation bar" has multiple referents on this site — the floating menu in the bottom-right corner of the homepage (`ITEMS` in `nav-menu.js`) and the internal navigation / table-of-contents tree on each page (such as `data-toc` on the success-stories page) are two different things; when an instruction does not name a specific one, **ask first, don't guess**. **Without explicit item-by-item permission from the site owner, no success-story topic-page button may be added here (the floating menu at the bottom right of the homepage)**, including a direct entry to the 万州 bridge-collapse topic. Historical lesson: misreading "sync the navigation within the success-stories page" as "add it to the homepage floating menu" led to adding a topic direct entry without authorization, which was reverted; the button resurfaced on 2026-11-27 because cache number v12 had been used for an old script containing that button and was later reused by new code, so returning visitors hit the old cache. The authorized whitelist for the floating menu is hard-coded in `scripts/verify.mjs` §9c (four items: evidence chain disclosure / similar-projects navigation / success stories / I'm Feeling Lucky) + `scripts/test-nav-menu.cjs`; adding any item will fail verification; §9c-1 also requires the script cache number to be strictly greater than the historical maximum, and reusing an old number likewise fails verification. To add a button, the site owner must first explicitly name it, then these assertions and the cache number must be changed in sync.
+- **Authorization scope for success stories and the boundary of brand cards (supplemented 2026-11-28, long-term valid)**: writing a topic or event into the case / topic entry of `success-stories.html` authorizes **only that page** (case cards + that page's own table-of-contents tree + necessary internal relative links); it **does not constitute authorization to add a button, navigation item, floating entry or top-bar button on the homepage** — the floating menu at the bottom right of the homepage maintains the four-item whitelist (§9c), and the same applies to the mobile dock and top bar; additions require explicit item-by-item naming by the site owner. Precedent: the 万州 bus plunge topic was once misread as requiring a direct button on the homepage, which was reverted after being added to the floating menu without authorization; a similar misreading resurfaced once more on 2026-11-27 due to cache number reuse (see the previous item). **Brand cards do not go into the success-stories page by default**: brand cards on this site that carry two-day weekend ratings are written into success stories only when the site owner explicitly names them; case entries are independent narratives (timeline, parties involved, verifiable public evidence), while rating conclusions remain carried by homepage cards and `brand/*.html`; the two are not mixed or cross-referenced. For machine enforcement, see §9c-2.
+- **When recording working-hour criteria, you must first check for company-level policy changes (supplemented 2026-11-28, long-term valid)**: a recruiting JD represents only one position at the time of posting (and is often posted by a labor-dispatch agency / intermediary), and cannot be treated as a company-wide uniform policy; for criteria such as "alternating 5.5-day weeks / single day off versus two-day weekend / overtime hours", first use official notices or first-hand reports by authoritative media to confirm whether there has been a company-level policy change; when the two conflict, write it as position-level differentiation rather than picking one as the company line; when one report mentions multiple companies, register them separately by entity, otherwise a gap appears where "key evidence sits on another brand's page". For the full terms, see [Details: scope for recording working-hour criteria](./README-细则.md#evidence-scope).
+- **After resolving a merge conflict, first make sure the file runs (supplemented 2026-11-28, long-term valid)**: if a batch conflict-resolution script recognizes only the `<<<<<<<` / `=======` / `>>>>>>>` trio, and the body of the file being resolved also contains a `=======` separator line of the same shape (`scripts/verify.mjs` does), a non-greedy match will swallow an entire block of code and leave the file with a syntax error; immediately run `node --check` after resolving, then run verification. To restore a conflict, use a previously backed-up original copy or `git checkout <ref> -- <file>`; don't use a fake "read from disk → write to disk" restore. See [PITFALLS.md, Chapter 94](./PITFALLS.md) for details.
+- For the full terms (including synchronizing test script literals, the bundle numeric-exception formulation, the `noscript` criteria, and evidence chains for media links), see [Details: hard requirements](./README-细则.md#bookkeeping).
+
+### Data chain for adding a brand (summary)
+
+There is only one source of truth: `data/imported-brands.json`; change it → run `python scripts/import-brands.py` to generate detail pages / card configs / noscript / brand index / sitemap → rebuild the pinyin index and bump `?v` → rebuild the evidence chain disclosure → run verify and three related tests.
+- **A new brand card must also be registered under "latest added companies" (rule set 2026-11-29, long-term valid)**: for a new card, ① write `registeredAt` in the brand data (the detail page subtitle will show "Registered on YYYY-MM-DD"), ② append an entry to `entries` in `data/recent-brands.json` (slug / name / date / kind / grade / note / href, with `date` consistent with `registeredAt`), ③ re-run `python scripts/gen-recent-brands.py` and increment N in `recent-brands-data.js?v=N` on the homepage. The "latest added companies" panel on the right side of the homepage announcement bar displays exactly this registration; **creating a card without registering it means the card simply does not exist in that homepage entry point**. **This rule applies equally to anyone creating cards** (the site owner personally, any AI assistant, or manual card creation), enforced by verify §55. For the full terms, see [Details: data chain for adding a brand](./README-细则.md#加品牌的数据链). A card anchor must point to the **id** of the previous card, not to h3 text. For the full five steps and notes on the 16 early manual cards, see [Details: data chain for adding a brand](./README-细则.md#import-brands).
+
+### Division of documents (don't write in the wrong place)
+
+| Document | Only write these |
+|---|---|
+| `README.md` (this section) | Rules, processes, criterion conventions — **no piling up change details**; only summaries for long paragraphs |
+| `BUG-ROOT-CAUSES.md` | **Full text of recent bug root causes** (in reverse chronological order, each with symptom / root cause / fix / hash); the README keeps only a summary + the most recent three |
+| `README-详情.md` | **Archive of the complete original text** of long README paragraphs (project positioning / grading criteria / architecture notes); the README keeps a summary + link |
+| `README-细则.md` | **Archive of the complete original text** of other long paragraphs (ad slots / top bar / sharing / assets / hard requirements / AI rules, etc.); for each, the README keeps only a summary + anchor link |
+| `CHANGELOG.md` | **Factual record** of every change (in reverse chronological order) |
+| `最近更新.md` | Full version of the "🆕 Recent updates" section, each entry with change time + real commit hash |
+| `PITFALLS.md` | **Failure modes**: pitfalls already stepped in, why they were silent, how to prevent them in the future |
+| `MAINTAINING.md` | Deployment architecture, routine maintenance steps, known outstanding issues |
+| `员工实测数据核实修改清单.md` | Old value → new value and evidence sources for card-by-card data |
+
+**📏 Summarize long paragraphs (rule set by the site owner on 2026-11-07, reaffirmed 2026-11-14, long-term valid)**: when a paragraph gets long, the README keeps only a summary, and the complete original text is placed on a separate page with a link (see [README-详情.md](./README-详情.md) and [README-细则.md](./README-细则.md#doc-split)); change details all go to `最近更新.md` / `CHANGELOG.md`, full bug root-cause text goes to `BUG-ROOT-CAUSES.md`, and none of them are **piled onto the homepage**. Rules cannot live only in documents — `verify.mjs` §23 scans paragraph lengths, total README line count (§23k caps at ≤500 lines), summary anchor links (§23j), and the number of sections in dedicated articles, and uses **general regexes** to block the flow-back of "previous batch / this batch / recent bug root-cause details"; all new verification items have been fault-injected.
+
+**🚫 Do not copy original words verbatim (rule set by the site owner on 2026-11-18, long-term valid)**: no document, page copy, commit message or code comment **may quote the site owner's dictation or annotations verbatim**; write only third-person key points (what was changed, why, where the boundaries are). Quotations marked as "original words" and wrapped dictation such as "the site owner ... 'long sentence'" are all violations; second-person instructions in drafts like "don't copy the original words" or "you change it" are only requirements and never appear on a page. External quotations such as third-party evidence and original ranking text are not restricted. Machine enforcement: `verify.mjs` §23l scans all external documents and patch script comments and fails immediately on a match.
+
+---
+
+## 🤖 Using AI to check facts: three iron rules
+
+| # | Iron rule | Why |
+|---|---|---|
+| 1 | **Make it give sources** | Without a judgment number / report link / disclosure document and date, it doesn't count as a source |
+| 2 | **Allow it to say "I don't know"** | An AI that never says it doesn't know is making things up; if you can't find it, write that you can't find it |
+| 3 | **Double-check key information yourself** | Open links in person; AI will invent URLs that look very real |
+
+Anything that only has "AI said" without a source is treated as unverified (U grade). The three rules apply equally when having AI change code: **all-green verification does not mean it is really fixed**; after a change you must visually inspect the actual rendering.
+
+**Summary of hard rules for development assistance**: no fabricating data, no assigning grades without authorization, no impersonating the site owner's position, and ask the site owner when data is uncertain; for complete cases and red lines, see [Details: hard rules for AI development assistance](./README-细则.md#ai-rules).
+
+---
+
+"Vote with consumers' orders, evaluating corporate conscience in reverse; turn the KPI your boss uses to evaluate you into a currency ballot with which wage earners evaluate their boss."
+
+Inspired by 常州星宇股份's unlawful termination of hundreds of new graduates and by labor law compliance issues, this project aims to break open the black box of corporate working hours; through open-source crowdsourcing and real judicial/regulatory records, consumers can see at a glance which brands truly give two days off on weekends and respect employees' labor rights.
+
+## 🌟 Core features
+
+**Two-day weekend brand whitelist and avoid-list:** (upstream feature; upstream repository created 2026-09-09, finalized and pushed 2026-09-14, imported into this site 2026-10-14; expanded to 67 companies · 2026-10-31)
+- Covers common consumer categories such as digital peripherals, outdoor apparel, personal care, sports equipment, snacks and beverages.
+- Provides clear ratings: S grade (A grade + actual two-day weekend rate meets the standard), A grade (more than 8 days off per month), B grade (6-8 days off per month), C grade (fewer than 6 days off per month / severe overtime / reported violations / refusal to disclose) (from 2026-10-31, graded by the site owner's monthly-days-off criterion; two-day weekend is not limited to Saturday and Sunday).
+
+**Automatic recommendation of conscientious alternatives:** (launched upstream 2026-09-14; recommendation criteria corrected · 2026-10-17 · commit 5527739)
+- When a single-day-off company on the avoid list is queried, affordable domestic/foreign alternatives in the same category that strictly implement two-day weekends are automatically recommended.
+
+**External-link privacy, milk-tea alternatives and direct alias search (specified by the site owner 2026-11-08, machine enforcement in `scripts/verify.mjs` §26):**
+- **天猫 flagship store links must be zero-parameter store homepages only**; URLs with source tracking, account identifiers, category or transaction parameters may never be entered into the database, and the original parameterized links are not kept in the repository or accounting records either (parameters would expose the site owner's own account, which is identity information).
+- **B/C-grade milk tea / new tea beverage brands** (茶百道, 一点点, 茉莉奶白, 喜茶, 蜜雪冰城, 霸王茶姬) all recommend 陆喜依 as the alternative, linked to a zero-parameter flagship store homepage; S/A grades, coffee and general foods are outside the scope. The recommendation slot must state "employees' actual test pending" and "not the same category / does not constitute commercial endorsement".
+- The "supplementary note" in the evidence chain is text only: **no uploading screenshots, no external screenshot links**, and it must state clearly "not an employees' actual test / not proof of policy / does not change the grade / **not counted as an evidence source**"; comment-section content is used only to show that "ShuangxiuGo" appears in consumer discussions.
+- **Aliases from the association dictionary** (MIUI / Redmi / POCO / 红米, etc.) **must directly return custom cards**; users must not be required to click a suggestion first; custom cards have their aliases lazily read by `filterCustomCards()` from `pinyin-index.js` and expanded into searchable words. Built-in card aliases are limited by the unmodifiable minified artifact and still rely on suggestion backfill ("鸿蒙" returns results directly because it is already in the 华为 card's searchKeywords).
+
+**"Vote with your feet" consumer check-ins and receipt generation:** (receipt generation launched upstream 2026-09-09; visitor input and accumulation 2026-10-16 · commits 2b7a3e3/5549a72; built-in card receipt takeover 2026-10-16 · commit 1789bd7)
+- Generates a retro thermal-print receipt voucher exclusively for wage earners, convenient for sharing one's attitude on 小红书 and 朋友圈. "Cumulative" is displayed on two lines: the brand's cumulative total and the site-wide cumulative total (the sum of amounts across all brands on this site) (2026-10-18).
+
+**One-click filtering via the four-cell statistics:** (click-to-filter launched 2026-10-17 · commit d287a30; the four-cell statistics are an upstream 2026-09 feature, imported into this site 2026-10-14)
+- The four cells at the top, "brands included / two-day weekend red list / alternating 5.5-day weeks watch / avoid-list warning", can be clicked directly to filter: red list = show only S/A grades (grade B is doubtful and does not count as red list), watch = only grade B, avoid = only grade C; click "brands included" or click again to cancel, and after clicking it automatically scrolls to the brand profile area. **U grade (insufficient evidence) does not occupy a cell**: the sum of the four cells = total included − number of U companies; below the four cells, `u-grade-patch.js` adds a line "another N companies… marked U grade · insufficient evidence (not counted in the table above)", and U cards are visible only in the "brands included (all)" view (from 2026-11-02; the fifth cell "pending verification" was removed on 2026-10-31 along with the abolition of U grade, and does not return to the four cells after U grade was restored).
+
+### U-grade hard rules (summary)
+
+U grade = missing-evidence grade: it must include a "missing-evidence statement", must not be self-contradictory, must be listed separately and not mixed into the four-cell statistics, and search actions must be recorded faithfully; reversing the burden of proof as in "if nothing is found, treat it as having no two-day weekend" is prohibited. For the full six rules and the verify §2d criteria, see [Details: U-grade hard rules](./README-细则.md#u-grade).
+
+### 📊 What "0%" and "—" on a card mean respectively (summary)
+
+There are only three forms: a specific percentage = converted according to the scheduling criterion; **0% (criterion conversion)** = no two-day weekend exists under the system, not a sampling of employees; **"—" (unverified)** = checked but no per-position monthly-days-off data could be found, and no estimated value is used to fill it. Behind 0% there is an evidence id; behind "—" there is an honest blank. For the full explanation and ways to supplement data, see [Details: 0% and —](./README-细则.md#rate-zero).
+
+~~**Two-Day Weekend Lens Chrome/Edge browser extension:**~~ (this repository is a secondary development after a fork; there is no Chrome extension)
+~~While browsing 京东, 淘宝 and 拼多多, it automatically identifies the working-hour status of the company behind a product and pops up floating avoid-list and alternative suggestions.~~
+
+## 🆕 Recent updates (most recent three)
+
+> The full version is kept separately in **[最近更新.md](./最近更新.md)** (each entry with change time + real commit hash, in reverse chronological order), and the full factual record is in [CHANGELOG.md](./CHANGELOG.md). Only the most recent three are kept here to avoid an overly long README affecting readability.
+
+- **2026-12-04 · commit `3e474ed3`** (feat): the nine buttons in the right-side vertical column changed to an emerald→teal→green gradient color scheme — one color per button, transitioning from top to bottom, with AI fixed at `#0F766E` as an exception and the version number uncolored; hover / keyboard focus / dark mode each lock their own color, scaling only without changing color; `float-stack-scale.js?v=5`. verify §64w–§64y-2 rewritten with two fault injections added, 2604 items site-wide all green, 39 unit tests all passing.
+- **2026-12-04 · commit `5f5ece96`** (feat): the right-side floating elements were consolidated into one vertical column — on desktop, the five groups of reminders / videos / friend links / navigation string (evidence chain disclosure / similar-projects navigation / success stories / I'm Feeling Lucky / version number) / TOP were moved into a single vertical column on the right; the navigation panel changed from horizontal to vertical with each item in its own rounded capsule; buttons default to `scale(1.06)` slightly larger and expand to `scale(1.22)` on `:hover` (the size really grows, not just a color gradient), expanding leftward from the right edge without overflowing the screen; narrow screens are not affected and are still collected by the fab-dock, with breakpoints restored in both directions and a reduced-motion fallback, without touching the bundle or source scripts. The previous version `float-hover-scale.js` (default shrunk, returning to original size on hover) has been unmounted, with the file retained for reuse. verify §64 was rewritten to the vertical-column + enlargement criteria with a total of 15 items including four fault injections, `test-float-stack-scale.cjs` has 31 items on CI, 2533 items site-wide all green, and a real browser confirmed the nine buttons form one whole column, default 1.06 / hover 1.22, TOP at the bottom of the column, and narrow-screen buttons going into the dock.
+- **2026-12-04 · commit `a633c85c`** (feat): reverted the top-bar relocation, the four round buttons returned to the right-side floating area, with TOP kept at the bottom right as back-to-top; added `float-hover-scale.js` — on desktop the four buttons default to `scale(.78)` and the entire button gradually scales back up to `scale(1)` on `:hover`/`:focus-visible`, determined purely by CSS with no timers or mouse listeners, not applied on narrow screens, with a reduced-motion fallback, without touching the bundle or source scripts. verify §64 was rewritten to the reversion + hover criteria with a total of 14 items including four fault injections, `test-float-hover-scale.cjs` has 16 items on CI, 2525 items site-wide all green, and a real browser confirmed the default small size, enlargement on hover, TOP at bottom right, and narrow-screen buttons going into the dock. This approach has been superseded by `5f5ece96`, with the script retained for reuse.
+**Earlier item-by-item records (including root causes, files and verification methods, and real hashes) are in [最近更新.md](./最近更新.md).**
+
+---
+
+## 📱 Making it a mobile app (web wrapper)
+
+This project is a purely static web page; you can use the "一个木函" app to wrap it into an APK with one click:
+
+1. Download and install "一个木函" (Android)
+2. Open → Toolbox → Web to App
+3. Enter the URL: `https://dujeongil-galaxy.github.io/shuangxiugou/`
+4. Customize the app name and package name as you like
+5. Generate the APK and install it
+
+## 🚀 Local preview and verification
+
+This site is a **purely static site with no build step**: after cloning, open the root `index.html` directly to preview, or start a static server.
+
+```bash
+# 1. Optional: start a local static server (the repository no longer has a dev script; don't look for npm run dev)
+npx serve .
+
+# 2. You must run verification after making changes (zero dependencies, no npm install needed)
+node scripts/verify.mjs
+# Equivalent: npm run verify
+
+# 3. Install dependencies only when you need to run jsdom regressions (the whole repo has only jsdom + encoding)
+npm install
+node scripts/test-render-page.cjs
+```
+
+> 📦 **Dependency notes (2026-11-13)**: `next` / `react` / `react-dom` / `framer-motion` / `tailwindcss-animate` and the `dev`/`build`/`start`/`lint`/`check-types` scripts have been removed entirely; `npm audit` went from 8 vulnerabilities (1 critical / 5 high / 2 moderate) to zero. The Next.js source code under `app/` is retained but **can no longer be built** — it was always two sets of data unrelated to the live site, and removing dependencies does not change any live behavior.
+> This file is an engineering change and does not involve front-end artifacts, so `?v=N` was not changed.
+
+> ⚠️ **Architecture notes (summary)**: what is deployed online is the static artifacts in the repository root (`index.html` + the bundles and css under `assets/`); GitHub Pages publishes them directly with no build; the Next.js source code under `app/` is not built into live pages. Card data is split across two places — 53 built-in cards are in `assets/index-YthXZ9eP.js`, and 143 custom cards are in `customCardsConfig` in the root `index.html`; after changing the bundle you must increment `?v=N` by 1, but not when changing only custom cards.
+>
+> For the full table, the explanation of the 195-company criterion and the "non-deployment copy" reminder, see **[README-详情.md](README-详情.md#architecture)**.
+
+## 🧩 Browser extension notes
+
+> ⚠️ The extension feature (`extension/` directory) is **currently not in this repository**; installation instructions from historical versions of the README have been removed.
+
+## 🌐 Online access and deployment
+
+The main site of this project is deployed via **GitHub Pages**:
+
+- Online address: https://dujeongil-galaxy.github.io/shuangxiugou/
+- Deployment method: static artifacts in the repository root published directly, no build needed
+- Update method: after modifying the static artifacts, push to the `main` branch; it takes effect in about 60 seconds
+
+>The "Vercel one-click deployment + vercel.json" instructions from historical versions have been removed: `vercel.json` **does not exist** in the repository, and the project's actual framework is Next.js rather than Vite.
+
+---
+
+## Recommendations
+
+VPN provider recommendations:
+
+https://47.112.97.173:8000/register?aff=v17mHNYv
+
+Backup routes:
+
+https://43.129.78.33:8000/register?aff=v17mHNYv
+
+https://74.82.196.10:8000/register?aff=v17mHNYv
+
+Click [here](https://github.com/dujeongil-galaxy) to follow my other projects
+
+## ⚖️ Disclaimer
+
+All data in this project comes from public judicial judgment documents, publicly available administrative penalty information from local labor supervision departments, public ESG reports of listed companies, and multi-party cross-verification by wage earners in the community. The data is for reference only for personal career choices and everyday consumption preferences, and does not constitute commercial exclusivity or absolute endorsement.
+
+If you find any incorrect information or need a correction, feedback is welcome via GitHub Issues:
+
+https://github.com/dujeongil-galaxy/shuangxiugou/issues/new
+
+## License
+
+MIT License © 2026 ZhiqingHeyi / dujeongil-galaxy
+
+For consumption and career-choice reference only; the data is a community crowdsourced compilation; please view it rationally.
+
