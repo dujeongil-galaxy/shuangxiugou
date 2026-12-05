@@ -1,5 +1,9 @@
 # 踩坑与失效模式报告
 
+## 零之前之五、故障注入字符串在源码里出现两次时，String.replace 只换第一处（2026-12-05）
+
+给「连续21天打卡解锁」加故障注入时，标题同时出现在 `ACTIVITIES.checkin.title` 和菜单按钮里；`js.replace(old, bad)` 只替换第一处，第二处仍在，断言反而判绿。要用 `js.split(old).join(bad)` 或带 `g` 的正则做全文替换，并确认注入后 `includes(old)` 真为 false。
+
 ## 零之前之四、SVG 当 `<img>` 用时不能外链取图；外链断言要放过 SVG 命名空间（2026-12-05）
 
 把 C 版海报左侧抽象图标换成真实品牌 logo 时，不能直接写 `<image href="./assets/xxx.png">`：SVG 被 `<picture>/<img>` 当图片加载后，浏览器出于安全不解析外部资源，线上会变成空框。要把素材裁好、转 base64 data URI 内嵌进 SVG。另：校验「零外链」的正则 `https?://` 会命中最外层 `xmlns="http://www.w3.org/2000/svg"`，必须排除 `www.w3.org/2000/svg`（沿用 §73b 写法），否则六张图全部假红。桌面和手机 logo 尺寸阈值也要分开写，手机位只有 52px，不能套桌面的 128px。
