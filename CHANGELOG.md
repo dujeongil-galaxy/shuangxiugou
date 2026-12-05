@@ -1,14 +1,47 @@
-# 改动记录（CHANGELOG）
+### feat：新增周记虾铺 U 级卡（2026-12-05 · 提交 `7581e66a`）
 
-本文件记录 **2026-10-13 至今** 本仓库的改动，**严格按时间倒序**。
+- 站长提供抖音线索《餐馆卖"火烧活狗"？当街把小狗放在火上烤》，要求查询周记虾铺双休并建卡备注、末尾推螃蟹站。查询结论：第三方地图标注营业时间 17:00–次日 05:00（夜宵）、未标注双休；12-03（周四）晚照常营业；12-04 开福区市监局通报店铺已暂停营业。无可采信排班/月休口径，按「证据缺失即 U 级」记 U 级，不估算双休率、不填平均下班时间。
+- 新增 `brand/zhoujixiapu.html` 详情页、首页 `zhoujixiapu-card` 卡配置、noscript 清单、证据公示区、projects 索引与 sitemap；`data/recent-brands.json` 登记（registeredAt 2026-12-05），重跑 gen-evidence-board / gen-pinyin-index / gen-recent-brands 三个生成器。
+- 抖音线索按江苏科盛先例只登记在卡面 `cardNote` 备注栏，末尾推螃蟹站 https://dujeongil-galaxy.github.io/crab-pain/ ，不进证据链、不用于定档；证据来源只收地图平台信息、官方通报与媒体报道，均不含工时口径。
+- 全站计数联动：收录 195→196 家、卡片 196→197 张（53 内置 + 144 自定义）、证据 577→580 条；bundle 顶部「收录品牌」与 tab 角标 195→196（仅换数字，长度不变）；缓存号 pinyin 29→30、recent-data 4→5、u-grade-patch 24→25；U_BRANDS 名单加入周记虾铺。
+- verify 新增 §59 六条断言（U 级/双休未核实/线索只进备注/推螃蟹站/证据链隔离/故障注入）；卡数、证据数、文档口径、meta 的故障注入反例同步到新数字；`_wait-cards.cjs` 的 min 改为从 index.html 动态读取并补「数量稳定即收尾」兜底，消除新增卡就要手改 175 的旧隐患。`node scripts/verify.mjs --quiet` 全量通过。
+
+### fix：代理复检补修两条证据链接（2026-12-05 · 提交 `d270c83a`）
+
+- 站长打开代理后复检上次 134 条超时链接：118 条转 200；YouTube / Prime Video / 牛客 / HamiVideo 等确认存活；韩文维基那 404 是抓取时括号被截断的误报，补全后 200；EET 两站 405/超时是反爬，正文可取。
+- 真问题两条：安徽24365 旧域名 `24365.ah.smartedu.cn` 证书域名不匹配（证书为 `*.ahbys.com`），改 `https://www.ahbys.com/Job.html?jid=302288&cid=52098`；佳木斯人才市场 `job0454.com/job/35636` 已标「已停招」，改站内检索 `https://job0454.com/search?keyword=沪上阿姨`，链接文字注明原岗位已停招。
+- 同步 `index.html`、`brand/wps.html`、`brand/hushangayi.html`、`data/imported-brands.json`；verify 新增 §36f-3（旧链接不得回潮 + 新入口必须在页内 + 1 组故障注入），2625 项全绿。压缩 bundle 未改。
+
+### docs：README 补四语版本与互链语言栏（2026-12-05 · 提交 `80a24e0e`）
+
+- 账号下其余仓库的 README 按四语模式补齐；本仓库 README.md 顶部新增中文 / English / 日本語 / 한국어 语言栏，当前语言加粗，点其他语言跳对应文件。
+- 新增 README.en.md / README.ja.md / README.ko.md 三份完整译文，逐段翻译、不改立场、不动网页文件；中文 README.md 仍是唯一源文案。
+- 新增 scripts/verify-readme-i18n.mjs：校验四份互链、44 个章节、17 条链接、55 行表格与代码围栏一致，3 组故障注入（错链 / 取消加粗 / 删章节）均判红。
+- 验证：node scripts/verify.mjs --quiet 全量通过；README 452 行 ≤ 500，网页文件零改动。
+
+### fix：修复 3 条 404 证据链接（2026-12-05 · 提交 `c32766be`）
+
+- 全账号链接审计（844 条外链 + 258 条站内链接）：本站三条证据链接确认 404——裁判文书网旧路由 `id=202403101894` / `id=202404118291` 两条，智联岗位 `CC315847110J40833442707` 一条。友链（含 crab-pain、why-i-like-korea）全部 200，无死链。
+- 裁判文书两条改为 `https://wenshu.court.gov.cn/` 检索入口，链接文字保留案号供核对；智联岗位改为按「京北方」搜索页。同步 `index.html`、`brand/byd.html`、`brand/tianfu.html`、`brand/xingyu.html`。
+- verify.mjs 新增 §36f-2：旧死链不得回潮 + 新检索入口必须在页内 + 1 组故障注入；2622 项全绿。压缩 bundle `assets/index-YthXZ9eP.js` 未改（红线），浏览器 dump-dom 复验渲染后页面 0 条旧死链。
 
 ### feat：蚂蚁阿福推广启用 + 公益广告位重设计 + 备选海报切换 + 手机菜单文案统一 PC（2026-12-05 · 提交 `994ca95b`）
 
 - 站长指令多项合并提交。蚂蚁阿福推广复用原良配位：桌面 ≥1440px 左侧卡片、手机吸底发布真实条高让悬浮球自动上移避让；CTA 只弹二层菜单不跳站（两项可选 + 同窗详情 + 返回，每次打开强制回菜单）；红包口令常量同源。`liangpei-ad.css/js` v18→v19，新增 `assets/ad-afu.svg`。
 - 公益广告位版式重设计走独立补丁 `adslot-redesign.js`：计数器 / 折叠长脚注 / 绿色 CTA，免责声明只搬进 `<details>` 不删原文，不写 z-index、仍在文档流，不碰 `black-card-adslot.js` 的 DOM、链接、弹窗、避让。
-- 备选海报 `?adArt=2/3` 切换脚本 `adslot-art-switch.js` + 两套各 4 桌面 + 4 手机共 16 张 SVG，沿用原图文案零外链、默认 A 版零改动；手机 B 版 `?afuAd=2` 开关 `liangpei-ad-v2.css`。
+- 备选海报 `?adArt=1/2/3` 切换脚本 `adslot-art-switch.js` + 三套各 4 桌面 + 4 手机共 16 张 SVG，沿用原图文案零外链；站长对比 A/B/C 后拍板默认 C 版（无参数即 `?adArt=3`「统一视觉语言」），A/B 可回退，挂载 `?v=1→2`；手机 B 版 `?afuAd=2` 开关 `liangpei-ad-v2.css`。
 - 手机菜单文案统一 PC 端：视频去 ▶、导航用全名、登录「Login GitHub」（含 index.html 内联脚本）、header 三枚 PC 原文、分享「分享本站」；菜单加宽 186/170px，四处源头 ?v bump。
 - 验证：verify 新增 §70–§73 含 9 条故障注入，全量 2664 项全绿；`test-ant-afu-ad.cjs` / `test-adslot-redesign.cjs` 挂 CI；真浏览器 CDP 对照脚本在案。
+
+### feat：友链新增 crab-pain 螃蟹有痛觉吗（2026-12-04 · 提交 `2e96c053`）
+
+- 站长二次改名 one-crab-note → crab-pain 后要求重挂友链：friend-links-footer.js 的 LINKS 新增「螃蟹有痛觉吗？」→ https://dujeongil-galaxy.github.io/crab-pain/ ，位置在投资理财之前（按建仓时间，crab-pain 2026-12-04 最晚）。
+- §36f 的友链顺序数组加入 crab-pain、活 href 断言锁定新域名并禁 one-crab-note 回潮、补一组故障注入；资源缓存号 `friend-links-footer.js?v=21→22`。
+- 隔离 worktree 校验 2619 项全绿（基线 2617 + 2 条新断言）；主工作副本的并行广告改动未触碰。
+
+# 改动记录（CHANGELOG）
+
+本文件记录 **2026-10-13 至今** 本仓库的改动，**严格按时间倒序**。
 
 ### feat：三部法律全文喂给 AI + 删「为什么不买」公告段（2026-12-04 · 提交 `0d4e43c8`）
 

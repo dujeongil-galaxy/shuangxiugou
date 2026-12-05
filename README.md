@@ -1,3 +1,5 @@
+> 语言：**中文** · [English](README.en.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
+
 # 双休购 · ShuangxiuGo
 
 把老板考核你的 KPI，变成打工人考核老板的货币选票。
@@ -38,7 +40,7 @@ GitHub 上搜「双休购」会出来十几个仓库，但其中**只有一半�
 
 ## 📋 数据核实文档
 
-- [员工实测数据核实修改清单](员工实测数据核实修改清单.md)：53 张内置品牌卡 + 143 张自定义卡（共 196 张；其中 1 张虚拟对比卡不计入「收录 195 家」）的「真实双休率 / 平均下班」逐卡证据核实记录，含旧值→新值、证据来源与置信度标注
+- [员工实测数据核实修改清单](员工实测数据核实修改清单.md)：53 张内置品牌卡 + 144 张自定义卡（共 197 张；其中 1 张虚拟对比卡不计入「收录 196 家」）的「真实双休率 / 平均下班」逐卡证据核实记录，含旧值→新值、证据来源与置信度标注
 - [改动记录（CHANGELOG.md）](CHANGELOG.md)：2026-10-13 之后的改动清单，每条附可核验的真实提交哈希
 - [最近更新.md](最近更新.md)：上方「🆕 最近更新」章节的完整版，逐条含改动时间 + 真实提交哈希；**修 bug 时与 README 本节同步更新**（verify §21n 强制）
 - [仓库维护说明（MAINTAINING.md）](MAINTAINING.md)：本仓库 fork 后的改动记录、部署架构要点与已知遗留问题
@@ -255,9 +257,9 @@ Star 只认第一次点亮。系统检测到取消后，即便重新点亮也不
 **55 条完整根因（现象 / 根因 / 修法 / 验证 / 真实提交哈希）见 [BUG-ROOT-CAUSES.md](./BUG-ROOT-CAUSES.md)**，按时间倒序；README 只留最近三条。
 
 **修 bug 三处留痕（§21n 机器反查）**：`README.md` 本节摘要、`BUG-ROOT-CAUSES.md` 新增章节、`最近更新.md` 顶部条目，都要带真实提交哈希与 commit 时间；verify 按 `git log` 最近一次 `fix:` 提交反查，缺一处判红。最近三条：
-- **2026-12-04 · `0d4e43c8`**（feat）：三条来源（人大网劳动法 / 劳动合同法、人社部实施条例）全文喂给 AI，删「为什么不买比呼吁有用」公告段。新建 `legal-corpus.js`（23862 字切 6 块、每块 ≤4000 适配 Worker 上限），`askCF` 走副本拼进 parts 不污染气泡/chatLog，push 即生效免部署。verify §69 十一条含三条故障注入、2617 项全绿，单测 17 项全过，真浏览器确认注入与公告段消失。
+- **2026-12-05 · `d270c83a`**（fix）：代理复检上次 134 条超时链接，118 条转 200；真问题两条——安徽24365 旧域名证书不匹配（证书为 `*.ahbys.com`）改 `www.ahbys.com`；佳木斯 `job0454.com/job/35636` 已停招改站内检索。首页与两个品牌页、JSON 同步，verify §36f-3 回潮断言 + 故障注入，2625 项全绿。
+- **2026-12-05 · `c32766b`**（fix）：全账号链接审计发现三条 404 证据链接（裁判文书旧路由 x2、智联已下架岗位 x1）；改为官网检索入口并保留案号/公司名供核对，四个页面同步，§36f-2 断言 + 故障注入 2622 项全绿。
 - **2026-12-04 · `863d455e`**（fix）：线上 AI 回答太短。Worker 提示词要 `wrangler deploy` 才生效、本机无 CF 凭据，改在前端 `askCF()` 给 `parts[0].text` 注入完整作答要求——push 即生效。走副本不污染气泡/chatLog，question/history 原样。verify §68 七条、2601 项全绿，单测 11 项含两条故障注入。
-- **2026-12-04 · `2edbe56`**（fix）：哈韩友链仍指向已改名的旧域名 `a-reason-for-korea`，点开 404。统一友链脚本 href 改 `why-i-like-korea`、缓存号 v20→v21；verify §36f 锚点/断言同步并加旧域名回潮注入，2603 项全绿。
 
 > 首屏加载遮罩是**设计行为、不是 bug**（见上一节），别照着「修」它。
 
@@ -400,7 +402,7 @@ node scripts/test-render-page.cjs
 > 📦 **依赖说明（2026-11-13）**：`next` / `react` / `react-dom` / `framer-motion` / `tailwindcss-animate` 与 `dev`/`build`/`start`/`lint`/`check-types` 脚本已整体移除，`npm audit` 从 8 项漏洞（1 critical / 5 high / 2 moderate）归零。`app/` 下的 Next.js 源码保留但**不再可构建**——它本来就是与线上无关的两套数据，删依赖不改变任何线上行为。
 > 该文件是工程改动、不涉及前端产物，故 `?v=N` 未动。
 
-> ⚠️ **架构说明（摘要）**：线上部署的是仓库根目录静态产物（`index.html` + `assets/` 下的 bundle 与 css），GitHub Pages 直接发布、不经过构建；`app/` 下的 Next.js 源码未构建成线上页面。卡片数据分两处——53 张内置卡在 `assets/index-YthXZ9eP.js`，143 张自定义卡在根目录 `index.html` 的 `customCardsConfig`；改 bundle 后须把 `?v=N` 加 1，仅改自定义卡不用。
+> ⚠️ **架构说明（摘要）**：线上部署的是仓库根目录静态产物（`index.html` + `assets/` 下的 bundle 与 css），GitHub Pages 直接发布、不经过构建；`app/` 下的 Next.js 源码未构建成线上页面。卡片数据分两处——53 张内置卡在 `assets/index-YthXZ9eP.js`，144 张自定义卡在根目录 `index.html` 的 `customCardsConfig`；改 bundle 后须把 `?v=N` 加 1，仅改自定义卡不用。
 >
 > 完整表格、195 家的口径说明与「非部署副本」提醒见 **[README-详情.md](README-详情.md#architecture)**。
 

@@ -21,7 +21,7 @@
      ③ dating-data-factcheck、④ why-i-like-korea（原 a-reason-for-korea，2026-12-04 仓库改名）；
      ⑤ 其余仓库按建仓时间排（GitHub API created_at）：
         putian-hospital-list 2026-09-30 → etc-fee-comparison 2026-10-05 →
-        chengdu-metro-16-years 2026-11-28；
+        chengdu-metro-16-years 2026-11-28 → crab-pain 2026-12-04；
      ⑥ 投资理财最后（站长 2026-11-29 指令「放这个链接吧，暂时」，挂 formulas.md）。
      不放：QPetGamesWeb（qpet）、根域名 dujeongil-galaxy.github.io、JEV 插件
      （2026-11-19 撤下，站长未要求恢复）。 */
@@ -70,6 +70,11 @@
       href: 'https://dujeongil-galaxy.github.io/chengdu-metro-16-years/',
       text: '成都地铁16年',
       desc: '从 1 条线到 758 公里的线网生长可视化',
+    },
+    {
+      href: 'https://dujeongil-galaxy.github.io/crab-pain/',
+      text: '螃蟹有痛觉吗？',
+      desc: '甲壳类疼痛观察笔记',
     },
     {
       href: 'https://github.com/dujeongil-galaxy/investment-formulas/blob/main/formulas.md',

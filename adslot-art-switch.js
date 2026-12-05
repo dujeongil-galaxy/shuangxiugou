@@ -1,32 +1,35 @@
 /* ==========================================================================
-   公益广告位「备选海报图」切换开关（2026-12-05 本地对比用，未推送）
+   公益广告位「海报图」版本切换（2026-12-05 站长拍板 C 方案为默认）
    --------------------------------------------------------------------------
-   2026-12-05 站长认可重设计后的版式，但对海报图本身不满意，要求先出
-   两个方向的备选稿供对比。本脚本不碰 black-card-adslot.js 的 DOM / 链接 /
-   弹窗 / 轮播，只在 <picture> 里把 <source srcset> 与 <img src> 换成
-   备选图，**默认 A 版完全不动**：
-     ?adArt=2 → B 版「现代插画质感」
-     ?adArt=3 → C 版「统一视觉语言」
+   2026-12-05 站长对比 A/B/C 三套海报后确认：统一使用 C 方案「统一视觉语言」。
+   本脚本不碰 black-card-adslot.js 的 DOM / 链接 / 弹窗 / 轮播，只在 <picture>
+   里把 <source srcset> 与 <img src> 换成对应图，**默认走 C**：
+     无参数 / ?adArt=3 → C 版「统一视觉语言」（默认，四张同一版式）
+     ?adArt=2         → B 版「现代插画质感」（保留对比）
+     ?adArt=1         → A 版原图（现网上那套，保留回退）
    文案、角标、CTA、链接全部沿用原图，一个字不改。
    ========================================================================== */
 (function () {
   'use strict';
 
-  var hits = window.location.search.match(/[?&]adArt=([23])(?:&|$)/);
-  var version = hits ? hits[1] : '';
-  if (version !== '2' && version !== '3') return;
+  var hits = window.location.search.match(/[?&]adArt=([123])(?:&|$)/);
+  var version = hits ? hits[1] : '3';
+  if (version !== '1' && version !== '2' && version !== '3') return;
 
-  var prefix = version === '2' ? 'b' : 'c';
-  var MAP = {
-    'ad-luxiyi.svg': 'ad-art-' + prefix + '-luxiyi.svg',
-    'ad-luxiyi-mobile.svg': 'ad-art-' + prefix + '-luxiyi-mobile.svg',
-    'ad-pangdonglai.svg': 'ad-art-' + prefix + '-pdl.svg',
-    'ad-pangdonglai-mobile.svg': 'ad-art-' + prefix + '-pdl-mobile.svg',
-    'ad-starbucks.svg': 'ad-art-' + prefix + '-sbx.svg',
-    'ad-starbucks-mobile.svg': 'ad-art-' + prefix + '-sbx-mobile.svg',
-    'ad-recruit.svg': 'ad-art-' + prefix + '-recruit.svg',
-    'ad-recruit-mobile.svg': 'ad-art-' + prefix + '-recruit-mobile.svg'
-  };
+  var prefix = version === '3' ? 'c' : (version === '2' ? 'b' : '');
+  var MAP = {};
+  if (prefix) {
+    MAP = {
+      'ad-luxiyi.svg': 'ad-art-' + prefix + '-luxiyi.svg',
+      'ad-luxiyi-mobile.svg': 'ad-art-' + prefix + '-luxiyi-mobile.svg',
+      'ad-pangdonglai.svg': 'ad-art-' + prefix + '-pdl.svg',
+      'ad-pangdonglai-mobile.svg': 'ad-art-' + prefix + '-pdl-mobile.svg',
+      'ad-starbucks.svg': 'ad-art-' + prefix + '-sbx.svg',
+      'ad-starbucks-mobile.svg': 'ad-art-' + prefix + '-sbx-mobile.svg',
+      'ad-recruit.svg': 'ad-art-' + prefix + '-recruit.svg',
+      'ad-recruit-mobile.svg': 'ad-art-' + prefix + '-recruit-mobile.svg'
+    };
+  }
 
   function mapped(url) {
     if (typeof url !== 'string') return '';
