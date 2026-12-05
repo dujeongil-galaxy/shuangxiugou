@@ -1,5 +1,9 @@
 # 踩坑与失效模式报告
 
+## 零之前之四、SVG 当 `<img>` 用时不能外链取图；外链断言要放过 SVG 命名空间（2026-12-05）
+
+把 C 版海报左侧抽象图标换成真实品牌 logo 时，不能直接写 `<image href="./assets/xxx.png">`：SVG 被 `<picture>/<img>` 当图片加载后，浏览器出于安全不解析外部资源，线上会变成空框。要把素材裁好、转 base64 data URI 内嵌进 SVG。另：校验「零外链」的正则 `https?://` 会命中最外层 `xmlns="http://www.w3.org/2000/svg"`，必须排除 `www.w3.org/2000/svg`（沿用 §73b 写法），否则六张图全部假红。桌面和手机 logo 尺寸阈值也要分开写，手机位只有 52px，不能套桌面的 128px。
+
 ## 零之前之三、给 verify 插故障注入时别把正则反斜杠吃掉；跑 verify 必须在仓库根目录（2026-12-05）
 
 把 `copyPhrase:\s*'10元红包'` 这类正则字面量经 Python 字符串二次写入 `verify.mjs` 时，`\s` 被吞成 `//s`，脚本直接 `SyntaxError`；写注入代码要用原始字符串或直接 Edit 复核生成结果。另有一类假红：`§21h-10a` 用 `existsSync('brand/xxx.html')` 按相对路径查文件，站在工作区根目录跑 `node scripts/verify.mjs` 会误报缺品牌页，必须 `cd` 到仓库根目录再跑，pre-push 钩子之所以没踩到是因为它本来就在仓库根执行。

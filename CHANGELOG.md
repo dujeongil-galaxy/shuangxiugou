@@ -1,3 +1,10 @@
+### feat：C 版公益海报放大替换真实品牌 logo（2026-12-05 · 提交 `509363b7`）
+
+- 站长圈出公益广告卡左侧 logo 位置，要求所有品牌 logo 放大并替换。C 版三张品牌海报（桌面 + 手机）左侧抽象图标改为仓库已有真实素材：`assets/luxiyi.jpg`（裁白边）、`assets/pdl.png`（裁到 DL / 胖东来字样）、`assets/starbucks.svg`（矢量原样），全部内嵌 base64；SVG 当 `<img>` 加载时不会外链取图，零站外依赖。
+- 桌面 logo 展示宽 128–204px；手机顶部色带 62→78px，logo 42→52px，陆喜依用 `slice` 在方形位聚焦人物面部。文案、CTA、链接与轮播结构未动。
+- `adslot-art-switch.js` 海报图缓存号 v2→v3，首页挂载 v3→v4；verify §73 新增素材来源 / MIME / 宽度阈值 / 缓存号断言与删除素材标记的故障注入（`noLink` 正则排除 SVG 命名空间，手机与桌面宽度阈值分开）。
+- 验证：`node scripts/verify.mjs` 2690 项全绿；`test-adslot-redesign` 14、`test-adslot` 71、`test-adslot-mobile` 41 全过；CDP 桌面 + 手机四张卡截图显示 logo 清晰、无裁切、无页面异常。仅本地提交，未推送。
+
 ### chore：红包口令统一为 10元红包并新增明文校验（2026-12-05 · 提交 `b2ef7b69`）
 
 - 站长看蚂蚁阿福弹窗截图后纠正：「就是 10元红包，不是 {10元红包}」。`liangpei-ad.js` 的详情标题、菜单副文案、正文与 `CONFIG.copyPhrase` 全部改为明文 `10元红包`，复制按钮文案不变；`liangpei-ad.css/js` 缓存号 v19→v20。
