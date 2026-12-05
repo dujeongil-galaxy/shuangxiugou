@@ -1,3 +1,11 @@
+### feat：新增周记虾铺 U 级卡（2026-12-05 · 提交 `7581e66a`）
+
+- 站长提供抖音线索《餐馆卖"火烧活狗"？当街把小狗放在火上烤》，要求查询周记虾铺双休并建卡备注、末尾推螃蟹站。查询结论：第三方地图标注营业时间 17:00–次日 05:00（夜宵）、未标注双休；12-03（周四）晚照常营业；12-04 开福区市监局通报店铺已暂停营业。无可采信排班/月休口径，按「证据缺失即 U 级」记 U 级，不估算双休率、不填平均下班时间。
+- 新增 `brand/zhoujixiapu.html` 详情页、首页 `zhoujixiapu-card` 卡配置、noscript 清单、证据公示区、projects 索引与 sitemap；`data/recent-brands.json` 登记（registeredAt 2026-12-05），重跑 gen-evidence-board / gen-pinyin-index / gen-recent-brands 三个生成器。
+- 抖音线索按江苏科盛先例只登记在卡面 `cardNote` 备注栏，末尾推螃蟹站 https://dujeongil-galaxy.github.io/crab-pain/ ，不进证据链、不用于定档；证据来源只收地图平台信息、官方通报与媒体报道，均不含工时口径。
+- 全站计数联动：收录 195→196 家、卡片 196→197 张（53 内置 + 144 自定义）、证据 577→580 条；bundle 顶部「收录品牌」与 tab 角标 195→196（仅换数字，长度不变）；缓存号 pinyin 29→30、recent-data 4→5、u-grade-patch 24→25；U_BRANDS 名单加入周记虾铺。
+- verify 新增 §59 六条断言（U 级/双休未核实/线索只进备注/推螃蟹站/证据链隔离/故障注入）；卡数、证据数、文档口径、meta 的故障注入反例同步到新数字；`_wait-cards.cjs` 的 min 改为从 index.html 动态读取并补「数量稳定即收尾」兜底，消除新增卡就要手改 175 的旧隐患。`node scripts/verify.mjs --quiet` 全量通过。
+
 ### fix：代理复检补修两条证据链接（2026-12-05 · 提交 `d270c83a`）
 
 - 站长打开代理后复检上次 134 条超时链接：118 条转 200；YouTube / Prime Video / 牛客 / HamiVideo 等确认存活；韩文维基那 404 是抓取时括号被截断的误报，补全后 200；EET 两站 405/超时是反爬，正文可取。
