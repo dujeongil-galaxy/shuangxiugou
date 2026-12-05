@@ -1,3 +1,9 @@
+### fix：代理复检补修两条证据链接（2026-12-05 · 提交 `d270c83a`）
+
+- 站长打开代理后复检上次 134 条超时链接：118 条转 200；YouTube / Prime Video / 牛客 / HamiVideo 等确认存活；韩文维基那 404 是抓取时括号被截断的误报，补全后 200；EET 两站 405/超时是反爬，正文可取。
+- 真问题两条：安徽24365 旧域名 `24365.ah.smartedu.cn` 证书域名不匹配（证书为 `*.ahbys.com`），改 `https://www.ahbys.com/Job.html?jid=302288&cid=52098`；佳木斯人才市场 `job0454.com/job/35636` 已标「已停招」，改站内检索 `https://job0454.com/search?keyword=沪上阿姨`，链接文字注明原岗位已停招。
+- 同步 `index.html`、`brand/wps.html`、`brand/hushangayi.html`、`data/imported-brands.json`；verify 新增 §36f-3（旧链接不得回潮 + 新入口必须在页内 + 1 组故障注入），2625 项全绿。压缩 bundle 未改。
+
 ### fix：修复 3 条 404 证据链接（2026-12-05 · 提交 `c32766be`）
 
 - 全账号链接审计（844 条外链 + 258 条站内链接）：本站三条证据链接确认 404——裁判文书网旧路由 `id=202403101894` / `id=202404118291` 两条，智联岗位 `CC315847110J40833442707` 一条。友链（含 crab-pain、why-i-like-korea）全部 200，无死链。
