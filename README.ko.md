@@ -1,4 +1,5 @@
 > 언어: **한국어** · [中文](README.md) · [English](README.en.md) · [日本語](README.ja.md)
+> **README 동기화 규칙(2026-12-05 추가, 장기 유효)**: 중국어 README를 업데이트하면 다른 언어 README(English / 日本語 / 한국어)도 같은 변경에서 번역 및 업데이트해야 합니다. 중국어 원문만 수정하고 번역을 이전 버전으로 남기는 것은 허용되지 않습니다.
 
 # ShuangxiuGo · ShuangxiuGo
 

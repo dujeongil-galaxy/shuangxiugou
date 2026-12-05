@@ -1,4 +1,5 @@
 > 言語：**日本語** · [中文](README.md) · [English](README.en.md) · [한국어](README.ko.md)
+> **README 同期ルール（2026-12-05 追加・長期有効）**：中国語 README を更新した場合、他言語の README（English / 日本語 / 한국어）も同じ変更で翻訳・更新しなければなりません。中国語の原文だけを更新し、訳文を古いまま残すことは禁止です。
 
 # ShuangxiuGo · ShuangxiuGo
 

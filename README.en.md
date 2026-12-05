@@ -1,4 +1,5 @@
 > Language: **English** · [中文](README.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
+> **README sync rule (added 2026-12-05, long-term)**: whenever the Chinese README is updated, all other language READMEs (English / 日本語 / 한국어) must be translated and updated in the same change. Updating only the Chinese source and leaving translations at an older version is not allowed.
 
 # ShuangxiuGo · ShuangxiuGo
 
