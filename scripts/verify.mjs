@@ -586,8 +586,8 @@ check(virtual2e === 1, '虚拟对比卡恰 1 张（口径排除依据，id 变�
 // 这个数不是「随便写死」：它同时被 §2e 的四格统计、brand/ 页数、公告栏数字三处引用，
 // 任何一处生成器漏跑都会在这里对不上，所以必须保留为硬断言。
 const IMPORTED_CARD_COUNT = 119;
-check(customPairs2e.length === 24 + IMPORTED_CARD_COUNT,
-  `能解析全部自定义卡（${24 + IMPORTED_CARD_COUNT} 张 = 24 张手工卡含联通/小米汽车/广汽丰田/网易游戏/茶瀑布 + ${IMPORTED_CARD_COUNT} 张导入卡（104 榜单 + 陆喜依 / 沪上阿姨等独立来源））`,
+check(customPairs2e.length === 25 + IMPORTED_CARD_COUNT,
+  `能解析全部自定义卡（${25 + IMPORTED_CARD_COUNT} 张 = 25 张手工卡含联通/小米汽车/广汽丰田/网易游戏/茶瀑布 + ${IMPORTED_CARD_COUNT} 张导入卡（104 榜单 + 陆喜依 / 沪上阿姨等独立来源））`,
   '实际 ' + customPairs2e.length);
 check(headerStat('收录品牌', 'text-slate-400 text-\\[11px\\]') === statTotal,
   '顶部「收录品牌」= 实名企业卡总数', '页面 ' + headerStat('收录品牌', 'text-slate-400 text-\\[11px\\]') + ' / 计算 ' + statTotal + '（改 bundle 顶部统计常数）');
@@ -1541,8 +1541,8 @@ if (cfgBlock) {
   }
 }
 const CUSTOM_COUNT = customCards.length;
-check(CUSTOM_COUNT === 24 + IMPORTED_CARD_COUNT,
-  `自定义卡 ${CUSTOM_COUNT} 张（23 张手工 + ${IMPORTED_CARD_COUNT} 张导入；2026-11-02 批量导入，2026-11-03 增联通 B 级，2026-11-08 增陆喜依 S 级，2026-11-12 增广发银行/四川天府银行 A 级 + 零跑汽车 C 级，2026-11-13 增小米汽车（建卡 C 级、同日站长人工介入上调 B 级）+ 广汽丰田 B 级，2026-11-19 增 8 家国产新能源车企，2026-11-20 增网易游戏 B 级）`);
+check(CUSTOM_COUNT === 25 + IMPORTED_CARD_COUNT,
+  `自定义卡 ${CUSTOM_COUNT} 张（24 张手工 + ${IMPORTED_CARD_COUNT} 张导入；2026-11-02 批量导入，2026-11-03 增联通 B 级，2026-11-08 增陆喜依 S 级，2026-11-12 增广发银行/四川天府银行 A 级 + 零跑汽车 C 级，2026-11-13 增小米汽车（建卡 C 级、同日站长人工介入上调 B 级）+ 广汽丰田 B 级，2026-11-19 增 8 家国产新能源车企，2026-11-20 增网易游戏 B 级）`);
 
 // 2026-11-19：8 家国产新能源车企卡（紧跟时事建卡，站长定级 + 招聘 JD 标注来源采信）。
 // 锁定 id/档位/详情页，删卡、改档或漏页都判红；评级按公开证据口径，非本站实测。
@@ -6517,9 +6517,9 @@ section('21b-2. 安全事件默认收起 + 分享弹窗接线');
     'README 留痕一句话略过且不提对方名称',
     '留痕缺失或写出对方名称 → 不符合「直接一句话略过」的最新指令');
   // 脚本缓存号：改 u-grade-patch.js 必须同步 ?v=，否则线上仍是旧抵制区
-  check(/u-grade-patch\.js\?v=24/.test(idxUgp)
+  check(/u-grade-patch\.js\?v=25/.test(idxUgp)
     && !/u-grade-patch\.js\?v=23/.test(idxUgp),
-    'index.html 引用 u-grade-patch.js?v=24（缓存号已随改动同步 +1）',
+    'index.html 引用 u-grade-patch.js?v=25（缓存号已随改动同步 +1）',
     '漏 bump ?v 或仍写旧值 → 浏览器命中旧缓存，新抵制区不生效');
 }
 
@@ -8435,8 +8435,8 @@ section('21c. 首页滑到底部按钮');
   check(/'D 级'/.test(rowTexts) && /'U 级'/.test(rowTexts),
     'stat-filter.js 评级行互斥枚举含「D 级」「U 级」（点 D/U 清五格筛选）',
     'stat-filter 没跟上 → 点 D/U 不清四格筛选，两套过滤层互相覆盖出现空面板');
-  check(/u-grade-patch\.js\?v=24/.test(idx) && /stat-filter\.js\?v=9/.test(idx),
-    'u-grade-patch.js?v=24 / stat-filter.js?v=9（缓存号已随内容 bump；11-16 锚点直达站长备注）',
+  check(/u-grade-patch\.js\?v=25/.test(idx) && /stat-filter\.js\?v=9/.test(idx),
+    'u-grade-patch.js?v=25 / stat-filter.js?v=9（缓存号已随内容 bump；11-16 锚点直达站长备注）',
     '缓存号没 bump → 用户拿旧补丁，D/U 按钮注入不生效（2026-11-01 拼音索引同类事故）');
   // 2026-11-03 站长实测 bug：点「D 级 / U 级」后拼音搜索框整块消失。
   // 根因：CARD_SEL（div.bg-white.rounded-2xl.border）命中面比品牌卡宽，
@@ -8873,7 +8873,7 @@ section('21c. 首页滑到底部按钮');
 // 无一手可核验证据，按「员工自述、待核实」单列登记，不替换西南已核实口径，
 // 也不据此单独改判 C 级。蜜雪是内置卡（bundle 不可改），故独立补丁
 // mixue-region-note.js 在渲染层挂红框；详情页是真相源，证据公示区由生成器同步
-// （ev-mixue 5 条、全站 577 条）。
+// （ev-mixue 5 条、全站 580 条）。
 // 隐私红线：不展示聊天截图，不记录昵称/账号/城市/门店等可识别信息。
 // 三层强制：静态断言 + 故障注入（全判红）+ CHANGELOG / 最近更新 / README 三处记账。
 {
@@ -8911,8 +8911,8 @@ section('21c. 首页滑到底部按钮');
     && /员工自述、待核实/.test(detailT),
     '§21t 详情页写明西南 4 天 / 华北员工自述 2 天且华北标为待核实');
   const evMixueT = idxT.slice(idxT.indexOf('id="ev-mixue"'), idxT.indexOf('id="ev-mixue"') + 240);
-  check(/data-n="5" data-l="3"/.test(evMixueT) && /data-ev-total="577"/.test(idxT),
-    '§21t 公示区由生成器同步：ev-mixue 5 条证据 / 全站 577 条');
+  check(/data-n="5" data-l="3"/.test(evMixueT) && /data-ev-total="580"/.test(idxT),
+    '§21t 公示区由生成器同步：ev-mixue 5 条证据 / 全站 580 条');
   check(/华北地区门店员工自述：两天公休（月休 2 天）（待核实）/.test(detailT)
     && /华北地区门店员工自述：两天公休（月休 2 天）（待核实）/.test(idxT)
     && /华北月休 2 天口径更紧/.test(detailT),
@@ -8947,7 +8947,7 @@ section('21c. 首页滑到底部按钮');
 // 2026-11-30 唯一例外：茶百道经站长线下核实改大学城两家门店学期内月休 3 天，
 // 原「西南地区门店月休 4 天」口径作废，详见 §23n（本段其余品牌断言不变）。
 // 内置卡数据在压缩 bundle 不能改 → 独立 DOM 补丁 tea-region-note.js + 复用
-// luckin-note-patch.js；详情页是真相源，证据公示区由生成器同步（577 条）。
+// luckin-note-patch.js；详情页是真相源，证据公示区由生成器同步（580 条）。
 {
   const idxU = read('index.html');
   const bundleU = read('assets/index-YthXZ9eP.js');
@@ -8995,9 +8995,9 @@ section('21c. 首页滑到底部按钮');
     '§21u 瑞幸补丁工时政策栏同步加西南地区限定');
 
   // ④ 公示区由生成器同步：证据总数不变，喜茶证据标题带地区
-  check(/data-ev-total="577"/.test(idxU)
+  check(/data-ev-total="580"/.test(idxU)
     && /站长线下核实：西南地区门店月休 4 天/.test(idxU),
-    '§21u 证据公示区已同步：577 条且喜茶证据标题带地区');
+    '§21u 证据公示区已同步：580 条且喜茶证据标题带地区');
   // ⑤ 铁律：压缩 bundle 里旧文案一字未动（新口径全在渲染层/详情页）
   check(/站长线下核实六休一（月休 4 天）/.test(bundleU)
     && !/西南地区门店线下一手核实：月休 4 天/.test(bundleU),
@@ -11871,9 +11871,9 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     '§37a 数据文件与 JSON 完全一致（最新 5 条、顺序一致）',
     '改了 JSON 没重跑生成器 → 面板展示的还是旧清单');
 
-  check(/<script defer src="\.\/recent-brands-data\.js\?v=4"><\/script>/.test(idx37a)
+  check(/<script defer src="\.\/recent-brands-data\.js\?v=5"><\/script>/.test(idx37a)
     && /<script defer src="\.\/recent-brands\.js\?v=3"><\/script>/.test(idx37a),
-    '§37a 首页按序挂载数据文件与补丁脚本（data ?v=4 / 补丁 ?v=3）',
+    '§37a 首页按序挂载数据文件与补丁脚本（data ?v=5 / 补丁 ?v=3）',
     '脚本没挂或顺序反了 → 补丁读不到数据，按钮静默不出现');
   check(/最新新增的企业<\/button>/.test(js37a) && /<b>最新新增的企业<\/b>/.test(js37a)
     && (js37a.match(/最新新增的企业/g) || []).length >= 3 && /getElementById\(BTN_ID\)/.test(js37a),
@@ -12696,8 +12696,8 @@ section('38. QQ 浏览器 UA 拦截扩围 + 李跳跳微信文章存档');
   check(/keywords: \['问界（赛力斯）', '华为汽车', '华为问界'/.test(idxWj)
       && /"wenjie-card": \[[^\]]*"华为汽车"[^\]]*"华为问界"/.test(aliasFile39)
       && /"id":"wenjie-card"[\s\S]{0,900}"华为汽车"/.test(pinyinIdx39)
-      && /pinyin-index\.js\?v=29/.test(idxWj),
-    '§39n 问界卡关键词与拼音别名含「华为汽车/华为问界」，索引已重建且 ?v=29 破缓存',
+      && /pinyin-index\.js\?v=30/.test(idxWj),
+    '§39n 问界卡关键词与拼音别名含「华为汽车/华为问界」，索引已重建且 ?v=30 破缓存',
     '别名或重建缺失 → 搜「华为汽车」「华为问界」命中不了问界卡，站长说的「不智能」重现');
 
   // 2026-11-20 站长提供 @界面新闻 长城落实双休抖音视频，去核实后登记进长城汽车卡。
@@ -14091,7 +14091,7 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   check(!/河南人/.test(src58) && !/douyin/.test(src58),
     '§58d 证据来源清单只有工商公示信息，抖音线索未混入证据链');
 
-  const cardBad = card58.replace("grade: 'U级'", "grade: 'S级'");
+  const cardBad = card58.split("grade: 'U级'").join("grade: 'S级'");
   const srcBad = src58 + '<li>抖音线索：招聘不要河南人</li>';
   check(!/grade: 'U级'/.test(cardBad) && /grade: 'S级'/.test(cardBad),
     '§58e 故障注入：把 U 级改成 S 级后档位断言判红');
@@ -14232,7 +14232,7 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
 }
 
 // ---------- 62. meta description 数字口径与公示区实况一致（2026-12-03 AdSense 复审整改） ----------
-// 站长指出：meta 写 173 家 / 416 条，但公示区可见正文与 brand/ 实况是 195 家 / 577 条。
+// 站长指出：meta 写 173 家 / 416 条，但公示区可见正文与 brand/ 实况是 196 家 / 580 条。
 // Google 抓取时 meta 与可见正文数字矛盾，属「不可靠声明」风险。机器钉死：
 // ① meta 数字与公示区 data-ev-total 同源；② 旧数字 173/416 不得回潮。
 // 注释里的 193/553 爬虫看不到，不纳入断言（那是生成器注释，另案处理）。
@@ -14242,19 +14242,19 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   const seo62 = (idx62.match(/<meta name="description" content="([^"]*)"/) || [])[1] || '';
   const total62 = (idx62.match(/data-ev-total="(\d+)"/) || [])[1] || '';
 
-  check(/195 家企业/.test(seo62) && /577 条证据/.test(seo62),
-    '§62a meta description 写 195 家 / 577 条（与公示区实况一致）');
-  check(total62 === '577',
-    '§62b 公示区 data-ev-total 为 577（与 meta 数字同源）');
+  check(/196 家企业/.test(seo62) && /580 条证据/.test(seo62),
+    '§62a meta description 写 196 家 / 580 条（与公示区实况一致）');
+  check(total62 === '580',
+    '§62b 公示区 data-ev-total 为 580（与 meta 数字同源）');
   check(!/173|416/.test(seo62),
     '§62c meta description 不含旧数字 173 / 416（防止口径回潮）');
 
   // 故障注入：meta 退回旧数字 / 公示区数字被改 → 对应断言必须判红。
-  const seoBad62 = seo62.replace('195 家企业', '173 家企业').replace('577 条证据', '416 条证据');
-  check(!/195 家企业/.test(seoBad62) && /173|416/.test(seoBad62),
+  const seoBad62 = seo62.replace('196 家企业', '173 家企业').replace('580 条证据', '416 条证据');
+  check(!/196 家企业/.test(seoBad62) && /173|416/.test(seoBad62),
     '§62d 故障注入：meta 退回旧数字后一致断言判红');
-  const totalBad62 = total62.replace('577', '553');
-  check(totalBad62 !== '577',
+  const totalBad62 = total62.replace('580', '553');
+  check(totalBad62 !== '580',
     '§62e 故障注入：公示区数字被改成旧值后同源断言判红');
 }
 
@@ -14658,7 +14658,7 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
 
 // ---------- 65. README 摘要与全家数字口径整理（2026-12-04） ----------
 // 整理三件事：导航章节误插的逐条更新记录外移、最近更新摘要与标题声明的条数对齐、
-// README / README-详情 / 核实清单三处的卡片与收录数字回到同一口径（196 张 / 195 家）。
+// README / README-详情 / 核实清单三处的卡片与收录数字回到同一口径（197 张 / 196 家）。
 // 规则不能只写文档：本节机器钉死，三条故障注入分别验证回流会判红。
 {
   const rd65 = read('README.md');
@@ -14691,12 +14691,12 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     '§65c README 无过期的卡片合计 / bundle 版本号 / 收录家数硬编码');
 
   // 4) 三处口径同源：卡片 53+143=196，虚拟卡一张，实际收录 195 家
-  check(/53 张内置品牌卡 \+ 143 张自定义卡（共 196 张/.test(rd65)
-    && /合计 196 张（53 内置 \+ 143 自定义）/.test(det65)
-    && /实际收录企业 195 家/.test(det65)
-    && /53 张内置卡 \+ 143 张自定义卡 = 196 张/.test(cl65)
-    && /收录 195 家/.test(cl65),
-    '§65d README / README-详情 / 核实清单三处卡片与收录口径同源（196 张 / 195 家）');
+  check(/53 张内置品牌卡 \+ 144 张自定义卡（共 197 张/.test(rd65)
+    && /合计 197 张（53 内置 \+ 144 自定义）/.test(det65)
+    && /实际收录企业 196 家/.test(det65)
+    && /53 张内置卡 \+ 144 张自定义卡 = 197 张/.test(cl65)
+    && /收录 196 家/.test(cl65),
+    '§65d README / README-详情 / 核实清单三处卡片与收录口径同源（197 张 / 196 家）');
 
   // 5) 故障注入：局部反例必须让对应断言真的失败
   const rd65Extra = huSec + '\n- **2026-12-03 · 提交 `b287a1fc`**（chore）：更早一条。';
@@ -14705,7 +14705,7 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   const navBad65 = navSec + '\n- 2026-11-29 · 提交 `03d9da68` —— 错位记录。';
   check(/20\d\d-\d\d-\d\d · 提交 `[0-9a-f]{7,}`/.test(navBad65),
     '§65f 故障注入：更新记录回流导航章节后断言判红');
-  const rd65Old = rd65.replace('共 196 张', '共 191 张').replace('195 家', '192 家');
+  const rd65Old = rd65.replace('共 197 张', '共 191 张').replace('196 家', '192 家');
   check(/共 191 张/.test(rd65Old) && /192 家/.test(rd65Old),
     '§65g 故障注入：旧数字回潮后口径断言判红');
 }
@@ -14845,6 +14845,35 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   const idx69Back = idx69.replace('</span><!-- /notice -->', '</span><!-- /notice --><span id="sxg-vote-notice">为什么不买比呼吁有用</span>');
   check(idx69Back.includes('sxg-vote-notice'),
     '§69k 故障注入：把公告段加回后 §69h 断言判红');
+}
+
+// ---------- 59. 周记虾铺建卡（站长拍板：夜宵店双休未核实 / 抖音线索只进备注 / 不进证据链） ----------
+{
+  section('59. 周记虾铺建卡口径');
+  const idx59 = read('index.html');
+  const dt59 = read('brand/zhoujixiapu.html');
+  const pos59 = idx59.indexOf("id: 'zhoujixiapu-card'");
+  if (pos59 < 0) throw new Error('zhoujixiapu-card missing');
+  const card59 = idx59.slice(pos59, idx59.indexOf('// ==IMPORTED-CARDS-END==', pos59));
+  const ev59 = idx59.slice(idx59.indexOf('id="ev-zhoujixiapu"'), idx59.indexOf('id="ev-zhoujixiapu"') + 240);
+
+  check(/grade: 'U级'/.test(card59) && /doubleRestRate: null/.test(card59)
+    && /data-g="U"/.test(ev59) && /U 级评级/.test(dt59),
+    '§59a 周记虾铺记 U 级、双休率留空，首页公示区与详情页档位一致');
+  check(/未核实/.test(card59) && /17:00/.test(card59)
+    && /不以「查不到」代替「没有」/.test(dt59),
+    '§59b 夜宵店营业时间如实登记，双休口径标未核实、不以查不到代替没有');
+  check(/cardNoteTitle/.test(card59) && /火烧活狗/.test(card59)
+    && /Ek4WQYW2oZ4/.test(card59) && /不进入证据链/.test(card59),
+    '§59c 抖音火烧活狗线索只登记在卡面备注栏、按站长口径记为真话且不进证据链');
+  check(/crab-pain/.test(card59),
+    '§59d 备注末尾推螃蟹站 crab-pain');
+  const src59 = dt59.slice(dt59.indexOf('<h2>证据来源</h2>'), dt59.indexOf('同为 U 级的其他品牌'));
+  check(!/火烧活狗/.test(src59) && !/douyin/.test(src59),
+    '§59e 证据来源清单不含抖音线索，线索未混入证据链');
+  const bad59 = card59.replace("grade: 'U级'", "grade: 'S级'");
+  check(!/grade: 'U级'/.test(bad59) && /grade: 'S级'/.test(bad59),
+    '§59f 故障注入：把 U 级改成 S 级后档位断言判红');
 }
 
 // ---------- 汇总 ----------

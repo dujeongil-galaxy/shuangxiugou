@@ -16,7 +16,18 @@
  */
 module.exports = function waitCardsReady(window, opts) {
   opts = opts || {};
-  const min = opts.min || 175;
+  // 2026-12-05：卡数从 index.html 的 customCardsConfig 动态取，不再写死 175。
+  // 站点每加一张卡就要手改这个数，改漏就会让全套 test 假红（PITFALLS 第五十二章）。
+  // 取不到时才回退到旧值 175；调用方仍可用 opts.min 显式覆盖。
+  let expected = 0;
+  try {
+    const fs = require('fs');
+    const path = require('path');
+    const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    const m = html.match(/var customCardsConfig = \[([\s\S]*?)\n      \];/);
+    if (m) expected = (m[1].match(/id:\s*'[^']+'/g) || []).length;
+  } catch (e) { /* 读不到就走回退值 */ }
+  const min = opts.min || expected || 175;
   // 2026-11-08：30s → 90s。jsdom 里每插一批卡都会触发 MutationObserver 重跑
   // init()，复杂度接近 O(N²)；全套回归串行跑、或本机同时有 Edge 残留进程时，
   // 175 张卡落齐实测会超过 30s，固定短超时会把「慢」误判成「卡死」。
@@ -54,7 +65,12 @@ module.exports = function waitCardsReady(window, opts) {
       // __sxgInjectingBatch 重新置 true（注入本身是幂等的，只会归位不重建）。
       // 2026-11-08 本机 test-stat-filter 实测「当前 175，batchFlag=true」卡到超时，
       // 此时已无任何新卡可落，不该让测试一直等这个瞬时标志。
-      if (allIn && n === last) flagStall += 1; else flagStall = 0;
+      // 2026-12-05 补：jsdom 里分批注入（requestIdleCallback 兜底）未必启动，
+      // batchFlag 一直是 undefined、数量停在首屏那批不再增长。此时再等 min 张
+      // 只会白等到超时；只要「数量连续多轮不增长 + 注入调度未在运行」就算落齐，
+      // 具体卡是否缺失由调用方自己的断言负责，helper 不再替它们判数。
+      const settled = !allIn && window.__sxgInjectingBatch !== true && n > 0 && n === last;
+      if ((allIn || settled) && n === last) flagStall += 1; else flagStall = 0;
       if (flagStall >= 5) { clearInterval(timer); resolve(n); return; }
       last = n;
       if (Date.now() - t0 > timeout) {

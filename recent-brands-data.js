@@ -2,8 +2,17 @@
    真相源：data/recent-brands.json（新增登记后重跑生成器）。*/
 window.__SXG_RECENT__ = {
   "displayCount": 5,
-  "total": 11,
+  "total": 12,
   "items": [
+    {
+      "slug": "zhoujixiapu",
+      "name": "周记虾铺",
+      "date": "2026-12-05",
+      "kind": "新增品牌卡（证据不足）",
+      "grade": "U",
+      "note": "夜宵店营业时间 17:00–次日 05:00、未标注双休，双休口径无可采信公开证据，判 U 级；抖音线索只进备注栏",
+      "href": "brand/zhoujixiapu.html"
+    },
     {
       "slug": "chabupu",
       "name": "茶瀑布",
@@ -39,15 +48,6 @@ window.__SXG_RECENT__ = {
       "grade": "C",
       "note": "制造端两班倒、做六休一（月休 4 天）；销售端 4S 店接受晚间与周末工作",
       "href": "brand/bozhi.html"
-    },
-    {
-      "slug": "jd-waimai",
-      "name": "京东外卖",
-      "date": "2026-11-29",
-      "kind": "新增品牌卡",
-      "grade": "C",
-      "note": "平台方口径：全职骑手每月休 4 天，签劳动合同 + 五险一金",
-      "href": "brand/jd-waimai.html"
     }
   ]
 };
