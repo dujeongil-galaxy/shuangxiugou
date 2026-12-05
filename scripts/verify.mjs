@@ -10767,6 +10767,33 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     '注入后仍全绿 → 断言是摆设');
 }
 
+// ---------- 36f-3. 代理复检补充：证书错误域名 + 已停招岗位（2026-12-05） ----------
+{
+  const DEAD36k = [
+    'https://24365.ah.smartedu.cn/Job.html?jid=302288',
+    'https://job0454.com/job/35636',
+  ];
+  const LIVE36k = [
+    'https://www.ahbys.com/Job.html?jid=302288&amp;cid=52098',
+    'https://job0454.com/search?keyword=%E6%B2%AA%E4%B8%8A%E9%98%BF%E5%A7%A8',
+  ];
+  const files36k = ['index.html', 'brand/wps.html', 'brand/hushangayi.html', 'data/imported-brands.json'];
+  const joined36k = files36k.map((f) => read(f)).join('\n');
+  check(DEAD36k.every((u) => !joined36k.includes(u)),
+    '§36f-3 证书错误域名与已停招岗位链接不得回潮',
+    '旧链接回潮 → 访客遇证书错误或已停招岗位');
+  check(LIVE36k.every((u) => joined36k.includes(u)),
+    '§36f-3 替换后的安徽24365 HTTPS 域名与佳木斯站内检索入口必须在页内',
+    '新入口丢失 → 访客失去可访问证据路径');
+  const mutated36k = joined36k
+    .replace('https://www.ahbys.com/Job.html?jid=302288&amp;cid=52098',
+      DEAD36k[0] + '&amp;cid=52098')
+    .replace('https://job0454.com/search?keyword=%E6%B2%AA%E4%B8%8A%E9%98%BF%E5%A7%A8', DEAD36k[1]);
+  check(DEAD36k.some((u) => mutated36k.includes(u)),
+    '§36f-3 故障注入：旧链接回潮后主断言判红',
+    '注入后仍全绿 → 断言是摆设');
+}
+
 // ---------- 36g. 手机端：内容避让右侧悬浮按钮组（穿模规则写死，2026-11-11 站长） ----------
 {
   const mfc36g = exists('mobile-fixes.css') ? stripCssComments(read('mobile-fixes.css')) : '';
