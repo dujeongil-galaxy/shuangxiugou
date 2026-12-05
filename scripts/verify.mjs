@@ -8884,7 +8884,7 @@ section('21c. 首页滑到底部按钮');
 // 无一手可核验证据，按「员工自述、待核实」单列登记，不替换西南已核实口径，
 // 也不据此单独改判 C 级。蜜雪是内置卡（bundle 不可改），故独立补丁
 // mixue-region-note.js 在渲染层挂红框；详情页是真相源，证据公示区由生成器同步
-// （ev-mixue 5 条、全站 580 条）。
+// （ev-mixue 5 条、全站 581 条）。
 // 隐私红线：不展示聊天截图，不记录昵称/账号/城市/门店等可识别信息。
 // 三层强制：静态断言 + 故障注入（全判红）+ CHANGELOG / 最近更新 / README 三处记账。
 {
@@ -8922,8 +8922,8 @@ section('21c. 首页滑到底部按钮');
     && /员工自述、待核实/.test(detailT),
     '§21t 详情页写明西南 4 天 / 华北员工自述 2 天且华北标为待核实');
   const evMixueT = idxT.slice(idxT.indexOf('id="ev-mixue"'), idxT.indexOf('id="ev-mixue"') + 240);
-  check(/data-n="5" data-l="3"/.test(evMixueT) && /data-ev-total="580"/.test(idxT),
-    '§21t 公示区由生成器同步：ev-mixue 5 条证据 / 全站 580 条');
+  check(/data-n="5" data-l="3"/.test(evMixueT) && /data-ev-total="581"/.test(idxT),
+    '§21t 公示区由生成器同步：ev-mixue 5 条证据 / 全站 581 条');
   check(/华北地区门店员工自述：两天公休（月休 2 天）（待核实）/.test(detailT)
     && /华北地区门店员工自述：两天公休（月休 2 天）（待核实）/.test(idxT)
     && /华北月休 2 天口径更紧/.test(detailT),
@@ -8958,7 +8958,7 @@ section('21c. 首页滑到底部按钮');
 // 2026-11-30 唯一例外：茶百道经站长线下核实改大学城两家门店学期内月休 3 天，
 // 原「西南地区门店月休 4 天」口径作废，详见 §23n（本段其余品牌断言不变）。
 // 内置卡数据在压缩 bundle 不能改 → 独立 DOM 补丁 tea-region-note.js + 复用
-// luckin-note-patch.js；详情页是真相源，证据公示区由生成器同步（580 条）。
+// luckin-note-patch.js；详情页是真相源，证据公示区由生成器同步（581 条）。
 {
   const idxU = read('index.html');
   const bundleU = read('assets/index-YthXZ9eP.js');
@@ -9006,9 +9006,9 @@ section('21c. 首页滑到底部按钮');
     '§21u 瑞幸补丁工时政策栏同步加西南地区限定');
 
   // ④ 公示区由生成器同步：证据总数不变，喜茶证据标题带地区
-  check(/data-ev-total="580"/.test(idxU)
+  check(/data-ev-total="581"/.test(idxU)
     && /站长线下核实：西南地区门店月休 4 天/.test(idxU),
-    '§21u 证据公示区已同步：580 条且喜茶证据标题带地区');
+    '§21u 证据公示区已同步：581 条且喜茶证据标题带地区');
   // ⑤ 铁律：压缩 bundle 里旧文案一字未动（新口径全在渲染层/详情页）
   check(/站长线下核实六休一（月休 4 天）/.test(bundleU)
     && !/西南地区门店线下一手核实：月休 4 天/.test(bundleU),
@@ -10385,19 +10385,22 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
   //   ① news-incident-patch.js 里出现 http(s) 的只有这一个 URL（白名单不许自行扩大）；
   //   ② 外链必须 rel="nofollow noopener" + target="_blank"（§30e 外链纪律）；
   //   ③ 详情页 brand/lixiang.html 同步登记同一条链接（站规：备注栏内容同步证据链）。
-  const newsLinks32 = [...news32.matchAll(/https?:\/\/[^'"\s)]+/g)].map((x) => x[0]);
+  const newsLinks32 = [...news32.matchAll(/href: '(https?:\/\/[^'"\s)]+)'/g)].map((x) => x[1]);
   check(news32.length > 0
-    && /<script defer src="\.\/news-incident-patch\.js\?v=9"><\/script>/.test(idx32)
+    && /<script defer src="\.\/news-incident-patch\.js\?v=10"><\/script>/.test(idx32)
     && /var ITEMS = \[/.test(news32) && /key: 'logitech'/.test(news32) && /key: 'xingyu'/.test(news32)
     && /key: 'geely'/.test(news32) && /key: 'lixiang'/.test(news32) && /key: 'chery'/.test(news32)
     && /key: 'lixiang-douyin'/.test(news32) && /key: 'huawei-zunjie'/.test(news32)
-    && newsLinks32.length === 1 && newsLinks32[0] === 'https://v.douyin.com/nHGcAwzSXOU/'
+    && newsLinks32.length === 2
+    && newsLinks32[0] === 'https://v.douyin.com/nHGcAwzSXOU/'
+    && newsLinks32[1] === 'https://v.douyin.com/53etup3wh6c/'
     && /setAttribute\('rel', 'nofollow noopener'\)/.test(news32)
     && /setAttribute\('target', '_blank'\)/.test(news32)
     && /new MutationObserver\(schedule\)/.test(news32)
     && /不能改 bundle/.test(news32)
-    && /nHGcAwzSXOU/.test(read('brand/lixiang.html')),
-    '§32f 新闻登记补丁配置驱动内置卡 + 三张车企卡（吉利/理想/奇瑞），幂等 + 重渲染兜底、不碰 bundle；卡面外链只有白名单一条（理想 L8 抖音线索），rel/target 齐全且详情页证据链同步登记',
+    && /nHGcAwzSXOU/.test(read('brand/lixiang.html'))
+    && /53etup3wh6c/.test(read('brand/lixiang.html')),
+    '§32f 新闻登记补丁配置驱动内置卡 + 三张车企卡（吉利/理想/奇瑞），幂等 + 重渲染兜底、不碰 bundle；卡面外链只有白名单两条（理想 L8 方向盘 + i6 自动换挡，站长逐条授权），rel/target 齐全且详情页证据链同步登记',
     '外链白名单被扩大、rel/target 缺失，或 brand/lixiang.html 没同步这条证据');
 
   check(/罗技中国就授权店铺侮辱消费者广告致歉/.test(logi32)
@@ -12666,13 +12669,15 @@ section('38. QQ 浏览器 UA 拦截扩围 + 李跳跳微信文章存档');
       && /title: \/\^华为终端\//.test(newsZj)
       && /href: '\.\/zunjie-report\.html'/.test(newsZj)
       && /不据此调整 C 级评级/.test(newsZj)
-      && /<script defer src="\.\/news-incident-patch\.js\?v=9"><\/script>/.test(idxZj),
+      && /<script defer src="\.\/news-incident-patch\.js\?v=10"><\/script>/.test(idxZj),
     '§40g 华为卡登记框只链站内专题页、声明不改评级，脚本 ?v=8 破缓存',
     '卡面挂外链或漏 bump 缓存号 → 违反外链白名单口径 / 用户拿旧补丁');
   // 外链白名单仍只有理想那一条：新增卡片不得扩大卡面外链口径
-  const newsLinks39 = [...newsZj.matchAll(/https?:\/\/[^'"\s)]+/g)].map((x) => x[0]);
-  check(newsLinks39.length === 1 && newsLinks39[0] === 'https://v.douyin.com/nHGcAwzSXOU/',
-    '§40h 新闻登记补丁卡面外链白名单仍只有理想一条（华为线索不放外链）',
+  const newsLinks39 = [...newsZj.matchAll(/href: '(https?:\/\/[^'"\s)]+)'/g)].map((x) => x[1]);
+  check(newsLinks39.length === 2
+    && newsLinks39[0] === 'https://v.douyin.com/nHGcAwzSXOU/'
+    && newsLinks39[1] === 'https://v.douyin.com/53etup3wh6c/',
+    '§40h 新闻登记补丁卡面外链白名单为理想两条（L8 + i6，站长逐条提供；华为线索仍不放外链）',
     '外链白名单被扩大 → 卡面变成外链 wagon，违反 §32f 既定口径');
   // 2026-11-20 站长追加：外界批评观点汇编四小节 + 两个来源页面链接
   check(/外界批评观点汇编/.test(zj) && /企业文化与员工管理争议/.test(zj)
@@ -12727,7 +12732,7 @@ section('38. QQ 浏览器 UA 拦截扩围 + 李跳跳微信文章存档');
       && /<details id="ev-gwm" data-b="gwm" data-g="B" data-n="10" data-l="9"/.test(idxZj),
     '§39p 原始抖音链接登记进 brand/gwm.html 证据链，首页公示区 ev-gwm 计数同步 10/9',
     '证据链或公示区计数没同步 → verify §5 对账判红、读者看不到这条来源');
-  check(/<script defer src="\.\/news-incident-patch\.js\?v=9"><\/script>/.test(idxZj),
+  check(/<script defer src="\.\/news-incident-patch\.js\?v=10"><\/script>/.test(idxZj),
     '§39q 新闻补丁脚本 ?v bump 到 9（长城卡新登记框破缓存）',
     '?v 没 bump → 浏览器吃旧补丁，长城卡看不到新登记框');
 }
@@ -14243,7 +14248,7 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
 }
 
 // ---------- 62. meta description 数字口径与公示区实况一致（2026-12-03 AdSense 复审整改） ----------
-// 站长指出：meta 写 173 家 / 416 条，但公示区可见正文与 brand/ 实况是 196 家 / 580 条。
+// 站长指出：meta 写 173 家 / 416 条，但公示区可见正文与 brand/ 实况是 196 家 / 581 条。
 // Google 抓取时 meta 与可见正文数字矛盾，属「不可靠声明」风险。机器钉死：
 // ① meta 数字与公示区 data-ev-total 同源；② 旧数字 173/416 不得回潮。
 // 注释里的 193/553 爬虫看不到，不纳入断言（那是生成器注释，另案处理）。
@@ -14253,18 +14258,18 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   const seo62 = (idx62.match(/<meta name="description" content="([^"]*)"/) || [])[1] || '';
   const total62 = (idx62.match(/data-ev-total="(\d+)"/) || [])[1] || '';
 
-  check(/196 家企业/.test(seo62) && /580 条证据/.test(seo62),
-    '§62a meta description 写 196 家 / 580 条（与公示区实况一致）');
-  check(total62 === '580',
-    '§62b 公示区 data-ev-total 为 580（与 meta 数字同源）');
+  check(/196 家企业/.test(seo62) && /581 条证据/.test(seo62),
+    '§62a meta description 写 196 家 / 581 条（与公示区实况一致）');
+  check(total62 === '581',
+    '§62b 公示区 data-ev-total 为 581（与 meta 数字同源）');
   check(!/173|416/.test(seo62),
     '§62c meta description 不含旧数字 173 / 416（防止口径回潮）');
 
   // 故障注入：meta 退回旧数字 / 公示区数字被改 → 对应断言必须判红。
-  const seoBad62 = seo62.replace('196 家企业', '173 家企业').replace('580 条证据', '416 条证据');
+  const seoBad62 = seo62.replace('196 家企业', '173 家企业').replace('581 条证据', '416 条证据');
   check(!/196 家企业/.test(seoBad62) && /173|416/.test(seoBad62),
     '§62d 故障注入：meta 退回旧数字后一致断言判红');
-  const totalBad62 = total62.replace('580', '553');
+  const totalBad62 = total62.replace('581', '553');
   check(totalBad62 !== '580',
     '§62e 故障注入：公示区数字被改成旧值后同源断言判红');
 }
@@ -15164,6 +15169,39 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   const bad59 = card59.replace("grade: 'U级'", "grade: 'S级'");
   check(!/grade: 'U级'/.test(bad59) && /grade: 'S级'/.test(bad59),
     '§59f 故障注入：把 U 级改成 S 级后档位断言判红');
+}
+
+// ---------- 75. 理想 i6 智驾自动换挡抖音线索（2026-12-05 站长指令） ----------
+{
+  section('75. 理想 i6 自动换挡线索登记');
+  const np75 = read('news-incident-patch.js');
+  const pos75 = np75.indexOf("key: 'lixiang-douyin'");
+  if (pos75 < 0) throw new Error('lixiang-douyin item missing');
+  const item75 = np75.slice(pos75, np75.indexOf("key: 'chery'", pos75));
+  const lixiang75 = read('brand/lixiang.html');
+  const phrases75 = [
+    '理想i6智驾途中突然自动换挡',
+    '客服：将升级优化',
+    '马路不是测试场，用户不该替企业试错',
+    '精选主播说', '媒体精选计划', '大众时评',
+    'https://v.douyin.com/53etup3wh6c/'
+  ];
+  check(phrases75.every((t) => item75.includes(t)),
+    '§75a 理想卡面备注逐字保留站长原文（i6 换挡 / 客服将升级 / 马路不是测试场 / 全部话题标签 / 短链）');
+  check(/53etup3wh6c/.test(lixiang75)
+    && /理想 i6 智驾途中突然自动换挡/.test(lixiang75)
+    && /不计入评级/.test(lixiang75),
+    '§75b 详情页证据来源与证据链同步登记同一条线索、标注不计入评级');
+  check(/两条线索均属产品安全与售后争议/.test(item75)
+    && /本卡仍记 B 级/.test(item75),
+    '§75c 线索只登记不认定事实、不改 B 级，与双休口径区隔');
+  const probe75 = '理想i6智驾途中突然自动换挡|客服：将升级优化|马路不是测试场，用户不该替企业试错|精选主播说|媒体精选计划|大众时评|https://v.douyin.com/53etup3wh6c/';
+  const bad75a = probe75.split('马路不是测试场，用户不该替企业试错').join('');
+  const bad75b = probe75.split('https://v.douyin.com/53etup3wh6c/').join('');
+  check(phrases75.every((t) => probe75.includes(t))
+    && !bad75a.includes('马路不是测试场，用户不该替企业试错')
+    && !bad75b.includes('53etup3wh6c'),
+    '§75d 故障注入：删掉站长原话或短链后 §75a 同类断言判红');
 }
 
 // ---------- 74. README 多语言同步规则（2026-12-05 站长指令） ----------
