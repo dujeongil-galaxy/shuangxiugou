@@ -5580,9 +5580,9 @@ section('20q. 推广活动残留清理 + 推广代码保留');
   check(!/<link[^>]*liangpei-ad\.css\?v=18[^>]*>/i.test(idxNoCmt)
     && !/<script[^>]*liangpei-ad\.js\?v=17[^>]*>/i.test(idxNoCmt),
     'index.html 无旧良配活动活跃挂载（旧版本仍只在注释里）');
-  check(/<link[^>]*liangpei-ad\.css\?v=21[^>]*>/i.test(idxNoCmt)
-    && /<script[^>]*liangpei-ad\.js\?v=21[^>]*>/i.test(idxNoCmt),
-    'index.html 已活跃挂载蚂蚁阿福推广（CSS v21 / JS v21 破缓存）');
+  check(/<link[^>]*liangpei-ad\.css\?v=22[^>]*>/i.test(idxNoCmt)
+    && /<script[^>]*liangpei-ad\.js\?v=22[^>]*>/i.test(idxNoCmt),
+    'index.html 已活跃挂载蚂蚁阿福推广（CSS v22 / JS v22 破缓存）');
   check(exists('liangpei-ad.css') && exists('liangpei-ad.js'),
     '原良配推广文件仍在仓库并复用（不彻底抹除）');
 
@@ -7141,13 +7141,15 @@ section('21c. 首页滑到底部按钮');
         && !/额度规则（公开）|未登录访客 24 小时内 5 次|首次 Star 每小时 20 次|取消每小时 5 次/.test(routeBody),
         '§21h-4 页面不公开三档数字、只提示读 README，且 Star 只认首次警示语已删（2026-11-29 指令，README 保留）',
         '把三档数字写回页面 → 站长「不在页面公开」口径失守；警示语回流到页面 → 与删除指令冲突');
-      // §21h-4（2026-11-26）：Star 入口必须走 OAuth 登录，回调才签发 sxg_star_session 令牌；
-      // 指向纯仓库页时点 Star 无任何回调，本页 verifyStarSession 无令牌直接 return，刷新也检测不到。
-      check(/var AUTH_URL = "https:\/\/shuangxiugou-ai-worker\.ovpj01-hk\.workers\.dev\/auth\/github"/.test(la)
-        && /href="' \+ AUTH_URL/.test(routeBody)
-        && !/href="' \+ REPO_URL/.test(routeBody),
-        '§21h-4 Star 入口指向 OAuth 登录（回调签发令牌，刷新可验签），不指向纯仓库页',
-        '链接改回纯仓库页 → 点 Star 无回调无令牌，verifyStarSession 直接 return，刷新永远检测不到');
+      // §21h-4（2026-12-05 站长改口径）：本页登录入口改回首页，由首页 Login GitHub 完成 OAuth。
+      // 旧版直接指向 Worker 的 /auth/github 链路已失效；这里钉住「登录链接=首页、判据=首页令牌」。
+      check(/var HOME_URL = "https:\/\/dujeongil-galaxy\.github\.io\/shuangxiugou\/"/.test(la)
+        && /href="' \+ HOME_URL/.test(routeBody)
+        && !/href="' \+ REPO_URL/.test(routeBody)
+        && !/AUTH_URL/.test(stripComments(la))
+        && !/workers\.dev\/auth\/github/.test(stripComments(la)),
+        '§21h-4 登录链接只指向首页（首页 Login GitHub 完成 OAuth），本页不再直连失效的 Worker 登录端点',
+        '链接改回 Worker /auth/github → 又走已失效链路；改回纯仓库页 → 点 Star 无回调无令牌');
       // 三档规则必须落在仓库 README：页面指向那里，那边就得读得到，不能是空指针。
       {
         const rdmQuota = read('README.md');
@@ -7214,12 +7216,14 @@ section('21c. 首页滑到底部按钮');
         const src = [
           'var RATE_FULL=20,RATE_GUEST=5,RATE_REVOKED=5,RATE_WINDOW_MS=3600000,GUEST_WINDOW_MS=86400000;',
           'var MODEL_DAYS=[0,1,3,7,15,30];',
+          'function hasHomeLogin(){ return !!localStorage.getItem(\'sxg_star_session\'); }',
           'function starDaysFromDate' + segDays,
           'function maxModelTier()' + segMax,
           'return { days: starStatus().days, tier: maxModelTier() };'
         ].join('\n');
         // sxg_star_days=3 是 10 月中旬点 Star 时写下的冻结快照；sxg_star_date 才是真日期。
         const snap = {
+          sxg_star_session: 'home-login-token',
           sxg_github_logged_in: '1', sxg_github_has_star: '1', sxg_star_revoked: '0',
           sxg_star_date: '2026-10-12', sxg_star_days: '3'
         };
@@ -14877,9 +14881,9 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   const bar70 = (adCss70.match(/@media\s*\(max-width:\s*1439px\)\s*\{([\s\S]*?)\n\}/) || ['', ''])[1];
 
   // a) 挂载与位置
-  check(/<link[^>]*liangpei-ad\.css\?v=21[^>]*>/i.test(idxNoCmt70)
-    && /<script[^>]*liangpei-ad\.js\?v=21[^>]*>/i.test(idxNoCmt70),
-    '§70a 首页活跃挂载蚂蚁阿福推广（CSS v21 / JS v21）');
+  check(/<link[^>]*liangpei-ad\.css\?v=22[^>]*>/i.test(idxNoCmt70)
+    && /<script[^>]*liangpei-ad\.js\?v=22[^>]*>/i.test(idxNoCmt70),
+    '§70a 首页活跃挂载蚂蚁阿福推广（CSS v22 / JS v22）');
   check(/\.lp-ad\s*\{[^}]*left:\s*16px/.test(wide70)
     && /\.lp-ad\s*\{[^}]*right:\s*auto/.test(wide70)
     && !/\.lp-ad\s*\{[^}]*right:\s*16px/.test(wide70),
@@ -14888,6 +14892,21 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     && /setProperty\('--sxg-bar-h', h \+ 'px'\)/.test(adJs70)
     && /var h = \(wide \|\| aside\.classList\.contains\('is-hidden'\)\) \? 0 : aside\.offsetHeight;/.test(adJs70),
     '§70c 手机端吸底且发布真实条高；桌面 / 隐藏态写 0，悬浮球与菜单自动上移避让');
+
+  // 站长 2026-12-05：卡面标题不写 10 元红包（只在弹窗菜单里出现），桌面 CTA 居中。
+  const ctaBase70 = (adCss70.match(/\.lp-ad__cta\s*\{([\s\S]*?)\}/) || ['', ''])[1];
+  const ctaBar70 = (bar70.match(/\.lp-ad__cta\s*\{([\s\S]*?)\}/) || ['', ''])[1];
+  const okCta70 = (s) => /width:\s*fit-content/.test(s)
+    && /margin-left:\s*auto/.test(s) && /margin-right:\s*auto/.test(s);
+  check(/title:\s*'1 分钱领<br>体脂秤'/.test(adJs70)
+    && !/title:[^\n]*10 元红包/.test(adJs70)
+    && okCta70(ctaBase70)
+    && /width:\s*auto/.test(ctaBar70) && /margin-left:\s*0/.test(ctaBar70)
+    && /margin-right:\s*0/.test(ctaBar70),
+    '§70n 卡面标题去掉「｜10 元红包」；桌面「查看福利」按钮左右 auto 居中，手机吸底还原右对齐');
+  const badCta70 = ctaBase70.replace('margin-left: auto', 'margin-left: 0');
+  check(badCta70 !== ctaBase70 && !okCta70(badCta70),
+    '§70n-2 故障注入：桌面按钮改回靠左后 §70n 判红');
 
   // b) 三项活动原文
   const scaleLines70 = [
@@ -15220,6 +15239,34 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   const bad74 = texts74.zh.replace(rule74.zh, '');
   check(!bad74.includes(rule74.zh),
     '§74b 故障注入：删掉中文 README 的规则后 §74a 判红');
+}
+
+// ---------- 76. labor-ai 登录统一走首页（2026-12-05 站长指令） ----------
+{
+  section('76. labor-ai 首页登录判据');
+  const la76 = read('labor-ai.html');
+  const homeFn76 = (la76.match(/function hasHomeLogin\(\)\{[\s\S]*?\n\}/) || [''])[0];
+  const statusFn76 = (la76.match(/function starStatus\(\)\{[\s\S]*?\n\}/) || [''])[0];
+  const routeFn76 = (la76.match(/function renderRoute\(\)\{[\s\S]*?\n\}/) || [''])[0]
+    .replace(/\/\*[\s\S]*?\*\//g, '');
+  const homeCheckOk = (s) => /localStorage\.getItem\('sxg_star_session'\)/.test(s)
+    && !/sxg_github_logged_in/.test(s);
+  const statusOk = (s) => /var logged = hasHomeLogin\(\);/.test(s)
+    && !/getItem\('sxg_github_logged_in'\) === '1'/.test(s);
+  const routeOk = (s) => /href="' \+ HOME_URL/.test(s)
+    && /未识别到首页登录/.test(s) && /前往首页登录/.test(s)
+    && /登录GitHub并Star可获取更多额度/.test(s)
+    && !/auth\/github/.test(s);
+  check(homeCheckOk(homeFn76) && statusOk(statusFn76),
+    '§76a 登录判据只认首页 OAuth 回调写入的 sxg_star_session，不再信本地 logged 快照');
+  check(routeOk(routeFn76),
+    '§76b 登录链接只回首页；未识别登录时直说「未识别到首页登录」并给出前往首页入口');
+  const badHome76 = homeFn76.replace("'sxg_star_session'", "'sxg_github_logged_in'");
+  const badStatus76 = statusFn76.replace('var logged = hasHomeLogin();',
+    "var logged = localStorage.getItem('sxg_github_logged_in') === '1';");
+  const badRoute76 = routeFn76.replace("href=\"' + HOME_URL", "href=\"' + AUTH_URL");
+  check(!homeCheckOk(badHome76) && !statusOk(badStatus76) && !routeOk(badRoute76),
+    '§76c 故障注入：判据改回本地快照 / 链接改回失效端点后 §76a/§76b 判红');
 }
 
 // ---------- 汇总 ----------

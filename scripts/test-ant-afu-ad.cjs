@@ -39,9 +39,21 @@ check('窄屏广告仍吸底并发布 --sxg-bar-h',
 check('桌面 / 隐藏态 --sxg-bar-h 写 0',
   /var h = \(wide \|\| aside\.classList\.contains\('is-hidden'\)\) \? 0 : aside\.offsetHeight;/.test(js));
 const htmlNoCmt = html.replace(/<!--[\s\S]*?-->/g, '');
-check('首页活跃挂载的是新版本（CSS v21 / JS v21）',
-  /<link[^>]*liangpei-ad\.css\?v=21[^>]*>/.test(htmlNoCmt)
-  && /<script[^>]*liangpei-ad\.js\?v=21[^>]*>/.test(htmlNoCmt));
+check('首页活跃挂载的是新版本（CSS v22 / JS v22）',
+  /<link[^>]*liangpei-ad\.css\?v=22[^>]*>/.test(htmlNoCmt)
+  && /<script[^>]*liangpei-ad\.js\?v=22[^>]*>/.test(htmlNoCmt));
+const ctaBase = (css.match(/\.lp-ad__cta\s*\{([\s\S]*?)\}/) || ['', ''])[1];
+const ctaBar = ((css.match(/@media\s*\(max-width:\s*1439px\)\s*\{([\s\S]*?)\n\}/) || ['', ''])[1]
+  .match(/\.lp-ad__cta\s*\{([\s\S]*?)\}/) || ['', ''])[1];
+const ctaCentered = (s) => /width:\s*fit-content/.test(s)
+  && /margin-left:\s*auto/.test(s) && /margin-right:\s*auto/.test(s);
+check('桌面卡「查看福利」按钮居中（左右 auto），手机吸底条还原为右对齐',
+  /title:\s*'1 分钱领<br>体脂秤'/.test(js) && !/title:[^\n]*10 元红包/.test(js)
+  && ctaCentered(ctaBase)
+  && /width:\s*auto/.test(ctaBar) && /margin-left:\s*0/.test(ctaBar) && /margin-right:\s*0/.test(ctaBar),
+  { title: (js.match(/title:\s*'[^']+'/) || [''])[0], ctaBase: ctaBase.slice(0, 120) });
+check('故障注入：把桌面按钮 margin-left 改回 0 后居中断言判红',
+  !ctaCentered(ctaBase.replace('margin-left: auto', 'margin-left: 0')));
 
 // 手机 B 版对比开关：默认 A 版不受影响，只有 ?afuAd=2 才加载覆盖样式。
 const v2Css = fs.existsSync(path.join(ROOT, 'liangpei-ad-v2.css'))

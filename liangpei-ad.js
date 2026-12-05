@@ -16,7 +16,7 @@
     // 保留「限时推广」四字：既有布局断言钉死这行不带括号，也不许随便换成别的短名。
     limitLine: '限时推广',
     brandLine: '蚂蚁阿福 · 健康福利',
-    title: '1 分钱领<br>体脂秤<br>｜10 元红包',
+    title: '1 分钱领<br>体脂秤',
     cta: '查看福利',
     note: '活动以蚂蚁阿福 APP 页面为准',
     logoSrc: './assets/ad-afu.svg',

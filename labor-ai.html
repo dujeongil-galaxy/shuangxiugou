@@ -382,9 +382,16 @@ var RATE_REVOKED = 5;             // revoked：每小时 5 次
 var RATE_WINDOW_MS = 3600 * 1000; // full / revoked 滑窗 1 小时
 var GUEST_WINDOW_MS = 24 * 3600 * 1000; // guest 滑窗 24 小时
 var REPO_URL = "https://github.com/dujeongil-galaxy/shuangxiugou";
-/* OAuth 登录入口（2026-11-26）：Star 链接必须走这里，回调才会签发加密令牌 sxg_star_session。
-   若指向纯仓库页，点 Star 后本页拿不到任何身份，verifyStarSession 直接 return，永远检测不到。 */
-var AUTH_URL = "https://shuangxiugou-ai-worker.ovpj01-hk.workers.dev/auth/github";
+/* 2026-12-05 站长指令：本页登录完全改走首页。
+   旧版 AUTH_URL 直连 Worker 的 /auth/github，那条链路已失效；现在登录链接只指向首页，
+   由首页的「Login GitHub」按钮完成 OAuth，回调在首页写服务端签发的 sxg_star_session。
+   本页只认首页那次登录留下的令牌，不再自建登录入口、不再直连 OAuth。 */
+var HOME_URL = "https://dujeongil-galaxy.github.io/shuangxiugou/";
+/* 只看首页登录是否已登录：判据只用首页 OAuth 回调写入的服务端会话令牌，
+   不用可手改的 sxg_github_logged_in 快照。取不到就按未登录处理，引导回首页登录。 */
+function hasHomeLogin(){
+  try { return !!localStorage.getItem('sxg_star_session'); } catch (e) { return false; }
+}
 
 /* 附件上限：单图 5MB / 单文档 10MB / 最多 3 个；base64 膨胀约 1.33 倍，防止请求体失控 */
 var ATTACH_LIMIT = { max: 3, imageBytes: 5 * 1024 * 1024, docBytes: 10 * 1024 * 1024 };
@@ -469,7 +476,9 @@ function starDaysFromDate(dateStr){
   return d > 0 ? d : 0;
 }
 function starStatus(){
-  var logged = localStorage.getItem('sxg_github_logged_in') === '1';
+  /* 2026-12-05：登录态只认首页 Login GitHub 成功后写入的令牌（与首页判据一致）。
+     没有令牌就是未登录——哪怕本地快照被改成 1 也不算，避免旧快照把失效登录当成有效。 */
+  var logged = hasHomeLogin();
   var hasStar = localStorage.getItem('sxg_github_has_star') === '1';
   var revoked = logged && localStorage.getItem('sxg_star_revoked') === '1';
   var date = localStorage.getItem('sxg_star_date') || '';
@@ -569,8 +578,14 @@ function renderRoute(){
      （原句逐字保留在 README 的三档额度章节；AI 提示词里的 Star 权益规则不变，
      用户问起仍会照实说明）。
      2026-11-30：撤国内线，线路提示不再提「两条线路」，网络访问改由上方 VPN 常驻条说明。 */
-  routeTip.innerHTML = '<a href="' + AUTH_URL
-    + '" target="_blank" rel="noopener noreferrer">登录GitHub并Star可获取更多额度</a>。'
+  /* 2026-12-05：登录入口统一回首页，用首页的 Login GitHub 按钮。
+     检查不到首页登录令牌就直说未登录，点链接跳首页；检查到则只说明状态、仍给首页入口。 */
+  routeTip.innerHTML = (hasHomeLogin()
+      ? '已识别首页的 GitHub 登录状态。'
+      : '未识别到首页登录，请回首页用 Login GitHub 登录。')
+    + '<br><a href="' + HOME_URL
+    + '" target="_blank" rel="noopener noreferrer">前往首页登录</a>'
+    + '，登录GitHub并Star可获取更多额度。'
     + '<br>具体额度规则请到 GitHub 仓库的 README 中阅读。';
   /* 模型公开（2026-11-26 去重）：此处显示当前档位的模型。
      Star 相关警告统一由上方 routeTip 承担，本行不再复述取消后果。 */

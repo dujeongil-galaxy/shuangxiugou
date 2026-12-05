@@ -93,7 +93,12 @@
 
 .lp-ad__cta {
   display: block;
+  /* 2026-12-05 站长：桌面卡按钮要居中，不能靠左。按钮保持内容宽度，
+     左右 auto 让它居中；手机吸底条在下方媒体查询里把这两项还原。 */
+  width: fit-content;
   margin-top: 10px;
+  margin-left: auto;
+  margin-right: auto;
   padding: 11px 15px;
   border: 0;
   border-radius: 10px;
@@ -532,6 +537,9 @@
 
   .lp-ad__cta {
     flex: 0 0 auto;
+    width: auto;
+    margin-left: 0;
+    margin-right: 0;
     padding: 10px 18px;
     font-size: 14px;
     white-space: nowrap;
