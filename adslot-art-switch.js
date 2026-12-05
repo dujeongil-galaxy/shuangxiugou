@@ -47,11 +47,11 @@
       var source = pic.querySelector('source');
       if (img) {
         var next = mapped(img.getAttribute('src'));
-        if (next) img.setAttribute('src', './assets/' + next + '?v=1');
+        if (next) img.setAttribute('src', './assets/' + next + '?v=3');
       }
       if (source) {
         var nextMobile = mapped(source.getAttribute('srcset'));
-        if (nextMobile) source.setAttribute('srcset', './assets/' + nextMobile + '?v=1');
+        if (nextMobile) source.setAttribute('srcset', './assets/' + nextMobile + '?v=3');
       }
       wraps[i].setAttribute('data-adart', version);
     }

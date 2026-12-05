@@ -15069,9 +15069,39 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   check(/ad-luxiyi-mobile\.svg/.test(sw) && /ad-pangdonglai-mobile\.svg/.test(sw)
     && /ad-starbucks-mobile\.svg/.test(sw) && /ad-recruit-mobile\.svg/.test(sw),
     '§73e 桌面 + 手机 8 张图的映射齐全（picture 两条路径都替换）');
-  check(/<script defer src="\.\/adslot-art-switch\.js\?v=2"><\/script>/.test(idx73)
-    && !/adslot-art-switch\.js\?v=1/.test(idx73),
-    '§73f 首页挂载切换脚本 ?v=2（缓存号随内容同步，改默认值必须 bump）');
+  check(/<script defer src="\.\/adslot-art-switch\.js\?v=4"><\/script>/.test(idx73)
+    && !/adslot-art-switch\.js\?v=3/.test(idx73),
+    '§73f 首页挂载切换脚本 ?v=4（缓存号随内容同步，改默认值或海报素材必须 bump）');
+
+  // C 版品牌 logo 放大替换：用仓库已有真实素材，内嵌 base64，不用站外图。
+  const logos73 = {
+    luxiyi: { src: 'assets/luxiyi.jpg', mime: 'image/jpeg', minDesktop: 128, minMobile: 52 },
+    pdl: { src: 'assets/pdl.png', mime: 'image/png', minDesktop: 128, minMobile: 52 },
+    sbx: { src: 'assets/starbucks.svg', mime: 'image/svg+xml', minDesktop: 128, minMobile: 52 }
+  };
+  const logoFails73 = [];
+  for (const [k, spec] of Object.entries(logos73)) {
+    for (const suffix of ['', '-mobile']) {
+      const art = read('assets/ad-art-c-' + k + suffix + '.svg');
+      const imgMatch = art.match(/<image[^>]*\bwidth="(\d+)"[^>]*\bhref="data:([^;]+);base64,/);
+      const minWidth = suffix ? spec.minMobile : spec.minDesktop;
+      if (!art.includes('logo 素材：' + spec.src + '（内嵌 base64，放大展示）')
+        || !imgMatch || imgMatch[2] !== spec.mime || Number(imgMatch[1]) < minWidth
+        || /https?:\/\/(?!www\.w3\.org\/2000\/svg)/.test(art)) logoFails73.push(k + suffix);
+    }
+  }
+  check(logoFails73.length === 0,
+    '§73i C 版三张品牌海报（桌面 + 手机）左侧 logo 已换成仓库真实素材并放大内嵌',
+    logoFails73.join(' / '));
+  check(/'\.\/assets\/' \+ next \+ '\?v=3'/.test(sw)
+    && /'\.\/assets\/' \+ nextMobile \+ '\?v=3'/.test(sw)
+    && !/\?v=2'/.test(sw),
+    '§73j 切换脚本给海报图加 ?v=3，换素材后浏览器不会拿旧缓存');
+  const badLogo73 = read('assets/ad-art-c-luxiyi.svg')
+    .replace('logo 素材：assets/luxiyi.jpg（内嵌 base64，放大展示）', 'logo 素材：占位');
+  check(badLogo73 !== read('assets/ad-art-c-luxiyi.svg')
+    && !badLogo73.includes('logo 素材：assets/luxiyi.jpg（内嵌 base64，放大展示）'),
+    '§73k 故障注入：logo 素材标记被改回占位后 §73i 判红');
 
   const badSw73 = sw.replace(/adArt=\(\[123\]\)/, 'adArt=([89])');
   check(badSw73 !== sw && !/adArt=\(\[123\]\)/.test(badSw73),
