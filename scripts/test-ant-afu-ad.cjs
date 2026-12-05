@@ -3,7 +3,7 @@
 //   ① 桌面 ≥1440px 广告在左侧、右侧留给悬浮按钮列；
 //   ② 手机继续吸底并发布 --sxg-bar-h，悬浮球/菜单自动上移；
 //   ③ 点击广告只弹二层菜单（体脂秤 / 10 元红包），不跳转、不开新窗；
-//   ④ 两项活动文案按站长原话进详情，红包口令是 10元红包。
+//   ④ 三项活动文案按站长原话进详情，红包口令是 10元红包。
 const fs = require('fs');
 const path = require('path');
 const { JSDOM } = require('jsdom');
@@ -39,9 +39,9 @@ check('窄屏广告仍吸底并发布 --sxg-bar-h',
 check('桌面 / 隐藏态 --sxg-bar-h 写 0',
   /var h = \(wide \|\| aside\.classList\.contains\('is-hidden'\)\) \? 0 : aside\.offsetHeight;/.test(js));
 const htmlNoCmt = html.replace(/<!--[\s\S]*?-->/g, '');
-check('首页活跃挂载的是新版本（CSS v20 / JS v20）',
-  /<link[^>]*liangpei-ad\.css\?v=20[^>]*>/.test(htmlNoCmt)
-  && /<script[^>]*liangpei-ad\.js\?v=20[^>]*>/.test(htmlNoCmt));
+check('首页活跃挂载的是新版本（CSS v21 / JS v21）',
+  /<link[^>]*liangpei-ad\.css\?v=21[^>]*>/.test(htmlNoCmt)
+  && /<script[^>]*liangpei-ad\.js\?v=21[^>]*>/.test(htmlNoCmt));
 
 // 手机 B 版对比开关：默认 A 版不受影响，只有 ?afuAd=2 才加载覆盖样式。
 const v2Css = fs.existsSync(path.join(ROOT, 'liangpei-ad-v2.css'))
@@ -76,6 +76,22 @@ for (const line of requiredScale) {
 check('红包详情写明对 AI 发送 10元红包 并点「去领取」',
   js.includes('直接对 AI 发送 <b>10元红包</b>')
   && js.includes('点「去领取」'));
+const requiredCheckin = [
+  '连续21天打卡解锁',
+  '坚持打卡挑战，解锁5元红包奖励',
+  '每日打卡：每日完成其中1项，即可完成当时打卡',
+  '1.饮食拍照 2.称体重 3.步行6000步',
+  '（连续21天期间，最多允许请假、缺勤2天）',
+  '用阿福相机或相册上传饮食图片，并完成AI分析',
+  '若你使用重复的图片打卡，将会打卡失败',
+  '使用阿福联名/小米/华为体脂秤同步体重数据',
+  '需打开相应运动健康APP查看体重数据再同步至阿福APP',
+  '使用手机或者其他智能设备同步步数数据并超过6000步',
+  '预计于2小时内更新'
+];
+for (const line of requiredCheckin) {
+  check(`21天打卡原文保留：${line.slice(0, 18)}…`, js.includes(line));
+}
 check('红包口令就是 10元红包，JS / CSS 均无花括号变体',
   !/\{10元红包\}/.test(js) && !/\{10元红包\}/.test(v2Css));
 check('生效代码不含旧良配 / 喜茶活动口径（历史注释不算）',
@@ -117,10 +133,11 @@ check('默认显示菜单、隐藏详情',
   !!menu && !menu.hidden && !!detail && detail.hidden);
 
 const options = modal ? Array.from(modal.querySelectorAll('.lp-modal__option')) : [];
-check('菜单恰好两项：体脂秤 + 10 元红包',
-  options.length === 2
+check('菜单恰好三项：体脂秤 + 10 元红包 + 21天打卡',
+  options.length === 3
   && options[0].getAttribute('data-activity') === 'scale'
-  && options[1].getAttribute('data-activity') === 'redpacket');
+  && options[1].getAttribute('data-activity') === 'redpacket'
+  && options[2].getAttribute('data-activity') === 'checkin');
 
 options[0].click();
 check('选体脂秤 → 详情显示完整参与方式',
@@ -138,6 +155,21 @@ check('选 10 元红包 → 显示口令和复制按钮',
   && detail.querySelector('.lp-modal__code').textContent === '10元红包'
   && !!detail.querySelector('.lp-modal__copy'));
 detail.querySelector('.lp-modal__copy').click();
+
+modal.querySelector('.lp-modal__back').click();
+options[2].click();
+const checkinBody = detail.querySelector('.lp-modal__detail-body').textContent;
+check('选 21天打卡 → 详情含活动规则、三项打卡攻略与延迟说明',
+  menu.hidden && !detail.hidden
+  && checkinBody.includes('每日打卡：每日完成其中1项，即可完成当时打卡')
+  && checkinBody.includes('1.饮食拍照 2.称体重 3.步行6000步')
+  && checkinBody.includes('（连续21天期间，最多允许请假、缺勤2天）')
+  && checkinBody.includes('用阿福相机或相册上传饮食图片，并完成AI分析')
+  && checkinBody.includes('若你使用重复的图片打卡，将会打卡失败')
+  && checkinBody.includes('使用阿福联名/小米/华为体脂秤同步体重数据')
+  && checkinBody.includes('使用手机或者其他智能设备同步步数数据并超过6000步')
+  && checkinBody.includes('预计于2小时内更新')
+  && detail.querySelector('.lp-modal__caution').textContent.includes('最多允许请假、缺勤2天'));
 
 window.document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
 check('Esc 可关闭，且下次打开回到菜单',
@@ -167,6 +199,9 @@ check('故障注入：CTA 点击逻辑改写后交互断言判红',
 const badPhrase = js.replace("copyPhrase: '10元红包'", "copyPhrase: '{10元红包}'");
 check('故障注入：口令改回 {10元红包} 后明文断言判红',
   /\{10元红包\}/.test(badPhrase) && !badPhrase.includes("copyPhrase: '10元红包'"));
+const badCheckin = js.split('连续21天打卡解锁').join('21天签到领奖');
+check('故障注入：21天打卡标题被改写后原文断言判红',
+  badCheckin !== js && !badCheckin.includes('连续21天打卡解锁'));
 const badV2Html = htmlNoCmt.replace('/[?&]afuAd=2(?:&|$)/.test(window.location.search)', 'false');
 check('故障注入：B 版开关被改成 false 后开关断言判红',
   badV2Html !== htmlNoCmt && !/afuAd=2/.test(badV2Html));

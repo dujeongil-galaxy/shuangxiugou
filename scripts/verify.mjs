@@ -5580,9 +5580,9 @@ section('20q. 推广活动残留清理 + 推广代码保留');
   check(!/<link[^>]*liangpei-ad\.css\?v=18[^>]*>/i.test(idxNoCmt)
     && !/<script[^>]*liangpei-ad\.js\?v=17[^>]*>/i.test(idxNoCmt),
     'index.html 无旧良配活动活跃挂载（旧版本仍只在注释里）');
-  check(/<link[^>]*liangpei-ad\.css\?v=20[^>]*>/i.test(idxNoCmt)
-    && /<script[^>]*liangpei-ad\.js\?v=20[^>]*>/i.test(idxNoCmt),
-    'index.html 已活跃挂载蚂蚁阿福推广（CSS v20 / JS v20 破缓存）');
+  check(/<link[^>]*liangpei-ad\.css\?v=21[^>]*>/i.test(idxNoCmt)
+    && /<script[^>]*liangpei-ad\.js\?v=21[^>]*>/i.test(idxNoCmt),
+    'index.html 已活跃挂载蚂蚁阿福推广（CSS v21 / JS v21 破缓存）');
   check(exists('liangpei-ad.css') && exists('liangpei-ad.js'),
     '原良配推广文件仍在仓库并复用（不彻底抹除）');
 
@@ -5643,8 +5643,9 @@ section('20q. 推广活动残留清理 + 推广代码保留');
     && !/window\.open\(|location\.href\s*=/.test(lpJs),
     '广告 CTA 是 <button> 且只调 showModal：没有任何跳转 / 新窗代码');
   check(/lp-modal__menu/.test(lpJs) && /lp-modal__option/.test(lpJs)
-    && /data-activity="scale"/.test(lpJs) && /data-activity="redpacket"/.test(lpJs),
-    '弹窗是二层菜单：体脂秤 / 10 元红包两个选项都在');
+    && /data-activity="scale"/.test(lpJs) && /data-activity="redpacket"/.test(lpJs)
+    && /data-activity="checkin"/.test(lpJs),
+    '弹窗是二层菜单：体脂秤 / 10 元红包 / 21天打卡三个选项都在');
   check(/lp-modal__back/.test(lpJs) && /lp-modal__detail/.test(lpJs)
     && /\.lp-modal__menu'\)\.hidden = true/.test(lpJs) && /detail\.hidden = false/.test(lpJs),
     '选中菜单项后在同弹窗展开详情，并有返回菜单按钮');
@@ -5653,6 +5654,8 @@ section('20q. 推广活动残留清理 + 推广代码保留');
   check(/lp-modal__caution/.test(lpJs) && /lp-modal__caution/.test(lpCss)
     && /邀约提示/.test(lpJs),
     '体脂秤详情含邀约提示块（JS 结构 + CSS 样式都在，防只写一半）');
+  check(/打卡提示/.test(lpJs) && /data-activity="checkin"/.test(lpJs),
+    '21天打卡详情含独立打卡提示块，不套用体脂秤邀约提示');
   check(/CONFIG\.copyPhrase/.test(lpJs) && /copyPhrase:\s*'10元红包'/.test(lpJs),
     '弹窗口令本体渲染 CONFIG.copyPhrase＝10元红包（不是旧小程序 scheme）');
   check(!/\{10元红包\}/.test(lpJs) && !/\{10元红包\}/.test(lpCss),
@@ -14857,7 +14860,7 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
 
 // ---------- 70. 蚂蚁阿福推广位：桌面左移 / 手机吸底避让 / 点广告只弹菜单（2026-12-04） ----------
 // 站长本轮指令：原良配右侧广告复用为蚂蚁阿福，桌面挪到左侧；手机仍在底部且
-// 不能再压住悬浮球菜单；两项活动（体脂秤 / 10 元红包）都要在弹出菜单里选，
+// 不能再压住悬浮球菜单；三项活动（体脂秤 / 10 元红包 / 21天打卡）都要在弹出菜单里选，
 // 点击广告本体不许直接跳转。先本地、不推送，所以本段只钉源码与本地行为。
 {
   section('70. 蚂蚁阿福广告位（左侧 / 吸底 / 弹窗菜单）');
@@ -14869,9 +14872,9 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   const bar70 = (adCss70.match(/@media\s*\(max-width:\s*1439px\)\s*\{([\s\S]*?)\n\}/) || ['', ''])[1];
 
   // a) 挂载与位置
-  check(/<link[^>]*liangpei-ad\.css\?v=20[^>]*>/i.test(idxNoCmt70)
-    && /<script[^>]*liangpei-ad\.js\?v=20[^>]*>/i.test(idxNoCmt70),
-    '§70a 首页活跃挂载蚂蚁阿福推广（CSS v20 / JS v20）');
+  check(/<link[^>]*liangpei-ad\.css\?v=21[^>]*>/i.test(idxNoCmt70)
+    && /<script[^>]*liangpei-ad\.js\?v=21[^>]*>/i.test(idxNoCmt70),
+    '§70a 首页活跃挂载蚂蚁阿福推广（CSS v21 / JS v21）');
   check(/\.lp-ad\s*\{[^}]*left:\s*16px/.test(wide70)
     && /\.lp-ad\s*\{[^}]*right:\s*auto/.test(wide70)
     && !/\.lp-ad\s*\{[^}]*right:\s*16px/.test(wide70),
@@ -14881,7 +14884,7 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     && /var h = \(wide \|\| aside\.classList\.contains\('is-hidden'\)\) \? 0 : aside\.offsetHeight;/.test(adJs70),
     '§70c 手机端吸底且发布真实条高；桌面 / 隐藏态写 0，悬浮球与菜单自动上移避让');
 
-  // b) 两项活动原文
+  // b) 三项活动原文
   const scaleLines70 = [
     '打开蚂蚁阿福 APP，点击底部【健康】频道',
     '点击左上角“三横”图标',
@@ -14898,6 +14901,24 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   const bracesBad70 = adJs70.replace(/copyPhrase:\s*'10元红包'/, "copyPhrase: '{10元红包}'");
   check(!/\{10元红包\}/.test(adJs70) && /\{10元红包\}/.test(bracesBad70),
     '§70e-2 故障注入：把口令改回 {10元红包} 后花括号红线判红');
+  const checkinLines70 = [
+    '连续21天打卡解锁',
+    '坚持打卡挑战，解锁5元红包奖励',
+    '每日打卡：每日完成其中1项，即可完成当时打卡',
+    '1.饮食拍照 2.称体重 3.步行6000步',
+    '（连续21天期间，最多允许请假、缺勤2天）',
+    '用阿福相机或相册上传饮食图片，并完成AI分析',
+    '若你使用重复的图片打卡，将会打卡失败',
+    '使用阿福联名/小米/华为体脂秤同步体重数据',
+    '需打开相应运动健康APP查看体重数据再同步至阿福APP',
+    '使用手机或者其他智能设备同步步数数据并超过6000步',
+    '预计于2小时内更新'
+  ];
+  check(checkinLines70.every((s) => adJs70.includes(s)) && adJs70.includes('打卡提示'),
+    '§70m 21天打卡详情保留站长原文与截图攻略（三选一 / 两次请假缺勤 / 延迟说明）');
+  const badCheckin70 = adJs70.split('连续21天打卡解锁').join('21天签到领奖');
+  check(badCheckin70 !== adJs70 && !badCheckin70.includes('连续21天打卡解锁'),
+    '§70m-2 故障注入：21天打卡标题被改写后 §70m 判红');
   const adJsCode70 = adJs70.replace(/\/\*[\s\S]*?\*\//g, '');
   check(!/注册即送|喜茶 20 元|小程序:\/\/良配/.test(adJsCode70),
     '§70f 生效代码无旧良配 / 喜茶活动文案残留（历史注释不算）');
@@ -14910,8 +14931,9 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     '§70g CTA 是 button 且只调 showModal：没有 href / 新窗 / 地址跳转');
   check(/lp-modal__menu/.test(adJs70) && /lp-modal__option/.test(adJs70)
     && /data-activity="scale"/.test(adJs70) && /data-activity="redpacket"/.test(adJs70)
+    && /data-activity="checkin"/.test(adJs70)
     && /lp-modal__back/.test(adJs70),
-    '§70h 弹窗是二层菜单：两项可选 + 同窗展开详情 + 返回菜单');
+    '§70h 弹窗是二层菜单：三项可选 + 同窗展开详情 + 返回菜单');
   check(/function showModal\(\)/.test(adJs70)
     && /querySelector\('\.lp-modal__menu'\)\.hidden = false/.test(adJs70)
     && /querySelector\('\.lp-modal__detail'\)\.hidden = true/.test(adJs70),

@@ -139,6 +139,19 @@ async function shot(ws, name, w, h) {
   })()`);
   console.log('SCALE_DETAIL=' + JSON.stringify(detail));
 
+  // 第三项：连续21天打卡解锁（站长 2026-12-05 新增）
+  await evalExpr(ws, `document.querySelector('.lp-modal__back').click()`);
+  await evalExpr(ws, `document.querySelector('.lp-modal__option[data-activity="checkin"]').click()`);
+  await sleep(200);
+  const checkinDetail = await evalExpr(ws, `(function(){
+    var d=document.querySelector('.lp-modal__detail');
+    var t=d?d.innerText.replace(/\\s+/g,' '):'';
+    return {shown:!!d && !d.hidden, hasRule:t.indexOf('每日打卡：每日完成其中1项')>=0,
+      hasHint:t.indexOf('最多允许请假、缺勤2天')>=0, text:t.slice(0,260)};
+  })()`);
+  console.log('CHECKIN_DETAIL=' + JSON.stringify(checkinDetail));
+  await shot(ws, 'shots/ant-afu-desktop-checkin.png', 1440, 900);
+
   // ---------- 手机 390：吸底条 + 悬浮球 / 菜单避让 ----------
   await evalExpr(ws, `var m=document.querySelector('.lp-modal');if(m)m.classList.remove('is-show')`);
   await cdp(ws, 'Emulation.setDeviceMetricsOverride', {
@@ -191,6 +204,11 @@ async function shot(ws, name, w, h) {
   await evalExpr(ws, `document.querySelector('.lp-modal__option[data-activity="redpacket"]').click()`);
   await sleep(150);
   await shot(ws, 'shots/ant-afu-mobile-redpacket.png', 390, 844);
+
+  await evalExpr(ws, `document.querySelector('.lp-modal__back').click()`);
+  await evalExpr(ws, `document.querySelector('.lp-modal__option[data-activity="checkin"]').click()`);
+  await sleep(180);
+  await shot(ws, 'shots/ant-afu-mobile-checkin.png', 390, 844);
 
   // ---------- 手机 B 版：?afuAd=2（渐变胶囊卡 + 底部抽屉） ----------
   await cdp(ws, 'Page.navigate', { url: URL + '?afuAd=2' });
