@@ -4,6 +4,13 @@
 - 真问题两条：安徽24365 旧域名 `24365.ah.smartedu.cn` 证书域名不匹配（证书为 `*.ahbys.com`），改 `https://www.ahbys.com/Job.html?jid=302288&cid=52098`；佳木斯人才市场 `job0454.com/job/35636` 已标「已停招」，改站内检索 `https://job0454.com/search?keyword=沪上阿姨`，链接文字注明原岗位已停招。
 - 同步 `index.html`、`brand/wps.html`、`brand/hushangayi.html`、`data/imported-brands.json`；verify 新增 §36f-3（旧链接不得回潮 + 新入口必须在页内 + 1 组故障注入），2625 项全绿。压缩 bundle 未改。
 
+### docs：README 补四语版本与互链语言栏（2026-12-05 · 提交 `80a24e0e`）
+
+- 账号下其余仓库的 README 按四语模式补齐；本仓库 README.md 顶部新增中文 / English / 日本語 / 한국어 语言栏，当前语言加粗，点其他语言跳对应文件。
+- 新增 README.en.md / README.ja.md / README.ko.md 三份完整译文，逐段翻译、不改立场、不动网页文件；中文 README.md 仍是唯一源文案。
+- 新增 scripts/verify-readme-i18n.mjs：校验四份互链、44 个章节、17 条链接、55 行表格与代码围栏一致，3 组故障注入（错链 / 取消加粗 / 删章节）均判红。
+- 验证：node scripts/verify.mjs --quiet 全量通过；README 452 行 ≤ 500，网页文件零改动。
+
 ### fix：修复 3 条 404 证据链接（2026-12-05 · 提交 `c32766be`）
 
 - 全账号链接审计（844 条外链 + 258 条站内链接）：本站三条证据链接确认 404——裁判文书网旧路由 `id=202403101894` / `id=202404118291` 两条，智联岗位 `CC315847110J40833442707` 一条。友链（含 crab-pain、why-i-like-korea）全部 200，无死链。
