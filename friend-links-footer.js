@@ -21,7 +21,8 @@
      ③ dating-data-factcheck、④ why-i-like-korea（原 a-reason-for-korea，2026-12-04 仓库改名）；
      ⑤ 其余仓库按建仓时间排（GitHub API created_at）：
         putian-hospital-list 2026-09-30 → etc-fee-comparison 2026-10-05 →
-        chengdu-metro-16-years 2026-11-28 → crab-pain 2026-12-04；
+        chengdu-metro-16-years 2026-11-28 → crab-pain 2026-12-04 →
+        jp-attacks 2026-12-04（16:39，晚于 crab-pain）→ tunnel-fire-escape 2026-12-05；
      ⑥ 投资理财最后（站长 2026-11-29 指令「放这个链接吧，暂时」，挂 formulas.md）。
      不放：QPetGamesWeb（qpet）、根域名 dujeongil-galaxy.github.io、JEV 插件
      （2026-11-19 撤下，站长未要求恢复）。 */
@@ -75,6 +76,21 @@
       href: 'https://dujeongil-galaxy.github.io/crab-pain/',
       text: '螃蟹有痛觉吗？',
       desc: '甲壳类疼痛观察笔记',
+    },
+    {
+      href: 'https://dujeongil-galaxy.github.io/jp-attacks/',
+      text: '日本恶性事件记录',
+      desc: '东京推人、深圳刺童两起事件的公开记录与时间线',
+    },
+    {
+      href: 'https://dujeongil-galaxy.github.io/tunnel-fire-escape/',
+      text: '隧道火灾怎么逃生',
+      desc: '隧道起火自救指南：三秒决策 + 一分钟行动清单',
+    },
+    {
+      href: 'https://dujeongil-galaxy.github.io/internet-addiction-camps/',
+      text: '戒网瘾学校之后',
+      desc: '2016 肇东弑母案记录与时间线',
     },
     {
       href: 'https://github.com/dujeongil-galaxy/investment-formulas/blob/main/formulas.md',
