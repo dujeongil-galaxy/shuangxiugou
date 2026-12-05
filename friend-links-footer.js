@@ -88,6 +88,11 @@
       desc: '隧道起火自救指南：三秒决策 + 一分钟行动清单',
     },
     {
+      href: 'https://dujeongil-galaxy.github.io/internet-addiction-camps/',
+      text: '戒网瘾学校之后',
+      desc: '2016 肇东弑母案记录与时间线',
+    },
+    {
       href: 'https://github.com/dujeongil-galaxy/investment-formulas/blob/main/formulas.md',
       text: '投资理财五个公式笔记',
       desc: '投资理财五个公式的整理笔记（暂挂 GitHub 笔记页）',
