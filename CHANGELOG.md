@@ -1,3 +1,11 @@
+### feat：广告卡去红包标题居中 CTA、labor-ai 登录改走首页（2026-12-05 · 提交 `55c0f76a`）
+
+- 卡面标题删掉「｜10 元红包」，只留「1 分钱领 / 体脂秤」；10 元红包与 21 天打卡仍在弹窗菜单里，口令常量与详情原文不变。
+- 桌面「查看福利」按钮用 `width:fit-content` + 左右 `auto` 居中；手机吸底条里还原 `width:auto` 与 `margin-left/right:0`，不破坏右对齐。`liangpei-ad.css/js` v21→v22。
+- labor-ai 不再直连失效的 Worker `/auth/github`：登录链接指向首页，由首页 Login GitHub 完成 OAuth；`starStatus().logged` 改用 `hasHomeLogin()`（只认首页回调写入的 `sxg_star_session`），未识别时 routeTip 直说未登录并给出前往首页入口。
+- verify：§70n 钉标题与居中（含故障注入）、§21h-4 改钉首页登录链接、§21h-17a 可执行测试补首页令牌、新增 §76 登录判据与故障注入；全量 2702 项全绿，`test-ant-afu-ad.cjs` 51 项全过。
+- 真浏览器：桌面卡标题两行、按钮居中；labor-ai 无令牌→guest + 回首页链接，有首页令牌→full + 「已识别首页的 GitHub 登录状态」，两者零页面异常。仅本地提交，未推送。
+
 ### feat：理想 i6 自动换挡抖音线索挂卡面备注并同步证据链（2026-12-05 · 提交 `70225a91`）
 
 - 核查理想卡已有两条备注（MEGA 降价、L8 方向盘），但站长本次提供的 i6 自动换挡线索未挂。追加到 `lixiang-douyin` 备注框，不新建第二个框；标题扩为「抖音线索两条」。

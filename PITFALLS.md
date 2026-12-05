@@ -1,5 +1,9 @@
 # 踩坑与失效模式报告
 
+## 零之前之七、按钮 display:block 不会自动居中；登录态别信本地快照（2026-12-05）
+
+`<button>` 即使写 `display:block` 仍是收缩宽度，只有 `text-align:center` 只是文字居中、按钮整体仍靠左。要真正居中须 `width:fit-content` + `margin-left/right:auto`，并且在手机吸底条媒体查询里把 `width` 与左右 margin 还原，否则 flex 布局会把按钮撑满或错位。另：labor-ai 旧登录直连 Worker `/auth/github`，链路失效后本页永远检测不到；登录态与首页对齐的唯一判据是首页 OAuth 回调写入的服务端令牌 `sxg_star_session`，`sxg_github_logged_in` 这类本地快照可手改，不能当登录证据。改完这类判定还要回头看 verify 里的「可执行测试」——它把函数抠出来单跑，新加的依赖函数（如 `hasHomeLogin`）要一并注入，否则明明功能对却假红。`scripts/test-lp-modal.cjs` 是旧良配 `#小程序://` 遗留测试，与蚂蚁阿福无关，基线就有 10 项红，别拿它当本次回归结论。
+
 ## 零之前之六、原文照抄里的纯文本链接会被全文外链正则误算成白名单外链（2026-12-05）
 
 给理想卡追加 i6 抖音线索时，站长原文含 `https://v.douyin.com/53etup3wh6c/`，`news-incident-patch.js` 全文正则 `/https?:\/\/[^'"\s)]+/g` 把它和 `extLinks` 的 `href:` 一起数，白名单从 2 变成 3，§32f/§40h 假红。外链白名单断言只该数 `href: '(https?://...)'` 这种真会生成 `<a>` 的链接，原文里的纯文本链接不算。另：往 `brand/*.html` 新增一条证据会连带破坏首页公示区的逐家 data 契约与全站计数（580→581、516→517），`index.html` 的 meta / 公告栏 / 展示数字 / verify 里写死的计数断言都要同步改，否则 10 项一起红。
