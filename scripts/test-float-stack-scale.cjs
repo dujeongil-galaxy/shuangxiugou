@@ -41,6 +41,7 @@ const HTML = '<!DOCTYPE html><html><head></head><body>'
   + '<a class="sxg-nav-item" id="sxg-nav-notes">手气不错</a>'
   + '<div class="sxg-nav-item sxg-nav-ver" id="sxg-nav-ver">当前版本号</div>'
   + '</div></div>'
+  + '<button id="sxg-favorite-btn">收藏本站</button>'
   + '<button id="sxg-top-btn">TOP</button>'
   + '</body></html>';
 
@@ -68,17 +69,17 @@ console.log('test-float-stack-scale.cjs —— 右侧竖列整合 + 默认稍大
   const stack = d.getElementById('sxg-float-stack');
   check('① 桌面建竖列容器', !!stack);
   const expect = ['sxg-ai-fab', 'sxg-remind-btn', 'sxg-video-btn',
-    'sxg-bottom-btn', 'sxg-nav', 'sxg-top-btn'];
-  check('① 六组节点全进竖列（含 AI 对话）',
+    'sxg-bottom-btn', 'sxg-nav', 'sxg-favorite-btn', 'sxg-top-btn'];
+  check('① 七组节点全进竖列（含 AI 对话与收藏本站）',
     expect.every(id => stack && stack.querySelector('#' + id)));
   // HTML 里 AI 原本排在视频之后；竖列必须按 IDS 把它提到列首（提醒之上）
   check('① AI 被提到提醒之上（列首），TOP 仍在列底',
     [...stack.children].map(el => el.id).join(',')
-      === 'sxg-ai-fab,sxg-remind-btn,sxg-video-btn,sxg-bottom-btn,sxg-nav,sxg-top-btn');
+      === 'sxg-ai-fab,sxg-remind-btn,sxg-video-btn,sxg-bottom-btn,sxg-nav,sxg-favorite-btn,sxg-top-btn');
   check('① 导航子项随容器一起走',
     !!stack.querySelector('#sxg-nav-evidence') && !!stack.querySelector('#sxg-nav-ver'));
   check('① 验收标记 ready', d.documentElement.getAttribute('data-sxg-float-stack-ready') === 'ready');
-  check('① 六组均打归位标记',
+  check('① 七组均打归位标记',
     expect.every(id => d.getElementById(id).getAttribute('data-sxg-float-stack') === '1'));
 }
 
@@ -118,8 +119,9 @@ console.log('test-float-stack-scale.cjs —— 右侧竖列整合 + 默认稍大
 {
   const api = mkDom(false).window.SXGFloatStack;
   check('③ 默认稍大、hover 更大', api.BASE === 1.06 && api.HOVER === 1.22 && api.BASE < api.HOVER);
-  check('③ 六组清单齐全，AI 列首、TOP 列底',
-    api.IDS.length === 6 && api.IDS.includes('sxg-nav') && api.IDS.includes('sxg-ai-fab')
+  check('③ 七组清单齐全（含收藏本站），AI 列首、TOP 列底',
+    api.IDS.length === 7 && api.IDS.includes('sxg-nav') && api.IDS.includes('sxg-ai-fab')
+    && api.IDS.includes('sxg-favorite-btn')
     && api.IDS[0] === 'sxg-ai-fab' && api.IDS[1] === 'sxg-remind-btn'
     && api.IDS[api.IDS.length - 1] === 'sxg-top-btn');
 }

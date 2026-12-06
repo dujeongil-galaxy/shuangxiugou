@@ -22,6 +22,10 @@
  *   公告从「一句话」扩成三段（证据链 / 用脚投票 / 360 说明），原实现
  *   `copy.textContent = src.textContent` 只会复制第一段，滚一圈就会出现
  *   「证据链 + 用脚投票 … 证据链」的错位接缝。改为深克隆轨道全部子节点。
+ *
+ * 2026-12-07 变更（v4）：入场静止从 CSS 写死 8s 改成脚本每次执行摇一个
+ *   [6,8) 秒的随机延迟，刷新一次换一个数（站长指令）。CSS 的 8s 仅作脚本
+ *   未跑到时的兜底，不再宣称为现行口径。
  */
 (function () {
   'use strict';
@@ -53,6 +57,16 @@
   var oneWidth = track.scrollWidth / 2;
   var seconds = Math.max(14, oneWidth / 48);
   track.style.animationDuration = seconds.toFixed(2) + 's';
+
+  /* 2026-12-07 站长指令：「顶部滚动现在设置为随机 6-8 秒后才开始滚动，
+     每次刷新均会产生随机值」。CSS 里的 animation-delay:8s 只是脚本没跑到时
+     的兜底；这里每次执行脚本（=每次刷新/每次新标签页）都重新摇一个数，
+     落在 [6,8) 秒，写进 inline style 覆盖 CSS 固定值。
+     不用 localStorage/sessionStorage 记住上次的值——站长明确要「每次刷新
+     均会产生随机值」，记住就等于刷新不变。
+     用 Math.random() 而非时间派生：同一毫秒打开两个标签也要各自独立。 */
+  var delay = 6 + Math.random() * 2;
+  track.style.animationDelay = delay.toFixed(2) + 's';
 
   notice.classList.add('is-marquee');
 })();

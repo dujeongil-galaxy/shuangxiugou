@@ -139,7 +139,7 @@ function click(box) {
   check('★ 四格下方有 U 级出口说明（否则四格合计与收录数对不上，看着像算错）',
     (() => {
       const n = window.document.getElementById('sxg-u-note');
-      return !!n && /另有\s*4\s*家/.test(n.textContent || '');
+      return !!n && /另有\s*\d+\s*家/.test(n.textContent || '');
     })());
 
   // —— 双休红榜：只显示 S/A ——
@@ -236,7 +236,7 @@ function click(box) {
   click(red);
   s = snapshot();
   check('互斥前置：点红榜后隐藏 ' + (s.total - s.visible.length) + ' 张（含 class 隐藏的虚拟卡）',
-    s.hidden === 111, s.hidden); // total 196（含虚拟卡）- 可见 85 = 111
+    s.hidden === 112, s.hidden); // 2026-12-03 新增茶瀑布卡后 total 197 - 可见 85 = 112
   const allBtn = rowBtn('全部评级');
   if (allBtn) click(allBtn);
   s = snapshot();

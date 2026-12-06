@@ -1322,9 +1322,26 @@ section('2g. 首页证据链完整公示');
         && /querySelector\('\.notice-copy'\)/.test(mqJs),
         '补丁具备启播条件、按宽度算时长、reduced-motion 与幂等');
       check(/<link rel="stylesheet" href="\.\/notice-marquee\.css\?v=4">/.test(html)
-        && /<script defer src="\.\/notice-marquee\.js\?v=4"><\/script>/.test(html),
-        '首页挂载公告栏滚动样式与脚本（各 ?v=4，改后须 bump）',
-        '脚本/样式没挂 → 页面看着还是静态一行，滚动静默失效');
+        && /<script defer src="\.\/notice-marquee\.js\?v=5"><\/script>/.test(html)
+        && !/notice-marquee\.js\?v=4/.test(html),
+        '首页挂载公告栏滚动样式 ?v=4 / 脚本 ?v=5（2026-12-07 改随机延迟后脚本 bump）',
+        '脚本/样式没挂或脚本还引用旧 ?v=4 → 浏览器拿缓存的旧脚本，随机延迟不生效');
+      /* 2026-12-07 站长：入场随机 6-8 秒，刷新一次换一个数。
+         判据不能只看「有 animationDelay」，还要看它确实用 Math.random 摇、
+         区间是 6~8、且写进 inline style（覆盖 CSS 的固定 8s 兜底）。 */
+      check(/var delay = 6 \+ Math\.random\(\) \* 2;/.test(mqJs)
+        && /track\.style\.animationDelay = delay\.toFixed\(2\) \+ 's';/.test(mqJs)
+        && !/animationDelay\s*=\s*['"]8s/.test(mqJs)
+        && !/localStorage|sessionStorage/.test(mqJs.slice(mqJs.indexOf('var delay = 6'))),
+        '★ 滚动入场延迟每次执行摇 [6,8) 秒随机值并写 inline style（刷新必变、不落存储）',
+        '写死 8s / 用存储记住旧值 / 只改 CSS 不改 JS → 刷新不产生新随机值，违反 2026-12-07 站长指令');
+      {
+        const badDelay9b = mqJs.replace('var delay = 6 + Math.random() * 2;', 'var delay = 8;');
+        const badStore9b = mqJs.replace('track.style.animationDelay = delay.toFixed(2) + \'s\';', 'track.style.animationDelay = \'8s\';');
+        check(!/var delay = 6 \+ Math\.random\(\) \* 2;/.test(badDelay9b)
+          && !/track\.style\.animationDelay = delay\.toFixed\(2\) \+ 's';/.test(badStore9b),
+          '§9b 故障注入：延迟改回固定 8s / 不写 inline style → 随机延迟断言判红');
+      }
       check(/'id="notice-viewport"'\s+not in cur/.test(gen9b)
         && /'id="notice-more"'\s+in cur/.test(gen9b)
         && /'id="sxg-recent-slot"'\s+not in cur/.test(gen9b),
@@ -11104,12 +11121,12 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     '收编清单缺项 / 折叠层回潮 / 桌面端也被搬走 → 悬浮层又变成两套布局各自为政');
 
   // ④ 挂载顺序：dock 脚本必须排在所有悬浮脚本之后。
-  const mountOk = /<script defer src="\.\/fab-dock\.js\?v=6"><\/script>/.test(idx36q)
-    && idx36q.indexOf('fab-dock.js?v=6') > idx36q.indexOf('nav-menu.js?v=7')
+  const mountOk = /<script defer src="\.\/fab-dock\.js\?v=7"><\/script>/.test(idx36q)
+    && idx36q.indexOf('fab-dock.js?v=7') > idx36q.indexOf('nav-menu.js?v=7')
     && Number((idx36q.match(/mobile-fixes\.css\?v=(\d+)/) || [])[1] || 0) >= 26
     && /header-menu-patch\.js\?v=(1[1-9]|[2-9]\d)/.test(idx36q);
   check(mountOk,
-    '§36q index.html 已挂载 fab-dock.js?v=6 且排在所有悬浮脚本之后，mobile-fixes.css 带 ?v 缓存号 / header-menu-patch.js 缓存号随内容同步 bump',
+    '§36q index.html 已挂载 fab-dock.js?v=7 且排在所有悬浮脚本之后，mobile-fixes.css 带 ?v 缓存号 / header-menu-patch.js 缓存号随内容同步 bump',
     '挂载顺序错了 → dock 执行时按钮还没建好，收编为空；?v 没 bump → 浏览器缓存旧 CSS');
 
   // 2026-11-27 站长：手机端取消 ☰ 折叠，四项 + 版本号提升为 dock 一级；
@@ -11310,8 +11327,8 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
 
   // ⑤ 挂载与 ?v 钉子（§21h 纪律）+ jsdom 行为测试挂进 CI（§21o）。
   check(/<script defer src="\.\/anon-mail\.js\?v=5"><\/script>/.test(idx36s)
-    && idx36s.indexOf('anon-mail.js?v=5') > idx36s.indexOf('fab-dock.js?v=6')
-    && /fab-dock\.js\?v=6/.test(idx36s)
+    && idx36s.indexOf('anon-mail.js?v=5') > idx36s.indexOf('fab-dock.js?v=7')
+    && /fab-dock\.js\?v=7/.test(idx36s)
     && Number((idx36s.match(/mobile-fixes\.css\?v=(\d+)/) || [])[1] || 0) >= 26
     && /header-menu-patch\.js\?v=(1[1-9]|[2-9]\d)/.test(idx36s)
     && exists('scripts/test-anon-mail.cjs')
@@ -11762,11 +11779,11 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
       && /if \(seChoice !== 'yes'\) jumpToBingGuide\(\)/.test(dpCode36x),
     '§36x-2 落点按选择走：「是的」关闭后停原地，选「不是」才滚到 Bing 教程（带重试）',
     '无条件跳转 → 明明是 Bing 用户，关掉弹窗还被往下拽');
-  check(/<script defer src="\.\/douyin-prompt\.js\?v=40"><\/script>/.test(idx36x)
-    && !/douyin-prompt\.js\?v=39/.test(idx36x)
+  check(/<script defer src="\.\/douyin-prompt\.js\?v=41"><\/script>/.test(idx36x)
+    && !/douyin-prompt\.js\?v=40/.test(idx36x)
     && /douyin-prompt\.css\?v=29/.test(idx36x)
     && !/douyin-prompt\.css\?v=25/.test(idx36x),
-    '§36x index.html 挂载 douyin-prompt.js?v=40（本次改了 JS，缓存号同步 bump；css 已 bump 到 ?v=29）',
+    '§36x index.html 挂载 douyin-prompt.js?v=41（2026-12-07 永久取消弹窗，缓存号同步 bump；css 仍 ?v=29）',
     '?v 没 bump → 线上仍跑旧脚本/旧样式，改动等于没发');
 
   // 2026-11-21 手机端「右上角 × 溢出屏幕、无法关闭」兜底：
@@ -14355,7 +14372,7 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
 // 把 transform 一起关掉导致 hover 只有颜色变化、尺寸不动，判为 bug：现在减动效
 // 只取消过渡，放大照常生效。
 // 本节机器钉死：前两版脚本停挂但文件保留、竖列补丁活跃挂载且排在 fab-dock 之后、
-// 6 组节点清单齐全且 AI 在列首 / TOP 在列底、导航面板竖排、BASE=1.06 < HOVER=1.22
+// 7 组节点清单齐全（含 2026-12-07 收藏本站）且 AI 在列首 / TOP 在列底、导航面板竖排、BASE=1.06 < HOVER=1.22
 // 右缘为轴、纯 CSS :hover + transition、只在 >640px 生效、AI 颜色锁定不进暗色名单、
 // 减动效块不得再写 transform:none、不动 bundle；八条故障注入分别验
 // 「恢复旧挂载 / 抹 :hover / hover 改小 / 断点反转 / 摘 AI / AI 不置顶 /
@@ -14381,13 +14398,14 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
 
   // 2) 搬迁清单：6 组顶层节点齐全，AI 必须在列首（提醒之上）、TOP 在列底
   const IDS_EXPECT = ['sxg-ai-fab', 'sxg-remind-btn', 'sxg-video-btn',
-    'sxg-bottom-btn', 'sxg-nav', 'sxg-top-btn'];
+    'sxg-bottom-btn', 'sxg-nav', 'sxg-favorite-btn', 'sxg-top-btn'];
   const idsBlock = (stack.match(/var IDS\s*=\s*\[([\s\S]*?)\];/) || ['', ''])[1];
   check(IDS_EXPECT.every(function (id) { return idsBlock.includes("'" + id + "'"); })
-    && (idsBlock.match(/'sxg-/g) || []).length === 6
+    && (idsBlock.match(/'sxg-/g) || []).length === 7
     && idsBlock.trim().replace(/\s/g, '').startsWith("'sxg-ai-fab'")
-    && idsBlock.trim().replace(/\s/g, '').endsWith("'sxg-top-btn'"),
-    '§64d 竖列清单六组齐全，AI 在提醒之上（列首）、TOP 在列底');
+    && idsBlock.trim().replace(/\s/g, '').endsWith("'sxg-top-btn'")
+    && idsBlock.indexOf('sxg-favorite-btn') < idsBlock.indexOf('sxg-top-btn'),
+    '§64d 竖列清单七组齐全（含 2026-12-07 新增收藏本站），AI 在列首、TOP 在列底');
 
   // 3) 导航串横排改竖排，项独立胶囊（底部横排那圈也竖过来）
   check(/flex-direction:column!important/.test(stack)
@@ -14435,9 +14453,10 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   //     AI 固定绿例外，版本号不参与；hover / 聚焦 / 暗色保持各自颜色。
   const rainbow64 = (stack.match(/var RAINBOW = \[([\s\S]*?)\];/) || ['', ''])[1];
   const colors64 = [...rainbow64.matchAll(/'(#[0-9A-Fa-f]{6})'/g)].map(function (m) { return m[1]; });
-  check(colors64.length === 9 && new Set(colors64).size === 9
-    && colors64[0] === '#10B981' && colors64[8] === '#D946EF',
-    '§64w 渐变色板 9 档各不相同、AI 固定亮绿 #10B981、TOP 收尾紫');
+  check(colors64.length === 10 && new Set(colors64).size === 10
+    && colors64[0] === '#10B981' && colors64[8] === '#D946EF'
+    && colors64[9] === '#F59E0B',
+    '§64w 渐变色板 10 档各不相同、AI 固定亮绿 #10B981、TOP 收尾紫、收藏本站琥珀收尾');
   /* 绿→蓝→紫三族齐备 + 全 500 亮色阶（最大通道 >= 0xB0，不用深色）。
      500 色阶高通道都 >= 0xB0；旧深绿 #0F766E(最高 76) / #15803D(最高 80) 判红。 */
   function bright64(hex) {
@@ -14452,12 +14471,13 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     '§64w-2 绿→蓝→紫三族齐备且顺序正确，全部亮色阶不用深色');
   const gradPairs64 = (stack.match(/var gradPairs = \[([\s\S]*?)\];/) || ['', ''])[1];
   const gradIds64 = [...gradPairs64.matchAll(/sxg-[a-z-]+/g)].map(function (m) { return m[0]; });
-  check(gradIds64.length === 8
+  check(gradIds64.length === 9
     && ['sxg-remind-btn', 'sxg-video-btn', 'sxg-bottom-btn', 'sxg-nav-evidence',
-      'sxg-nav-projects', 'sxg-nav-stories', 'sxg-nav-notes', 'sxg-top-btn']
+      'sxg-nav-projects', 'sxg-nav-stories', 'sxg-nav-notes', 'sxg-top-btn',
+      'sxg-favorite-btn']
       .every(function (id) { return gradIds64.indexOf(id) >= 0; })
     && gradIds64.indexOf('sxg-nav-ver') < 0,
-    '§64x 渐变名单恰好 8 颗（提醒/视频/友情链接/4 导航/TOP），版本号不着色');
+    '§64x 渐变名单恰好 9 颗（提醒/视频/友情链接/4 导航/TOP/收藏本站），版本号不着色');
   check(/var all = \[sel, sel \+ ':hover', sel \+ ':focus-visible'\]/.test(stack)
     && /gradCss \+= '  ' \+ all \+ '\{background:' \+ c \+ '!important;color:#fff!important;'/.test(stack),
     '§64y 每颗渐变色同时覆盖默认 / hover / 键盘聚焦（hover 只放大不变色）');
@@ -15091,7 +15111,7 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     '§72h 菜单加宽到 186/170px 容纳长文案（原 158/142px 会把「提交数据 / 申诉」挤折行）');
   check(/max-height:calc\(100dvh - 296px\)/.test(ball72),
     '§72i 菜单高度上限未动（长文案只改宽度，滚动净空沿用已验收几何）');
-  check(/fab-dock\.js\?v=6/.test(idx72) && /header-to-dock\.js\?v=2/.test(idx72)
+  check(/fab-dock\.js\?v=7/.test(idx72) && /header-to-dock\.js\?v=2/.test(idx72)
     && /share-entry\.js\?v=6/.test(idx72) && /mobile-fab-ball\.js\?v=7/.test(idx72),
     '§72j 四处源头脚本 ?v 全部 bump（改内容不改缓存号 = 静默失效老坑）');
 
@@ -15199,9 +15219,11 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     '§73h 故障注入：备选图文案被改写后 §73c 判红');
 }
 
-// ---------- 59. 周记虾铺建卡（站长拍板：夜宵店双休未核实 / 抖音线索只进备注 / 不进证据链） ----------
+// ---------- 73. 周记虾铺建卡（站长拍板：夜宵店双休未核实 / 抖音线索只进备注 / 不进证据链） ----------
 {
-  section('59. 周记虾铺建卡口径');
+  // 2026-12-07：原编号 59 与「App 提示条与弹窗 × 的层级」重复，test-verify-self 判红；
+  // 按出现顺序顺延到空缺的 73（72 与 74 之间），不改断言内容。
+  section('73. 周记虾铺建卡口径');
   const idx59 = read('index.html');
   const dt59 = read('brand/zhoujixiapu.html');
   const pos59 = idx59.indexOf("id: 'zhoujixiapu-card'");
@@ -15305,6 +15327,209 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   const badRoute76 = routeFn76.replace("href=\"' + HOME_URL", "href=\"' + AUTH_URL");
   check(!homeCheckOk(badHome76) && !statusOk(badStatus76) && !routeOk(badRoute76),
     '§76c 故障注入：判据改回本地快照 / 链接改回失效端点后 §76a/§76b 判红');
+}
+
+// ---------- 77. 公益提醒文章移入比亚迪卡片备注栏 / 弹窗永久取消（2026-12-07 站长指令） ----------
+section('77. 公益提醒文章移入比亚迪卡片备注栏 / 弹窗永久取消');
+{
+  const dp77 = read('douyin-prompt.js');
+  const art77 = exists('byd-article-notes.js') ? read('byd-article-notes.js') : '';
+  const idx77 = read('index.html');
+  const css77 = read('douyin-prompt.css');
+
+  // ① 弹窗硬关闭：init() 顶部开关 + 真 return（不是只改注释）。
+  const initFn77 = (dp77.match(/function init\(\)\s*\{[\s\S]*?\n  \}/) || [''])[0];
+  // 变量声明在 IIFE 顶层、return 在 init 体内——分开判，别要求两者同处一函数。
+  const disabledOk = (s) => /if \(POPUP_DISABLED\) return;/.test(s);
+  check(/var POPUP_DISABLED = true;/.test(dp77) && /if \(POPUP_DISABLED\) return;/.test(dp77),
+    '§77a 弹窗永久取消：POPUP_DISABLED 硬开关 + init() 顶部 return（脚本本体保留可回退）',
+    '开关缺失 → 首页弹窗照旧弹出，违背「以后都不弹了」');
+  check(disabledOk(initFn77),
+    '§77b 硬开关确实落在 init() 函数体内（不是只写在注释/别处），setTimeout(open) 之前就返回',
+    '开关写在函数外或注释里 → 运行时仍弹出');
+
+  // ② 正文单一真相源：仍由 douyin-prompt.js 两篇 HTML 提供，导出给卡片补丁。
+  check(/window\.SXG_PUBLIC_NOTICE_ARTICLES\s*=\s*\{\s*current:\s*ARTICLE_HTML,\s*legacy:\s*LEGACY_HTML\s*\}/.test(dp77),
+    '§77c 两篇正文以 douyin-prompt.js 为单一真相源导出（current/legacy），不复制第二份全文',
+    '导出缺失 → 卡片备注栏拿不到正文；或复制副本 → 两处口径漂移');
+
+  // ③ 卡片补丁：定位 BYD 卡 + 幂等 + 折叠 + 正文来自全局 + 不动 bundle。
+  check(art77.length > 0
+      && /\^BYD\\s\*\\\(比亚迪\\\)/.test(art77)
+      && /data-byd-article-note/.test(art77)
+      && /new MutationObserver\(schedule\)/.test(art77)
+      && /requestAnimationFrame/.test(art77)
+      && /不能改 bundle/.test(art77),
+    '§77d 卡片补丁按标题定位 BYD 卡、幂等标记 + MutationObserver/rAF 兜底、零 bundle 改动',
+    '缺任一环 → 搜索/筛选重建卡片后文章消失，或克隆串卡');
+  check(/window\.SXG_PUBLIC_NOTICE_ARTICLES/.test(art77)
+      && /createElement\('details'\)/.test(art77)
+      && /createElement\('summary'\)/.test(art77)
+      && /art\.innerHTML = html/.test(art77)
+      && !/各位家人、各位朋友/.test(art77)
+      && !/仪表盘毫无征兆地跳出电控故障提示/.test(art77),
+    '§77e 卡片备注栏两篇做成可折叠 details/summary，正文取自全局而非硬编码副本',
+    '写死正文副本 → 与弹窗脚本口径漂移；不折叠 → 卡片被两篇长文撑爆');
+
+  // ④ 注入文案可辨认 + 搜索摘要排除（Bing 曾抓过卡面文字）。
+  check(/公益提醒 · 两篇文章/.test(art77) && /点标题展开全文/.test(art77)
+      && /setAttribute\('data-nosnippet', ''\)/.test(art77),
+    '§77f 备注栏有可辨认标题与展开提示，且挂 data-nosnippet 防 Bing 抓长文做摘要',
+    '无标题 → 读者不知道可展开；无 nosnippet → 搜索摘要抓长文');
+
+  // ⑤ 样式作用域：文章排版必须在 .byd-article-note 内，不许污染卡片其它区。
+  check(/\.byd-article-note \.dyp__article/.test(art77)
+      && /\.byd-article-note details/.test(art77)
+      && /\.byd-article-note summary/.test(art77)
+      && /max-height:none;overflow:visible/.test(art77),
+    '§77g 文章排版样式全部限定在 .byd-article-note 作用域，并解除弹窗的 max-height/滚动',
+    '缺作用域 → 改卡片全局排版；留 max-height → 备注栏正文被截断');
+
+  // ⑥ index.html 挂载 + 缓存号；克隆剥离表登记新标记（§34a 同款红线）。
+  check(/<script defer src="\.\/byd-article-notes\.js\?v=1"><\/script>/.test(idx77),
+    '§77h index.html 挂载 byd-article-notes.js?v=1',
+    '没挂载 → 卡片里看不到文章');
+  const strip77 = (idx77.match(/var SXG_CLONE_STRIP_NODES = \[([\s\S]*?)\];/) || ['', ''])[1];
+  check(/'data-byd-article-note'/.test(strip77),
+    '§77i 新标记 data-byd-article-note 已登记进克隆剥离表（自定义卡克隆不串到别家）',
+    '漏登记 → 比亚迪文章被克隆进其它品牌卡');
+
+  // ⑦ 故障注入：把硬开关删掉 / 标志位移出 init / 正文导出改名 / 挂载号回退，各断言必须判红。
+  const badInit77 = initFn77.replace('if (POPUP_DISABLED) return;', '');
+  // 注意：注释里也提到 window.SXG_PUBLIC_NOTICE_ARTICLES，裸串 replace 会先改到注释，
+  // 断言照样全绿（PITFALLS 记过的假阳性）。故障串必须是完整的赋值语句。
+  const badExport77 = dp77.replace(
+    'window.SXG_PUBLIC_NOTICE_ARTICLES = {\n    current: ARTICLE_HTML,',
+    'window.SXG_OLD_ARTICLES = {\n    current: ARTICLE_HTML,');
+  const badArt77 = art77.replace("createElement('details')", "createElement('div')");
+  const badIdx77 = idx77.replace('byd-article-notes.js?v=1', 'byd-article-notes.js?v=0');
+  check(!disabledOk(badInit77)
+      && !/window\.SXG_PUBLIC_NOTICE_ARTICLES\s*=\s*\{\s*current:\s*ARTICLE_HTML/.test(badExport77)
+      && !/createElement\('details'\)/.test(badArt77)
+      && !/<script defer src="\.\/byd-article-notes\.js\?v=1"><\/script>/.test(badIdx77)
+      && !/var POPUP_DISABLED = true;/.test(dp77.replace('var POPUP_DISABLED = true;', 'var POPUP_DISABLED = false;')),
+    '§77j 故障注入：删开关 / 改导出名 / 折叠改 div / 缓存号回退后 §77b/§77c/§77e/§77h 全判红',
+    '注入后仍全绿 → 断言是摆设');
+
+  // ⑧ 弹窗 CSS 本体未删：保留可回退能力（与「永久取消」并不矛盾）。
+  check(/\.dyp\s*\{/.test(css77) && /\.dyp__article\s*\{/.test(css77),
+    '§77k 弹窗 CSS 本体保留（只关自动弹出，不删源码，便于将来恢复）',
+    '连 CSS 一起删 → 回退要重写整套样式');
+}
+
+// ---------- 78. 收藏本站：二选一弹窗 + 浏览器收藏 / 桌面快捷方式（2026-12-07 站长指令） ----------
+{
+  const idx78 = read('index.html');
+  const fav78 = read('favorite-site.js');
+  const stack78 = read('float-stack-scale.js');
+  const dock78 = read('fab-dock.js');
+
+  // ① 挂载：脚本必须排在 float-stack-scale.js 之前，按钮先建好才被收进竖列。
+  check(exists('favorite-site.js')
+      && /<script defer src="\.\/favorite-site\.js\?v=1"><\/script>/.test(idx78)
+      && idx78.indexOf('./favorite-site.js') < idx78.indexOf('./float-stack-scale.js'),
+    '§78a index.html 挂载 favorite-site.js?v=1，且排在竖列补丁之前（按钮先建后搬）',
+    '没挂 / 挂反顺序 → 竖列里没有「收藏本站」按钮');
+
+  // ② 按钮与弹窗：一枚按钮、一个弹窗、恰好两种选择，顺序是浏览器收藏在前。
+  check(/var BTN_ID = 'sxg-favorite-btn'/.test(fav78)
+      && /var MODAL_ID = 'sxg-favorite-modal'/.test(fav78)
+      && /b\.textContent = '收藏本站'/.test(fav78)
+      && /window\.SXGFavoriteSite = \{/.test(fav78),
+    '§78b 按钮 id / 弹窗 id / 文案 / 全局入口齐备（幂等由 getElementById 守卫）');
+  const choices78 = Array.from(fav78.matchAll(/data-sxg-favorite-choice="([^"]+)"/g), m => m[1]);
+  check(choices78.length === 2 && choices78[0] === 'browser' && choices78[1] === 'shortcut'
+      && /<b>浏览器收藏<\/b>/.test(fav78)
+      && /<b>创建桌面快捷方式<\/b>/.test(fav78),
+    '§78c 弹窗先弹二选一：浏览器收藏 → 创建桌面快捷方式（顺序与站长原话一致）',
+    '少一项 / 顺序颠倒 / 换成别的选项 → 不满足站长明确口径');
+
+  // ③ 两条选择的实现：浏览器不开放写书签 API，只能给步骤；快捷方式必须真出 .url 文件。
+  check(/showBrowser\(\)/.test(fav78)
+      && /Ctrl \+ D/.test(fav78) && /⌘ \+ D/.test(fav78)
+      && /navigator\.clipboard\.writeText/.test(fav78)
+      && !/bookmarks/.test(fav78.replace(/浏览器菜单里的「收藏 \/ 书签」/, '')),
+    '§78d 「浏览器收藏」给跨平台按键步骤 + 一键复制网址，不谎称 JS 已替用户收藏');
+  check(/makeShortcut\(\)/.test(fav78)
+      && /\[InternetShortcut\]/.test(fav78)
+      && /a\.download = SITE_NAME \+ '\.url'/.test(fav78)
+      && /URL=' \+ SITE_URL/.test(fav78)
+      && /https:\/\/dujeongil-galaxy\.github\.io\/shuangxiugou\//.test(fav78),
+    '§78e 「创建桌面快捷方式」下载标准 .url（InternetShortcut），指向本站唯一官方地址',
+    '只给说明不给文件 / URL 写错域名 → 快捷方式点开不是本站');
+
+  // ④ 弹窗可关：× / 遮罩 / Esc 三通道，且每次打开都回到二选一首页。
+  check(/data-sxg-favorite-close/.test(fav78)
+      && /t === m \|\| \(t && t\.getAttribute && t\.getAttribute\('data-sxg-favorite-close'\)/.test(fav78)
+      && /e\.key === 'Escape' \|\| e\.keyCode === 27/.test(fav78)
+      && /result\.hidden = true/.test(fav78),
+    '§78f × / 点遮罩 / Esc 均可收起，重开时清掉上一次的结果回到二选一');
+
+  // ⑤ 两端收编：桌面进竖列、窄屏进 dock，且不改压缩 bundle。
+  const dockOrder78 = (dock78.match(/var ORDER\s*=\s*\[([\s\S]*?)\];/) || ['', ''])[1];
+  check(/'sxg-favorite-btn'/.test((stack78.match(/var IDS\s*=\s*\[([\s\S]*?)\];/) || ['', ''])[1])
+      && /'sxg-favorite-btn'/.test(dockOrder78)
+      && /'sxg-favorite-btn':\s*'收藏本站'/.test(dock78),
+    '§78g 收藏本站同时登记进桌面竖列 IDS 与窄屏 dock ORDER/LABELS（不写死 bottom）');
+  check(!/assets\/index-/.test(fav78) && !/index-YthXZ9eP/.test(fav78),
+    '§78h 新脚本零 bundle 改动（红线：压缩包多一个字符就白屏）');
+
+  // ⑥ 故障注入：抹掉任一选择 / 去掉 .url 生成 / 撤销挂载 / 从竖列清单摘除，都必须判红。
+  const badChoice78 = fav78.replace('<b>创建桌面快捷方式</b>', '<b>分享本站</b>');
+  const badShortcut78 = fav78.replace("a.download = SITE_NAME + '.url';", "a.download = SITE_NAME + '.txt';");
+  const badMount78 = idx78.replace('<script defer src="./favorite-site.js?v=1"></script>', '');
+  const badIds78 = stack78.replace("    'sxg-favorite-btn',\n", '');
+  check(choices78.length === 2 && !/<b>创建桌面快捷方式<\/b>/.test(badChoice78)
+      && !/a\.download = SITE_NAME \+ '\.url'/.test(badShortcut78)
+      && !/favorite-site\.js\?v=1/.test(badMount78)
+      && !/sxg-favorite-btn/.test((badIds78.match(/var IDS\s*=\s*\[([\s\S]*?)\];/) || ['', ''])[1]),
+    '§78i 故障注入：删第二种选择 / .url 改 .txt / 撤销挂载 / 摘出竖列清单后 §78a/§78c/§78e/§78g 判红');
+}
+
+// ---------- 79. 顶栏 LOGO 换成 sxgo 购物袋图标（2026-12-07 站长指令） ----------
+{
+  const idx79 = read('index.html');
+  const logo79 = read('header-logo-patch.js');
+
+  // ① 挂载 + 图标资产真实存在（PNG 魔数，不是空文件或错扩展名）。
+  check(exists('assets/sxg-logo.png') && exists('header-logo-patch.js')
+      && /<script defer src="\.\/header-logo-patch\.js\?v=1"><\/script>/.test(idx79),
+    '§79a index.html 挂载 header-logo-patch.js?v=1，assets/sxg-logo.png 存在');
+  const png79 = readFileSync(join(ROOT, 'assets/sxg-logo.png'));
+  check(png79.length > 10000
+      && png79.slice(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
+      && png79.readUInt32BE(16) === 201 && png79.readUInt32BE(20) === 201,
+    '§79b 新 LOGO 是站长提供截图裁出的 201×201 PNG（不是占位图 / 空文件）');
+
+  // ② 补丁定位：React 渲染的「休」字方块（header .w-10.h-10.rounded-xl），
+  //    双条件定位 + 幂等标记 + 图片失败还原旧字块。
+  check(/querySelectorAll\('header \.w-10\.h-10\.rounded-xl'\)/.test(logo79)
+      && /OLD_CHAR = '休'/.test(logo79)
+      && /var MARK = 'data-sxg-logo-patch'/.test(logo79)
+      && /el\.getAttribute\(MARK\)/.test(logo79)
+      && /el\.setAttribute\(MARK, '1'\)/.test(logo79),
+    '§79c 只替换顶栏「休」字方块：类名 + 文字双条件定位，带幂等标记');
+  const fallbackOk79 = function (s) {
+    return /img\.onerror = function \(\)/.test(s)
+      && /el\.textContent = oldChar/.test(s)
+      && !/img\.onerror = function \(\) \{ \/\* gone \*\/ return;/.test(s);
+  };
+  check(fallbackOk79(logo79) && /MutationObserver/.test(logo79),
+    '§79d 图标加载失败自动还原旧字块；React 重渲染由 MutationObserver 补回');
+
+  // ③ 站名字标保留：补丁只动图标方块，不把「双休购 · ShuangxiuGo」整块删掉。
+  check(!/findMark\(\)\.parentNode/.test(logo79)
+      && /window\.SXGHeaderLogoPatch = \{/.test(logo79),
+    '§79e 站点名字标未纳入替换范围（读者仍认得出是哪一站），暴露全局入口供自测');
+
+  // ④ 故障注入：换错图片路径 / 撤销挂载 / 去掉 onerror 兜底，都要判红。
+  const badImg79 = logo79.replace("var IMG = './assets/sxg-logo.png?v=1';", "var IMG = './assets/nope.png';");
+  const badMount79 = idx79.replace('<script defer src="./header-logo-patch.js?v=1"></script>', '');
+  const badFallback79 = logo79.replace("img.onerror = function () {", "img.onerror = function () { /* gone */ return;");
+  check(!/assets\/sxg-logo\.png\?v=1/.test(badImg79)
+      && !/header-logo-patch\.js\?v=1/.test(badMount79)
+      && !fallbackOk79(badFallback79),
+    '§79f 故障注入：换错图 / 撤挂载 / 去掉失败兜底后 §79a/§79d 判红');
 }
 
 // ---------- 汇总 ----------

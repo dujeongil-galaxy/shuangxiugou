@@ -34,8 +34,8 @@ const tick = (ms) => new Promise((r) => setTimeout(r, ms));
   const rd = read('README.md');
 
   check('新闻登记补丁文件存在', exists('news-incident-patch.js'));
-  check('首页挂了新闻登记补丁（?v=9 防缓存）',
-    /<script defer src="\.\/news-incident-patch\.js\?v=9"><\/script>/.test(html));
+  check('首页挂了新闻登记补丁（?v=10 防缓存）',
+    /<script defer src="\.\/news-incident-patch\.js\?v=10"><\/script>/.test(html));
   check('真 DOM 测试挂进 CI 的 pinyin job', /test-news-incident\.cjs/.test(wf));
   check('README 写死新闻登记口径（README 摘要里的措辞是「新闻登记」，不再强求「事件」二字）',
     /新闻登记/.test(rd) && /不作因果认定|不写「报应」/.test(rd));
@@ -106,11 +106,14 @@ const tick = (ms) => new Promise((r) => setTimeout(r, ms));
   check('幂等标记 + MutationObserver + rAF 合帧',
     /data-sxg-news/.test(src) && /new MutationObserver\(schedule\)/.test(src)
     && /requestAnimationFrame/.test(src));
-  // 2026-11-14 站长指令后，卡面外链从「零外链」放开为**白名单一条**：
-  // 只许出现理想 L8 高速方向盘线索的抖音短链，其余 http(s) 一律不许进卡面。
+  // 2026-12-05 站长追加理想 i6 自动换挡线索后，卡面外链白名单扩为**两条**：
+  // 理想 L8 高速方向盘 + 理想 i6 自动换挡的抖音短链，其余 http(s) 一律不许进卡面。
   const srcLinks = [...src.matchAll(/https?:\/\/[^'"\s)]+/g)].map((m) => m[0]);
-  check('卡面外链只放白名单一条（理想 L8 抖音线索），其余零外链',
-    srcLinks.length === 1 && srcLinks[0] === 'https://v.douyin.com/nHGcAwzSXOU/');
+  const srcLinksUnique = [...new Set(srcLinks)];
+  check('卡面外链只放白名单两条（理想 L8 + i6 抖音线索），其余零外链',
+    srcLinksUnique.length === 2
+    && srcLinksUnique.indexOf('https://v.douyin.com/nHGcAwzSXOU/') >= 0
+    && srcLinksUnique.indexOf('https://v.douyin.com/53etup3wh6c/') >= 0);
   check('白名单外链带 rel="nofollow noopener" + target="_blank"',
     /setAttribute\('rel', 'nofollow noopener'\)/.test(src)
     && /setAttribute\('target', '_blank'\)/.test(src));
@@ -171,15 +174,17 @@ const tick = (ms) => new Promise((r) => setTimeout(r, ms));
   check('★ 罗技/星宇两框内链接都是站内详情页，零 http 外链',
     [logiBox, xingBox].every((b) => b && [].slice.call(b.querySelectorAll('a'))
       .every((a) => /^\.\/brand\//.test(a.getAttribute('href') || ''))));
-  check('★ 理想框只挂一条抖音外链，rel/target 齐全、写明未核实',
+  check('★ 理想框只挂白名单两条抖音外链，rel/target 齐全、写明未核实',
     !!lixBox && (() => {
       const as = [].slice.call(lixBox.querySelectorAll('a'));
       const ext = as.filter((a) => /^https?:\/\//.test(a.getAttribute('href') || ''));
-      return ext.length === 1
-        && ext[0].getAttribute('href') === 'https://v.douyin.com/nHGcAwzSXOU/'
-        && /nofollow/.test(ext[0].getAttribute('rel') || '')
-        && /noopener/.test(ext[0].getAttribute('rel') || '')
-        && ext[0].getAttribute('target') === '_blank'
+      const hrefs = ext.map((a) => a.getAttribute('href'));
+      return ext.length === 2
+        && hrefs.indexOf('https://v.douyin.com/nHGcAwzSXOU/') >= 0
+        && hrefs.indexOf('https://v.douyin.com/53etup3wh6c/') >= 0
+        && ext.every((a) => /nofollow/.test(a.getAttribute('rel') || '')
+          && /noopener/.test(a.getAttribute('rel') || '')
+          && a.getAttribute('target') === '_blank')
         && /未核实/.test(lixBox.textContent) && /不作推广/.test(lixBox.textContent);
     })());
   check('★ 无关的 Patagonia 卡没被误挂',

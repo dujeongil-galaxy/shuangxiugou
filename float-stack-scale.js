@@ -44,8 +44,9 @@
   var MARK = 'data-sxg-float-stack';
   var BOOT_ID = 'data-sxg-float-stack-ready';
 
-  /* 6 组顶层节点：AI 对话（站长指定必须在提醒之上）/ 提醒 / 视频 / 友情链接 /
-     导航串（含 4 项 + 版本号）/ TOP。GUESTS（Login / 匿名邮箱）本就在顶栏
+  /* 7 组顶层节点：AI 对话（站长指定必须在提醒之上）/ 提醒 / 视频 / 友情链接 /
+     导航串（含 4 项 + 版本号）/ 收藏本站（2026-12-07 站长指令，按钮由
+     favorite-site.js 创建）/ TOP。GUESTS（Login / 匿名邮箱）本就在顶栏
      或由各自脚本安置，不在此列。数组顺序即竖列从上到下的顺序。 */
   var IDS = [
     'sxg-ai-fab',
@@ -53,6 +54,7 @@
     'sxg-video-btn',
     'sxg-bottom-btn',
     'sxg-nav',
+    'sxg-favorite-btn',
     'sxg-top-btn'
   ];
 
@@ -72,7 +74,8 @@
     '#6366F1', // 5 同类项目导航 indigo-500 靛蓝
     '#8B5CF6', // 6 成功案例    violet-500 紫
     '#A855F7', // 7 手气不错    purple-500 亮紫
-    '#D946EF'  // 8 TOP         fuchsia-500 品红收尾
+    '#D946EF', // 8 TOP         fuchsia-500 品红收尾
+    '#F59E0B'  // 9 收藏本站    amber-500 琥珀（2026-12-07，与紫族区分）
   ];
 
   var homes = [];
@@ -150,7 +153,8 @@
       S + ' > #sxg-video-btn',
       S + ' > #sxg-bottom-btn',
       S + ' > #sxg-top-btn',
-      S + ' > #sxg-nav'
+      S + ' > #sxg-nav',
+      S + ' > #sxg-favorite-btn'
     ];
     var kids = kidsArr.join(',');
     /* 渐变配色（2026-12-04 站长二次指令）：每颗按钮一种色，从上到下 绿→蓝→紫
@@ -165,7 +169,8 @@
       [S + ' #sxg-nav-projects', RAINBOW[5]],
       [S + ' #sxg-nav-stories', RAINBOW[6]],
       [S + ' #sxg-nav-notes', RAINBOW[7]],
-      [S + ' > #sxg-top-btn', RAINBOW[8]]
+      [S + ' > #sxg-top-btn', RAINBOW[8]],
+      [S + ' > #sxg-favorite-btn', RAINBOW[9]]
     ];
     var gradCss = '';
     gradPairs.forEach(function (pair) {
@@ -186,7 +191,8 @@
       S + ' > #sxg-video-btn',
       S + ' > #sxg-bottom-btn',
       S + ' > #sxg-top-btn',
-      S + ' .sxg-nav-item'
+      S + ' .sxg-nav-item',
+      S + ' > #sxg-favorite-btn'
     ];
     var hoverSel = sizeTargets.map(function (s) { return s + ':hover'; }).join(',');
     var focusSel = sizeTargets.map(function (s) { return s + ':focus-visible'; }).join(',');

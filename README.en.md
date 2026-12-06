@@ -19,6 +19,12 @@ Open **https://dujeongil-galaxy.github.io/shuangxiugou/**
 > If the page won't open, you can try [this page that collects all ShuangxiuGo-related projects on GitHub](https://dujeongil-galaxy.github.io/shuangxiugou/projects.html),
 > which marks one by one which repositories have directly openable online sites and which have only code, so you don't click a search result only to find it unusable.
 
+## 🆕 Homepage updates on 2026-12-07 (summary)
+
+- A 收藏本站 (Bookmark this site) button was added to the right-side floating rail. Clicking it opens a two-choice dialog: browser bookmark (keyboard steps + one-click URL copy) or desktop shortcut (downloads a standard `.url` file).
+- The top notice bar now waits a random 6–8 seconds before scrolling, with a fresh random value on every refresh. It still does not scroll when the system requests reduced motion.
+- The header logo is now the green sxgo shopping bag icon (site name kept). The two public-service articles moved into the BYD card notes, and the announcement popups on this site and the dating-data fact-check site are permanently disabled.
+
 ---
 
 ## 🧭 Navigation to similar projects

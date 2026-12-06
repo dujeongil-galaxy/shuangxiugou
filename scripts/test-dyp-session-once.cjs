@@ -17,7 +17,11 @@ const path = require('path');
 const { JSDOM } = require('jsdom');
 
 const ROOT = path.join(__dirname, '..');
-const SRC = fs.readFileSync(path.join(ROOT, 'douyin-prompt.js'), 'utf8');
+// 2026-12-07：弹窗已永久取消（init 顶部 POPUP_DISABLED return）。本测的是
+// 「同一标签页只弹一次」的会话逻辑，不是测是否自动弹出，所以显式绕过开关：
+// 只在本测试的源字符串里删掉那一行 return，生产源码与线上行为不变。
+const SRC = fs.readFileSync(path.join(ROOT, 'douyin-prompt.js'), 'utf8')
+  .replace('if (POPUP_DISABLED) return;', '');
 const KEY = 'sxg_dyp_shown_this_tab';
 
 let passed = 0, failed = 0;

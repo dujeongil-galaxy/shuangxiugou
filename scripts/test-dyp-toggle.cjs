@@ -224,7 +224,12 @@ function injectFactcheck(w) {
     const dom = new JSDOM(popupHtml, { runScripts: 'outside-only', url: 'https://dujeongil-galaxy.github.io/shuangxiugou/', pretendToBeVisual: true });
     const w = dom.window;
     w.matchMedia = function () { return { matches: false, addEventListener: function () {}, removeEventListener: function () {}, addListener: function () {} }; };
-    w.eval(fs.readFileSync(path.join(ROOT, 'douyin-prompt.js'), 'utf8'));
+    // 2026-12-07：弹窗已永久取消（init 顶部 POPUP_DISABLED return）。本测的是
+    // 弹窗「内部」两条原文入口的 DOM 结构，不是测自动弹出，所以显式绕过开关：
+    // 只在本测试的 eval 源里删掉那一行 return，生产源码与线上行为不变。
+    const dpSrcForTest = fs.readFileSync(path.join(ROOT, 'douyin-prompt.js'), 'utf8')
+      .replace('if (POPUP_DISABLED) return;', '');
+    w.eval(dpSrcForTest);
     const d = w.document;
     for (let i = 0; i < 80 && !d.querySelector('.dyp__panel'); i++) await new Promise(r => setTimeout(r, 100));
     const links = [...d.querySelectorAll('.dyp__se__hint a')];

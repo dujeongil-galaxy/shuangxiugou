@@ -40,9 +40,9 @@ const htmlNoComments = html.replace(/<!--[\s\S]*?-->/g, '');
 check('旧良配 CSS/JS 挂载仍只在注释里',
   !/<link[^>]*liangpei-ad\.css\?v=18[^>]*>/i.test(htmlNoComments)
   && !/<script[^>]*liangpei-ad\.js\?v=17[^>]*>/i.test(htmlNoComments));
-check('蚂蚁阿福推广 CSS/JS 已活跃挂载（v19 / v19）',
-  /<link[^>]*liangpei-ad\.css\?v=19[^>]*>/i.test(htmlNoComments)
-  && /<script[^>]*liangpei-ad\.js\?v=19[^>]*>/i.test(htmlNoComments));
+check('蚂蚁阿福推广 CSS/JS 已活跃挂载（v22 / v22）',
+  /<link[^>]*liangpei-ad\.css\?v=22[^>]*>/i.test(htmlNoComments)
+  && /<script[^>]*liangpei-ad\.js\?v=22[^>]*>/i.test(htmlNoComments));
 
 // ---------- 2. 图片等比、白底 ----------
 console.log('\n--- 图片样式 ---');

@@ -42,6 +42,7 @@
     'sxg-video-btn',      // 视频
     'sxg-bottom-btn',     // 滑到底部
     'sxg-ai-fab',         // AI 劳动法小助手
+    'sxg-favorite-btn',   // 收藏本站（2026-12-07 站长指令，favorite-site.js 创建）
     'sxg-top-btn'         // 回顶部
   ];
   /* 2026-11-27 站长：手机端取消 ☰ 折叠，导航面板里的项提升为 dock 一级按钮。 */
@@ -76,6 +77,7 @@
     'sxg-nav-stories':    '成功案例',
     'sxg-nav-notes':      '手气不错',
     'sxg-nav-ver':        '当前版本',
+    'sxg-favorite-btn':   '收藏本站',
     'login-github-btn':   'Login GitHub'
   };
 
