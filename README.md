@@ -451,3 +451,8 @@ MIT License © 2026 ZhiqingHeyi / dujeongil-galaxy
 
 仅供消费与择业参考，数据为社区众包汇总，请理性看待。
 
+---
+
+## 友链
+
+- [隧道 · 九十秒](https://dujeongil-galaxy.github.io/tunnel-fire-escape-sim/)：隧道大巴起火逃生决策模拟。43 个节点、16 种结局、四国语言，错一步就没有后悔的余地。
