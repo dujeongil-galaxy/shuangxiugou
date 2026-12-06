@@ -10749,9 +10749,9 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
 
   // ④ 脚本在 index.html 的 ?v 随内容变更 bump，否则浏览器缓存旧脚本（新友链看不到）
   check(/black-card-adslot\.js\?v=26/.test(idx36f)
-    && /friend-links-footer\.js\?v=24/.test(idx36f)
+    && /friend-links-footer\.js\?v=25/.test(idx36f)
     && /bottom-button\.js\?v=7/.test(idx36f),
-    '§36f friend-links-footer.js ?v 已 bump 到 24（友链清单新增 jp-attacks / internet-addiction-camps 等）、bottom-button.js 到 7（精准滚动）',
+    '§36f friend-links-footer.js ?v 已 bump 到 25（友链清单新增隧道 · 九十秒等）、bottom-button.js 到 7（精准滚动）',
     '?v 没 bump → 浏览器缓存旧脚本，精准定位与新友链不生效');
 }
 
@@ -14984,8 +14984,8 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   const patchCode = patch.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
 
   check(exists('adslot-redesign.js'), '§71a 公益广告位重设计补丁文件存在');
-  check(/<script[^>]+src="\.\/adslot-redesign\.js\?v=5"/.test(idx71),
-    '§71b 首页活跃挂载重设计补丁（?v=5 破缓存）');
+  check(/<script[^>]+src="\.\/adslot-redesign\.js\?v=7"/.test(idx71),
+    '§71b 首页活跃挂载重设计补丁（?v=7 破缓存）');
   check(/<script async src="\.\/black-card-adslot\.js\?v=26"/.test(idx71),
     '§71c 原 black-card-adslot.js 挂载与版本未动（链接 / 弹窗 / 避让逻辑零改）');
   check(!/z-index/.test(patchCode),
@@ -15015,13 +15015,32 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     && /公益展示/.test(patch) && /fillRecruitMeta\(slot\)/.test(patch),
     '§71m-2 招募卡虚位以待文案搬回信息区（徽标 + 标题 + 公益展示标签，不新增链接）');
 
+  /* 2026-12-06 站长：四张卡全部参考 03 星巴克那张的信息区风格。 */
+  check(/--ad-accent:#1d4ed8/.test(patch) && /--ad-accent:#b3402f/.test(patch)
+    && /--ad-accent:#0f766e/.test(patch) && /--ad-accent:#6d28d9/.test(patch)
+    && /border-left:4px solid var\(--ad-accent\)/.test(patch),
+    '§71o 四张卡品牌色块变量齐（03 星巴克风格统一），信息区左侧色条在位');
+  check(/function addJumpNotices\(slot\)/.test(patchCode)
+    && /sxg-adslot__card--brand, \.sxg-adslot__card--pdl/.test(patchCode)
+    && /天猫旗舰店（tmall\.com）/.test(patch)
+    && /入口选择窗口/.test(patch)
+    && /addJumpNotices\(slot\)/.test(patchCode),
+    '§71p 陆喜依 / 胖东来补上与 03 星巴克同款可见跳转说明（只描述既有 href / 弹窗行为）');
+
   const badHide71 = patch.replace('.sxg-adslot__art-wrap{display:none!important}',
     '.sxg-adslot__art-wrap{display:block}');
   check(!/\.sxg-adslot__art-wrap\{display:none!important\}/.test(badHide71),
     '§71n 故障注入：海报隐藏规则被改回显示后 §71k 判红');
 
-  const badIdx71 = idx71.replace('<script defer src="./adslot-redesign.js?v=5"></script>', '');
-  check(!/<script[^>]+src="\.\/adslot-redesign\.js\?v=5"/.test(badIdx71),
+  const badAccent71 = patch.replace('--ad-accent:#1d4ed8', '--ad-accent:#000000');
+  check(!/--ad-accent:#1d4ed8/.test(badAccent71),
+    '§71q 故障注入：品牌色块变量改坏后 §71o 判红');
+  const badJump71 = patchCode.replace('function addJumpNotices(slot)', 'function addJumpNoticesBad(slot)');
+  check(!/function addJumpNotices\(slot\)/.test(badJump71),
+    '§71r 故障注入：跳转说明注入函数改名后 §71p 判红');
+
+  const badIdx71 = idx71.replace('<script defer src="./adslot-redesign.js?v=7"></script>', '');
+  check(!/<script[^>]+src="\.\/adslot-redesign\.js\?v=7"/.test(badIdx71),
     '§71i 故障注入：卸掉补丁挂载后 §71b 断言判红');
   const badPatch71 = patchCode + '\n.sxg-adslot{z-index:9995}';
   check(/z-index/.test(badPatch71),

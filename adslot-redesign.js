@@ -75,6 +75,42 @@
     '  border-radius:10px;background:#f1f8f6;color:#4b5f5b}',
     '.' + CLASS + ' .sxg-adslot__hint{color:#879793}',
 
+    /* 2026-12-06 站长：四张卡全部参考 03 星巴克那张的信息区风格重做——
+       左侧品牌色块托住 logo、绿「公益展示」标、评级行、绿色胶囊 CTA、
+       以及「点这里会跳到哪里」的可见说明。海报继续隐藏，链接 / 弹窗 /
+       轮播 / data-sxg-share 一个字不动，只在补丁层加视觉与说明行。 */
+    '.' + CLASS + ' .sxg-adslot__card{--ad-accent:#0f766e;--ad-accent-soft:#e6f6f1}',
+    '.' + CLASS + ' .sxg-adslot__card--brand{--ad-accent:#1d4ed8;--ad-accent-soft:#eaf1ff}',
+    '.' + CLASS + ' .sxg-adslot__card--pdl{--ad-accent:#b3402f;--ad-accent-soft:#fff0ec}',
+    '.' + CLASS + ' .sxg-adslot__card--sbx{--ad-accent:#0f766e;--ad-accent-soft:#e6f6f1}',
+    '.' + CLASS + ' .sxg-adslot__card--recruit{--ad-accent:#6d28d9;--ad-accent-soft:#f1eafe}',
+    '.' + CLASS + ' .sxg-adslot__meta{position:relative;display:block;text-align:left;',
+    '  width:calc(100% - 24px);margin:14px 12px 0;padding:14px 14px 14px 76px;',
+    '  border:1px solid #e8f0ee;border-left:4px solid var(--ad-accent);border-radius:12px;',
+    '  background:#fff;box-shadow:0 4px 14px rgba(15,23,42,.04);gap:0}',
+    '.' + CLASS + ' .sxg-adslot__avatar,.' + CLASS + ' .sxg-adslot__recruit-badge{',
+    '  position:absolute;left:14px;top:14px;width:48px;height:48px;margin:0;',
+    '  box-sizing:border-box;padding:6px;border-radius:12px;',
+    '  background:var(--ad-accent-soft);box-shadow:none;object-fit:contain}',
+    '.' + CLASS + ' .sxg-adslot__recruit-badge{display:flex;font-size:26px;color:var(--ad-accent)}',
+    '.' + CLASS + ' .sxg-adslot__name{display:inline-block;font-size:17px;line-height:1.3;',
+    '  margin-right:8px;color:#123b35}',
+    '.' + CLASS + ' .sxg-adslot__mark{display:inline-block;background:#e6f6f1;color:#0f766e;',
+    '  padding:3px 9px;border-radius:999px;font-size:12px;vertical-align:2px}',
+    '.' + CLASS + ' .sxg-adslot__tag{display:block;width:auto;margin:6px 0 0;',
+    '  font-size:13px;color:#5b6b68;line-height:1.6;text-align:left}',
+    '.' + CLASS + ' .sxg-adslot__hint{display:block;margin-top:6px;color:#879793;font-size:12px}',
+    '.' + CLASS + ' .sxg-adslot__cta{display:inline-block;margin:12px 0 0;padding:10px 18px;',
+    '  border-radius:999px;background:#0f766e;color:#fff;font-size:13px;font-weight:800;',
+    '  line-height:1.5;box-shadow:0 6px 14px rgba(15,118,110,.22)}',
+    '.' + CLASS + ' .sxg-adslot__jump{display:block;width:calc(100% - 24px);',
+    '  margin:8px 12px 0;padding:10px 12px;border-radius:10px;',
+    '  background:#f1f8f6;color:#4b5f5b;font-size:12px;line-height:1.7;',
+    '  text-align:left}',
+    '.' + CLASS + ' .sxg-adslot__jump::before{content:"↗";display:inline-block;',
+    '  width:18px;height:18px;margin-right:6px;border-radius:50%;background:#0f766e;',
+    '  color:#fff;font-size:11px;line-height:18px;text-align:center;vertical-align:1px}',
+
     '.' + CLASS + ' .sxg-adslot__foot{justify-content:center;gap:10px;',
     '  margin:12px 14px 0;padding:8px 12px;border-radius:999px;',
     '  background:#f2f7f5;border:1px solid #e3efeb}',
@@ -114,6 +150,14 @@
     '@media (max-width:374px){',
     '  .' + CLASS + ' .sxg-adslot__viewport{padding:8px 0 0}',
     '  .' + CLASS + ' .sxg-adslot__card{padding:8px 0 12px}',
+    '}',
+    /* 新信息区风格要盖在旧手机端规则之后，否则会被上面的 margin/padding 覆盖。 */
+    '@media (max-width:480px){',
+    '  .' + CLASS + ' .sxg-adslot__meta{width:calc(100% - 16px);margin:10px 8px 0;',
+    '    padding:12px 12px 12px 66px}',
+    '  .' + CLASS + ' .sxg-adslot__avatar,' + CLASS + ' .sxg-adslot__recruit-badge{',
+    '    left:10px;top:12px;width:44px;height:44px;padding:5px}',
+    '  .' + CLASS + ' .sxg-adslot__jump{width:calc(100% - 16px);margin:8px 8px 0}',
     '}'
   ].join('');
 
@@ -158,6 +202,25 @@
     meta.insertBefore(mark, title.nextSibling);
   }
 
+  /* 2026-12-06：03 星巴克卡把「点这里会跳到哪里」写成可见的一行，
+     另外两张有外链的卡也照做。文案只描述既有 href / 弹窗行为，不新增
+     链接、不新增承诺：陆喜依是直跳天猫，胖东来是打开入口选择窗口。 */
+  function addJumpNotices(slot) {
+    var cards = slot.querySelectorAll('.sxg-adslot__card--brand, .sxg-adslot__card--pdl');
+    for (var i = 0; i < cards.length; i++) {
+      var card = cards[i];
+      if (card.querySelector('.sxg-adslot__jump')) continue;
+      var meta = card.querySelector('.sxg-adslot__meta');
+      if (!meta || !meta.parentNode) continue;
+      var jump = document.createElement('div');
+      jump.className = 'sxg-adslot__jump';
+      jump.textContent = card.classList.contains('sxg-adslot__card--pdl')
+        ? '点上面按钮，会打开入口选择窗口，自己挑淘宝店或抖音主页，不会直接跳走。'
+        : '点上面按钮，将在新标签页打开天猫旗舰店（tmall.com）。';
+      meta.parentNode.insertBefore(jump, meta.nextSibling);
+    }
+  }
+
   function addCounter(slot) {
     var foot = slot.querySelector('.sxg-adslot__foot');
     var dots = slot.querySelector('.sxg-adslot__dots');
@@ -186,6 +249,7 @@
     injectStyle();
     wrapDisclaimer(slot);
     fillRecruitMeta(slot);
+    addJumpNotices(slot);
     addCounter(slot);
     syncCounter(slot);
 
