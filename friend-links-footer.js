@@ -95,7 +95,7 @@
     {
       href: 'https://dujeongil-galaxy.github.io/tunnel-fire-escape-sim/',
       text: '隧道 · 九十秒',
-      desc: '隧道大巴起火逃生决策模拟：43 个节点、16 种结局，错一步就没有后悔的余地',
+      desc: '隧道大巴起火逃生决策模拟：90 秒硬死线，突发事件会改写主线；53 个节点、16 种结局，错一步就没有后悔的余地',
     },
     {
       href: 'https://github.com/dujeongil-galaxy/investment-formulas/blob/main/formulas.md',
