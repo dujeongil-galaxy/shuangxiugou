@@ -3,7 +3,7 @@
 - 站长指令一：右侧悬浮列新增「收藏本站」（`favorite-site.js`）。点开先弹窗，二选一：① 浏览器收藏（跨平台按键步骤 + 一键复制网址，不谎称 JS 已替用户收藏）；② 创建桌面快捷方式（下载标准 `[InternetShortcut]` `.url` 文件，指向本站唯一官方地址）。按钮同时登记进 `float-stack-scale.js` 的 `IDS` 与 `fab-dock.js` 的 `ORDER`/`LABELS`，桌面进竖列、窄屏进 dock；不碰 `nav-menu.js` 的站长授权白名单。
 - 站长指令二：顶部公告栏入场静止从 CSS 写死 8s 改为脚本每次执行现摇 `[6,8)` 秒随机延迟并写 inline `animationDelay`——每次刷新必产生新值，不落 localStorage/sessionStorage；CSS 的 8s 仅作兜底（`notice-marquee.js?v=5`）。
 - 站长指令三：顶栏「休」字方块换成站长提供的绿色发光 sxgo 购物袋图标（`assets/sxg-logo.png`，201×201 裁剪），站点名字标保留。`header-logo-patch.js` 在 React 渲染后按「类名 + 文字」双条件定位、幂等标记 + MutationObserver 补重渲染，图片加载失败还原旧字块；零 bundle 改动。
-- 同批完成上一轮指令：两篇公益提醒全文移入比亚迪卡片备注栏（`byd-article-notes.js` + §77），`douyin-prompt.js` 的 `init()` 加 `POPUP_DISABLED` 硬开关永久不弹；婚恋数据核查台 `promo-modal.js` 同步永久关闭（该仓库提交 `ff197e6` 已推送）。
+- 同批完成上一轮指令：两篇公益提醒全文移入比亚迪卡片备注栏（`byd-article-notes.js` + §77），`douyin-prompt.js` 的 `init()` 加 `POPUP_DISABLED` 硬开关永久不弹；婚恋数据核查台 `promo-modal.js` 同步永久关闭（独立仓库，已单独提交推送）。
 - 校验：verify §78/§79 新增二选一、.url 内容、随机延迟、LOGO 补丁断言与故障注入，全量 **2739 项全绿**；所有 `test-*.cjs` 全绿。顺手修 8 个既有 CI 陈旧断言（v19→v22、195/577→196/581、新闻白名单 1→2 条、U 卡 4→5 张、红榜隐藏 111→112、过期口令弹窗测试按现行二层菜单重写）；`test-verify-self` 备案历史节号空位。
 - 真浏览器（Edge + CDP）：两次加载延迟 6.81s / 6.08s 且均在区间内；按钮进竖列、弹窗二选一顺序正确，浏览器收藏与 .url 下载两条分支均出结果，× 可关；LOGO 与字标同屏正常。截图 `D:/WorkBuddy-Cache/shots/new-features-*.png`；上一轮截图 `popup-remove-*.png`。
 
