@@ -22,7 +22,7 @@
      ⑤ 其余仓库按建仓时间排（GitHub API created_at）：
         putian-hospital-list 2026-09-30 → etc-fee-comparison 2026-10-05 →
         chengdu-metro-16-years 2026-11-28 → crab-pain 2026-12-04 →
-        jp-attacks 2026-12-04（16:39，晚于 crab-pain）→ tunnel-fire-escape 2026-12-05；
+        jp-attacks 2026-12-04（16:39，晚于 crab-pain）→ tunnel-fire-escape 2026-12-05 → tunnel-fire-escape-sim 2026-12-06；
      ⑥ 投资理财最后（站长 2026-11-29 指令「放这个链接吧，暂时」，挂 formulas.md）。
      不放：QPetGamesWeb（qpet）、根域名 dujeongil-galaxy.github.io、JEV 插件
      （2026-11-19 撤下，站长未要求恢复）。 */
@@ -91,6 +91,11 @@
       href: 'https://dujeongil-galaxy.github.io/internet-addiction-camps/',
       text: '戒网瘾学校之后',
       desc: '2016 肇东弑母案记录与时间线',
+    },
+    {
+      href: 'https://dujeongil-galaxy.github.io/tunnel-fire-escape-sim/',
+      text: '隧道 · 九十秒',
+      desc: '隧道大巴起火逃生决策模拟：43 个节点、16 种结局，错一步就没有后悔的余地',
     },
     {
       href: 'https://github.com/dujeongil-galaxy/investment-formulas/blob/main/formulas.md',
