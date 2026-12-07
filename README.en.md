@@ -10,6 +10,7 @@ Turn the KPI your boss uses to evaluate you into a currency ballot with which wa
 >
 > **Inclusion principles**: objective and neutral, no emotional language, and no evasion even when the evidence chain is incomplete; grading is based solely on the number of days off per month, and grade U must include a "missing-evidence statement". The data relationship between the two sites, the full grading criteria and all past corrections are written in **[README-详情.md](README-详情.md#scope)**; only a summary is kept here to avoid an overly long homepage.
 > **CI push rule (added 2026-12-07, long-term)**: before every push, run the full local verification suite and confirm all CI checks pass — push only when everything is green. Never verify after pushing or fix a red CI afterwards; "broken after push" keeps triggering email alerts. README changes must also be synced across all four languages before pushing.
+> **Hard push rule (machine-enforced, set 2026-12-07)**: a local `.git/hooks/pre-push` hook is installed and runs the full verification suite on every push. If any check fails, the push is rejected outright — this is enforced by the hook, not by goodwill. Do not bypass with `--no-verify`, and never verify after pushing.
 
 
 > Based on [ZhiqingHeyi/shuangxiugou](https://github.com/ZhiqingHeyi/shuangxiugou), modified; MIT License
