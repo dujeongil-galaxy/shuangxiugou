@@ -1,3 +1,10 @@
+### feat：手机端 dock 采纳 Qwen 提议重排（2026-12-07 · 提交 `8b3c8d71`）
+
+- 站长问「是否接受 Qwen 的提议」——接受：排序口径从「是不是按钮」改成「独占价值」——别处没有的 AI 对话入口置顶，浏览器本身就能完成的滚动辅助沉底，版本号不是按钮、垫最末。
+- `mobile-fixes.css` 的 flex `order` 十一位从上到下改为：AI 对话 / 提醒 / 视频 / 证据链公示 / 同类项目导航 / 成功案例 / 手气不错 / 收藏本站 / 友情链接到底 / ↑顶部 / 当前版本号（999）。DOM 顺序不动，`fab-dock.js` 的 `ORDER` 保持历史值，桌面竖列逐像素不变；缓存号 `mobile-fixes.css?v=29`、`fab-dock.js?v=8`。
+- 规则机器化：verify §40w 从抽查 6 位扩成十一位逐项钉死，新增 §40w-2 四语 README 顺序规则断言、§40w-3 故障注入（AI 挪下 / ↑顶部回首位 / 收藏本站错序 / 任一语删规则）；真机磁盘故障注入两次都判红（改错 order、删中文 README 规则），还原后复跑全绿。全量 **2746 项全绿**，`verify-readme-i18n` 3/3、`test-verify-self` / `test-nav-menu` / `test-mobile-fab-ball` / `test-float-stack-scale` / `test-anon-mail` 全过。
+- 真浏览器（Edge + CDP 390×844）：展开菜单九项依次为 AI 对话 → 提醒 → 视频 → 证据链公示 → 同类项目导航 → 成功案例 → 手气不错 → 收藏本站 → 当前版本，文字无重叠；截图 `D:/WorkBuddy-Cache/shots/dock-order-390.png`。现行折叠球自 12-04 起把 ↑顶部 / ↓到底移出菜单改成两颗常显圆钮，十一位 `order` 是设计顺序，已在 `README-细则.md` 写明，避免误读。
+
 ### fix：蚂蚁阿福吸底条首屏加载与版本号列底顺序（2026-12-07 · 提交 `b4ec0de5`）
 
 - 手机端首次打开首页时，公益广告位 `keepClear()` 按 z-index 批量避让，把 z-index 9990 的蚂蚁阿福吸底条也标记为 `data-sxg-adslot-avoid`，造成「要滑动后才出现」。现在按 class 精确跳过 `.lp-ad`，`liangpei-ad.css` 补误标记兜底；`black-card-adslot.js?v=27`、`liangpei-ad.css?v=23`。
