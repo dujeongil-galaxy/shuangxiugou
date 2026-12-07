@@ -9821,7 +9821,7 @@ section('24. 白屏兜底与加载态（防用户误退出）');
   const s28 = p28 === null ? -1 : p28.indexOf('<h2>九、');
   const e28 = s28 >= 0 ? p28.indexOf('<h2>', s28 + 8) : -1;
   const ch9 = (s28 >= 0 && e28 > s28) ? p28.slice(s28, e28) : '';
-  const paras28 = [...ch9.matchAll(/<p>(.*?)<\/p>/gs)].map((m) => m[1].trim());
+  const paras28 = [...ch9.matchAll(/<p>(.*?)<\/p>/gs)].map((m) => m[1].replace(/<\/?mark>/g, '').trim());
   const txt28 = paras28.join('\n');
 
   cc28(s28 > 0 && ch9.length > 800 && paras28.length >= 15,
