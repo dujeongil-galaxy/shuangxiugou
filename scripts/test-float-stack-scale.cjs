@@ -3,7 +3,7 @@
    --------------------------------------------------------------------------
    被测：float-stack-scale.js（浏览器 IIFE，jsdom 真跑）
    覆盖：
-     ① 桌面端 6 组节点（含左下 AI 对话按钮）搬进 #sxg-float-stack，验收标记 ready
+     ① 桌面端 8 组节点（含左下 AI 对话按钮、版本号独占 TOP 上方）搬进 #sxg-float-stack，验收标记 ready
      ② 搬进竖列后清掉 fixed 栈位、导航面板改竖排、导航项独立胶囊
      ③ 样式幂等、默认 scale(1.06) < hover scale(1.22)、右缘为轴、transition
      ④ 断点：窄屏完全不介入（节点回 body 交 fab-dock），跨断点双向还原不乱序
@@ -69,17 +69,18 @@ console.log('test-float-stack-scale.cjs —— 右侧竖列整合 + 默认稍大
   const stack = d.getElementById('sxg-float-stack');
   check('① 桌面建竖列容器', !!stack);
   const expect = ['sxg-ai-fab', 'sxg-remind-btn', 'sxg-video-btn',
-    'sxg-bottom-btn', 'sxg-nav', 'sxg-favorite-btn', 'sxg-top-btn'];
-  check('① 七组节点全进竖列（含 AI 对话与收藏本站）',
+    'sxg-bottom-btn', 'sxg-nav', 'sxg-favorite-btn', 'sxg-nav-ver', 'sxg-top-btn'];
+  check('① 八组节点全进竖列（含 AI 对话与收藏本站）',
     expect.every(id => stack && stack.querySelector('#' + id)));
   // HTML 里 AI 原本排在视频之后；竖列必须按 IDS 把它提到列首（提醒之上）
-  check('① AI 被提到提醒之上（列首），TOP 仍在列底',
+  check('① AI 被提到提醒之上，版本号在收藏本站与 TOP 之间、TOP 仍在列底',
     [...stack.children].map(el => el.id).join(',')
-      === 'sxg-ai-fab,sxg-remind-btn,sxg-video-btn,sxg-bottom-btn,sxg-nav,sxg-favorite-btn,sxg-top-btn');
-  check('① 导航子项随容器一起走',
-    !!stack.querySelector('#sxg-nav-evidence') && !!stack.querySelector('#sxg-nav-ver'));
+      === 'sxg-ai-fab,sxg-remind-btn,sxg-video-btn,sxg-bottom-btn,sxg-nav,sxg-favorite-btn,sxg-nav-ver,sxg-top-btn');
+  check('① 版本号已从导航面板提升为竖列一级节点',
+    !!stack.querySelector('#sxg-nav-evidence')
+    && d.getElementById('sxg-nav-ver').parentNode === stack);
   check('① 验收标记 ready', d.documentElement.getAttribute('data-sxg-float-stack-ready') === 'ready');
-  check('① 七组均打归位标记',
+  check('① 八组均打归位标记',
     expect.every(id => d.getElementById(id).getAttribute('data-sxg-float-stack') === '1'));
 }
 
@@ -119,10 +120,11 @@ console.log('test-float-stack-scale.cjs —— 右侧竖列整合 + 默认稍大
 {
   const api = mkDom(false).window.SXGFloatStack;
   check('③ 默认稍大、hover 更大', api.BASE === 1.06 && api.HOVER === 1.22 && api.BASE < api.HOVER);
-  check('③ 七组清单齐全（含收藏本站），AI 列首、TOP 列底',
-    api.IDS.length === 7 && api.IDS.includes('sxg-nav') && api.IDS.includes('sxg-ai-fab')
-    && api.IDS.includes('sxg-favorite-btn')
+  check('③ 八组清单齐全，AI 列首、版本号紧邻 TOP 上方、TOP 列底',
+    api.IDS.length === 8 && api.IDS.includes('sxg-nav') && api.IDS.includes('sxg-ai-fab')
+    && api.IDS.includes('sxg-favorite-btn') && api.IDS.includes('sxg-nav-ver')
     && api.IDS[0] === 'sxg-ai-fab' && api.IDS[1] === 'sxg-remind-btn'
+    && api.IDS[api.IDS.length - 2] === 'sxg-nav-ver'
     && api.IDS[api.IDS.length - 1] === 'sxg-top-btn');
 }
 
@@ -154,6 +156,8 @@ console.log('test-float-stack-scale.cjs —— 右侧竖列整合 + 默认稍大
   check('④ 切回窄屏节点回 body',
     ['sxg-ai-fab', 'sxg-remind-btn', 'sxg-nav', 'sxg-top-btn']
       .every(id => d.getElementById(id).parentNode === d.body));
+  check('④ 切回窄屏版本号回导航面板（不落在 body）',
+    d.getElementById('sxg-nav-ver').parentNode === d.getElementById('sxg-nav-panel'));
   check('④ 切回窄屏标记清除',
     d.documentElement.getAttribute('data-sxg-float-stack-ready') === 'idle');
 }

@@ -44,10 +44,10 @@
   var MARK = 'data-sxg-float-stack';
   var BOOT_ID = 'data-sxg-float-stack-ready';
 
-  /* 7 组顶层节点：AI 对话（站长指定必须在提醒之上）/ 提醒 / 视频 / 友情链接 /
-     导航串（含 4 项 + 版本号）/ 收藏本站（2026-12-07 站长指令，按钮由
-     favorite-site.js 创建）/ TOP。GUESTS（Login / 匿名邮箱）本就在顶栏
-     或由各自脚本安置，不在此列。数组顺序即竖列从上到下的顺序。 */
+  /* 8 组顶层节点：AI 对话（站长指定必须在提醒之上）/ 提醒 / 视频 / 友情链接 /
+     导航串（4 项）/ 收藏本站（2026-12-07 站长指令，按钮由 favorite-site.js 创建）/
+     当前版本号 / TOP。GUESTS（Login / 匿名邮箱）本就在顶栏或由各自脚本安置，
+     不在此列。数组顺序即竖列从上到下的顺序；版本号必须独占收藏本站与 TOP 之间。 */
   var IDS = [
     'sxg-ai-fab',
     'sxg-remind-btn',
@@ -55,6 +55,7 @@
     'sxg-bottom-btn',
     'sxg-nav',
     'sxg-favorite-btn',
+    'sxg-nav-ver',
     'sxg-top-btn'
   ];
 
@@ -105,7 +106,7 @@
     return el;
   }
 
-  /* 归位：把 6 组节点搬进右侧竖列容器。返回已归位数，0 表示节点还没建好。 */
+  /* 归位：把 8 组节点搬进右侧竖列容器。返回已归位数，0 表示节点还没建好。 */
   function moveIn() {
     var stack = getStack();
     var done = 0;
@@ -133,9 +134,12 @@
         continue;
       }
       if (h.el.parentNode.id !== STACK_ID) continue;
-      var ref = document.body.children[h.index] || null;
+      /* 版本号原本在导航面板里，不能一律还给 body；其余顶层节点原 parent 就是 body。
+         按 remember() 记下的 parent + index 还原，切窄屏后 fab-dock 才能再提升它。 */
+      var parent = h.parent && document.documentElement.contains(h.parent) ? h.parent : document.body;
+      var ref = parent.children[h.index] || null;
       if (ref === h.el) ref = h.el.nextSibling;
-      document.body.insertBefore(h.el, ref);
+      parent.insertBefore(h.el, ref);
       h.el.removeAttribute(MARK);
     }
     document.documentElement.setAttribute(BOOT_ID, 'idle');

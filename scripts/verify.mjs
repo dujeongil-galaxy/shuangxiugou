@@ -5597,9 +5597,9 @@ section('20q. 推广活动残留清理 + 推广代码保留');
   check(!/<link[^>]*liangpei-ad\.css\?v=18[^>]*>/i.test(idxNoCmt)
     && !/<script[^>]*liangpei-ad\.js\?v=17[^>]*>/i.test(idxNoCmt),
     'index.html 无旧良配活动活跃挂载（旧版本仍只在注释里）');
-  check(/<link[^>]*liangpei-ad\.css\?v=22[^>]*>/i.test(idxNoCmt)
+  check(/<link[^>]*liangpei-ad\.css\?v=23[^>]*>/i.test(idxNoCmt)
     && /<script[^>]*liangpei-ad\.js\?v=22[^>]*>/i.test(idxNoCmt),
-    'index.html 已活跃挂载蚂蚁阿福推广（CSS v22 / JS v22 破缓存）');
+    'index.html 已活跃挂载蚂蚁阿福推广（CSS v23 / JS v22 破缓存）');
   check(exists('liangpei-ad.css') && exists('liangpei-ad.js'),
     '原良配推广文件仍在仓库并复用（不彻底抹除）');
 
@@ -8427,8 +8427,8 @@ section('21c. 首页滑到底部按钮');
     '§33a2 广告位四张设计图首屏预热，且每张的 ?v 与 black-card-adslot.js 里的常量完全一致',
     '预热 URL 与脚本里的实际 URL 不一致 → 白预热，广告位照样「卡片先出来、图还是空的」');
 
-  check(/<script async src="\.\/black-card-adslot\.js\?v=26"><\/script>/.test(idx)
-    && idx.indexOf('black-card-adslot.js?v=26') < idx.indexOf('</head>')
+  check(/<script async src="\.\/black-card-adslot\.js\?v=27"><\/script>/.test(idx)
+    && idx.indexOf('black-card-adslot.js?v=27') < idx.indexOf('</head>')
     && !/script defer src="\.\/black-card-adslot\.js/.test(idx),
     '§33b 广告位补丁在 head 里 async 加载（不再排在第 40 个 defer，也不必等 692KB body 解析完）',
     '广告位补丁退回 defer 队列尾部 → 慢网又要 15 秒才冒出广告位');
@@ -10077,7 +10077,7 @@ section('25. 成功案例专题页（QQ奶奶）');
     '§29h 广告位天猫链接仍是零参数店铺首页，mascot 仍与品牌卡共用单一真相源');
 
   check(exists('scripts/test-adslot.cjs') && /test-adslot\.cjs/.test(wf29)
-    && /black-card-adslot\.js\?v=26/.test(idx29),
+    && /black-card-adslot\.js\?v=27/.test(idx29),
     '§29i 广告位真 DOM 测试存在且挂进 CI，首页脚本已升版防缓存');
 
   // —— 站长 2026-11-10 晚：胖东来广告卡（首页推荐位） ——
@@ -10328,7 +10328,7 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
   check((code32.match(/公益广告位/g) || []).length >= 4
     && !/广告位招商中|品牌展示|>广告位</.test(code32)
     && /data-adslot-kind', 'public-welfare'/.test(code32)
-    && /black-card-adslot\.js\?v=26/.test(idx32),
+    && /black-card-adslot\.js\?v=27/.test(idx32),
     '§32b 广告位所有可见文案统一「公益广告位」，旧「广告位招商中」/「品牌展示」清零，?v 升 24');
 
   // 站长 2026-11-10 二次纠正「广告图叫你重构，不是让你改成纯文字 / 文字明显重叠」：
@@ -10561,7 +10561,7 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
 
   const preload35 = mob35.every(([f, , ver]) =>
     idx35.indexOf('<link rel="preload" as="image" href="./' + f + '?v=' + ver + '" media="(max-width:480px)" />') !== -1);
-  check(preload35 && /black-card-adslot\.js\?v=26/.test(idx35),
+  check(preload35 && /black-card-adslot\.js\?v=27/.test(idx35),
     '§35c 手机三图带 media 预热、?v 与脚本 *_MOBILE 常量一致，首页脚本已升 24（2026-11-27 淘宝入口去推广参数后再 bump）',
     '预热漏 media 或 ?v 不一致 → 慢网首帧先出桌面稿再跳手机稿');
 
@@ -10765,7 +10765,7 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     'JEV 条目写成互惠/互挂 → 与「不要求互挂」矛盾');
 
   // ④ 脚本在 index.html 的 ?v 随内容变更 bump，否则浏览器缓存旧脚本（新友链看不到）
-  check(/black-card-adslot\.js\?v=26/.test(idx36f)
+  check(/black-card-adslot\.js\?v=27/.test(idx36f)
     && /friend-links-footer\.js\?v=25/.test(idx36f)
     && /bottom-button\.js\?v=7/.test(idx36f),
     '§36f friend-links-footer.js ?v 已 bump 到 25（友链清单新增隧道 · 九十秒等）、bottom-button.js 到 7（精准滚动）',
@@ -10867,7 +10867,7 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
   check(/n\.id\s*===\s*['"]sxg-flash-mask['"]/.test(ad36h),
     '§36h keepClear 按 id 排除闪屏遮罩 #sxg-flash-mask（不被当悬浮钮隐藏、整页磨砂不破洞）',
     'keepClear 漏排除闪屏遮罩 → 广告位相交时遮罩被隐藏、磨砂破洞、广告位穿模');
-  check(/black-card-adslot\.js\?v=26/.test(idx36h),
+  check(/black-card-adslot\.js\?v=27/.test(idx36h),
     '§36h black-card-adslot.js 的 ?v 已 bump 到 24（浏览器缓存旧脚本会吃掉本次修复）',
     '?v 没 bump → 旧脚本仍带 z-index:9995，修复不生效');
 }
@@ -10881,7 +10881,7 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
   check(!/@media \(max-width:480px\)\{\.sxg-adslot__nav\{display:none\}/.test(ad36k),
     '§36k 手机端（≤480px）不再隐藏公益广告位左右翻页箭头（放出 prev/next 按钮）',
     '移动端媒体查询又把 .sxg-adslot__nav 设 display:none → 手机上看不到左右翻页箭头');
-  check(/black-card-adslot\.js\?v=26/.test(idx36k),
+  check(/black-card-adslot\.js\?v=27/.test(idx36k),
     '§36k black-card-adslot.js 的 ?v 已 bump 到 24（浏览器缓存旧脚本会吃掉本次改动）',
     '?v 没 bump → 旧脚本仍隐藏手机端箭头，改动不生效');
 }
@@ -11035,7 +11035,7 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     /中国大陆/.test(ad36n),
     '§36n 脚注已声明适用范围仅限中国大陆品牌与门店（本站意在改进国内用工状况，不评价境外）',
     '缺「仅限中国大陆」限定 → 读者会以为榜单对境外品牌也作同等评判');
-  check(/black-card-adslot\.js\?v=26/.test(idx36n),
+  check(/black-card-adslot\.js\?v=27/.test(idx36n),
     '§36n black-card-adslot.js 的 ?v 已 bump 到 24（浏览器缓存旧脚本会吃掉本次脚注）',
     '?v 没 bump → 旧脚本无脚注、本次改动不生效');
 }
@@ -14372,7 +14372,7 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
 // 把 transform 一起关掉导致 hover 只有颜色变化、尺寸不动，判为 bug：现在减动效
 // 只取消过渡，放大照常生效。
 // 本节机器钉死：前两版脚本停挂但文件保留、竖列补丁活跃挂载且排在 fab-dock 之后、
-// 7 组节点清单齐全（含 2026-12-07 收藏本站）且 AI 在列首 / TOP 在列底、导航面板竖排、BASE=1.06 < HOVER=1.22
+// 8 组节点清单齐全（含 2026-12-07 收藏本站与版本号独占 TOP 上方）且 AI 在列首 / TOP 在列底、导航面板竖排、BASE=1.06 < HOVER=1.22
 // 右缘为轴、纯 CSS :hover + transition、只在 >640px 生效、AI 颜色锁定不进暗色名单、
 // 减动效块不得再写 transform:none、不动 bundle；八条故障注入分别验
 // 「恢复旧挂载 / 抹 :hover / hover 改小 / 断点反转 / 摘 AI / AI 不置顶 /
@@ -14398,14 +14398,15 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
 
   // 2) 搬迁清单：6 组顶层节点齐全，AI 必须在列首（提醒之上）、TOP 在列底
   const IDS_EXPECT = ['sxg-ai-fab', 'sxg-remind-btn', 'sxg-video-btn',
-    'sxg-bottom-btn', 'sxg-nav', 'sxg-favorite-btn', 'sxg-top-btn'];
+    'sxg-bottom-btn', 'sxg-nav', 'sxg-favorite-btn', 'sxg-nav-ver', 'sxg-top-btn'];
   const idsBlock = (stack.match(/var IDS\s*=\s*\[([\s\S]*?)\];/) || ['', ''])[1];
   check(IDS_EXPECT.every(function (id) { return idsBlock.includes("'" + id + "'"); })
-    && (idsBlock.match(/'sxg-/g) || []).length === 7
+    && (idsBlock.match(/'sxg-/g) || []).length === 8
     && idsBlock.trim().replace(/\s/g, '').startsWith("'sxg-ai-fab'")
     && idsBlock.trim().replace(/\s/g, '').endsWith("'sxg-top-btn'")
-    && idsBlock.indexOf('sxg-favorite-btn') < idsBlock.indexOf('sxg-top-btn'),
-    '§64d 竖列清单七组齐全（含 2026-12-07 新增收藏本站），AI 在列首、TOP 在列底');
+    && idsBlock.indexOf('sxg-favorite-btn') < idsBlock.indexOf('sxg-nav-ver')
+    && idsBlock.indexOf('sxg-nav-ver') < idsBlock.indexOf('sxg-top-btn'),
+    '§64d 竖列清单八组齐全，AI 在列首、版本号在收藏本站与 TOP 之间、TOP 在列底');
 
   // 3) 导航串横排改竖排，项独立胶囊（底部横排那圈也竖过来）
   check(/flex-direction:column!important/.test(stack)
@@ -14901,9 +14902,9 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   const bar70 = (adCss70.match(/@media\s*\(max-width:\s*1439px\)\s*\{([\s\S]*?)\n\}/) || ['', ''])[1];
 
   // a) 挂载与位置
-  check(/<link[^>]*liangpei-ad\.css\?v=22[^>]*>/i.test(idxNoCmt70)
+  check(/<link[^>]*liangpei-ad\.css\?v=23[^>]*>/i.test(idxNoCmt70)
     && /<script[^>]*liangpei-ad\.js\?v=22[^>]*>/i.test(idxNoCmt70),
-    '§70a 首页活跃挂载蚂蚁阿福推广（CSS v22 / JS v22）');
+    '§70a 首页活跃挂载蚂蚁阿福推广（CSS v23 / JS v22）');
   check(/\.lp-ad\s*\{[^}]*left:\s*16px/.test(wide70)
     && /\.lp-ad\s*\{[^}]*right:\s*auto/.test(wide70)
     && !/\.lp-ad\s*\{[^}]*right:\s*16px/.test(wide70),
@@ -15006,7 +15007,7 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   check(exists('adslot-redesign.js'), '§71a 公益广告位重设计补丁文件存在');
   check(/<script[^>]+src="\.\/adslot-redesign\.js\?v=7"/.test(idx71),
     '§71b 首页活跃挂载重设计补丁（?v=7 破缓存）');
-  check(/<script async src="\.\/black-card-adslot\.js\?v=26"/.test(idx71),
+  check(/<script async src="\.\/black-card-adslot\.js\?v=27"/.test(idx71),
     '§71c 原 black-card-adslot.js 挂载与版本未动（链接 / 弹窗 / 避让逻辑零改）');
   check(!/z-index/.test(patchCode),
     '§71d 补丁不写 z-index，广告位仍在文档流（§36h 红线不破）');
@@ -15418,6 +15419,7 @@ section('77. 公益提醒文章移入比亚迪卡片备注栏 / 弹窗永久取�
 }
 
 // ---------- 78. 收藏本站：二选一弹窗 + 浏览器收藏 / 桌面快捷方式（2026-12-07 站长指令） ----------
+section('78. 收藏本站：浏览器收藏 / 创建桌面快捷方式');
 {
   const idx78 = read('index.html');
   const fav78 = read('favorite-site.js');
@@ -15497,6 +15499,7 @@ section('77. 公益提醒文章移入比亚迪卡片备注栏 / 弹窗永久取�
 }
 
 // ---------- 79. 顶栏 LOGO 换成 sxgo 购物袋图标（2026-12-07 站长指令） ----------
+section('79. 顶栏 LOGO 换成 sxgo 购物袋图标');
 {
   const idx79 = read('index.html');
   const logo79 = read('header-logo-patch.js');
@@ -15540,6 +15543,70 @@ section('77. 公益提醒文章移入比亚迪卡片备注栏 / 弹窗永久取�
       && !/header-logo-patch\.js\?v=1/.test(badMount79)
       && !fallbackOk79(badFallback79),
     '§79f 故障注入：换错图 / 撤挂载 / 去掉失败兜底后 §79a/§79d 判红');
+}
+
+// ---------- 80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则（2026-12-07 站长指令） ----------
+section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
+{
+  const idx80 = read('index.html');
+  const keep80 = read('black-card-adslot.js');
+  const adCss80 = read('liangpei-ad.css');
+  const stack80 = read('float-stack-scale.js');
+  const readmes80 = [read('README.md'), read('README.en.md'), read('README.ja.md'), read('README.ko.md')];
+
+  check(/black-card-adslot\.js\?v=27/.test(idx80)
+      && /liangpei-ad\.css\?v=23/.test(idx80)
+      && /float-stack-scale\.js\?v=8/.test(idx80),
+    '§80a 三份改动脚本/样式全部升缓存号，手机旧缓存不会继续隐藏广告或沿用旧竖列顺序');
+
+  const keepSkipOk = function (s) {
+    return /if \(n\.classList && n\.classList\.contains\('lp-ad'\)\) continue;/.test(s);
+  };
+  const adCssOk = function (s) {
+    return /\.lp-ad\[data-sxg-adslot-avoid\]\s*\{\s*visibility:\s*visible\s*!important;\s*pointer-events:\s*auto\s*!important;\s*\}/.test(s);
+  };
+  check(keepSkipOk(keep80) && adCssOk(adCss80),
+    '§80b 公益广告位避让逻辑跳过蚂蚁阿福吸底条，CSS 兜底也不让误标记把它藏掉');
+
+  const ids80 = (stack80.match(/var IDS\s*=\s*\[([\s\S]*?)\];/) || ['', ''])[1].replace(/\s/g, '');
+  const order80 = function (s) {
+    const iFav = s.indexOf("'sxg-favorite-btn'");
+    const iVer = s.indexOf("'sxg-nav-ver'");
+    const iTop = s.indexOf("'sxg-top-btn'");
+    return iFav >= 0 && iVer > iFav && iTop > iVer;
+  };
+  const moveOut80 = function (s) {
+    return /var parent = h\.parent && document\.documentElement\.contains\(h\.parent\) \? h\.parent : document\.body;/.test(s)
+      && /parent\.insertBefore\(h\.el, ref\);/.test(s);
+  };
+  check(order80(ids80) && moveOut80(stack80),
+    '§80c 版本号独占「收藏本站」与 TOP 之间，切回窄屏还能退回导航面板再交给 dock');
+
+  const zhRule80 = function (s) {
+    return /当前版本号[^。]*所有其它按钮下面[^。]*TOP 按钮上面/.test(s);
+  };
+  check(zhRule80(readmes80[0])
+      && /current version[^.]*below every other button[^.]*TOP button/i.test(readmes80[1])
+      && /現在のバージョン[^。]*すべてのボタンの下[^。]*TOP ボタンのすぐ上/.test(readmes80[2])
+      && /현재 버전[^.]*모든 버튼 아래[^.]*TOP 버튼 바로 위/.test(readmes80[3]),
+    '§80d 四语 README 都写死版本号位置规则：其它按钮下面、TOP 上面');
+
+  const badKeep80 = keep80.replace("if (n.classList && n.classList.contains('lp-ad')) continue;\n", '');
+  const badCss80 = adCss80.replace(/\.lp-ad\[data-sxg-adslot-avoid\]\s*\{[\s\S]*?\}/, '');
+  const badIds80 = ids80.replace("'sxg-nav-ver',", '');
+  const badMove80 = stack80.replace(
+    'var parent = h.parent && document.documentElement.contains(h.parent) ? h.parent : document.body;',
+    'var parent = document.body;');
+  const badZh80 = readmes80[0].replace(/^> \*\*右侧悬浮列版本号规则[^\n]*\n/m, '');
+  const badIdx80 = idx80.replace('black-card-adslot.js?v=27', 'black-card-adslot.js?v=26')
+    .replace('liangpei-ad.css?v=23', 'liangpei-ad.css?v=22')
+    .replace('float-stack-scale.js?v=8', 'float-stack-scale.js?v=7');
+  check(!keepSkipOk(badKeep80) && !adCssOk(badCss80) && !order80(badIds80)
+      && !moveOut80(badMove80) && !zhRule80(badZh80)
+      && !/black-card-adslot\.js\?v=27/.test(badIdx80)
+      && !/liangpei-ad\.css\?v=23/.test(badIdx80)
+      && !/float-stack-scale\.js\?v=8/.test(badIdx80),
+    '§80e 故障注入：撤避让排除/CSS 兜底、挪版本号、破坏窄屏还原、删 README 规则或回退缓存号后判红');
 }
 
 // ---------- 汇总 ----------

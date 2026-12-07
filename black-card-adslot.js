@@ -568,6 +568,9 @@
         // 必须盖在所有内容（含广告位）之上。若误把它当悬浮钮隐藏，整页磨砂
         // 会破洞、广告位穿透露出尖角（站长 2026-11-11 报障）。按 id 精确排除。
         if (n.id === 'sxg-flash-mask') continue;
+        // 蚂蚁阿福吸底推广条是常驻广告位，不能被公益广告位相交时一起隐藏；
+        // 历史故障：首屏相交把它标记 avoid，用户下滑再上滑才看得到。
+        if (n.classList && n.classList.contains('lp-ad')) continue;
         var z = parseInt(s.zIndex, 10);
         if (!(z >= 1000 && z < 9995)) continue;
         var r = n.getBoundingClientRect();

@@ -1,5 +1,6 @@
 > Language: **English** · [中文](README.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 > **README sync rule (added 2026-12-05, long-term)**: whenever the Chinese README is updated, all other language READMEs (English / 日本語 / 한국어) must be translated and updated in the same change. Updating only the Chinese source and leaving translations at an older version is not allowed.
+> **Right-side floating stack version rule (added 2026-12-07, long-term)**: in the desktop right-side vertical stack, the current version must sit below every other button and directly above the TOP button; it must not be placed above "Favorite this site" again. All four READMEs must stay in sync.
 
 # ShuangxiuGo · ShuangxiuGo
 

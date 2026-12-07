@@ -141,7 +141,7 @@
     <!-- <link rel="stylesheet" href="./liangpei-ad.css?v=18"> -->
     <!-- 2026-12-04 复用为蚂蚁阿福福利推广：桌面改左侧卡片、手机吸底，
          新挂载用 v19/v18 破缓存；上方历史注释保留供追溯，不要删。 -->
-    <link rel="stylesheet" href="./liangpei-ad.css?v=22">
+    <link rel="stylesheet" href="./liangpei-ad.css?v=23">
     <!-- 2026-12-05 手机端 B 版对比开关：默认 A 版不动；加 ?afuAd=2 才加载渐变胶囊卡 + 底部抽屉。
          只影响手机端视觉，DOM / 文案 / 点击逻辑与 A 版完全一致，仍只弹菜单不跳转。 -->
     <script>
@@ -172,7 +172,7 @@
        广告位替换后高度差最小）；补丁替换成功后选择器不再命中任何节点，样式无害常驻。
        注意：该样式必须与 black-card-adslot.js 共存——若将来下线补丁，须同步删本样式。 -->
   <style id="sxg-blackcard-prehide">div[class*="rounded-2xl p-5 shadow-xl"]{visibility:hidden}</style>
-  <script async src="./black-card-adslot.js?v=26"></script>
+  <script async src="./black-card-adslot.js?v=27"></script>
   <!-- 2026-12-05 公益广告位版式重设计：独立补丁，只改视觉与折叠长脚注，
        不碰 black-card-adslot.js 的 DOM / 链接 / 弹窗 / 避让逻辑。 -->
   <script defer src="./adslot-redesign.js?v=7"></script>
@@ -11153,7 +11153,7 @@
        —— 浏览器收藏（给步骤 + 一键复制网址）/ 创建桌面快捷方式（下载 .url 文件）。
        排在 float-stack-scale.js 之前，让按钮先建好再被收进竖列；窄屏由 fab-dock 收编。 -->
   <script defer src="./favorite-site.js?v=2"></script>
-  <script defer src="./float-stack-scale.js?v=7"></script>
+  <script defer src="./float-stack-scale.js?v=8"></script>
   <!-- 手机端悬浮球（2026-12-04 站长指令）：≤640px 默认只显示「↑ / 九点球 / ↓」三颗，
        点球才弹出菜单（证据链/同类项目/成功案例/手气不错/提醒/视频/AI/登录/匿名邮箱/
        分享/版本号）；顶部与到底已移出菜单，改为球体上下两颗代理钮。再点球、点遮罩、

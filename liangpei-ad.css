@@ -37,6 +37,12 @@
   pointer-events: none;
 }
 
+/* 兜底：公益广告位的 keepClear 若误把本条标记为避让元素，也不许隐藏吸底广告。 */
+.lp-ad[data-sxg-adslot-avoid] {
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
+
 /* ---------- 通用零件 ---------- */
 .lp-ad__logo {
   display: flex;
