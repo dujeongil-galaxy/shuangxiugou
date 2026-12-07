@@ -14433,15 +14433,14 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
 
   // 2) 搬迁清单：6 组顶层节点齐全，AI 必须在列首（提醒之上）、TOP 在列底
   const IDS_EXPECT = ['sxg-ai-fab', 'sxg-remind-btn', 'sxg-video-btn',
-    'sxg-bottom-btn', 'sxg-nav', 'sxg-favorite-btn', 'sxg-nav-ver', 'sxg-top-btn'];
+    'sxg-nav', 'sxg-favorite-btn', 'sxg-bottom-btn', 'sxg-nav-ver', 'sxg-top-btn'];
   const idsBlock = (stack.match(/var IDS\s*=\s*\[([\s\S]*?)\];/) || ['', ''])[1];
-  check(IDS_EXPECT.every(function (id) { return idsBlock.includes("'" + id + "'"); })
-    && (idsBlock.match(/'sxg-/g) || []).length === 8
-    && idsBlock.trim().replace(/\s/g, '').startsWith("'sxg-ai-fab'")
-    && idsBlock.trim().replace(/\s/g, '').endsWith("'sxg-top-btn'")
-    && idsBlock.indexOf('sxg-favorite-btn') < idsBlock.indexOf('sxg-nav-ver')
-    && idsBlock.indexOf('sxg-nav-ver') < idsBlock.indexOf('sxg-top-btn'),
-    '§64d 竖列清单八组齐全，AI 在列首、版本号在收藏本站与 TOP 之间、TOP 在列底');
+  const idsOrderOk = function (block) {
+    const actual = block.trim().replace(/\s/g, '').split(',').map(function (s) { return s.replace(/'/g, ''); });
+    return JSON.stringify(actual) === JSON.stringify(IDS_EXPECT);
+  };
+  check(idsOrderOk(idsBlock),
+    '§64d 竖列八组逐项钉死：AI 置顶 → 提醒 → 视频 → 导航串 → 收藏本站 → 友情链接沉底 → 版本号 → TOP，与手机端同口径');
 
   // 3) 导航串横排改竖排，项独立胶囊（底部横排那圈也竖过来）
   check(/flex-direction:column!important/.test(stack)
@@ -14536,6 +14535,9 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   const stackWide = stack.split('@media (min-width:641px)').join('@media (max-width:640px)');
   check(!/@media \(min-width:641px\)\{/.test(stackWide),
     '§64o 故障注入：把断点反转（窄屏生效）后断点断言判红');
+  const idsOldOrder64 = "'sxg-ai-fab','sxg-remind-btn','sxg-video-btn','sxg-bottom-btn','sxg-nav','sxg-favorite-btn','sxg-nav-ver','sxg-top-btn'";
+  check(!idsOrderOk(idsOldOrder64),
+    '§64d-2 故障注入：竖列顺序改回旧值（友情链接回到视频下方）后 §64d 逐项断言判红');
   const idsNoAi64 = idsBlock.split("'sxg-ai-fab',").join('');
   check(!idsNoAi64.includes("'sxg-ai-fab'"),
     '§64q 故障注入：从竖列清单摘掉 AI 按钮后 §64d 断言判红');
@@ -15591,7 +15593,7 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
 
   check(/black-card-adslot\.js\?v=27/.test(idx80)
       && /liangpei-ad\.css\?v=23/.test(idx80)
-      && /float-stack-scale\.js\?v=8/.test(idx80),
+      && /float-stack-scale\.js\?v=9/.test(idx80),
     '§80a 三份改动脚本/样式全部升缓存号，手机旧缓存不会继续隐藏广告或沿用旧竖列顺序');
 
   const keepSkipOk = function (s) {
@@ -15635,12 +15637,12 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
   const badZh80 = readmes80[0].replace(/^> \*\*右侧悬浮列版本号规则[^\n]*\n/m, '');
   const badIdx80 = idx80.replace('black-card-adslot.js?v=27', 'black-card-adslot.js?v=26')
     .replace('liangpei-ad.css?v=23', 'liangpei-ad.css?v=22')
-    .replace('float-stack-scale.js?v=8', 'float-stack-scale.js?v=7');
+    .replace('float-stack-scale.js?v=9', 'float-stack-scale.js?v=8');
   check(!keepSkipOk(badKeep80) && !adCssOk(badCss80) && !order80(badIds80)
       && !moveOut80(badMove80) && !zhRule80(badZh80)
       && !/black-card-adslot\.js\?v=27/.test(badIdx80)
       && !/liangpei-ad\.css\?v=23/.test(badIdx80)
-      && !/float-stack-scale\.js\?v=8/.test(badIdx80),
+      && !/float-stack-scale\.js\?v=9/.test(badIdx80),
     '§80e 故障注入：撤避让排除/CSS 兜底、挪版本号、破坏窄屏还原、删 README 规则或回退缓存号后判红');
 }
 

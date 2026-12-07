@@ -29,7 +29,7 @@ Open **https://dujeongil-galaxy.github.io/shuangxiugou/**
 - A 收藏本站 (Bookmark this site) button was added to the right-side floating rail. Clicking it opens a two-choice dialog: browser bookmark (keyboard steps + one-click URL copy) or desktop shortcut (platform-specific steps: "Add to Home Screen" on phones, Ctrl+S on PC; no `.url` file — browsers rename it to `.download`).
 - The top notice bar now waits a random 6–8 seconds before scrolling, with a fresh random value on every refresh. It still does not scroll when the system requests reduced motion.
 - The header logo is now the green sxgo shopping bag icon (site name kept). The two public-service articles moved into the BYD card notes, and the announcement popups on this site and the dating-data fact-check site are permanently disabled.
-- Mobile floating dock reordered: AI chat on top, scroll aids near the bottom, version number last. Back-to-top / jump-to-bottom remain out of the expanded menu and stay as two separate buttons above and below the ball. Order rule: [details: header buttons](./README-细则.md#header).
+- Floating stacks now share one order on both ends: AI chat on top, scroll aids at the bottom (jump-to-footer-links). On mobile the version sits last and back-to-top / jump-to-bottom stay out of the expanded menu as two separate buttons above and below the ball; on desktop the version still sits directly above TOP. Order rule: [details: header buttons](./README-细则.md#header).
 
 ---
 

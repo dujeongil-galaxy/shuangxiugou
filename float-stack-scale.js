@@ -44,17 +44,19 @@
   var MARK = 'data-sxg-float-stack';
   var BOOT_ID = 'data-sxg-float-stack-ready';
 
-  /* 8 组顶层节点：AI 对话（站长指定必须在提醒之上）/ 提醒 / 视频 / 友情链接 /
+  /* 8 组顶层节点：AI 对话（站长指定必须在提醒之上）/ 提醒 / 视频 /
      导航串（4 项）/ 收藏本站（2026-12-07 站长指令，按钮由 favorite-site.js 创建）/
+     友情链接到底（2026-12-07 双端互通，从视频下方沉到收藏本站下方）/
      当前版本号 / TOP。GUESTS（Login / 匿名邮箱）本就在顶栏或由各自脚本安置，
-     不在此列。数组顺序即竖列从上到下的顺序；版本号必须独占收藏本站与 TOP 之间。 */
+     不在此列。数组顺序即竖列从上到下的顺序；与手机端 dock 同口径：核心置顶、
+     滚动辅助沉底，版本号在桌面仍独占收藏本站与 TOP 之间。 */
   var IDS = [
     'sxg-ai-fab',
     'sxg-remind-btn',
     'sxg-video-btn',
-    'sxg-bottom-btn',
     'sxg-nav',
     'sxg-favorite-btn',
+    'sxg-bottom-btn',
     'sxg-nav-ver',
     'sxg-top-btn'
   ];

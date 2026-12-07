@@ -69,13 +69,13 @@ console.log('test-float-stack-scale.cjs —— 右侧竖列整合 + 默认稍大
   const stack = d.getElementById('sxg-float-stack');
   check('① 桌面建竖列容器', !!stack);
   const expect = ['sxg-ai-fab', 'sxg-remind-btn', 'sxg-video-btn',
-    'sxg-bottom-btn', 'sxg-nav', 'sxg-favorite-btn', 'sxg-nav-ver', 'sxg-top-btn'];
+    'sxg-nav', 'sxg-favorite-btn', 'sxg-bottom-btn', 'sxg-nav-ver', 'sxg-top-btn'];
   check('① 八组节点全进竖列（含 AI 对话与收藏本站）',
     expect.every(id => stack && stack.querySelector('#' + id)));
   // HTML 里 AI 原本排在视频之后；竖列必须按 IDS 把它提到列首（提醒之上）
-  check('① AI 被提到提醒之上，版本号在收藏本站与 TOP 之间、TOP 仍在列底',
+  check('① AI 置顶、友情链接沉到收藏本站下方，版本号紧邻 TOP 上方、TOP 仍在列底',
     [...stack.children].map(el => el.id).join(',')
-      === 'sxg-ai-fab,sxg-remind-btn,sxg-video-btn,sxg-bottom-btn,sxg-nav,sxg-favorite-btn,sxg-nav-ver,sxg-top-btn');
+      === 'sxg-ai-fab,sxg-remind-btn,sxg-video-btn,sxg-nav,sxg-favorite-btn,sxg-bottom-btn,sxg-nav-ver,sxg-top-btn');
   check('① 版本号已从导航面板提升为竖列一级节点',
     !!stack.querySelector('#sxg-nav-evidence')
     && d.getElementById('sxg-nav-ver').parentNode === stack);
