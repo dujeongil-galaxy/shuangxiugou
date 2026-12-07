@@ -1,6 +1,6 @@
 > Language: **English** · [中文](README.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 > **README sync rule (added 2026-12-05, long-term)**: whenever the Chinese README is updated, all other language READMEs (English / 日本語 / 한국어) must be translated and updated in the same change. Updating only the Chinese source and leaving translations at an older version is not allowed.
-> **Right-side floating stack version rule (added 2026-12-07, long-term)**: in the desktop right-side vertical stack, the current version must sit below every other button and directly above the TOP button; it must not be placed above "Favorite this site" again. All four READMEs must stay in sync.
+> **Right-side floating stack version rule (added 2026-12-07, long-term)**: on both desktop and mobile, the current version must sit below every other button (including TOP) and be last; it must not be placed above TOP or above "Favorite this site" again. All four READMEs must stay in sync.
 > **Mobile floating dock order rule (added 2026-12-07, long-term)**: at ≤640px, `#sxg-fab-dock` must read top to bottom: AI chat → Reminder → Video → Evidence index → Similar projects → Success stories → Lucky pick → Favorite this site → Jump to footer links → Back to top → Current version. Unique core features first, browser-replaceable scroll aids last, version at the very bottom. All four READMEs must stay in sync.
 
 # ShuangxiuGo · ShuangxiuGo
@@ -29,7 +29,7 @@ Open **https://dujeongil-galaxy.github.io/shuangxiugou/**
 - A 收藏本站 (Bookmark this site) button was added to the right-side floating rail. Clicking it opens a two-choice dialog: browser bookmark (keyboard steps + one-click URL copy) or desktop shortcut (platform-specific steps: "Add to Home Screen" on phones, Ctrl+S on PC; no `.url` file — browsers rename it to `.download`).
 - The top notice bar now waits a random 6–8 seconds before scrolling, with a fresh random value on every refresh. It still does not scroll when the system requests reduced motion.
 - The header logo is now the green sxgo shopping bag icon (site name kept). The two public-service articles moved into the BYD card notes, and the announcement popups on this site and the dating-data fact-check site are permanently disabled.
-- Floating stacks now share one order on both ends: AI chat on top, scroll aids at the bottom (jump-to-footer-links). On mobile the version sits last and back-to-top / jump-to-bottom stay out of the expanded menu as two separate buttons above and below the ball; on desktop the version still sits directly above TOP. Order rule: [details: header buttons](./README-细则.md#header).
+- Floating stacks now share one order on both ends: AI chat on top, scroll aids at the bottom (jump-to-footer-links), version last on both. Back-to-top / jump-to-bottom stay out of the expanded menu as two separate buttons above and below the ball. Order rule: [details: header buttons](./README-细则.md#header).
 
 ---
 

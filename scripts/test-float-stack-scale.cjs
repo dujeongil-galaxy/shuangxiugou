@@ -3,7 +3,7 @@
    --------------------------------------------------------------------------
    被测：float-stack-scale.js（浏览器 IIFE，jsdom 真跑）
    覆盖：
-     ① 桌面端 8 组节点（含左下 AI 对话按钮、版本号独占 TOP 上方）搬进 #sxg-float-stack，验收标记 ready
+     ① 桌面端 8 组节点（含左下 AI 对话按钮、版本号垫最末）搬进 #sxg-float-stack，验收标记 ready
      ② 搬进竖列后清掉 fixed 栈位、导航面板改竖排、导航项独立胶囊
      ③ 样式幂等、默认 scale(1.06) < hover scale(1.22)、右缘为轴、transition
      ④ 断点：窄屏完全不介入（节点回 body 交 fab-dock），跨断点双向还原不乱序
@@ -69,13 +69,13 @@ console.log('test-float-stack-scale.cjs —— 右侧竖列整合 + 默认稍大
   const stack = d.getElementById('sxg-float-stack');
   check('① 桌面建竖列容器', !!stack);
   const expect = ['sxg-ai-fab', 'sxg-remind-btn', 'sxg-video-btn',
-    'sxg-nav', 'sxg-favorite-btn', 'sxg-bottom-btn', 'sxg-nav-ver', 'sxg-top-btn'];
+    'sxg-nav', 'sxg-favorite-btn', 'sxg-bottom-btn', 'sxg-top-btn', 'sxg-nav-ver'];
   check('① 八组节点全进竖列（含 AI 对话与收藏本站）',
     expect.every(id => stack && stack.querySelector('#' + id)));
   // HTML 里 AI 原本排在视频之后；竖列必须按 IDS 把它提到列首（提醒之上）
-  check('① AI 置顶、友情链接沉到收藏本站下方，版本号紧邻 TOP 上方、TOP 仍在列底',
+  check('① AI 置顶、友情链接沉到收藏本站下方，TOP 在它上面、版本号垫最末（双端一致）',
     [...stack.children].map(el => el.id).join(',')
-      === 'sxg-ai-fab,sxg-remind-btn,sxg-video-btn,sxg-nav,sxg-favorite-btn,sxg-bottom-btn,sxg-nav-ver,sxg-top-btn');
+      === 'sxg-ai-fab,sxg-remind-btn,sxg-video-btn,sxg-nav,sxg-favorite-btn,sxg-bottom-btn,sxg-top-btn,sxg-nav-ver');
   check('① 版本号已从导航面板提升为竖列一级节点',
     !!stack.querySelector('#sxg-nav-evidence')
     && d.getElementById('sxg-nav-ver').parentNode === stack);
@@ -120,12 +120,12 @@ console.log('test-float-stack-scale.cjs —— 右侧竖列整合 + 默认稍大
 {
   const api = mkDom(false).window.SXGFloatStack;
   check('③ 默认稍大、hover 更大', api.BASE === 1.06 && api.HOVER === 1.22 && api.BASE < api.HOVER);
-  check('③ 八组清单齐全，AI 列首、版本号紧邻 TOP 上方、TOP 列底',
+  check('③ 八组清单齐全，AI 列首、TOP 在它上面、版本号垫最末',
     api.IDS.length === 8 && api.IDS.includes('sxg-nav') && api.IDS.includes('sxg-ai-fab')
     && api.IDS.includes('sxg-favorite-btn') && api.IDS.includes('sxg-nav-ver')
     && api.IDS[0] === 'sxg-ai-fab' && api.IDS[1] === 'sxg-remind-btn'
-    && api.IDS[api.IDS.length - 2] === 'sxg-nav-ver'
-    && api.IDS[api.IDS.length - 1] === 'sxg-top-btn');
+    && api.IDS[api.IDS.length - 2] === 'sxg-top-btn'
+    && api.IDS[api.IDS.length - 1] === 'sxg-nav-ver');
 }
 
 // ④ 断点：窄屏不介入 + 双向还原
