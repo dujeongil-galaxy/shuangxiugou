@@ -1,3 +1,10 @@
+### fix：蚂蚁阿福吸底条首屏加载与版本号列底顺序（2026-12-07 · 提交 `b4ec0de5`）
+
+- 手机端首次打开首页时，公益广告位 `keepClear()` 按 z-index 批量避让，把 z-index 9990 的蚂蚁阿福吸底条也标记为 `data-sxg-adslot-avoid`，造成「要滑动后才出现」。现在按 class 精确跳过 `.lp-ad`，`liangpei-ad.css` 补误标记兜底；`black-card-adslot.js?v=27`、`liangpei-ad.css?v=23`。
+- 右侧竖列把 `sxg-nav-ver` 从导航串提升为一级节点，固定在「收藏本站」与 TOP 之间；`moveOut()` 按 `remember()` 记录的真实 parent 还原，窄屏交回 dock 前不会落到 body。`float-stack-scale.js?v=8`，四语 README 写死位置规则。
+- 校验：verify §80 四项含故障注入（撤避让排除 / 撤 CSS 兜底 / 挪版本号 / 破坏 parent 还原 / 删 README 规则 / 回退缓存号），全量 2744 项全绿；`test-float-stack-scale` 40 项、`test-ant-afu-ad` 51 项全过。
+- 真浏览器：Edge + CDP 390×844 从首次加载开始采样，1s / 2.2s / 3.6s 与滚动后吸底条均 `visibility:visible`、无 avoid 标记；截图 `D:/WorkBuddy-Cache/shots/afu-fresh-mobile-initial.png`。
+
 ### feat：收藏本站二选一弹窗 / 顶部随机 6-8 秒滚动 / 顶栏 LOGO 换新（2026-12-07 · 提交 `92566c62`）
 
 - 站长指令一：右侧悬浮列新增「收藏本站」（`favorite-site.js`）。点开先弹窗，二选一：① 浏览器收藏（跨平台按键步骤 + 一键复制网址，不谎称 JS 已替用户收藏）；② 创建桌面快捷方式（下载标准 `[InternetShortcut]` `.url` 文件，指向本站唯一官方地址）。按钮同时登记进 `float-stack-scale.js` 的 `IDS` 与 `fab-dock.js` 的 `ORDER`/`LABELS`，桌面进竖列、窄屏进 dock；不碰 `nav-menu.js` 的站长授权白名单。

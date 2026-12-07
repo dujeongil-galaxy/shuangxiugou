@@ -9,6 +9,15 @@
 
 ---
 
+### 近期 bug 根因（fix）：公益广告位避让误藏蚂蚁阿福吸底条，版本号漏在收藏本站上方（2026-12-07 · 提交 `b4ec0de5` · 12:26:51 +0800）
+
+- **现象**：手机端首次打开首页，蚂蚁阿福吸底条要滚动后才会出现；右侧竖列里版本号位于「收藏本站」上方。
+- **根因**：`black-card-adslot.js` 的 `keepClear()` 按 z-index 区间批量挑悬浮元素，把 z-index 9990 的 `.lp-ad` 也当成需避让的按钮，公益广告位进入视口就给它加 `data-sxg-adslot-avoid`；竖列补丁只搬走 `#sxg-nav` 容器，版本号仍留在导航串里。
+- **修法**：`keepClear()` 精确跳过 `.lp-ad`，`liangpei-ad.css` 加误标记兜底；`float-stack-scale.js` 把 `sxg-nav-ver` 提升为一级节点，排在收藏本站与 TOP 之间，并按原 parent 还原；四语 README 写死位置规则。缓存号 black-card v27 / 广告 CSS v23 / 竖列 v8。
+- **验证**：verify §80 四项含故障注入，全量 2744 项全绿；jsdom 竖列 40 项、广告 51 项全绿；Edge + CDP 390×844 首次加载 1s / 2.2s / 3.6s 与滚动后均 `visibility:visible`、无 avoid 标记，截图 `D:/WorkBuddy-Cache/shots/afu-fresh-mobile-initial.png`。
+
+---
+
 ### 近期 bug 根因（fix）：.url 快捷方式下载被浏览器改名 .download，手机端打不开（2026-12-07 · 提交 `3c37ac7d` · 11:37:04 +0800）
 
 - **现象**：「创建桌面快捷方式」下载 `[InternetShortcut]` 的 `.url`，Edge 实际存成后缀 `.download`、文件名里的间隔号还丢；iOS / 安卓上没有桌面文件夹，`.url` 打不开。
