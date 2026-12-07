@@ -2546,6 +2546,9 @@ if (exists('notes.html')) {
       '比亚迪': '站长 2026-10-17 明确决定保留。原句是购车后的自述'
         + '「2026 年下半年双休购上线，我才知道比亚迪是 C 级」，'
         + '属个人消费经历而非对企业的公开指控，与本站其他卡片的证据型表述不同性质。',
+      '拼多多': '站长 2026-12-07 随笔第十四章记录匿名快递事件，'
+        + '拼多多是作为被利用的寄件平台出现、非对企业制度的指控，'
+        + '属个人遭遇的事实记录，与本站收录判档口径无关。',
     };
     const hit = plain === null ? [] : suspects.filter((n) => {
       const s = n.trim();
@@ -2678,8 +2681,8 @@ if (exists('notes.html')) {
     const pos = rows.map(([id]) => wrap.indexOf('recordId=' + id));
 
     contentCheck(plain !== null && topicIdx >= 0 && topicIdx === hs.length - 2
-      && /^十四、/.test(hs[topicIdx].t),
-      '测评结果专题固定在正文最后一章（十四、，附之前）',
+      && /测评结果/.test(hs[topicIdx].t),
+      '测评结果专题固定在正文最后一章（附之前）',
       '专题不是倒数第二个 h2 → 以后新章插到它后面，「永远保持在最后一章」就失守了');
     contentCheck(plain !== null && /固定留在末尾|固定在?正文最后/.test(topicText)
       && /逐步更新/.test(topicText) && /token/.test(topicText),
