@@ -15426,9 +15426,9 @@ section('77. 公益提醒文章移入比亚迪卡片备注栏 / 弹窗永久取�
 
   // ① 挂载：脚本必须排在 float-stack-scale.js 之前，按钮先建好才被收进竖列。
   check(exists('favorite-site.js')
-      && /<script defer src="\.\/favorite-site\.js\?v=1"><\/script>/.test(idx78)
+      && /<script defer src="\.\/favorite-site\.js\?v=2"><\/script>/.test(idx78)
       && idx78.indexOf('./favorite-site.js') < idx78.indexOf('./float-stack-scale.js'),
-    '§78a index.html 挂载 favorite-site.js?v=1，且排在竖列补丁之前（按钮先建后搬）',
+    '§78a index.html 挂载 favorite-site.js?v=2，且排在竖列补丁之前（按钮先建后搬）',
     '没挂 / 挂反顺序 → 竖列里没有「收藏本站」按钮');
 
   // ② 按钮与弹窗：一枚按钮、一个弹窗、恰好两种选择，顺序是浏览器收藏在前。
@@ -15450,13 +15450,19 @@ section('77. 公益提醒文章移入比亚迪卡片备注栏 / 弹窗永久取�
       && /navigator\.clipboard\.writeText/.test(fav78)
       && !/bookmarks/.test(fav78.replace(/浏览器菜单里的「收藏 \/ 书签」/, '')),
     '§78d 「浏览器收藏」给跨平台按键步骤 + 一键复制网址，不谎称 JS 已替用户收藏');
-  check(/makeShortcut\(\)/.test(fav78)
-      && /\[InternetShortcut\]/.test(fav78)
-      && /a\.download = SITE_NAME \+ '\.url'/.test(fav78)
-      && /URL=' \+ SITE_URL/.test(fav78)
-      && /https:\/\/dujeongil-galaxy\.github\.io\/shuangxiugou\//.test(fav78),
-    '§78e 「创建桌面快捷方式」下载标准 .url（InternetShortcut），指向本站唯一官方地址',
-    '只给说明不给文件 / URL 写错域名 → 快捷方式点开不是本站');
+  const shortcutOk78 = (s) => /makeShortcut\(\)/.test(s)
+      && !/\[InternetShortcut\]/.test(s)
+      && !/showSaveFilePicker/.test(s)
+      && !/a\.download/.test(s)
+      && /if \(isIOS\) \{/.test(s) && /if \(isAndroid\) \{/.test(s)
+      && /iPad\|iPhone\|iPod/.test(s) && /Android/.test(s)
+      && /添加到主屏幕/.test(s)
+      && /电脑：在本页按/.test(s)
+      && /Ctrl \+ S/.test(s) && /⌘ \+ S/.test(s)
+      && /https:\/\/dujeongil-galaxy\.github\.io\/shuangxiugou\//.test(s);
+  check(shortcutOk78(fav78),
+    '§78e 「创建桌面快捷方式」按平台给步骤：iOS 分享→添加到主屏幕 / 安卓菜单→添加到主屏幕 / PC 按 Ctrl+S（站长明确不生成 .url）',
+    '回退生成 .url（Edge 会改名 .download）/ 漏掉 iOS 或安卓分支 / URL 写错域名 → 手机端无处可点、拿到的文件打不开');
 
   // ④ 弹窗可关：× / 遮罩 / Esc 三通道，且每次打开都回到二选一首页。
   check(/data-sxg-favorite-close/.test(fav78)
@@ -15474,16 +15480,20 @@ section('77. 公益提醒文章移入比亚迪卡片备注栏 / 弹窗永久取�
   check(!/assets\/index-/.test(fav78) && !/index-YthXZ9eP/.test(fav78),
     '§78h 新脚本零 bundle 改动（红线：压缩包多一个字符就白屏）');
 
-  // ⑥ 故障注入：抹掉任一选择 / 去掉 .url 生成 / 撤销挂载 / 从竖列清单摘除，都必须判红。
+  // ⑥ 故障注入：抹掉任一选择 / 抹掉平台分支 / 撤销挂载 / 从竖列清单摘除，都必须判红。
   const badChoice78 = fav78.replace('<b>创建桌面快捷方式</b>', '<b>分享本站</b>');
-  const badShortcut78 = fav78.replace("a.download = SITE_NAME + '.url';", "a.download = SITE_NAME + '.txt';");
-  const badMount78 = idx78.replace('<script defer src="./favorite-site.js?v=1"></script>', '');
+  const badIOS78 = fav78.replace("if (isIOS) {", "if (false) {");
+  const badAndroid78 = fav78.replace("if (isAndroid) {", "if (false) {");
+  const badPc78 = fav78.replace("showResult('电脑：在本页按 '", "showResult('请手动处理：'");
+  const badMount78 = idx78.replace('<script defer src="./favorite-site.js?v=2"></script>', '');
   const badIds78 = stack78.replace("    'sxg-favorite-btn',\n", '');
   check(choices78.length === 2 && !/<b>创建桌面快捷方式<\/b>/.test(badChoice78)
-      && !/a\.download = SITE_NAME \+ '\.url'/.test(badShortcut78)
-      && !/favorite-site\.js\?v=1/.test(badMount78)
+      && !shortcutOk78(badIOS78)
+      && !shortcutOk78(badAndroid78)
+      && !shortcutOk78(badPc78)
+      && !/favorite-site\.js\?v=2/.test(badMount78)
       && !/sxg-favorite-btn/.test((badIds78.match(/var IDS\s*=\s*\[([\s\S]*?)\];/) || ['', ''])[1]),
-    '§78i 故障注入：删第二种选择 / .url 改 .txt / 撤销挂载 / 摘出竖列清单后 §78a/§78c/§78e/§78g 判红');
+    '§78i 故障注入：删第二种选择 / 抹掉 iOS 或安卓分支 / 改掉 PC 提示 / 撤销挂载 / 摘出竖列清单后判红');
 }
 
 // ---------- 79. 顶栏 LOGO 换成 sxgo 购物袋图标（2026-12-07 站长指令） ----------

@@ -12,8 +12,10 @@
         竖列（桌面）与 fab-dock.js 收进 dock（窄屏），避免回到逐点魔数年代。
      4) 浏览器不允许 JS 直接把站点写进书签栏，所以「浏览器收藏」给的是
         可操作步骤 + 一键复制网址，不谎称已经替用户收藏成功。
-     5) 「创建桌面快捷方式」下载标准 Windows .url 文件（InternetShortcut），
-        双击即可在桌面生成快捷方式；不依赖任何外部服务。
+     5) 「创建桌面快捷方式」不生成 .url 文件——Edge/Chrome 会把它强制
+        改名为 .download，且手机上根本没「桌面文件夹」这回事。改为按
+        平台给可操作步骤：PC 按 Ctrl + S；iOS Safari 走「分享 → 添加到
+        主屏幕」；安卓浏览器走「菜单 → 添加到主屏幕」。鸿蒙不单独适配。
    ========================================================================== */
 (function () {
   'use strict';
@@ -108,7 +110,7 @@
       + '<button type="button" class="sxf-choice" data-sxg-favorite-choice="browser">'
       + '<b>浏览器收藏</b><span>把本站加入书签栏，下次从浏览器直接打开</span></button>'
       + '<button type="button" class="sxf-choice" data-sxg-favorite-choice="shortcut">'
-      + '<b>创建桌面快捷方式</b><span>下载一个 .url 文件，放到桌面双击即可打开</span></button>'
+      + '<b>创建桌面快捷方式</b><span>手机加到主屏幕，电脑按 Ctrl+S 存到桌面</span></button>'
       + '<div class="sxf-result" hidden></div>'
       + '</div>';
     document.body.appendChild(m);
@@ -161,25 +163,34 @@
     m.querySelector('.sxf-card').appendChild(btn);
   }
 
+  /* 站长 2026-12-07 拍板：不生成 .url 文件。
+     ① Edge/Chrome 会把 .url 下载强制改名 .download（实测变成
+        「双休购 shuangxiugo .download」），体验差；
+     ② 手机端根本没有「桌面文件夹」，.url 在 iOS/安卓上打不开。
+     所以改成按平台给出**可照做的步骤**：PC 用 Ctrl+S 存网页到桌面；
+     iOS Safari「分享 → 添加到主屏幕」；安卓「菜单 → 添加到主屏幕」。
+     鸿蒙不单独适配（走通用提示）。 */
   function makeShortcut() {
-    var content = '[InternetShortcut]\r\nURL=' + SITE_URL + '\r\nIconIndex=0\r\n';
-    try {
-      var blob = new Blob([content], { type: 'application/octet-stream' });
-      var href = URL.createObjectURL(blob);
-      var a = document.createElement('a');
-      a.href = href;
-      a.download = SITE_NAME + '.url';
-      a.style.display = 'none';
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(function () {
-        if (a.parentNode) a.parentNode.removeChild(a);
-        URL.revokeObjectURL(href);
-      }, 1000);
-      showResult('已下载「' + SITE_NAME + '.url」。把它拖到桌面，双击即可打开本站。');
-    } catch (e) {
-      showResult('自动下载失败，请手动在桌面新建快捷方式，指向：' + SITE_URL);
+    var ua = navigator.userAgent || '';
+    var isIOS = /iPad|iPhone|iPod/.test(ua)
+      || (/Macintosh/.test(ua) && 'ontouchend' in document);
+    var isAndroid = /Android/.test(ua);
+    var isMac = /Macintosh|Mac OS X/.test(ua) && !isIOS;
+
+    if (isIOS) {
+      showResult('iPhone/iPad：用 Safari 打开本站 → 点底部「分享」按钮 → 选「添加到主屏幕」'
+        + ' → 右上角「添加」。回到主屏幕就有图标了。本站地址：' + SITE_URL);
+      return;
     }
+    if (isAndroid) {
+      showResult('安卓：用浏览器打开本站 → 点右上角「⋮」菜单 → 选「添加到主屏幕」'
+        + '（有的浏览器叫「添加到桌面」）。回到桌面就有图标了。本站地址：' + SITE_URL);
+      return;
+    }
+    /* PC（含鸿蒙桌面 UA）：存网页到桌面即可，不依赖任何下载文件。 */
+    showResult('电脑：在本页按 ' + (isMac ? '⌘ + S' : 'Ctrl + S')
+      + ' → 保存位置选「桌面」→ 保存。桌面上就会出现本站网页，双击即可打开。'
+      + '本站地址：' + SITE_URL);
   }
 
   function open() {
