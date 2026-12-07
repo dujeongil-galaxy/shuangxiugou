@@ -32,10 +32,10 @@
   var DOCK_ID = 'sxg-fab-dock';
   var MQ      = '(max-width: 640px)';
 
-  /* 从上到下的顺序即 dock 内的排列顺序；全部常显，不再分 PRIMARY / EXTRA。
-     2026-11-27 站长打乱手机端顺序：顶部最上、滑到底部最下、版本号垫在它下面。
-     视觉顺序由 mobile-fixes.css 的 flex order 决定，本数组保持历史顺序不变
-     （PC 端原样还原、既有校验都依赖它），只是新增末尾的版本号节点。 */
+  /* 从上到下的顺序即 DOM 收编顺序；全部常显，不再分 PRIMARY / EXTRA。
+     2026-12-07 站长采纳 Qwen 提议重排手机端视觉顺序：AI 对话置顶、滚动辅助沉底、
+     版本号垫最末。视觉顺序由 mobile-fixes.css 的 flex order 决定，本数组保持
+     历史顺序不变（PC 端原样还原、既有校验都依赖它）。 */
   var ORDER  = [
     'sxg-nav',            // 导航容器（手机端隐藏，四项已提升为一级）
     'sxg-remind-btn',     // 提醒

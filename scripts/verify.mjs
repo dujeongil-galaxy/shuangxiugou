@@ -11124,16 +11124,17 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     '收编清单缺项 / 折叠层回潮 / 桌面端也被搬走 → 悬浮层又变成两套布局各自为政');
 
   // ④ 挂载顺序：dock 脚本必须排在所有悬浮脚本之后。
-  const mountOk = /<script defer src="\.\/fab-dock\.js\?v=7"><\/script>/.test(idx36q)
-    && idx36q.indexOf('fab-dock.js?v=7') > idx36q.indexOf('nav-menu.js?v=7')
+  const mountOk = /<script defer src="\.\/fab-dock\.js\?v=8"><\/script>/.test(idx36q)
+    && idx36q.indexOf('fab-dock.js?v=8') > idx36q.indexOf('nav-menu.js?v=7')
     && Number((idx36q.match(/mobile-fixes\.css\?v=(\d+)/) || [])[1] || 0) >= 26
     && /header-menu-patch\.js\?v=(1[1-9]|[2-9]\d)/.test(idx36q);
   check(mountOk,
-    '§36q index.html 已挂载 fab-dock.js?v=7 且排在所有悬浮脚本之后，mobile-fixes.css 带 ?v 缓存号 / header-menu-patch.js 缓存号随内容同步 bump',
+    '§36q index.html 已挂载 fab-dock.js?v=8 且排在所有悬浮脚本之后，mobile-fixes.css 带 ?v 缓存号 / header-menu-patch.js 缓存号随内容同步 bump',
     '挂载顺序错了 → dock 执行时按钮还没建好，收编为空；?v 没 bump → 浏览器缓存旧 CSS');
 
   // 2026-11-27 站长：手机端取消 ☰ 折叠，四项 + 版本号提升为 dock 一级；
-  // 顺序打乱为 ↑顶部最上 / ↓到底最下 / 当前版本号垫在 ↓到底下面。
+  // 2026-12-07 重排：AI 置顶、滚动辅助（友情链接到底 / ↑顶部）沉底、版本号垫最末。
+  // DOM 顺序不动（PC 端逐像素不变），视觉顺序全靠 mobile-fixes.css 的 flex order。
   const nmNav = read('nav-menu.js');
   const mfDock = stripCssComments(read('mobile-fixes.css'));
   const liftOk = /var\s+NAV_ITEMS\s*=\s*\[[^\]]*sxg-nav-evidence[^\]]*sxg-nav-projects[^\]]*sxg-nav-stories[^\]]*sxg-nav-notes/.test(dock36q)
@@ -11146,15 +11147,46 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     && /box\.id\s*=\s*'sxg-nav-ver'/.test(nmNav)
     && !/if\s*\(!isMobile\(\)\)\s*ensureItems\(\)/.test(nmNav)  // 两端都建条目（手机端不再等点开）
     && /^\s*ensureItems\(\);\s*$/m.test(nmNav);
+  const dockOrderPairs = [
+    ['sxg-ai-fab', 1], ['sxg-remind-btn', 2], ['sxg-video-btn', 3],
+    ['sxg-nav-evidence', 4], ['sxg-nav-projects', 5], ['sxg-nav-stories', 6],
+    ['sxg-nav-notes', 7], ['sxg-favorite-btn', 8], ['sxg-bottom-btn', 9],
+    ['sxg-top-btn', 10], ['sxg-nav-ver', 999]
+  ];
+  const dockOrderOk = function (s) {
+    return dockOrderPairs.every(function (pair) {
+      return new RegExp('#sxg-fab-dock\\s*>\\s*#' + pair[0] + '\\s*\\{\\s*order:\\s*' + pair[1] + '\\s*!important').test(s);
+    });
+  };
   const orderOk = /#sxg-fab-dock\s*>\s*#sxg-nav\s*\{\s*display:\s*none\s*!important/.test(mfDock)
-    && /#sxg-fab-dock\s*>\s*#sxg-top-btn\s*\{\s*order:\s*1\s*!important/.test(mfDock)
-    && /#sxg-fab-dock\s*>\s*#sxg-bottom-btn\s*\{\s*order:\s*900\s*!important/.test(mfDock)
-    && /#sxg-fab-dock\s*>\s*#sxg-nav-ver\s*\{\s*order:\s*999\s*!important/.test(mfDock)
     && /#sxg-fab-dock\s*>\s*#sxg-nav-ver::after\s*\{\s*content:\s*none\s*!important/.test(mfDock)
-    && /#sxg-fab-dock\s*>\s*#sxg-nav-evidence\s*\{\s*order:\s*2\s*!important/.test(mfDock);
+    && dockOrderOk(mfDock);
   check(exists('nav-menu.js') && liftOk && orderOk,
-    '§40w 手机端 ☰ 折叠导航取消：四项 + 版本号提升为 dock 一级（桌面还原回面板），顺序 ↑顶部最上 / ↓到底最下 / 版本号垫底',
-    '折叠回潮或顺序错 → 站长指定的手机端首末位置失守，版本号跑回菜单看不见');
+    '§40w 手机端 ☰ 折叠导航取消：四项 + 版本号提升为 dock 一级（桌面还原回面板），2026-12-07 重排顺序 AI(1) / 提醒(2) / 视频(3) / 证据链(4) / 同类项目(5) / 成功案例(6) / 手气不错(7) / 收藏本站(8) / 友情链接到底(9) / ↑顶部(10) / 版本号(999) 全十一位逐项钉死',
+    '折叠回潮或任一 order 错位 → 站长指定的手机端首末位置失守，版本号跑回菜单看不见');
+
+  // 规则写进四语 README + 机器钉死；并做故障注入，确认改错顺序 / 删规则都会判红。
+  const readmes40w = [read('README.md'), read('README.en.md'), read('README.ja.md'), read('README.ko.md')];
+  const dockRuleOk = function (r) {
+    return /手机端悬浮列顺序规则[^\n]*AI 对话 → 提醒 → 视频 → 证据链公示 → 同类项目导航 → 成功案例 → 手气不错 → 收藏本站 → 友情链接到底 → ↑顶部 → 当前版本号/.test(r[0])
+      && /Mobile floating dock order rule[^\n]*AI chat → Reminder → Video → Evidence index → Similar projects → Success stories → Lucky pick → Favorite this site → Jump to footer links → Back to top → Current version/.test(r[1])
+      && /モバイルフローティング列の並び順ルール[^\n]*AI 対話 → リマインダー → 動画 → 証拠チェーン公示 → 同類プロジェクト案内 → 成功事例 → 手気まかせ → サイトをお気に入り → フッターリンクへ → ↑トップ → 現在のバージョン/.test(r[2])
+      && /모바일 플로팅 독 순서 규칙[^\n]*AI 대화 → 알림 → 동영상 → 증거 체인 공개 → 유사 프로젝트 → 성공 사례 → 운 좋은 선택 → 사이트 즐겨찾기 → 푸터 링크로 → ↑맨 위로 → 현재 버전/.test(r[3]);
+  };
+  check(dockRuleOk(readmes40w),
+    '§40w-2 四语 README 写死手机端 dock 十一位顺序：核心功能置顶 / 滚动辅助沉底 / 版本号垫最末',
+    '只改中文或顺序写错 → 规则回潮时无据可依');
+
+  const badDock40w = mfDock
+    .replace(/#sxg-fab-dock\s*>\s*#sxg-ai-fab\s*\{\s*order:\s*1\s*!important/, '#sxg-fab-dock > #sxg-ai-fab { order: 8 !important')
+    .replace(/#sxg-fab-dock\s*>\s*#sxg-top-btn\s*\{\s*order:\s*10\s*!important/, '#sxg-fab-dock > #sxg-top-btn { order: 1 !important')
+    .replace(/#sxg-fab-dock\s*>\s*#sxg-favorite-btn\s*\{\s*order:\s*8\s*!important/, '#sxg-fab-dock > #sxg-favorite-btn { order: 500 !important');
+  const badReadmes40w = readmes40w.map(function (r) {
+    return r.replace(/^> \*\*(手机端悬浮列顺序规则|Mobile floating dock order rule|モバイルフローティング列の並び順ルール|모바일 플로팅 독 순서 규칙)[^\n]*\n/m, '');
+  });
+  check(!dockOrderOk(badDock40w) && !dockRuleOk(badReadmes40w),
+    '§40w-3 故障注入：AI 挪下 / ↑顶部 回首位 / 收藏本站错序，或任一语 README 删掉顺序规则后判红',
+    '故障注入不判红 → 规则只是摆设');
 
   /* 2026-11-27 站长：dock 始终右侧垂直居中——先数按钮 N，中位数那枚压在视口
      垂直中线，上下 (N-1)/2 枚依次贴着排（N=9 就是第 5 枚上 4 下 4）。
@@ -11330,8 +11362,8 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
 
   // ⑤ 挂载与 ?v 钉子（§21h 纪律）+ jsdom 行为测试挂进 CI（§21o）。
   check(/<script defer src="\.\/anon-mail\.js\?v=5"><\/script>/.test(idx36s)
-    && idx36s.indexOf('anon-mail.js?v=5') > idx36s.indexOf('fab-dock.js?v=7')
-    && /fab-dock\.js\?v=7/.test(idx36s)
+    && idx36s.indexOf('anon-mail.js?v=5') > idx36s.indexOf('fab-dock.js?v=8')
+    && /fab-dock\.js\?v=8/.test(idx36s)
     && Number((idx36s.match(/mobile-fixes\.css\?v=(\d+)/) || [])[1] || 0) >= 26
     && /header-menu-patch\.js\?v=(1[1-9]|[2-9]\d)/.test(idx36s)
     && exists('scripts/test-anon-mail.cjs')
@@ -15115,7 +15147,7 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     '§72h 菜单加宽到 186/170px 容纳长文案（原 158/142px 会把「提交数据 / 申诉」挤折行）');
   check(/max-height:calc\(100dvh - 296px\)/.test(ball72),
     '§72i 菜单高度上限未动（长文案只改宽度，滚动净空沿用已验收几何）');
-  check(/fab-dock\.js\?v=7/.test(idx72) && /header-to-dock\.js\?v=2/.test(idx72)
+  check(/fab-dock\.js\?v=8/.test(idx72) && /header-to-dock\.js\?v=2/.test(idx72)
     && /share-entry\.js\?v=6/.test(idx72) && /mobile-fab-ball\.js\?v=7/.test(idx72),
     '§72j 四处源头脚本 ?v 全部 bump（改内容不改缓存号 = 静默失效老坑）');
 
