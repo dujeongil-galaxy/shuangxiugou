@@ -9,6 +9,8 @@
 > **项目定位**：本仓库是「双休购」主站（GitHub Pages 静态部署）。账号下另有 `shuangxiugou-guide`（资料站静态备份）、`shuangxiu-go-archive`（第三方站点存档）两个仓库，数据与本主站不混用。
 >
 > **收录原则**：客观中立、不做情绪化表述、证据链不完善也照判不回避；判档只看月休天数，U 级须附「证据缺失说明」。两站数据关系、完整判档口径与历次纠正写在 **[README-详情.md](README-详情.md#scope)**，这里只留摘要，避免首页过长。
+> **CI 推送规则（2026-12-07 新增，长期有效）**：每次推送前必须先在本地跑一遍全量校验、确认所有 CI 检查项全绿，全绿才准推送；禁止推完再补验、等 CI 红了再修——「推完才出问题」会不断触发邮件告警。README 改动也要四语同步后再推。
+
 
 > 基于 [ZhiqingHeyi/shuangxiugou](https://github.com/ZhiqingHeyi/shuangxiugou) 修改，MIT License
 

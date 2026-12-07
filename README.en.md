@@ -9,6 +9,8 @@ Turn the KPI your boss uses to evaluate you into a currency ballot with which wa
 > **Project positioning**: This repository is the main site of "ShuangxiuGo" (static deployment via GitHub Pages). The account also has two other repositories, `shuangxiugou-guide` (a static backup of the resource site) and `shuangxiu-go-archive` (an archive of third-party sites); their data is not mixed with this main site.
 >
 > **Inclusion principles**: objective and neutral, no emotional language, and no evasion even when the evidence chain is incomplete; grading is based solely on the number of days off per month, and grade U must include a "missing-evidence statement". The data relationship between the two sites, the full grading criteria and all past corrections are written in **[README-详情.md](README-详情.md#scope)**; only a summary is kept here to avoid an overly long homepage.
+> **CI push rule (added 2026-12-07, long-term)**: before every push, run the full local verification suite and confirm all CI checks pass — push only when everything is green. Never verify after pushing or fix a red CI afterwards; "broken after push" keeps triggering email alerts. README changes must also be synced across all four languages before pushing.
+
 
 > Based on [ZhiqingHeyi/shuangxiugou](https://github.com/ZhiqingHeyi/shuangxiugou), modified; MIT License
 
