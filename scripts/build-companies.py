@@ -58,7 +58,7 @@ for g in ['S', 'A', 'B', 'C', 'D', 'U']:
         co = f"<span class=\"co\">{esc(r['company'])}</span>" if r['company'] and r['company'] != r['name'] else ''
         lis.append(
             f'<li><span class="badge" style="background:{GRADE_COLOR[g]}">{g}</span>'
-            f'<a href="{href}">{esc(r["name"])}</a>{co}'
+            f'<a href="{href}" title="{esc(r["name"])} 几点下班、双休吗、月休几天">{esc(r["name"])} 几点下班</a>{co}'
             f'<span class="ev">{r["n"]} 条证据</span></li>'
         )
     groups.append(
