@@ -9,7 +9,7 @@
 
 ---
 
-### 近期 bug 根因（fix）：Bing 判首页「缺少 h1」——唯一 h1 写在 noscript 里，执行 JS 后被忽略（2026-12-10 · 提交 `314fc1e8` · 01:04:23 +0800）
+### 近期 bug 根因（fix）：Bing 判首页「缺少 h1」——唯一 h1 写在 noscript 里，执行 JS 后被忽略（2026-12-10 · 提交 `ceac57a` · 01:04:23 +0800）
 
 - **现象**：Bing Webmaster Tools 的 URL 检查对首页报「缺少 h1」，但 `index.html` 里明明有一个 h1。
 - **根因**：那个 h1 写在 `noscript` 兜底正文里。Bing 抓取时执行 JS，整段 noscript 被忽略，于是渲染后页面判定没有 h1；另一个因素是首页 description 仅 94 字符，被判「元描述过短」。

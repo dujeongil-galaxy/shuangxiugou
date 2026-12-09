@@ -1,4 +1,4 @@
-### fix(seo)：首页补静态可见 h1 + description 加长至 158 字符（2026-12-10 · 提交 `314fc1e8`）
+### fix(seo)：首页补静态可见 h1 + description 加长至 158 字符（2026-12-10 · 提交 `ceac57a`）
 
 - Bing Webmaster Tools 的 URL 检查对首页报「缺少 h1」——根因：首页唯一的 h1 写在 `noscript` 兜底区里，Bing 渲染时执行 JS 会忽略整段 noscript，于是判渲染后页面没有 h1。
 - 在 `#root`（React 挂载点）之前补静态可见 `h1#page-title`，文案沿用原主标题「双休购｜查公司双休评级，避雷单休大小周 996 血汗工厂」；`noscript` 内旧 h1 降为 h2，保证「执行 JS / 不执行 JS」两条路径下全页都只有这一个 h1。React 只挂载 `#root`，静态节点不会被重渲染清掉。

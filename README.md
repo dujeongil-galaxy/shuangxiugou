@@ -271,7 +271,7 @@ Star 只认第一次点亮。系统检测到取消后，即便重新点亮也不
 **56 条完整根因（现象 / 根因 / 修法 / 验证 / 真实提交哈希）见 [BUG-ROOT-CAUSES.md](./BUG-ROOT-CAUSES.md)**，按时间倒序；README 只留最近三条。
 
 **修 bug 三处留痕（§21n 机器反查）**：`README.md` 本节摘要、`BUG-ROOT-CAUSES.md` 新增章节、`最近更新.md` 顶部条目，都要带真实提交哈希与 commit 时间；verify 按 `git log` 最近一次 `fix:` 提交反查，缺一处判红。最近三条：
-- **2026-12-10 · `314fc1e8`**（fix）：Bing 报首页「缺少 h1」——原 h1 只在 noscript 里、执行 JS 后被忽略；改在 `#root` 前补静态可见 h1#page-title，noscript 内降为 h2，description 加长到 158 字符。verify §1b + 故障注入，2751 项全绿。
+- **2026-12-10 · `ceac57a`**（fix）：Bing 报首页「缺少 h1」——原 h1 只在 noscript 里、执行 JS 后被忽略；改在 `#root` 前补静态可见 h1#page-title，noscript 内降为 h2，description 加长到 158 字符。verify §1b + 故障注入，2751 项全绿。
 - **2026-12-07 · `b4ec0de5`**（fix）：手机首屏蚂蚁阿福吸底条不再被公益广告位避让逻辑误藏，无需先滑下再滑上；版本号固定在其它悬浮按钮下方、TOP 上方。verify §80 + 故障注入，2744 项全绿。
 - **2026-12-05 · `d270c83a`**（fix）：代理复检上次 134 条超时链接，118 条转 200；真问题两条——安徽24365 旧域名证书不匹配（证书为 `*.ahbys.com`）改 `www.ahbys.com`；佳木斯 `job0454.com/job/35636` 已停招改站内检索。首页与两个品牌页、JSON 同步，verify §36f-3 回潮断言 + 故障注入，2625 项全绿。
 
