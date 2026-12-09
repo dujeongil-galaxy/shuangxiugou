@@ -1,4 +1,14 @@
-/* ua-guard.js — 浏览器分流：微信与 QQ 客户端全屏硬拦截 · 独立 QQ 浏览器跳专题页 · App 内嵌只提示 · 厂商浏览器页头横幅
+/* ua-guard.js — 浏览器分流：微信与 QQ 客户端放行 · 独立 QQ 浏览器跳专题页 · App 内嵌只提示 · 厂商浏览器页头横幅
+ *
+ * v23（2026-12-09 定稿）：微信与 QQ 客户端放行；独立 QQ 浏览器维持专题页跳转。
+ *   ① 微信 / 企业微信 → 完全放行，不拦、不提示、不跳专题页；
+ *   ② QQ 客户端（手机 QQ / 电脑 QQ / TIM）→ 完全放行，不拦、不提示、不跳专题页；
+ *   ③ 独立 QQ 浏览器 → 维持 v22 口径：立即跳 qq-browser-report.html 专题页；
+ *   ④ App 内嵌 WebView / 厂商浏览器横幅沿用 v22 口径。
+ *   动机：微信/QQ 内置浏览器用户点进搜索结果即被全屏拦截层挡住、秒退回搜索引擎，
+ *   产生负面停留信号。放行后保留 isWeChat/isQQ 判定，仅为防止 QQ 客户端被误判成
+ *   独立 QQ 浏览器而跳转（v19 修过的老坑，不能回潮）。
+ *   下方「全屏硬拦截」代码块自 v23 起不可达，保留供审计与回滚，勿删。
  *
  * v22（2026-11-29，现行口径，站长指令「主动拦截微信、QQ」）：
  *   QQ 客户端（手机 QQ、电脑 QQ、TIM）不再放行——v20 的 pass 分支删除，
@@ -113,7 +123,7 @@
     var ua = navigator.userAgent || '';
     var doc = document;
     var root = doc.documentElement;
-    var VERSION = 'v21';
+    var VERSION = 'v23';
 
     // —— 微信 / QQ 客户端标记（先判，避免把 QQ 误当成 QQ 浏览器）——
     // 手机 QQ 的内置 WebView 用的是 QQ 浏览器 X5 内核，UA 里同样带 MQQBrowser，
@@ -357,9 +367,8 @@
     var debugOn = /[?&]ua-debug(?:=1)?(?:&|$)/.test(location.search);
 
     // 最终动作（诊断面板要用）
-    // v22 口径（2026-11-29 站长指令「主动拦截微信、QQ」）：QQ 客户端不再放行，
-    // 与微信并入同一个全屏硬拦截层；独立 QQ 浏览器仍跳专题页。
-    //   ① 微信 / 企业微信 / QQ 客户端（手机 QQ、电脑 QQ、TIM）→ hard-block（全屏拦截层）；
+    // v23 口径（2026-12-09）：微信 / QQ 客户端放行；独立 QQ 浏览器仍跳专题页。
+    //   ① 微信 / 企业微信 / QQ 客户端（手机 QQ、电脑 QQ、TIM）→ pass（完全放行）；
     //   ② 独立 QQ 浏览器 → qq-report-redirect：立即跳 qq-browser-report.html；
     //      已经在专题页上 → qq-report-page：不跳，只亮顶部说明条；
     //   ③ App 内嵌 WebView → app-notice（一定弹提示，但不拦内容）；
@@ -368,8 +377,11 @@
     //      在页头 <header> 下方加一条黄色横幅，正文整体下移，不遮挡；
     //   ⑤ 识别不出（如新版 360 把 UA 洗成标准 Chrome）→ 什么都弹不出来，靠公告栏兜底。
     var action = 'pass';
-    if (isWeChat || isQQ) action = 'hard-block';
-    else if (isQQBrowser) action = onReportPage ? 'qq-report-page' : 'qq-report-redirect';
+    if (isQQBrowser) action = onReportPage ? 'qq-report-page' : 'qq-report-redirect';
+    // v23：微信 / QQ 客户端显式 pass —— 它们的 UA 会命中 DOMESTIC_TOKENS
+    // （MicroMessenger / wxwork / QQBrowser），若不短路到 pass 会再弹一条黄色横幅，
+    // 等于「取消拦截」变成「换个方式赶人」。放在 QQ 浏览器判定之后，顺序不能颠倒。
+    else if (isWeChat || isQQ) action = 'pass';
     else if (isInAppWebView) action = 'app-notice';
     else if (forceDomestic || shellScore >= 3 || is360UA || domesticHits.length > 0) action = 'notice';
 
@@ -664,18 +676,24 @@
       return;
     }
 
-    // 2) QQ 客户端（手机 QQ / 电脑 QQ / TIM）：v22 起并入微信的全屏硬拦截，
-    //    不再单独放行（v20 的 pass 分支已删）——直接落到下方硬拦截分支。
+    // 2) v23：微信 / 企业微信 / QQ 客户端（手机 QQ / 电脑 QQ / TIM）一律放行。
+    //    isWeChat / isQQ 判定仍保留——上游第 1) 步靠它们防止 QQ 客户端被误判成
+    //    独立 QQ 浏览器而跳专题页（v19 修过的坑）。放行后不再弹任何提示条：
+    //    微信与 QQ 客户端 UA 会命中 DOMESTIC_TOKENS，若不显式排除会再触发横幅，
+    //    等于把「取消拦截」变成「换个方式赶人」。
 
     // 3) 其余浏览器：App 壳只提示「别在 App 内打开」；自助声明 / 非标准壳才弹提示条。
+    //    微信 / QQ 客户端不进本分支，直接放行。
     if (!isWeChat && !isQQ) {
       if (isInAppWebView) sxgShowAppNotice();
       else if (forceDomestic || sxgIsDomesticBrowser(ua) || shellScore >= 3 || is360UA) sxgShowBrowserNotice();
-      if (debugOn) sxgDrawDebug();
-      return;
     }
+    if (debugOn) sxgDrawDebug();
+    return;
 
-    // 4) 微信 / 企业微信 / QQ 客户端：全屏硬拦截（独立 QQ 浏览器已在上游跳专题页）
+    // 4) 【v23 起不可达，保留供审计/回滚】微信 / QQ 客户端全屏硬拦截。
+    //    旧口径：微信与 QQ 客户端在此注入全屏层；v23 起第 3) 步已无条件 return，
+    //    以下代码永不执行。若要恢复拦截，须同时改回 action 判定与第 2)/3) 步。
     if (root.getAttribute('data-sxg-ua-block')) return;
     root.setAttribute('data-sxg-ua-block', '1');
 
