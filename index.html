@@ -5,7 +5,7 @@
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>双休购 ShuangxiuGo 双休go｜查公司双休评级，避雷单休大小周</title>
-<meta name="description" content="双休购（ShuangxiuGo / 双休go）：查 196 家企业双休评级与平均下班时间，581 条证据全部公开可查；避雷单休、大小周与 996，求职消费前先查一查。">
+<meta name="description" content="双休购（ShuangxiuGo / 双休go）：查 196 家企业双休评级与平均下班时间，581 条证据全部公开可查；S/A/B/C/D 五档评级附司法裁判、劳动监察通报、上市公司 ESG 报告、招聘平台自述与员工实测等来源，避雷单休、大小周与 996 血汗工厂，求职择业、网购消费前先查一查，每条数据均可溯源核实。">
     <meta name="keywords" content="双休,双休企业,公司双休评级,查公司双休,双休公司,单休,大小周,996,血汗工厂,避雷,企业评级,工时政策,员工实测,双休求职,双休查询,企业双休,sxg,shuangxiugo,shuangxiugou,双休购,真假双休,双休真假,血汗工厂" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <meta name="theme-color" content="#0F766E" />
@@ -229,6 +229,12 @@
          这个锚点回写与校验，删节点等于让每日版本号同步静默失效。
          用 hidden 而不是删掉：hidden 只影响渲染，textContent 照样可读，
          nav-menu.js 运行时读它，菜单里不另存哈希（两份数据没有比对源，必然漂）。 -->
+    <!-- 页面主标题（2026-12-10）：Bing Webmaster Tools 的 URL 检查报「缺少 h1」——
+         原 h1 只在 noscript 兜底区内，Bing 执行 JS 时会忽略 noscript 里的整段内容，
+         所以抓取渲染后页面判定没有 h1。这里补一个静态可见 h1，放在 #root 之外，
+         React 只挂载 #root、不会清掉它；noscript 内原 h1 降为 h2，
+         保证「执行 JS / 不执行 JS」两条渲染路径下全页都只有这一个 h1。 -->
+    <h1 id="page-title" style="max-width:960px;margin:16px auto 0;padding:0 16px;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:22px;font-weight:700;line-height:1.4;color:#0f172a">双休购｜查公司双休评级，避雷单休大小周 996 血汗工厂</h1>
     <div id="root">
       <!-- 首屏占位：React 大包解析期间先显示「加载中」，避免 #root 为空把下方证据链区块
            甩到视口顶部造成白屏闪烁（FOUC）。React 挂载后自动替换本节点。 -->
@@ -5500,7 +5506,7 @@
          浏览器渲染时 noscript 标签默认不显示，因此对正常用户零影响。
          品牌清单与下方 JS 渲染出的实际卡片保持一致。 -->
     <noscript>      <div style="max-width:960px;margin:0 auto;padding:24px 16px;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;line-height:1.8;color:#1f2937">
-        <h1 style="font-size:24px;font-weight:700;margin:0 0 12px">双休购｜查公司双休评级，避雷单休大小周 996 血汗工厂</h1>
+        <h2 style="font-size:24px;font-weight:700;margin:0 0 12px">双休购｜查公司双休评级，避雷单休大小周 996 血汗工厂</h2>
         <p style="margin:0 0 16px">
           双休购（ShuangxiuGo）是一个开源的劳工友好品牌索引与网购透镜，收录品牌企业的<strong>真实双休率</strong>与<strong>平均下班时间</strong>，
           帮助求职者识别单休、大小周、996 血汗工厂，也让消费者在购物前了解品牌背后的用工制度。

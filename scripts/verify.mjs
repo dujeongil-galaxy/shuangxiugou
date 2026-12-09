@@ -3101,6 +3101,35 @@ SEO_PAGES.forEach((pg) => {
   check(!!desc && desc.length >= 30, `${pg} 有足够长的 description（${desc?.length ?? 0} 字符，建议 ≥ 30）`);
 });
 
+// 1b. 首页静态 h1 + description 加长（2026-12-10 Bing Webmaster Tools URL 检查报「缺少 h1」后补）
+// 背景：原首页唯一的 h1 只在 <noscript> 里，Bing 渲染时执行 JS 会忽略整段 noscript，
+// 于是判首页「缺少 h1」。现在 #root 之外有静态可见 h1（id=page-title），
+// noscript 里旧 h1 降为 h2 —— 保证执行/不执行 JS 两条路径全页都只有这一个 h1。
+// description 同步加长到 150+，覆盖 S/A/B/C/D 评级档位与证据来源，避免 Bing 判「元描述过短」。
+const idxH1 = read('index.html');
+// 先剥离 HTML 注释再找 noscript：注释里若出现 noscript 字样，正则会把它当真标签，
+// 从此一路吞到真正的 </noscript>，把静态 h1 一起吃掉造成误判（2026-12-10 踩过）。
+const idxNoNs = idxH1.replace(/<!--[\s\S]*?-->/g, '').replace(/<noscript[\s\S]*?<\/noscript>/g, '');
+const idxStaticH1s = idxNoNs.match(/<h1\b[^>]*>[\s\S]*?<\/h1>/g) || [];
+check(idxStaticH1s.length === 1,
+  '首页 noscript 之外恰好 1 个静态 h1（Bing 渲染后可抓到）',
+  `找到 ${idxStaticH1s.length} 个：${idxStaticH1s.map((s) => s.slice(0, 60)).join(' | ')}`);
+check(!!idxStaticH1s[0] && /id="page-title"/.test(idxStaticH1s[0])
+  && /双休购/.test(idxStaticH1s[0]) && /双休评级/.test(idxStaticH1s[0]),
+  '首页静态 h1 带 id=page-title 且含「双休购 / 双休评级」',
+  '静态 h1 缺锚点或关键词');
+// 注意：不能用 [\s\S]*? 跨行匹配 —— 若 noscript 里残留第二个 h1，
+// 正则会把「静态 h1 开头」一路吞到「第二个 h1 结尾」，两个算成一个、漏判回归。
+// 用 ((?!<h1)[\s\S])*? 保证 h1 内容里不再出现下一个 <h1。
+const idxAllH1s = idxH1.match(/<h1\b[^>]*>(?:(?!<h1\b)[\s\S])*?<\/h1>/g) || [];
+check(idxAllH1s.length === 1,
+  '首页含 noscript 在内全页 h1 唯一（noscript 里的旧 h1 已降为 h2）',
+  `全页 h1 共 ${idxAllH1s.length} 个`);
+const idxDescLong = idxH1.match(/name="description"\s+content="([^"]+)"/)?.[1] || '';
+check(idxDescLong.length >= 150,
+  `首页 description ${idxDescLong.length} 字符（≥150，覆盖品牌词/评级口径/证据来源）`,
+  `description 仅 ${idxDescLong.length} 字符`);
+
 // 1a. 全站 HTML 里只要写了 description 就必须恰好一个（2026-11-25 站长追问「规则没写死吗」后补）
 // 背景：11-17 aa53f8ac 以为首页「此前缺失 description」又加了一行，实际 10-14
 // 已有一条，首页出现两个 description；上面的断言用 .match() 取第一个就满足，
