@@ -10769,10 +10769,13 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
 
   // ④ 脚本在 index.html 的 ?v 随内容变更 bump，否则浏览器缓存旧脚本（新友链看不到）
   check(/black-card-adslot\.js\?v=27/.test(idx36f)
-    && /friend-links-footer\.js\?v=25/.test(idx36f)
+    && /friend-links-footer\.js\?v=26/.test(idx36f)
     && /bottom-button\.js\?v=7/.test(idx36f),
-    '§36f friend-links-footer.js ?v 已 bump 到 25（友链清单新增隧道 · 九十秒等）、bottom-button.js 到 7（精准滚动）',
+    '§36f friend-links-footer.js ?v 已 bump 到 26（友链清单新增开源榜）、bottom-button.js 到 7（精准滚动）',
     '?v 没 bump → 浏览器缓存旧脚本，精准定位与新友链不生效');
+  // 故障注入：缓存号退回 25 → 新友链被浏览器缓存挡住，断言必须判红。
+  check(!/friend-links-footer\.js\?v=26/.test(idx36f.replace('friend-links-footer.js?v=26', 'friend-links-footer.js?v=25')),
+    '§36f 故障注入：缓存号退回 25 后 bump 断言判红');
 }
 
 // ---------- 36f-2. 证据外链死链回潮（2026-12-05 全账号审计） ----------

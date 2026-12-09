@@ -23,7 +23,9 @@
         putian-hospital-list 2026-09-30 → etc-fee-comparison 2026-10-05 →
         chengdu-metro-16-years 2026-11-28 → crab-pain 2026-12-04 →
         jp-attacks 2026-12-04（16:39，晚于 crab-pain）→ tunnel-fire-escape 2026-12-05 → tunnel-fire-escape-sim 2026-12-06；
-     ⑥ 投资理财最后（站长 2026-11-29 指令「放这个链接吧，暂时」，挂 formulas.md）。
+     ⑥ 投资理财最后（站长 2026-11-29 指令「放这个链接吧，暂时」，挂 formulas.md）；
+     ⑦ 开源榜 kaiyuanbang.cn（2026-12-10 站长指令，该站收录了本站；英文版 reporank.net
+       切中文后为同一站点，只挂中文域名一处）。
      不放：QPetGamesWeb（qpet）、根域名 dujeongil-galaxy.github.io、JEV 插件
      （2026-11-19 撤下，站长未要求恢复）。 */
   var LINKS = [
@@ -106,6 +108,11 @@
       href: 'https://github.com/dujeongil-galaxy/investment-formulas/blob/main/formulas.md',
       text: '投资理财五个公式笔记',
       desc: '投资理财五个公式的整理笔记（暂挂 GitHub 笔记页）',
+    },
+    {
+      href: 'https://kaiyuanbang.cn/',
+      text: '开源榜',
+      desc: '中文开发者开源项目发现与选型参考，本站「双休购」已被收录；英文版 reporank.net 切换语言后为同一站点，故只挂一处',
     },
     // JEV 双休购 Chrome 插件仍维持撤下（2026-11-19 站长指令，未恢复）。
     // 数据留档：JEV = github.com/littlewindy123/jev-weekend-shopping-chrome，
