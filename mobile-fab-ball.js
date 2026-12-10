@@ -30,6 +30,12 @@
      滚动行为完全沿用源脚本，不改 top-button.js / bottom-button.js。 */
   var TOP_PROXY_ID = 'sxg-fab-top-proxy';
   var BOTTOM_PROXY_ID = 'sxg-fab-bottom-proxy';
+  /* 2026-12-11 站长指出：手机展开菜单里没有「友情链接」这个具名入口。
+     原「到底」钮确实能跳 #friend-links，但 2026-12-04 改版后只以球下方的
+     「↓」小圆钮出现，菜单里找不到名字。这里补一枚**菜单专用**入口：
+     复用原生 sxg-bottom-btn 的 click()，滚动/近底部隐藏逻辑一行都不动；
+     原生钮仍按旧规则留在菜单外（不回潮），桌面端本项彻底隐藏。 */
+  var FRIEND_ITEM_ID = 'sxg-fab-friendlinks';
   var OPEN_ATTR = 'data-sxg-fab-ball';
   var STATE = 'open';
 
@@ -38,6 +44,8 @@
      `> *:not(#sxg-nav)` 通配自动纳入并排在后面，功能入口一个不丢。
      2026-12-04 站长指令：顶部 / 到底两项从菜单移除，改到折叠态球体上下各放一颗
      独立小圆钮（见 TOP_PROXY_ID / BOTTOM_PROXY_ID），故这两枚不在菜单清单内。
+     2026-12-11 站长指令补回「友情链接」具名入口：用菜单专用节点
+     （FRIEND_ITEM_ID）承接，不是把原生到底钮塞回菜单；点击仍走原生逻辑。
      版本号不可点、垫在最底。 */
   var ITEMS = [
     'sxg-ai-fab',
@@ -47,6 +55,7 @@
     'sxg-nav-projects',
     'sxg-nav-stories',
     'sxg-nav-notes',
+    'sxg-fab-friendlinks',
     'login-github-btn',
     'sxg-anon-mail-btn',
     'sxg-share-entry-btn'
@@ -198,7 +207,8 @@
       /* 顶部 / 到底已移出菜单，改成折叠态球体上下两颗独立小钮；菜单里必须彻底不显示 */
       '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #sxg-top-btn,',
       '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #sxg-bottom-btn{display:none!important}',
-      /* 菜单顺序（从上到下），去掉顶部 / 到底后重新连号 */
+      /* 菜单顺序（从上到下），去掉顶部 / 到底后重新连号；
+         2026-12-11 在「手气不错」之后插入「友情链接」，后面三项顺延一位。 */
       '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #sxg-ai-fab{order:1!important}',
       '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #sxg-remind-btn{order:2!important}',
       '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #sxg-video-btn{order:3!important}',
@@ -206,9 +216,10 @@
       '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #sxg-nav-projects{order:5!important}',
       '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #sxg-nav-stories{order:6!important}',
       '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #sxg-nav-notes{order:7!important}',
-      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #login-github-btn{order:8!important}',
-      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #sxg-anon-mail-btn{order:9!important}',
-      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #sxg-share-entry-btn{order:10!important}',
+      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #' + FRIEND_ITEM_ID + '{order:8!important}',
+      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #login-github-btn{order:9!important}',
+      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #sxg-anon-mail-btn{order:10!important}',
+      '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #sxg-share-entry-btn{order:11!important}',
       /* 版本号：灰底小字垫底、不可点 */
       '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #' + VER + '{',
       '    order:999!important;height:auto!important;min-height:34px!important;',
@@ -216,9 +227,9 @@
       '    font-size:11px!important;line-height:1.4!important;white-space:normal!important}',
       '  html[' + OPEN_ATTR + '="' + STATE + '"] #' + DOCK_ID + ' > #' + VER + '::before{content:none!important}',
       '}',
-      /* 桌面：球 / 遮罩 / 两颗代理钮彻底消失，dock 交回 fab-dock + 竖列补丁 */
+      /* 桌面：球 / 遮罩 / 两颗代理钮 + 菜单专用友链项彻底消失，dock 交回 fab-dock + 竖列补丁 */
       '@media (min-width:641px){',
-      '  #' + BALL_ID + ',#' + VEIL_ID + ',#' + TOP_PROXY_ID + ',#' + BOTTOM_PROXY_ID + '{display:none!important}',
+      '  #' + BALL_ID + ',#' + VEIL_ID + ',#' + TOP_PROXY_ID + ',#' + BOTTOM_PROXY_ID + ',#' + FRIEND_ITEM_ID + '{display:none!important}',
       '}'
     ].join('');
     document.head.appendChild(st);
@@ -277,7 +288,33 @@
       });
       document.body.appendChild(bp);
     }
+    placeFriendItem();
     bindOnce();
+  }
+
+  /* 2026-12-11：菜单专用「友情链接」入口。
+     - 不把原生 #sxg-bottom-btn 塞回菜单（2026-12-04 定规仍是菜单外两颗代理钮）；
+     - 点击触发原生按钮 click()，滚动到 #friend-links 的逻辑只有一份；
+     - fab-dock.js 可能比本脚本晚建 #sxg-fab-dock，sweep() 每次都重挂一次，
+       节点本身幂等创建，不重复绑事件。 */
+  function placeFriendItem() {
+    if (!isNarrow()) return;
+    var item = document.getElementById(FRIEND_ITEM_ID);
+    if (!item) {
+      item = document.createElement('button');
+      item.type = 'button';
+      item.id = FRIEND_ITEM_ID;
+      item.setAttribute('data-sxg-dock-label', '友情链接');
+      item.setAttribute('aria-label', '友情链接');
+      item.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        var native = document.getElementById('sxg-bottom-btn');
+        if (native) native.click();
+      });
+    }
+    var dock = document.getElementById(DOCK_ID);
+    var host = dock || document.body;
+    if (item.parentNode !== host) host.appendChild(item);
   }
 
   var bound = false;
@@ -314,11 +351,15 @@
     if (tp && tp.parentNode) tp.parentNode.removeChild(tp);
     var bp = document.getElementById(BOTTOM_PROXY_ID);
     if (bp && bp.parentNode) bp.parentNode.removeChild(bp);
+    var fi = document.getElementById(FRIEND_ITEM_ID);
+    if (fi && fi.parentNode) fi.parentNode.removeChild(fi);
   }
 
   function sweep() {
     if (isNarrow()) {
       ensureUi();
+      /* fab-dock.js 可能晚一步建容器；每次 sweep 都把友链项挂到最新 dock */
+      placeFriendItem();
       /* 初始也要写实 closed，别让状态属性缺席（jsdom / 真浏览器都读得到默认收起） */
       if (!isOpen() && document.documentElement.getAttribute(OPEN_ATTR) !== 'closed') {
         document.documentElement.setAttribute(OPEN_ATTR, 'closed');
@@ -357,6 +398,7 @@
     sweep: sweep, isNarrow: isNarrow, isOpen: isOpen, setOpen: setOpen,
     ITEMS: ITEMS, MOVED_OUT: MOVED_OUT, VER: VER, BALL_ID: BALL_ID, VEIL_ID: VEIL_ID,
     TOP_PROXY_ID: TOP_PROXY_ID, BOTTOM_PROXY_ID: BOTTOM_PROXY_ID,
+    FRIEND_ITEM_ID: FRIEND_ITEM_ID,
     STYLE_ID: STYLE_ID, OPEN_ATTR: OPEN_ATTR, STATE: STATE
   };
 })();
