@@ -120,6 +120,11 @@
       desc: '暴力年检现场处置、证据固定、投诉渠道与索赔流程',
     },
     {
+      href: 'https://github.com/dujeongil-galaxy/visa-mastercard-balance-ledger',
+      text: 'Visa / Mastercard 多币种余额账本',
+      desc: '手动余额与记账，支持 CNY，不绑卡不联网',
+    },
+    {
       href: 'https://kaiyuanbang.cn/',
       text: '开源榜',
       desc: '中文开发者开源项目发现与选型参考，本站「双休购」已被收录；英文版 reporank.net 切换语言后为同一站点，故只挂一处',

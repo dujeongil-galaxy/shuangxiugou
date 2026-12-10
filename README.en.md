@@ -449,6 +449,25 @@ https://74.82.196.10:8000/register?aff=v17mHNYv
 
 Click [here](https://github.com/dujeongil-galaxy) to follow my other projects
 
+## Friend links
+
+- https://dujeongil-galaxy.github.io/12321-complaint-guide/
+- https://github.com/dujeongil-galaxy/git-github-tutorial
+- https://dujeongil-galaxy.github.io/tunnel-fire-escape-sim/
+- https://dujeongil-galaxy.github.io/internet-addiction-camps/
+- https://dujeongil-galaxy.github.io/tunnel-fire-escape/
+- https://qpetlover.cn/QPetGamesWeb/
+- https://github.com/dujeongil-galaxy/investment-formulas
+- https://dujeongil-galaxy.github.io/jp-attacks/
+- https://dujeongil-galaxy.github.io/crab-pain/
+- https://dujeongil-galaxy.github.io/why-i-like-korea/
+- https://dujeongil-galaxy.github.io/chengdu-metro-16-years/
+- https://dujeongil-galaxy.github.io/etc-fee-comparison/
+- https://dujeongil-galaxy.github.io/
+- https://dujeongil-galaxy.github.io/dating-data-factcheck/
+- https://dujeongil-galaxy.github.io/putian-hospital-list/
+- https://github.com/dujeongil-galaxy/visa-mastercard-balance-ledger
+
 ## ⚖️ Disclaimer
 
 All data in this project comes from public judicial judgment documents, publicly available administrative penalty information from local labor supervision departments, public ESG reports of listed companies, and multi-party cross-verification by wage earners in the community. The data is for reference only for personal career choices and everyday consumption preferences, and does not constitute commercial exclusivity or absolute endorsement.

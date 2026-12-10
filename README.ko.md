@@ -450,6 +450,25 @@ https://74.82.196.10:8000/register?aff=v17mHNYv
 
 [여기](https://github.com/dujeongil-galaxy)를 클릭해 내 다른 프로젝트를 팔로우하세요
 
+## 친구 링크
+
+- https://dujeongil-galaxy.github.io/12321-complaint-guide/
+- https://github.com/dujeongil-galaxy/git-github-tutorial
+- https://dujeongil-galaxy.github.io/tunnel-fire-escape-sim/
+- https://dujeongil-galaxy.github.io/internet-addiction-camps/
+- https://dujeongil-galaxy.github.io/tunnel-fire-escape/
+- https://qpetlover.cn/QPetGamesWeb/
+- https://github.com/dujeongil-galaxy/investment-formulas
+- https://dujeongil-galaxy.github.io/jp-attacks/
+- https://dujeongil-galaxy.github.io/crab-pain/
+- https://dujeongil-galaxy.github.io/why-i-like-korea/
+- https://dujeongil-galaxy.github.io/chengdu-metro-16-years/
+- https://dujeongil-galaxy.github.io/etc-fee-comparison/
+- https://dujeongil-galaxy.github.io/
+- https://dujeongil-galaxy.github.io/dating-data-factcheck/
+- https://dujeongil-galaxy.github.io/putian-hospital-list/
+- https://github.com/dujeongil-galaxy/visa-mastercard-balance-ledger
+
 ## ⚖️ 면책 조항
 
 이 프로젝트의 모든 데이터는 공개된 사법 판결문, 각 지역 노동 감독 부서의 행정 처벌 공개 정보, 상장 기업의 공개 ESG 보고서 및 커뮤니티 직장인의 다각적 교차 검증에서 나왔습니다. 데이터는 개인 취업 및 일상 소비 선호 참고용일 뿐이며 상업적 배타성이나 절대적 보증을 구성하지 않습니다.

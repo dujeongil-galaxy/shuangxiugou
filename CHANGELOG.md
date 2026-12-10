@@ -1,3 +1,9 @@
+## 2026-12-10 · 新增 Visa / Mastercard 多币种余额账本友链
+
+- 全站友链区新增 https://github.com/dujeongil-galaxy/visa-mastercard-balance-ledger，与账号下其他仓库相互挂链；多语页面按语种显示卡片文案。
+- WorkBuddy 托管项目按站长约定只挂 GitHub 仓库页，不挂托管域名。
+- 四语 README 补齐中文版已有的 16 条友链并同步 URL/标题计数；friend-links-footer.js 的 ?v 27→28，verify §36f 断言与故障注入同步改口径。全量 2752 项通过。
+
 ### feat: 全站每页挂源码按钮（2026-12-10 · 提交 `ff9811c`）
 
 - 223 个本站 HTML 页在 </body> 前注入 a[data-src-btn="1"] 指向本仓库 GitHub；四语文案，archive/ 存档原件与 404/google 验证页排除（verify §38d/§38e 锁字节数+SHA）。

@@ -485,4 +485,6 @@ MIT License © 2026 ZhiqingHeyi / dujeongil-galaxy
 - [婚恋数据溯源核查](https://dujeongil-galaxy.github.io/dating-data-factcheck/)
 - [莆田系医院名单](https://dujeongil-galaxy.github.io/putian-hospital-list/)
 
+- [Visa / Mastercard 多币种余额账本](https://github.com/dujeongil-galaxy/visa-mastercard-balance-ledger)
+
 <!-- FLN:END -->
