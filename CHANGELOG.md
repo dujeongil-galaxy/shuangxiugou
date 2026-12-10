@@ -1,3 +1,8 @@
+### feat: 全站每页挂源码按钮（2026-12-10 · 提交 `ff9811c`）
+
+- 223 个本站 HTML 页在 </body> 前注入 a[data-src-btn="1"] 指向本仓库 GitHub；四语文案，archive/ 存档原件与 404/google 验证页排除（verify §38d/§38e 锁字节数+SHA）。
+- verify-friendlinks.mjs 增加源码按钮断言 + 故障注入；本轮 verify 仍仅 9 项浅克隆 git 历史假红，无新增真红。
+
 ### feat: 友链卡片新增南京火灾/年检维权两站（2026-12-10 · 提交 `13a97f7`）
 
 - friend-links-footer.js 友链清单补 dujeongil-galaxy.github.io/nanjing-223-highrise-fire 与 baoli-nianjian-weiquan；verify §36f 顺序锚点同步，缓存号 ?v 26→27。
