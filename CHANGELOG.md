@@ -1,3 +1,8 @@
+### feat: 友链卡片新增南京火灾/年检维权两站（2026-12-10 · 提交 `13a97f7`）
+
+- friend-links-footer.js 友链清单补 dujeongil-galaxy.github.io/nanjing-223-highrise-fire 与 baoli-nianjian-weiquan；verify §36f 顺序锚点同步，缓存号 ?v 26→27。
+- 全站 qpet 维持禁止（§36f 断言在位），本仓库友链为脚本注入卡片风格，与其余 16 仓库统一文案口径。
+
 ### fix(seo)：首页补静态可见 h1 + description 加长至 158 字符（2026-12-10 · 提交 `ceac57a`）
 
 - Bing Webmaster Tools 的 URL 检查对首页报「缺少 h1」——根因：首页唯一的 h1 写在 `noscript` 兜底区里，Bing 渲染时执行 JS 会忽略整段 noscript，于是判渲染后页面没有 h1。
