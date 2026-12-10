@@ -110,6 +110,16 @@
       desc: '投资理财五个公式的整理笔记（暂挂 GitHub 笔记页）',
     },
     {
+      href: 'https://dujeongil-galaxy.github.io/nanjing-223-highrise-fire/',
+      text: '南京 2·23 高层火灾复盘',
+      desc: '34 层高楼、15 人遇难：一辆拼装电动车如何烧穿整栋楼',
+    },
+    {
+      href: 'https://dujeongil-galaxy.github.io/baoli-nianjian-weiquan/',
+      text: '车主年检维权指南',
+      desc: '暴力年检现场处置、证据固定、投诉渠道与索赔流程',
+    },
+    {
       href: 'https://kaiyuanbang.cn/',
       text: '开源榜',
       desc: '中文开发者开源项目发现与选型参考，本站「双休购」已被收录；英文版 reporank.net 切换语言后为同一站点，故只挂一处',

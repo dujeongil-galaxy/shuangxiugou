@@ -10751,11 +10751,12 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     const idxOf = (s) => flfBody36f.indexOf(s);
     const anchor36f = ['shuangxiugou.top', 't20190521_296651', 'content_1660113', 't20201103_394939',
       'dating-data-factcheck', 'why-i-like-korea', 'putian-hospital-list',
-      'etc-fee-comparison', 'chengdu-metro-16-years', 'crab-pain', 'investment-formulas/blob/main/formulas.md'];
+      'etc-fee-comparison', 'chengdu-metro-16-years', 'crab-pain', 'investment-formulas/blob/main/formulas.md',
+      'nanjing-223-highrise-fire', 'baoli-nianjian-weiquan'];
     const orderedOk = anchor36f.every((s, i) => idxOf(s) !== -1
       && (i === 0 || anchor36f.slice(0, i).every((p) => idxOf(p) < idxOf(s))));
     check(orderedOk,
-      '§36f 友链顺序钉死：双休.top 置顶 → 三法规（.top 顺序）→ dating → korea → putian → etc → chengdu → crab-pain → 投资理财最后（formulas.md）',
+      '§36f 友链顺序钉死：双休.top 置顶 → 三法规（.top 顺序）→ dating → korea → putian → etc → chengdu → crab-pain → 投资理财（formulas.md）→ 南京火灾/年检维权',
       '顺序错乱或某条缺失 → 与站长 2026-11-29 指定的排布不一致');
     check(!/QPetGamesWeb|qpetlover\.cn/.test(flfBody36f)
       && !/'https:\/\/dujeongil-galaxy\.github\.io\/'/.test(flfBody36f),
@@ -10798,13 +10799,13 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
 
   // ④ 脚本在 index.html 的 ?v 随内容变更 bump，否则浏览器缓存旧脚本（新友链看不到）
   check(/black-card-adslot\.js\?v=27/.test(idx36f)
-    && /friend-links-footer\.js\?v=26/.test(idx36f)
+    && /friend-links-footer\.js\?v=27/.test(idx36f)
     && /bottom-button\.js\?v=7/.test(idx36f),
-    '§36f friend-links-footer.js ?v 已 bump 到 26（友链清单新增开源榜）、bottom-button.js 到 7（精准滚动）',
+    '§36f friend-links-footer.js ?v 已 bump 到 27（友链清单新增南京火灾/年检维权）、bottom-button.js 到 7（精准滚动）',
     '?v 没 bump → 浏览器缓存旧脚本，精准定位与新友链不生效');
-  // 故障注入：缓存号退回 25 → 新友链被浏览器缓存挡住，断言必须判红。
-  check(!/friend-links-footer\.js\?v=26/.test(idx36f.replace('friend-links-footer.js?v=26', 'friend-links-footer.js?v=25')),
-    '§36f 故障注入：缓存号退回 25 后 bump 断言判红');
+  // 故障注入：缓存号退回 26 → 新友链被浏览器缓存挡住，bump 断言必须判红。
+  check(!/friend-links-footer\.js\?v=27/.test(idx36f.replace('friend-links-footer.js?v=27', 'friend-links-footer.js?v=26')),
+    '§36f 故障注入：缓存号退回 26 后 bump 断言判红');
 }
 
 // ---------- 36f-2. 证据外链死链回潮（2026-12-05 全账号审计） ----------
