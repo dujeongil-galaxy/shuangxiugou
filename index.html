@@ -231,10 +231,13 @@
          nav-menu.js 运行时读它，菜单里不另存哈希（两份数据没有比对源，必然漂）。 -->
     <!-- 页面主标题（2026-12-10）：Bing Webmaster Tools 的 URL 检查报「缺少 h1」——
          原 h1 只在 noscript 兜底区内，Bing 执行 JS 时会忽略 noscript 里的整段内容，
-         所以抓取渲染后页面判定没有 h1。这里补一个静态可见 h1，放在 #root 之外，
+         所以抓取渲染后页面判定没有 h1。这里补一个静态 h1，放在 #root 之外，
          React 只挂载 #root、不会清掉它；noscript 内原 h1 降为 h2，
-         保证「执行 JS / 不执行 JS」两条渲染路径下全页都只有这一个 h1。 -->
-    <h1 id="page-title" style="max-width:960px;margin:16px auto 0;padding:0 16px;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:22px;font-weight:700;line-height:1.4;color:#0f172a">双休购｜查公司双休评级，避雷单休大小周 996 血汗工厂</h1>
+         保证「执行 JS / 不执行 JS」两条渲染路径下全页都只有这一个 h1。
+         2026-12-10 站长指出顶部多出一行大标题：改为视觉隐藏（sr-only 标准写法），
+         只占 1px 并裁掉，页面上不可见，但 DOM / 无障碍树 / 抓取器都还在，
+         不能用 display:none 或 visibility:hidden —— 那会把 h1 从渲染树里抹掉，Bing 又判缺。 -->
+    <h1 id="page-title" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">双休购｜查公司双休评级，避雷单休大小周 996 血汗工厂</h1>
     <div id="root">
       <!-- 首屏占位：React 大包解析期间先显示「加载中」，避免 #root 为空把下方证据链区块
            甩到视口顶部造成白屏闪烁（FOUC）。React 挂载后自动替换本节点。 -->
@@ -9633,6 +9636,11 @@
             var noteInner = newCard.querySelector('div.p-5.space-y-3\\.5') || newCard;
             var noteBox = document.createElement('div');
             noteBox.setAttribute('data-sxg-cardnote', '1');
+            // 2026-12-10 站长圈图：Bing 搜「双休购」抓小米卡这篇案件免责声明当站点摘要
+            // （「本案属产品声誉…不进入本卡证据链」），读者以为本站是案件站。
+            // 必须在节点入 DOM 之前打 data-nosnippet（§21t/§36y 同款时序），
+            // 让备注长文只给站内读者看，不进搜索摘要 / AI 回答。
+            noteBox.setAttribute('data-nosnippet', '');
             noteBox.setAttribute('style', 'margin:2px 0 0;padding:10px 12px;border:1px solid #fde68a;' +
               'border-left:4px solid #d97706;border-radius:10px;background:#fffbeb;' +
               'color:#92400e;font-size:12.5px;line-height:1.75');

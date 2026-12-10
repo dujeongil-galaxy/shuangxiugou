@@ -3103,8 +3103,10 @@ SEO_PAGES.forEach((pg) => {
 
 // 1b. 首页静态 h1 + description 加长（2026-12-10 Bing Webmaster Tools URL 检查报「缺少 h1」后补）
 // 背景：原首页唯一的 h1 只在 <noscript> 里，Bing 渲染时执行 JS 会忽略整段 noscript，
-// 于是判首页「缺少 h1」。现在 #root 之外有静态可见 h1（id=page-title），
+// 于是判首页「缺少 h1」。现在 #root 之外有静态 h1（id=page-title），
 // noscript 里旧 h1 降为 h2 —— 保证执行/不执行 JS 两条路径全页都只有这一个 h1。
+// 站长 12-10 反馈顶部多出一行大标题后改为视觉隐藏（sr-only）：1px+clip 保留在渲染树里，
+// 不能用 display:none / visibility:hidden，否则 Bing 又判缺；§1b-2 把这条机器强制。
 // description 同步加长到 150+，覆盖 S/A/B/C/D 评级档位与证据来源，避免 Bing 判「元描述过短」。
 const idxH1 = read('index.html');
 // 先剥离 HTML 注释再找 noscript：注释里若出现 noscript 字样，正则会把它当真标签，
@@ -3118,6 +3120,57 @@ check(!!idxStaticH1s[0] && /id="page-title"/.test(idxStaticH1s[0])
   && /双休购/.test(idxStaticH1s[0]) && /双休评级/.test(idxStaticH1s[0]),
   '首页静态 h1 带 id=page-title 且含「双休购 / 双休评级」',
   '静态 h1 缺锚点或关键词');
+// §1b-2（2026-12-10）：h1 必须视觉隐藏但仍在渲染树里。sr-only 标准写法：
+// position:absolute + 1px + overflow:hidden + clip:rect(0,0,0,0)，
+// 且不得出现 display:none / visibility:hidden（那会让 Bing 又判「缺少 h1」）。
+// 不是只查注释里的「视觉隐藏」四个字——注释救绿是本站反复踩过的坑。
+const h1Tag = idxStaticH1s[0] || '';
+const h1Style = h1Tag.match(/style="([^"]*)"/)?.[1] || '';
+const srOnlyOk = (s) => /position\s*:\s*absolute/.test(s)
+  && /width\s*:\s*1px/.test(s) && /height\s*:\s*1px/.test(s)
+  && /overflow\s*:\s*hidden/.test(s) && /clip\s*:\s*rect\(0\s*,\s*0\s*,\s*0\s*,\s*0\s*\)/.test(s)
+  && !/display\s*:\s*none/.test(s) && !/visibility\s*:\s*hidden/.test(s);
+check(srOnlyOk(h1Style),
+  '首页静态 h1 视觉隐藏（sr-only 1px+clip，不用 display:none/visibility:hidden）——页面不显示但 Bing 能抓到',
+  `h1 style=${h1Style || '(缺失)'}`);
+// 故障注入：① 退回可见大标题（去掉 clip+定位）② 用 display:none 藏掉
+// 两种都要判红，否则断言是摆设。
+const h1BadVisible = h1Style.replace(/position\s*:\s*absolute/, 'position:static')
+  .replace(/clip\s*:\s*rect\(0\s*,\s*0\s*,\s*0\s*,\s*0\s*\)/, '');
+const h1BadHidden = h1Style + ';display:none';
+check(h1BadVisible !== h1Style && !srOnlyOk(h1BadVisible)
+  && h1BadHidden !== h1Style && !srOnlyOk(h1BadHidden),
+  '§1b-2 故障注入：h1 退回可见样式或改用 display:none 均判红',
+  '故障注入仍全绿 → sr-only 断言是摆设');
+
+// §1b-3（2026-12-10）：卡面站长备注长文必须挂 data-nosnippet，防 Bing 抓成站点摘要。
+// 站长圈图实证：搜「双休购」时 /shuangxiugou 那条结果的摘要被抓成小米卡案件免责声明
+// （「本案属产品声誉与网络测评范畴，与工时、双休无关，不进入本卡证据链…」），
+// 读者会误以为本站是案件站。§21t / §36y 已确立同款写法：节点入 DOM 前 setAttribute。
+// 判据咬时序，不查注释里的「nosnippet」字样——注释救绿是本站反复踩过的坑。
+const noteRenderStart = idxH1.indexOf('if (config.cardNote) {');
+const noteRenderEnd = idxH1.indexOf('// 改工时政策', noteRenderStart);
+const noteRenderBlock = noteRenderStart >= 0 && noteRenderEnd > noteRenderStart
+  ? idxH1.slice(noteRenderStart, noteRenderEnd) : '';
+const nosnippetAt = noteRenderBlock.indexOf("setAttribute('data-nosnippet', '')");
+const noteInsertAt = Math.min(
+  ...['noteInner.insertBefore(noteBox', 'noteInner.appendChild(noteBox)']
+    .map((s) => noteRenderBlock.indexOf(s)).filter((i) => i >= 0));
+const noteNosnippetOk = (s) => {
+  const set = s.indexOf("setAttribute('data-nosnippet', '')");
+  const ins = Math.min(
+    ...['noteInner.insertBefore(noteBox', 'noteInner.appendChild(noteBox)']
+      .map((k) => s.indexOf(k)).filter((i) => i >= 0));
+  return set >= 0 && ins >= 0 && set < ins;
+};
+check(noteRenderBlock.length > 0 && noteNosnippetOk(noteRenderBlock),
+  '§1b-3 卡面站长备注入 DOM 前挂 data-nosnippet（长文不进 Bing 摘要 / AI 回答）',
+  `data-nosnippet@${nosnippetAt} / 插入@${noteInsertAt} / 渲染块 ${noteRenderBlock.length} 字符`);
+// 故障注入：删掉 data-nosnippet 那行，断言必须判红。
+const noteBadNoNosnippet = noteRenderBlock.replace(/\s*noteBox\.setAttribute\('data-nosnippet', ''\);/, '');
+check(noteBadNoNosnippet !== noteRenderBlock && !noteNosnippetOk(noteBadNoNosnippet),
+  '§1b-3 故障注入：删掉 data-nosnippet 后「备注不进摘要」断言判红',
+  '删掉仍全绿 → 注释救绿 / 断言是摆设');
 // 注意：不能用 [\s\S]*? 跨行匹配 —— 若 noscript 里残留第二个 h1，
 // 正则会把「静态 h1 开头」一路吞到「第二个 h1 结尾」，两个算成一个、漏判回归。
 // 用 ((?!<h1)[\s\S])*? 保证 h1 内容里不再出现下一个 <h1。
