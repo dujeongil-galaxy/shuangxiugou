@@ -9,6 +9,15 @@
 
 ---
 
+### 近期 bug 根因（fix）：SEO 补的 h1 真显示在页面顶部、Bing 摘要抓走小米案免责长文（2026-12-11 · 提交 `e0f59d61`）
+
+- **现象**：站长圈图两处——① 首页 `#root` 上方多出一行大标题「双休购｜查公司双休评级，避雷单休大小周 996 血汗工厂」，读者以为是重复标题；② Bing 搜「双休购」，`/shuangxiugou` 那条结果的摘要被抓成小米卡备注里的「本案属产品声誉与网络测评范畴，与工时、双休无关，不进入本卡证据链…」，看起来像案件站。
+- **根因**：① `ceac57a` 为解 Bing「缺少 h1」补的是静态**可见** h1，SEO 诉求达成但视觉上成了页面顶部的大标题；② 卡面站长备注（`config.cardNote`）是长文，直接以纯文本节点渲染进 DOM，没有 `data-nosnippet`，Bing 渲染后从正文里挑了这段当站点简介（§21t / §36y / §77f 早有同款教训，但通用卡备注渲染层漏挂）。
+- **修法**：h1 改 sr-only 标准写法（`position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)`），保留在 DOM / 无障碍树 / 抓取器里但页面不可见；**不用** `display:none` / `visibility:hidden`，否则 Bing 又判缺 h1。卡面备注节点在 `insertBefore` 入 DOM **之前** `setAttribute('data-nosnippet','')`，长文只给站内读者看。
+- **验证**：verify §1b-2 断言 h1 样式必须 sr-only 且不得 display:none/visibility:hidden，故障注入「退回可见大标题 / 改 display:none」均判红；§1b-3 咬住 data-nosnippet 早于插入 DOM 的时序、故障注入删掉该行判红。浅克隆 9 项假红已通过补全 git 历史消除，全量 **2756 项全绿**。
+
+---
+
 ### 近期 bug 根因（fix）：Bing 判首页「缺少 h1」——唯一 h1 写在 noscript 里，执行 JS 后被忽略（2026-12-10 · 提交 `ceac57a` · 01:04:23 +0800）
 
 - **现象**：Bing Webmaster Tools 的 URL 检查对首页报「缺少 h1」，但 `index.html` 里明明有一个 h1。

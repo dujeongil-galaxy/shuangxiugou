@@ -9,6 +9,12 @@
 - WorkBuddy 托管项目按站长约定只挂 GitHub 仓库页，不挂托管域名。
 - 四语 README 补齐中文版已有的 16 条友链并同步 URL/标题计数；friend-links-footer.js 的 ?v 27→28，verify §36f 断言与故障注入同步改口径。全量 2752 项通过。
 
+### fix: 首页 h1 视觉隐藏 + 卡面备注 data-nosnippet（2026-12-11 · 提交 `e0f59d61`）
+
+- 站长圈图两处 Bing 跑偏：① `ceac57a` 为解「缺少 h1」补的静态 h1 真显示在页面 `#root` 上方，成了多余大标题；② 搜「双休购」时 `/shuangxiugou` 的摘要被抓成小米卡备注里的案件免责声明（「本案属产品声誉与网络测评范畴，与工时、双休无关，不进入本卡证据链…」），像在讲案子。
+- h1 改 sr-only 标准写法（1px + clip:rect(0,0,0,0)，不用 display:none / visibility:hidden），Bing / 无障碍树仍抓得到、页面不可见；卡面站长备注在插入 DOM 前 `setAttribute('data-nosnippet','')`（§21t / §36y / §77f 同款时序），长文不进搜索摘要 / AI 回答。
+- verify 新增 §1b-2（sr-only 样式 + 「退回可见 / 改 display:none」故障注入）、§1b-3（nosnippet 时序 + 删行故障注入）；补全 git 历史消除浅克隆 9 项假红后全量 **2756 项全绿**。
+
 ### feat: 全站每页挂源码按钮（2026-12-10 · 提交 `ff9811c`）
 
 - 223 个本站 HTML 页在 </body> 前注入 a[data-src-btn="1"] 指向本仓库 GitHub；四语文案，archive/ 存档原件与 404/google 验证页排除（verify §38d/§38e 锁字节数+SHA）。
