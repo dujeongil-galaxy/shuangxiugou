@@ -1,3 +1,8 @@
+## 2026-12-10 · 新增 Android 每日打卡提醒友链
+
+- 全站友链区新增 https://github.com/dujeongil-galaxy/android-daily-checkin-reminder，与账号下其他仓库相互挂链；多语页面按语种显示卡片文案。
+- 该仓库为纯 Android 源码、无 GitHub Pages，按约定挂 GitHub 仓库页。
+
 ## 2026-12-10 · 新增 Visa / Mastercard 多币种余额账本友链
 
 - 全站友链区新增 https://github.com/dujeongil-galaxy/visa-mastercard-balance-ledger，与账号下其他仓库相互挂链；多语页面按语种显示卡片文案。

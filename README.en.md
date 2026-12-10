@@ -447,6 +447,8 @@ https://43.129.78.33:8000/register?aff=v17mHNYv
 
 https://74.82.196.10:8000/register?aff=v17mHNYv
 
+New: [Android Daily Check-in Reminder](https://github.com/dujeongil-galaxy/android-daily-checkin-reminder)
+
 Click [here](https://github.com/dujeongil-galaxy) to follow my other projects
 
 ## Friend links

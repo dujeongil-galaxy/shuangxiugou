@@ -125,6 +125,11 @@
       desc: '手动余额与记账，支持 CNY，不绑卡不联网',
     },
     {
+      href: 'https://github.com/dujeongil-galaxy/android-daily-checkin-reminder',
+      text: 'Android 每日打卡提醒',
+      desc: '应用打卡清单、今日待办、一键跳转与本地提醒',
+    },
+    {
       href: 'https://kaiyuanbang.cn/',
       text: '开源榜',
       desc: '中文开发者开源项目发现与选型参考，本站「双休购」已被收录；英文版 reporank.net 切换语言后为同一站点，故只挂一处',

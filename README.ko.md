@@ -448,6 +448,8 @@ https://43.129.78.33:8000/register?aff=v17mHNYv
 
 https://74.82.196.10:8000/register?aff=v17mHNYv
 
+신규：[Android 매일 체크인 리마인더](https://github.com/dujeongil-galaxy/android-daily-checkin-reminder)
+
 [여기](https://github.com/dujeongil-galaxy)를 클릭해 내 다른 프로젝트를 팔로우하세요
 
 ## 친구 링크
