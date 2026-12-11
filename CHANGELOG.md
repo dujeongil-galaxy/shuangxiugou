@@ -1,3 +1,9 @@
+### feat(notes)：APP 正文加全屏半透明溯源水印（2026-12-12 · 提交 `5c0b7d5d`）
+
+- APP 内置页正文解锁后铺一层全屏溯源水印：canvas 本地生成平铺文字「JJGO · 站长随笔 · UID <uid>」，深绿字 + opacity .17，肉眼可见但不影响阅读；水印层 `pointer-events:none`，滚动与点击不受影响。
+- uid 取 `/notes/status` 服务端令牌解出的值（`decryptAndShow(d.key, d.uid)`），前端声明一律不信——翻拍外传能定位到具体 GitHub 账号；水印图案用 canvas + toDataURL 本地生成，无外链，符合 APP 自包含门禁。
+- verify §⑦d-3 钉住水印全套特征（installWatermark / uid / pointer-events:none / opacity .17 / toDataURL / 服务端 uid 传参）+ 故障注入；重打包 APK 三处 hash 一致（站点根 + 桌面 + 构建产物）。本地全量 2801 项全绿。
+
 ### feat(worker)：notes 状态查询接入 Star 基线复核，取消/二次 Star 当场收回授权（2026-12-12 · 提交 `07d26b28`）
 
 - 沿用 AI 权益链路那套首次访问记 Star 基线、日期对不上判取消的思路，按站长要求落到 notes。原缺口：基线逻辑在 `starRightRevoked()` 里已有，但 `/notes/status`（APP 每次打开必查）只查 allow 键，不记基线也不复核——已授权者取消 Star 后仍拿到 key。
