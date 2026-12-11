@@ -3817,3 +3817,13 @@ verify 新增 §23m 扫两个品牌页 + index 自定义卡 + 备注补丁 + 缓
 **怎么修**：把能拦的入口做成独立 `notes-shield.css` / `notes-shield.js`，解密后注入 `head`/`body` 再 `document.write(out)`：禁选中/右键/复制剪切/拖拽放置/粘贴，单拦 PrintScreen（含 keyCode 44 / Snapshot）与修饰键组合，废 `window.print` 且 beforeprint 再藏一次，失焦/切标签用遮蔽层盖住正文，叠加会话号 + 时间水印。用 `data-sxg-notes-unlocked=1` 限定只在解锁态激活，别让锁屏页也长出水印。
 
 **判据**：① 凡 `document.write` / `document.open` 整页替换，都要清点「旧文档里挂了哪些监听」，注入后在真浏览器或 jsdom 里复验；② 安全需求先分清「网页能管的事件层」和「系统层截图/OCR」，对后者只能威慑（水印、遮蔽）不能承诺封死，更不能去杀用户进程；③ verify 要同时钉静态注入链路 + 故障注入（撤挂载判红），否则下次改 `document.write` 又把锁丢了还全绿。
+
+## 第一百三十章：window 的捕获 blur 会把子元素换焦点当失焦；截图快捷键未必失焦（2026-12-11）
+
+**现象**：随笔解锁后点左侧目录项，正文闪一下「窗口失去焦点，正文已隐藏」的遮挡。站长同时指出 QQ/微信截图快捷键（Ctrl+Alt+A / Ctrl+Shift+A）按下时窗口不一定失焦，只靠 blur 遮蔽拦不住。
+
+**根因**：① `window.addEventListener('blur'/'focus', handler, true)` 挂在**捕获阶段**——子元素之间的焦点转移（点目录 `<a>` 后焦点移到锚点 `<h2>`）也会在 window 捕获到 blur，被误判成窗口失焦，紧随的 focus 又把遮蔽解开，于是表现为闪一下。用 jsdom 让焦点从 A 转到 H2，window 上确实收到 `target=A` 的 blur。② 系统级截图工具抢焦点不一定发生，网页侧只盯 blur 等于留了空档。
+
+**怎么修**：blur/focus 回调首行加 `if (e.target !== window) return;`，只认真窗口失焦；任意 keydown 都遮蔽正文，统一常量 `SXG_LOCK_MS = 8000` 到点恢复，PrintScreen / 修饰键额外 `preventDefault`；遮蔽状态拆 `awayByFocus`（回来即恢复）与 `awayByKey`（定时恢复）两路，别让按键锁到期把失焦态一起解开；注入版本号升 v2 破旧缓存。
+
+**判据**：① 凡在 window/document 上用捕获监听 blur/focus，必须判 `e.target`，否则子元素换焦点处处误报——这类 bug 只在真交互里闪现，静态看代码看不出来，要在 jsdom/浏览器里做焦点转移实测；② 「任意键遮蔽」这类全局锁要先想清楚副作用（方向键/空格/PageDown 翻页全废），本次站长明确选不豁免，别自作主张留后门；③ verify 里给 target 判断配故障注入（整段删掉后断言判红），否则回归时无从发现；④ 正则断言里 `a||b` 之间可能有空格，写 `/a\s*\|\|\s*b/`，别写死无空格版导致误报。

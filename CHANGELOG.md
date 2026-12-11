@@ -1,3 +1,10 @@
+### fix(notes)：任意键遮蔽+统一延迟 8 秒，修掉点目录误弹遮挡（2026-12-11 · 提交 `bd0b961` · 21:15:06 +0800）
+
+- 站长口径：QQ/微信截图快捷键（Ctrl+Alt+A / Ctrl+Shift+A）按下时窗口未必失焦，光靠 blur 拦不住；「键盘上任意键都不行，检测到按键先锁住几秒」，延迟统一、稍微拉长。站长明确选择**不豁免**方向键/空格/PageDown——键盘翻页不可用也照做。
+- 修法：shield v2 定义单一常量 `SXG_LOCK_MS = 8000`，任意 keydown 都置 `awayByKey=true` 遮蔽正文，8 秒后自动恢复；PrintScreen / Ctrl / Alt / Meta / Shift 额外 `preventDefault`。遮蔽状态拆成 `awayByFocus`（失焦/打印，回来即恢复）与 `awayByKey`（定时恢复）两路，避免按键锁到期把失焦态一起解开。页面注入脚本升 `notes-shield.js?v=2` 破旧缓存。
+- **点目录弹遮挡真因**：`window.addEventListener('blur'/'focus', handler, true)` 用捕获阶段，子元素（目录 `<a>`、锚点 `<h2>`）之间换焦点也被送进 window 的 blur 监听，被误判成「窗口失焦」→ `sxg-blurred` 闪一下把正文藏起来。jsdom 复现：焦点从 A 转到 H2 时捕获到 target=A 的 blur。修法：blur/focus 回调里 `if (e.target !== window) return;` 只认真失焦。
+- 校验：verify 新增 3 条（任意键锁+统一延迟常量、失焦 target 过滤、撤 target 判断故障注入），CSS/JS 缓存号断言升 v2；不带密码 CI 口径 2777 项全绿，带 `NOTES_KEY` 全量 2830 项全绿。jsdom 实测 8 项：目录换焦点不弹、普通键遮蔽、真 blur 遮蔽 / focus 恢复、子 blur 不遮蔽、打印废掉、水印与遮蔽层在位。
+
 ### feat(notes)：补写「曾经对无辜女性造成的伤害」入第十四章并重加密（2026-12-11 · 提交 `dbc88cc` · 19:59:18 +0800）
 
 - 站长定稿：这段自述此前只写在对话里、没进公开日记，要求写入加密随笔。按「新章按主题插在既有章节之间」的编排纪律，放进第十四章前任复盘的 14.10 与 14.11 之间，作为新的 14.11「曾经对无辜女性造成的伤害」，原 14.11/14.12 顺延为 14.12/14.13；末尾「测评结果存档」仍是倒数第二章。
