@@ -3867,3 +3867,13 @@ verify 新增 §23m 扫两个品牌页 + index 自定义卡 + 备注补丁 + 缓
 **怎么修**：`/notes/status` 也调 `resolveEntitlement(sat, env)` 做权威判档——首次访问自动埋 `star:first`，之后 starred_at 对不上或当前未 Star 就置 `star:revoked` + 删 `notes:allow` + 不下发 key。两条安全红线：① 只信服务端令牌解出的 uid 和实时 GitHub 结果，不信前端声明；② GitHub 故障（`upstream-error`）时降级不撤销，既不冤枉合法用户也不发新 key。单测注意桩里的 ISO 要用闭包固定，否则每次调用生成新时间，基线自比对必然对不上、假判红。
 
 **判据**：① 有「一次性领权益」和「每次使用」两类端点的系统，撤销判定必须挂在后者——只在领的时候查，等于没查。② 任何基于外部 API 的撤销逻辑都要有网络故障降级分支，且故障分支不得提升权限。③ 状态查询端点返回体里的 `approved`/`key` 必须由服务端现算，不能只回显早期写入的 KV 值。
+
+## 第一百三十五章：APP 溯源水印要用 canvas 本地生成 + 服务端 uid，别用外链图片或前端声明（2026-12-12）
+
+**现象**：给 JJGO 正文加全屏半透明溯源水印（肉眼可见但不挡阅读）。若用外链背景图，APP 构建脚本的门禁（禁止外链脚本/样式、只允许白名单 host）直接判红；若 uid 从前端取，用户可改声明绕过溯源；若水印层没设 `pointer-events:none`，铺满全屏的 fixed 层会吃掉正文的滚动与点击。
+
+**根因**：① APP 内置页是自包含离线页，任何 `https://` 外链都会被 `build-android-assets.mjs` 的端点白名单拦下，水印图案必须本地生成。② 水印的意义是「翻拍外传能定位到人」，前端声明的 uid/login 可伪造，只有服务端令牌解出的 uid 可信。③ `position:fixed;inset:0;z-index:9999` 的水印层默认吃触摸，不关就挡住底下正文。
+
+**怎么修**：① 用 `canvas` 画平铺文字 + `toDataURL('image/png')` 设为 `#sxg-wm` 的 `background-image`，纯本地、零外链、可复现；`opacity:.17` + 深绿字，肉眼可见又不影响阅读。② `decryptAndShow(d.key, d.uid)` 把 `/notes/status` 服务端解出的 uid 传进水印，不信前端。③ 水印层写死 `pointer-events:none`。④ verify §⑦d-3 钉住水印全套特征（含 `opacity:.17`、`pointer-events:none`、`toDataURL`、服务端 uid 传参）+ 故障注入，改任一项判红。
+
+**判据**：① 离线自包含页面的任何视觉资源都不能依赖外链，用 canvas/data-URL 本地生成。② 溯源/审计类标识必须取服务端权威值，前端声明一律不信。③ 全屏覆盖层一律 `pointer-events:none`，除非它本身要接收交互。④ 视觉类改动也要写进 verify（含故障注入），否则改了没人发现。

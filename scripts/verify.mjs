@@ -2516,6 +2516,20 @@ if (exists('notes.html')) {
     check(badLabel !== mani && !/android:label="JJGO"/.test(badLabel),
       'APP 更名故障注入：label 改回旧名后断言判红',
       '故障注入失效 → 应用名守护没建起来');
+    // ⑦d-3（2026-12-12 溯源水印）：全屏半透明 + 带服务端 uid + 不吃触摸
+    check(/installWatermark\(uid\)/.test(build)
+      && /function installWatermark/.test(build)
+      && /#sxg-wm\{[^}]*pointer-events:none/.test(build)
+      && /opacity:\.17/.test(build)
+      && /UID ' \+ String\(uid/.test(build)
+      && /toDataURL\('image\/png'\)/.test(build)
+      && /decryptAndShow\(d\.key, d\.uid\)/.test(build),
+      'APP 溯源水印：全屏半透明 canvas 平铺 + 服务端 uid + pointer-events:none 不挡阅读',
+      '缺水印/不带 uid → 翻拍外传无法溯源；没设 pointer-events:none → 挡触摸');
+    const badWm = build.replace(/pointer-events:none/g, 'pointer-events:auto');
+    check(badWm !== build && !/#sxg-wm\{[^}]*pointer-events:none/.test(badWm),
+      'APP 溯源水印故障注入：watermark 吃掉触摸后断言判红',
+      '故障注入失效 → 水印遮挡正文交互');
   }
   // ⑦e（2026-12-11 Notes 授权服务端）：申请建 issue / webhook 放权 / 状态下发 key。
   {

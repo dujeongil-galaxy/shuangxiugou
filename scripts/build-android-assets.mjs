@@ -78,6 +78,8 @@ const appPage = `<!doctype html>
   #article img{max-width:100%;height:auto}
   code{background:#f0fdf9;padding:.1rem .35rem;border-radius:5px;font-size:.85em}
   .small{font-size:.8rem;color:#9ca3af}
+  /* 全屏溯源水印：铺满可视区、低透明度、不吃触摸，肉眼可见但不挡阅读 */
+  #sxg-wm{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9999;opacity:.17;background-repeat:repeat}
 </style>
 </head>
 <body>
@@ -214,7 +216,8 @@ async function checkStatus(silent) {
     if (d.approved && d.key) {
       if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
       setState('statusState', '授权通过，正在解开正文…', 'ok');
-      await decryptAndShow(d.key);
+      // 正文解开后用服务端令牌解出的 uid 打溯源水印（不信前端声明）
+      await decryptAndShow(d.key, d.uid);
       return;
     }
     if (!silent) setState('statusState', '尚未放权，请耐心等待站长审核。', '');
@@ -234,7 +237,28 @@ async function derive(password, salt) {
     {name:'PBKDF2', salt: salt, iterations: KDF_ITER, hash:'SHA-256'}, base, 256);
   return crypto.subtle.importKey('raw', bits, 'AES-GCM', false, ['decrypt']);
 }
-async function decryptAndShow(password) {
+// 全屏溯源水印：canvas 本地生成平铺图案，带服务端解出的 GitHub UID。
+// 翻拍/外传能定位到人；低透明度 + pointer-events:none，肉眼可见但不挡阅读。
+function installWatermark(uid) {
+  var layer = document.getElementById('sxg-wm');
+  if (!layer) {
+    layer = document.createElement('div');
+    layer.id = 'sxg-wm';
+    document.body.appendChild(layer);
+  }
+  var c = document.createElement('canvas');
+  c.width = 280; c.height = 160;
+  var g = c.getContext('2d');
+  g.translate(140, 80);
+  g.rotate(-22 * Math.PI / 180);
+  g.font = '600 15px system-ui,-apple-system,"PingFang SC",sans-serif';
+  g.textAlign = 'center';
+  g.fillStyle = '#0f766e';
+  g.fillText('JJGO · 站长随笔 · UID ' + String(uid || ''), 0, 0);
+  layer.style.backgroundImage = 'url(' + c.toDataURL('image/png') + ')';
+}
+
+async function decryptAndShow(password, uid) {
   try {
     var key = await derive(password, b64ToBytes(PAYLOAD.salt));
     var body = b64ToBytes(PAYLOAD.data), tag = b64ToBytes(PAYLOAD.tag);
@@ -247,6 +271,7 @@ async function decryptAndShow(password) {
     art.innerHTML = html;
     art.style.display = 'block';
     document.getElementById('gate').style.display = 'none';
+    installWatermark(uid);
     window.scrollTo(0, 0);
   } catch (e) {
     setState('statusState', '正文解开失败：' + e.message, 'err');
