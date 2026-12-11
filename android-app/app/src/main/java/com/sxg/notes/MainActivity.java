@@ -4,40 +4,65 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
 import android.content.res.Configuration;
+import android.hardware.display.DisplayManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Debug;
+import android.provider.Settings;
 import android.text.TextUtils;
+import android.view.Display;
+import android.view.MotionEvent;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
-import java.io.BufferedReader;
 import java.io.File;
-import java.io.FileReader;
+import java.net.InetSocketAddress;
+import java.net.Socket;
 import java.util.Locale;
 
 /**
- * 双休购随笔 · Android 专用壳
+ * JJGO · Android 专用壳（银行级防截屏）
  *
- * 设计目标（2026-12-11 站长口径）：
- *  1) FLAG_SECURE —— 系统层禁止截屏/录屏/最近任务预览。指关节、三指下滑、
- *     电源+音量键、通知栏截屏全部失效，这是网页侧永远做不到的。
- *  2) 模拟器与鸿蒙一律拒绝进入（站长明确「鸿蒙锁死」）。
- *  3) 内置加密随笔（PAYLOAD 由构建脚本从仓库 notes.html 注入 assets），
- *     保留密码输入流程，离线可读、不暴露网络端点。
- *  4) WebView 侧再叠一层禁选中/禁长按/禁缩放，与网页 shield 双保险。
+ * 设计目标（2026-12-12 站长口径）：
+ *  1) FLAG_SECURE —— 系统层禁止截屏/录屏/最近任务预览，这是网页永远做不到的，
+ *     指关节、三指下滑、电源+音量键、通知栏截屏全部在系统层失效。
+ *  2) 银行 APP 叠加层：API 34+ 截屏发生即回调 → 内存销毁 + 强制退出；投屏/录屏
+ *     虚拟屏出现即销毁；root/Magisk/Xposed/Frida 钩子、无障碍读屏、ADB/开发者
+ *     选项、窗口覆盖一律拒绝进入。让「截屏拿到的永远是黑屏，截到了也立刻没内容」。
+ *  3) 模拟器 / 鸿蒙 / 华为 / 荣耀一律拒绝（站长明确「锁死」「讨厌华为」），
+ *     在原有 QEMU 特征上补 ABI、goldfish/ranchu 硬件、已知模拟器包名检测。
+ *  4) 内置加密随笔（PAYLOAD 由构建脚本注入 assets），纯授权解锁、不输密码；
+ *     明文只存在于进程内存，任何落盘/截图/录屏路径都被堵死。
  */
 public class MainActivity extends Activity {
 
     private WebView webView;
     private String pendingSat = "";
+    /** 已触发安全销毁：后续任何恢复路径都不得再显示正文。 */
+    private boolean lockedDown = false;
+    private DisplayManager displayManager;
     private static final String OAUTH_URL =
             "https://shuangxiugou-ai-worker.ovpj01-hk.workers.dev/auth/github?state=app";
+
+    /** root / Magisk 常见二进制路径。 */
+    private static final String[] ROOT_BINARIES = {
+            "/system/app/Superuser.apk", "/system/bin/su", "/system/xbin/su",
+            "/sbin/su", "/sbin/magisk", "/system/bin/magisk",
+            "/data/local/xbin/su", "/data/local/bin/su", "/data/local/su",
+            "/data/local/tmp/frida-server", "/data/local/tmp/frida-gadget"
+    };
+    /** 钩子 / 提权类 APP 包名。 */
+    private static final String[] HOOK_PACKAGES = {
+            "com.topjohnwu.magisk", "de.robv.android.xposed.installer",
+            "com.noshufou.android.su", "eu.chainfire.supersu",
+            "com.koushikdutta.superuser", "com.thirdparty.superuser"
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -46,7 +71,7 @@ public class MainActivity extends Activity {
         // ① 系统层禁截屏：必须在任何内容显示之前设置。
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
 
-        // ② 锁死环境：模拟器 / 鸿蒙直接拒绝，不加载任何正文。
+        // ② 锁死环境：root/hook/无障碍/调试/投屏/模拟器/鸿蒙，一个命中就拒绝。
         String deny = detectDeniedEnvironment();
         if (deny != null) {
             showDenied(deny);
@@ -59,6 +84,70 @@ public class MainActivity extends Activity {
         // 冷启动也是从 OAuth 深链接回来时，先收下 sat 再加载页面。
         collectAuthFromIntent(getIntent());
         webView.loadUrl("file:///android_asset/notes.html");
+
+        // ③ 银行级运行期守卫：截屏即销毁、投屏即销毁、窗口覆盖即销毁。
+        installRuntimeGuards();
+    }
+
+    /** 银行 APP 常用的运行期守卫：拦不住系统截屏动作，但能保证「截到即销毁」。 */
+    private void installRuntimeGuards() {
+        // API 34+：系统截屏发生时回调，立刻抹掉内存正文并退出。
+        // 真实签名是 Activity.registerScreenCaptureCallback(Executor, callback)。
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            registerScreenCaptureCallback(
+                    Runnable::run,
+                    () -> secureWipe("检测到系统截屏，内容已立即销毁"));
+        }
+        // 投屏 / 录屏常伴随虚拟显示器或 presentation display，出现即销毁。
+        displayManager = (DisplayManager) getSystemService(Context.DISPLAY_SERVICE);
+        if (displayManager != null) {
+            displayManager.registerDisplayListener(displayListener, null);
+        }
+    }
+
+    /** 有外接屏 / 虚拟屏（投屏、录屏、云手机镜像）就销毁。 */
+    private void checkExternalDisplay() {
+        if (lockedDown || displayManager == null) return;
+        Display[] displays = displayManager.getDisplays();
+        if (displays == null) return;
+        for (Display d : displays) {
+            if (d == null) continue;
+            if (d.getDisplayId() != Display.DEFAULT_DISPLAY
+                    || (d.getFlags() & Display.FLAG_PRESENTATION) != 0) {
+                runOnUiThread(() -> secureWipe("检测到投屏或录屏，内容已立即销毁"));
+                return;
+            }
+        }
+    }
+
+    /** 截屏 / 投屏命中后的统一处理：清空内存态、卸载正文、强制退出。 */
+    private void secureWipe(String message) {
+        if (lockedDown) return;
+        lockedDown = true;
+        pendingSat = "";
+        if (webView != null) {
+            webView.stopLoading();
+            webView.clearCache(true);
+            webView.clearHistory();
+            webView.setVisibility(android.view.View.GONE);
+            webView.loadUrl("about:blank");
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("安全保护")
+                .setMessage(message + "。请重新打开 APP 并重新完成授权。")
+                .setPositiveButton("退出", (d, w) -> finish())
+                .setCancelable(false)
+                .show();
+    }
+
+    /** 任意触摸都查「窗口被覆盖」标记：其他 APP 悬浮窗盖上来也算风险。 */
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        if (!lockedDown && (ev.getFlags() & MotionEvent.FLAG_WINDOW_IS_OBSCURED) != 0) {
+            secureWipe("检测到其他窗口覆盖本应用");
+            return true;
+        }
+        return super.dispatchTouchEvent(ev);
     }
 
     @Override
@@ -66,7 +155,7 @@ public class MainActivity extends Activity {
         super.onNewIntent(intent);
         setIntent(intent);
         collectAuthFromIntent(intent);
-        if (webView != null) injectSatToPage();
+        if (webView != null && !lockedDown) injectSatToPage();
     }
 
     /** 从 sxgnotes://auth?... 深链接里取 sat，不外泄、不写磁盘。 */
@@ -106,8 +195,6 @@ public class MainActivity extends Activity {
     /** 返回拒绝原因；返回 null 表示环境允许。 */
     private String detectDeniedEnvironment() {
         // ---- 鸿蒙 / 华为 / 荣耀：站长明确拒绝 ----
-        // HarmonyOS 的 Build.MANUFACTURER 常为 HUAWEI/HONOR，
-        // 部分版本还会暴露 OHOS/HarmonyOS 的系统属性。
         String manufacturer = safeLower(Build.MANUFACTURER);
         String brand = safeLower(Build.BRAND);
         if (manufacturer.contains("huawei") || manufacturer.contains("honor")
@@ -116,7 +203,7 @@ public class MainActivity extends Activity {
             return "本应用不支持在鸿蒙 / 华为 / 荣耀设备上运行。";
         }
 
-        // ---- 模拟器特征 ----
+        // ---- 模拟器特征（机型 + QEMU 属性 + /dev 管道 + ABI + 已知包名）----
         String model = safeLower(Build.MODEL);
         String product = safeLower(Build.PRODUCT);
         String fingerprint = safeLower(Build.FINGERPRINT);
@@ -125,21 +212,90 @@ public class MainActivity extends Activity {
         String[] emuTokens = {
             "sdk", "emulator", "genymotion", "vbox", "virtualbox", "nox",
             "ldplayer", "mumu", "bluestacks", "meimu", "google_sdk",
-            "sdk_google", "android sdk built for", "dream2lte"
+            "sdk_google", "android sdk built for", "dream2lte",
+            "goldfish", "ranchu", "cutf_cvm", "droid4x", "andy"
         };
         String joined = model + " " + product + " " + fingerprint + " " + hardware + " " + device;
         for (String token : emuTokens) {
-            if (joined.contains(token)) {
-                return "检测到模拟器环境，本应用拒绝运行。";
-            }
+            if (joined.contains(token)) return EMU_DENY;
         }
-        // 经典模拟器特征：QEMU 属性 + /dev 下的 qemu 管道
         if ("1".equals(systemProperty("ro.kernel.qemu"))
                 || new File("/dev/socket/qemud").exists()
-                || new File("/dev/qemu_pipe").exists()) {
-            return "检测到模拟器环境，本应用拒绝运行。";
+                || new File("/dev/qemu_pipe").exists()
+                || new File("/dev/android_adb").exists()
+                || "1".equals(systemProperty("ro.kernel.qemu.gles"))) {
+            return EMU_DENY;
         }
+        // 真机几乎全是 arm；x86 / x86_64 ABI 是模拟器与云手机的强特征。
+        String[] abis = Build.SUPPORTED_ABIS;
+        if (abis != null) {
+            for (String abi : abis) {
+                if (abi != null && safeLower(abi).contains("x86")) return EMU_DENY;
+            }
+        }
+        for (String pkg : new String[]{
+                "com.genymotion.superuser", "com.bluestacks.app", "com.ldplayer.ime"}) {
+            if (packageInstalled(pkg)) return EMU_DENY;
+        }
+
+        // ---- 银行级：root / Magisk / Xposed / Frida / 无障碍 / 调试 ----
+        for (String path : ROOT_BINARIES) {
+            if (new File(path).exists()) return HOOK_DENY;
+        }
+        for (String pkg : HOOK_PACKAGES) {
+            if (packageInstalled(pkg)) return HOOK_DENY;
+        }
+        try {
+            Class.forName("de.robv.android.xposed.XposedBridge");
+            return HOOK_DENY;
+        } catch (Throwable ignored) { }
+        if (fridaPortOpen()) return HOOK_DENY;
+
+        try {
+            if (Settings.Global.getInt(getContentResolver(), Settings.Global.ADB_ENABLED, 0) == 1
+                    || Settings.Global.getInt(getContentResolver(),
+                    Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1) {
+                return "检测到 USB 调试或开发者选项，本应用拒绝运行。";
+            }
+        } catch (Throwable ignored) { }
+        if (Debug.isDebuggerConnected()) return "检测到调试器，本应用拒绝运行。";
+
+        try {
+            String a11y = Settings.Secure.getString(getContentResolver(),
+                    Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+            // 有任何已启用的第三方无障碍服务（读屏/自动点击）就拒绝——这是截图/OCR
+            // 之外另一条把正文读走的通道，银行 APP 同样拦。
+            if (!TextUtils.isEmpty(a11y) && !a11y.contains(getPackageName())) {
+                return "检测到无障碍辅助服务，为保护隐私本应用拒绝运行。";
+            }
+        } catch (Throwable ignored) { }
+
         return null;
+    }
+
+    private static final String EMU_DENY = "检测到模拟器环境，本应用拒绝运行。";
+    private static final String HOOK_DENY = "检测到 root / 调试 / 注入环境，本应用拒绝运行。";
+
+    private boolean packageInstalled(String pkg) {
+        try {
+            getPackageManager().getPackageInfo(pkg, PackageManager.GET_META_DATA);
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** Frida 默认端口 27042 开着即认为被动态插桩。 */
+    private boolean fridaPortOpen() {
+        Socket s = new Socket();
+        try {
+            s.connect(new InetSocketAddress("127.0.0.1", 27042), 150);
+            return true;
+        } catch (Throwable t) {
+            return false;
+        } finally {
+            try { s.close(); } catch (Throwable ignored) { }
+        }
     }
 
     private void configureWebView(WebView wv) {
@@ -172,7 +328,7 @@ public class MainActivity extends Activity {
             }
             @Override
             public void onPageFinished(WebView view, String url) {
-                injectSatToPage();
+                if (!lockedDown) injectSatToPage();
             }
         });
     }
@@ -206,18 +362,40 @@ public class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         // 切后台立刻遮蔽最近任务缩略图（FLAG_SECURE 已覆盖，这里再兜一层）
-        if (webView != null) {
-            webView.setVisibility(android.view.View.GONE);
-        }
+        if (webView != null) webView.setVisibility(android.view.View.GONE);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        if (webView != null) {
-            webView.setVisibility(android.view.View.VISIBLE);
+        // 银行级：回到前台先复查环境（后台可能被装了无障碍/开了调试/接了投屏），
+        // 再复查投屏，锁定后绝不恢复正文。
+        if (lockedDown) return;
+        String deny = detectDeniedEnvironment();
+        if (deny != null) {
+            secureWipe(deny);
+            return;
         }
+        checkExternalDisplay();
+        if (webView != null && !lockedDown) webView.setVisibility(android.view.View.VISIBLE);
     }
+
+    @Override
+    protected void onDestroy() {
+        if (displayManager != null) {
+            try { displayManager.unregisterDisplayListener(displayListener); } catch (Throwable ignored) { }
+        }
+        pendingSat = "";
+        super.onDestroy();
+    }
+
+    /** 保存引用以便 onDestroy 注销（与 installRuntimeGuards 内注册的是同一对象）。 */
+    private final DisplayManager.DisplayListener displayListener =
+            new DisplayManager.DisplayListener() {
+                @Override public void onDisplayAdded(int displayId) { checkExternalDisplay(); }
+                @Override public void onDisplayRemoved(int displayId) { checkExternalDisplay(); }
+                @Override public void onDisplayChanged(int displayId) { checkExternalDisplay(); }
+            };
 
     // ---- 工具方法 ----
     private static String safeLower(String v) {

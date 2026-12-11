@@ -54,7 +54,7 @@
       badge.style.cssText = 'display:inline-block;font-size:.72rem;letter-spacing:.12em;color:#0f766e;'
         + 'border:1px solid #99d6cc;border-radius:999px;padding:.2rem .7rem;margin-bottom:1rem';
       var h = document.createElement('h1');
-      h.textContent = '站长随笔 · 请用 Android APP 阅读';
+      h.textContent = 'JJGO · 站长随笔阅读器';
       h.style.cssText = 'margin:0 0 .9rem;font-size:1.3rem;color:#0f766e;font-weight:600';
       var p1 = document.createElement('p');
       p1.textContent = '网页端无法真正禁止截图与 OCR，这份随笔已改为 Android APP 专用。'

@@ -2394,9 +2394,9 @@ if (exists('notes.html')) {
   //     只有两种放行：APP 内置标记 __SXG_NATIVE_APP__、站长隐藏入口 ?owner=<key>。
   {
     const mg = exists('notes-mobile-guard.js') ? read('notes-mobile-guard.js') : '';
-    check(nt.includes('<script src="./notes-mobile-guard.js?v=2"></script>')
+    check(nt.includes('<script src="./notes-mobile-guard.js?v=3"></script>')
       && mg.includes('window.__SXG_NATIVE_APP__ === true') && mg.includes('return'),
-      'notes 总闸：notes.html 挂 notes-mobile-guard.js?v=2，脚本认 APP 标记放行',
+      'notes 总闸：notes.html 挂 notes-mobile-guard.js?v=3，脚本认 APP 标记放行',
       '未挂脚本或版本没升 → 访客吃旧缓存 / APP 内也打不开');
     check(/params\.get\('owner'\)/.test(mg)
       && /SXG-OWNER-[0-9A-F]{12}/.test(mg)
@@ -2462,6 +2462,60 @@ if (exists('notes.html')) {
     check(badFlag !== act && !/FLAG_SECURE/.test(badFlag),
       'Android APP 故障注入：撤掉 FLAG_SECURE 后断言判红',
       '故障注入失效 → 系统级禁截屏防线没建起来');
+
+    // ⑦d-2（2026-12-12 APP 更名 JJGO + 银行级加固 + 方案 A 图标）
+    check(/android:label="JJGO"/.test(mani)
+      && /android:icon="@mipmap\/ic_launcher"/.test(mani),
+      'APP 更名：Manifest 应用名为 JJGO（J 人）且挂上方案 A 图标',
+      'label 回退旧名 / 图标没挂 → 桌面显示名与图标不对');
+    const iconDensities = ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi'];
+    const iconOk = iconDensities.every(d => exists(
+      `android-app/app/src/main/res/mipmap-${d}/ic_launcher.png`))
+      && exists('android-app/app/src/main/res/drawable/ic_launcher_foreground.png')
+      && exists('android-app/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml')
+      && exists('android-app/app/src/main/res/values/ic_launcher_background.xml')
+      && exists('assets/jjgo-icon.png')
+      && exists('scripts/make-app-icon.py');
+    check(iconOk,
+      'APP 图标方案 A：五档密度 + adaptive 前景/背景 + 生成脚本 + 预览齐全',
+      '缺任一密度 → 部分机型图标模糊/错位；缺脚本 → 图标不可复现');
+    // 购物袋挂锁配色：深绿底 + 黄绿袋 + 金锁，写进生成脚本可查
+    const iconGen = exists('scripts/make-app-icon.py')
+      ? read('scripts/make-app-icon.py') : '';
+    check(/BG\s*=\s*"#12351C"/.test(iconGen)
+      && /BAG\s*=\s*"#A6D829"/.test(iconGen)
+      && /LOCK\s*=\s*"#FFCE3A"/.test(iconGen)
+      && /rounded_rectangle/.test(iconGen) && /\.arc\(/.test(iconGen),
+      'APP 图标配色：深绿底 + 黄绿购物袋 + 金锁（方案 A 视觉锁定）',
+      '配色被改 → 与站点 sxgo 绿袋品牌脱节');
+    // 银行级系统加固：截屏回调即销毁、投屏虚拟屏检测、root/hook/无障碍/调试拦截
+    check(/registerScreenCaptureCallback/.test(act)
+      && /secureWipe\(/.test(act)
+      && /DisplayManager\.DisplayListener/.test(act)
+      && /FLAG_PRESENTATION/.test(act)
+      && /FLAG_WINDOW_IS_OBSCURED/.test(act),
+      '银行级加固：截屏回调即销毁 + 投屏/覆盖检测 + 前台复查',
+      '缺截屏回调 → 截到后正文还在；缺投屏检测 → 录屏镜像能读');
+    check(/ROOT_BINARIES/.test(act) && /HOOK_PACKAGES/.test(act)
+      && /XposedBridge/.test(act) && /fridaPortOpen/.test(act)
+      && /ADB_ENABLED/.test(act) && /DEVELOPMENT_SETTINGS_ENABLED/.test(act)
+      && /ENABLED_ACCESSIBILITY_SERVICES/.test(act),
+      '银行级加固：root/Magisk/Xposed/Frida/ADB/开发者选项/无障碍读屏全拦截',
+      '缺任一 → 注入或读屏可绕过 FLAG_SECURE');
+    // 模拟器锁定增强：x86 ABI + goldfish/ranchu + 已知模拟器包名
+    check(/SUPPORTED_ABIS/.test(act) && /x86/.test(act)
+      && /goldfish/.test(act) && /ranchu/.test(act)
+      && /com\.genymotion/.test(act),
+      '模拟器锁定增强：x86 ABI + goldfish/ranchu 硬件 + 已知模拟器包名',
+      '只靠旧 token → 新型模拟器能进');
+    const badCap = act.replace(/registerScreenCaptureCallback/g, 'noCaptureCallback');
+    check(badCap !== act && !/registerScreenCaptureCallback/.test(badCap),
+      '银行级加固故障注入：撤掉截屏回调后断言判红',
+      '故障注入失效 → 截屏即销毁防线没建起来');
+    const badLabel = mani.replace(/android:label="JJGO"/, 'android:label="OLD"');
+    check(badLabel !== mani && !/android:label="JJGO"/.test(badLabel),
+      'APP 更名故障注入：label 改回旧名后断言判红',
+      '故障注入失效 → 应用名守护没建起来');
   }
   // ⑦e（2026-12-11 Notes 授权服务端）：申请建 issue / webhook 放权 / 状态下发 key。
   {

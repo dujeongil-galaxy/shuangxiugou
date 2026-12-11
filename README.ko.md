@@ -387,15 +387,9 @@ U등급 = 증거 누락 등급: 「증거 누락 설명」을 반드시 첨부�
 
 ---
 
-## 📱 모바일 APP으로 만들기(웹페이지 껍데기)
+## 📱 수기 APP (JJGO)
 
-이 프로젝트는 순수 정적 웹페이지이므로 「一个木函」 APP으로 원클릭 APK 패키징이 가능합니다:
-
-1. 「一个木函」 다운로드 및 설치(Android)
-2. 열기 → 도구 상자 → 웹페이지 → 앱 변환
-3. 주소 입력: https://dujeongil-galaxy.github.io/shuangxiugou/
-4. 앱 이름과 패키지명은 자유롭게 지정
-5. APK를 생성해 설치하면 끝
+사이트 전체는 정적입니다. **암호화된 수기**에는 전용 Android APP 「JJGO」가 있으며 웹 껍데기는 폐지했습니다. 시스템 수준 `FLAG_SECURE`로 스크린샷/녹화를 차단하고, 캡처 시 즉시 소멸, root/에뮬레이터/HarmonyOS를 차단하며, 인증만으로 해제합니다(GitHub 로그인 + Star 7일 + MBTI 전체 화면 스크린샷 심사). APK는 사이트 루트의 `shuangxiugou-notes.apk`, 소스는 `android-app/`, 아이콘은 `scripts/make-app-icon.py`가 생성합니다. iOS / HarmonyOS / 에뮬레이터는 미지원입니다.
 
 ## 🚀 로컬 미리보기 및 검증
 

@@ -386,15 +386,9 @@ U 級 = 証拠欠落級：「証拠欠落の説明」を必ず添付し、自己
 
 ---
 
-## 📱 モバイル APP にする（Web ページのラッパー）
+## 📱 随笔 APP（JJGO）
 
-本プロジェクトは純粋な静的 Web ページであり、「一个木函」APP でワンクリックして APK にラップできる：
-
-1. 「一个木函」をダウンロードしてインストール（Android）
-2. 開く → ツールボックス → Web ページをアプリに変換
-3. URL を入力：`https://dujeongil-galaxy.github.io/shuangxiugou/`
-4. アプリ名とパッケージ名は任意でよい
-5. APK を生成してインストールすればよい
+サイト全体は静的。**暗号化随笔**には専用の Android APP「JJGO」があり、Web ラッパーは廃止。システム級 `FLAG_SECURE` でスクリーンショット/録画を禁止し、撮影時即時消去、root/エミュレータ/HarmonyOS を遮断、認証のみで解除（GitHub ログイン + Star 7 日 + MBTI 全画面スクリーンショット審査）。APK はサイトルートの `shuangxiugou-notes.apk`、ソースは `android-app/`、アイコンは `scripts/make-app-icon.py` が生成。iOS / HarmonyOS / エミュレータは非対応。
 
 ## 🚀 ローカルプレビューと検証
 

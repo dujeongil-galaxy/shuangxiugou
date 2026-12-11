@@ -3847,3 +3847,13 @@ verify 新增 §23m 扫两个品牌页 + index 自定义卡 + 备注补丁 + 缓
 **怎么修**：① `/notes/apply` 解 sat 拿 token → `resolveEntitlement` 权威判 Star≥7 天且未 ban → 用该 token POST `/repos/{owner}/{repo}/issues`；② 全局一致性这类「扫源码文本」的断言，liveFiles 必须排除校验器自身（verify.mjs 是检查者，不是被查的生效代码）；③ 构建卡顿/崩溃用 `GRADLE_OPTS="-Xmx1024m -XX:MaxMetaspaceSize=512m"` + `--max-workers=1 --no-daemon` 重试；④ 网页下载引导要能真下到 APK，就得把 `shuangxiugou-notes.apk` 提交进站点根目录（Pages 静态托管），这与「APP assets 产物不入库」不矛盾——前者是分发物、后者是含密文中间产物。
 
 **判据**：① 需要「以用户身份操作 GitHub」时，先查现有 OAuth 令牌里有没有 token，别急着引入新的高权限凭证；② 凡「扫描源码文本」的校验，先确认被扫集合不含校验器自己，否则正则字面量自指判红；③ Webhook 放权必须 HMAC-SHA256 验签 + 定时安全比较，uid 只认 issue 正文里 Worker 写死的 `uid:<数字>`，不认显示名（改名绕过）；④ 解密口令下发必须**先授权后下发**（`/notes/status` 里 `if (allowed && env.NOTES_KEY) out.key = ...`），否则门槛形同虚设。
+
+## 第一百三十三章：Android API 别凭记忆写，javap 核签名；监听器注册/注销必须是同一对象（2026-12-12）
+
+**现象**：给 JJGO APP 加银行级截屏防护，凭印象写了 `view.addScreenCaptureCallback(...)` 和 `Display.TYPE_VIRTUAL` / `d.getType()`，编译直接三个「找不到符号」。改对后又发现 `onDestroy` 注销的 Listener 和 `installRuntimeGuards` 注册的不是同一个对象。
+
+**根因**：① `addScreenCaptureCallback` 不在 View 也不在 Window 上——Android 14(API 34) 的真实签名是 `Activity.registerScreenCaptureCallback(Executor, Activity.ScreenCaptureCallback)`，回调方法名 `onScreenCaptured()`；凭 Android 博客/记忆写方法名，SDK 里根本没有。② `Display.getType()` 与 `TYPE_VIRTUAL` 是 `@hide` 系统 API，public android.jar 里不存在，编译期拿不到。③ 注册时 `new DisplayManager.DisplayListener(){...}` 匿名对象，注销时另建一个字段对象，`unregisterDisplayListener` 注销不掉，实际监听器泄漏、回调重复。
+
+**怎么修**：① 用 `javap -classpath android.jar android.app.Activity | grep -i capture` 直接查 SDK 真实签名，照抄方法名与参数类型；API 34+ 方法用 `Build.VERSION.SDK_INT >= UPSIDE_DOWN_CAKE` 守卫，`Executor` 传 `Runnable::run`。② 检测虚拟屏改用公开字段：`getDisplayId() != Display.DEFAULT_DISPLAY` + `(getFlags() & Display.FLAG_PRESENTATION) != 0` 判定外接/投屏。③ 把 Listener 提成类字段 `displayListener`，注册与注销都引用它。④ 生成 APP 图标用 `scripts/make-app-icon.py`（Pillow），单一 1024 主图缩放出五档 mipmap + adaptive 前景，`assets/jjgo-icon.png` 只是预览；改配色只改脚本顶部常量。
+
+**判据**：① 凡调用「印象里的」Android/第三方 API，先 `javap` 或查 SDK 源码确认签名与存在性，别等编译教做人；隐藏 API 一律找公开等价字段替代。② 任何 `register*` / `addListener*` 都要能一一对应 `unregister*` / `removeListener*`，且是同一实例；匿名对象注册的，注销时必然对不上。③ 应用名/图标这类品牌标识要写进 verify 断言（含故障注入），改了不同步判据就是漏防。

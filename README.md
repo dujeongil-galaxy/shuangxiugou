@@ -387,15 +387,9 @@ U 级 = 证据缺失级：必须附「证据缺失说明」、不得自相矛盾
 
 ---
 
-## 📱 做成手机 APP（网页套壳）
+## 📱 随笔 APP（JJGO）
 
-本项目是纯静态网页，可用「一个木函」APP 一键套成 APK：
-
-1. 下载安装「一个木函」（Android）
-2. 打开 → 工具箱 → 网页转应用
-3. 填入网址：`https://dujeongil-galaxy.github.io/shuangxiugou/`
-4. 应用名称和包名自定义即可
-5. 生成 APK 安装即可
+全站是静态网页；**加密随笔**另有 Android 专用 APP「JJGO」，不再用网页套壳。它用系统级 `FLAG_SECURE` 禁截屏/录屏，叠加截屏即销毁、root/模拟器/鸿蒙拦截，纯授权解锁（GitHub 登录 + Star 满 7 天 + MBTI 全屏截图审核）。APK 在站点根目录 `shuangxiugou-notes.apk`，源码 `android-app/`，图标由 `scripts/make-app-icon.py` 生成。iOS / 鸿蒙 / 模拟器不支持。
 
 ## 🚀 本地预览与校验
 
