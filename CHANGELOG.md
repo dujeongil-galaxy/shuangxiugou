@@ -1,3 +1,10 @@
+### fix：随笔解锁页加固防搬运锁，能拦的截图入口全禁（2026-12-11 · 提交 `73642ec` · 19:10:39 +0800）
+
+- 站长实测：notes 页虽然禁了右键/复制/快捷键，用微信或 QQ 截图仍能被其 OCR 读出文字，要求「能禁止的先禁止，能杀死的截图工具先杀了」。
+- 能力边界：系统级截图工具与微信/QQ 的 OCR 跑在浏览器之外，网页无权杀死，也不能阻断像素被识别。能做的是把网页侧入口全关，并让截图可追溯。
+- 修法：新增 `notes-shield.css` / `notes-shield.js`——禁选中、长按菜单、复制剪切、拖拽放置、粘贴；单拦 PrintScreen（keyCode 44 / Snapshot）与 Ctrl/Alt/Meta/Shift 组合；废掉 `window.print` 并在 beforeprint 再藏一次；失焦/切标签即盖住正文，回前台恢复；叠加会话号 + 时间的半透明水印。正文是 `document.write` 换进来的，原页监听会随 `document.open()` 消失，所以解密后把这两份资源重新注入 `head`/`body`，并用 `data-sxg-notes-unlocked=1` 只在解锁态激活。锁屏页补 `user-select:none` 与打印隐藏。
+- 校验：verify 新增 4 项（shield 样式、shield 行为、注入链路、撤挂载故障注入）并放宽旧「直接 document.write」断言以认 `out`；全量 2773 项全绿。jsdom 实测：右键/PrintScreen 被拦、`window.print` 返回 false、blur 隐藏正文、focus 恢复、水印与遮蔽层生成。
+
 ### test(ci)：同步三个行为测试的缓存版本号断言（2026-12-11 · 提交 `c833475`）
 
 - 起因：`e49ed773` 推后「站点一致性校验」全绿，但「拼音搜索测试」任务在「广告 LOGO 横排测试」判红——那批独立测试脚本仍钉着旧缓存号，和 `index.html` 已升位的 `liangpei-ad.css?v=24` / `black-card-adslot.js?v=28` 对不上（另有一处 v23 JS 断言实际仍应保留 v22）。
