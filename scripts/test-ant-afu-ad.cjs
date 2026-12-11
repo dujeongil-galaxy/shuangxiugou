@@ -39,8 +39,8 @@ check('窄屏广告仍吸底并发布 --sxg-bar-h',
 check('桌面 / 隐藏态 --sxg-bar-h 写 0',
   /var h = \(wide \|\| aside\.classList\.contains\('is-hidden'\)\) \? 0 : aside\.offsetHeight;/.test(js));
 const htmlNoCmt = html.replace(/<!--[\s\S]*?-->/g, '');
-check('首页活跃挂载的是新版本（CSS v23 / JS v22）',
-  /<link[^>]*liangpei-ad\.css\?v=23[^>]*>/.test(htmlNoCmt)
+check('首页活跃挂载的是新版本（CSS v24 / JS v22）',
+  /<link[^>]*liangpei-ad\.css\?v=24[^>]*>/.test(htmlNoCmt)
   && /<script[^>]*liangpei-ad\.js\?v=22[^>]*>/.test(htmlNoCmt));
 const ctaBase = (css.match(/\.lp-ad__cta\s*\{([\s\S]*?)\}/) || ['', ''])[1];
 const ctaBar = ((css.match(/@media\s*\(max-width:\s*1439px\)\s*\{([\s\S]*?)\n\}/) || ['', ''])[1]

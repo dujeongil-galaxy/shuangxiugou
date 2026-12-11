@@ -26,8 +26,8 @@ function check(label, cond, extra) {
   console.log('--- 静态口径 ---');
   check('独立补丁已活跃挂载（?v=7）',
     /<script[^>]+src="\.\/adslot-redesign\.js\?v=7"/.test(html));
-  check('补丁加载的 black-card-adslot.js 挂载版本为 v27',
-    /<script async src="\.\/black-card-adslot\.js\?v=27"/.test(html));
+  check('补丁加载的 black-card-adslot.js 挂载版本为 v28',
+    /<script async src="\.\/black-card-adslot\.js\?v=28"/.test(html));
   check('补丁不写 z-index，广告位仍留在文档流',
     !/z-index/.test(jsCode));
   check('补丁保留绿系 CTA 与计数器的视觉实现',
