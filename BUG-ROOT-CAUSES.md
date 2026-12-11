@@ -14,7 +14,7 @@
 - **现象**：线上 `labor-ai.html` 强刷后仍卡在「正在获取你的访问 IP…」，站长以为是 Clash 规则模式没把探测域名走代理、要开全局。
 - **根因**：CDP `Runtime.exceptionThrown` 抓到 `SyntaxError: Invalid or unexpected token`，出错脚本就是页面内联 `<script>`。前一轮批量加「查看源码 ↗」按钮时，插入点落在 `openImageZoom()` 的多行字符串拼接里，`<!-- SRC-BTN:START -->` 被写成 `+ '<!-- SRC-BTN:START -->` 后直接换行——单引号字符串不许跨行，整段脚本解析失败，15 秒总闸和 VPN 引导从未注册。静态文案断言看源码文字没变，全绿。
 - **修法**：把 `<!-- SRC-BTN:START -->`、`<a class="src-btn">`、`<!-- SRC-BTN:END -->` 和 `</body></html>` 分别包成完整的 `+ '…'` 字符串行。
-- **验证**：verify §21h-1a 抽出内联脚本跑 `node --check`，并禁止裸插标记换行；故障注入写回坏版判红。本地无头浏览器分别用「fetch 永不 settle」和「屏蔽三个探测端点」验收，公告显示 VPN 引导、`data-ip-source=fail`，全量 2764 项全绿。
+- **验证**：verify §21h-1a 抽出内联脚本跑 `node --check`，并禁止裸插标记换行；故障注入写回坏版判红。本地无头浏览器分别用「fetch 永不 settle」和「屏蔽三个探测端点」验收，公告显示 VPN 引导、`data-ip-source=fail`，全量 2765 项全绿。
 
 ---
 

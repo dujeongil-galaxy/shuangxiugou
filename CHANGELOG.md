@@ -2,7 +2,7 @@
 
 - 站长反馈强刷后 AI 页仍卡在「正在获取你的访问 IP…」。线上无头浏览器抓到 `SyntaxError: Invalid or unexpected token`：前一轮批量加「查看源码 ↗」按钮时，`<!-- SRC-BTN:START -->` 被裸插进 `openImageZoom()` 的 JS 字符串拼接（`+ '...` 后直接换行），整段内联 `<script>` 解析失败，**所有**页面脚本（含 15 秒 IP 总闸、AI 提问、Star 门禁）都不执行——不是 Clash 规则模式的问题，开全局也救不了。
 - 修法：把 SRC-BTN 的标记、`<a>`、结束标记和 `</body></html>` 全部包成合法的 `+ '…'` 字符串拼接，页面渲染结果不变。
-- 校验：verify 新增 §21h-1a 两项——直接对 labor-ai 内联脚本跑 `node --check`（`nodeSyntaxCheck`），并禁止裸插 `<!-- SRC-BTN:START -->` 换行；故障注入写回坏版本判红。全量 **2764 项全绿**。
+- 校验：verify 新增 §21h-1a 两项——直接对 labor-ai 内联脚本跑 `node --check`（`nodeSyntaxCheck`），并禁止裸插 `<!-- SRC-BTN:START -->` 换行；故障注入写回坏版本判红。全量 **2765 项全绿**。
 - 线上验收：本地无头浏览器复跑「fetch 永不 settle」与「屏蔽三个探测端点」两条路径，公告均显示 VPN 引导、`data-ip-source=fail`，确认 15 秒总闸恢复执行。
 
 ### fix：fifty-yuan 罚单当天表述纠偏（2026-12-11 · 提交 `9b73e39e`）
