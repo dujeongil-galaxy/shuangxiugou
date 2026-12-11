@@ -1,3 +1,9 @@
+### test(ci)：同步三个行为测试的缓存版本号断言（2026-12-11 · 提交 `c833475`）
+
+- 起因：`e49ed773` 推后「站点一致性校验」全绿，但「拼音搜索测试」任务在「广告 LOGO 横排测试」判红——那批独立测试脚本仍钉着旧缓存号，和 `index.html` 已升位的 `liangpei-ad.css?v=24` / `black-card-adslot.js?v=28` 对不上（另有一处 v23 JS 断言实际仍应保留 v22）。
+- 修法：`test-ad-logo.cjs`、`test-ant-afu-ad.cjs` 的 CSS 期望改 v24；`test-adslot-redesign.cjs` 的广告脚本期望改 v28；`verify.mjs` 里用 v23/v27 做故障注入的部分不动。
+- 校验：三个脚本本地重跑全绿；CI 口径 `sync-version HEAD~1` + `verify.mjs` 2770 项全绿。
+
 ### fix：换掉 CF 已下线第 0 档模型修复 502；AI 页可弹窗登录（2026-12-11 · 提交 `b6e654a5`）
 
 - 根因：Cloudflare 2026-11-20 下线 `@cf/meta/llama-3.2-3b-instruct`（HTTP 410、错误码 5028）。该模型是第 0 档，未登录访客与「曾 Star 后取消」的限流档都被服务端压到这一档，于是所有提问都在上游失败，Worker 统一转成 `502 {"error":"ai-upstream-error"}`。与用户本地 VPN / 线路无关。
