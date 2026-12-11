@@ -40,6 +40,20 @@
     }
   }
   * { box-sizing: border-box; }
+  /* 防搬运（2026-11-04 起，2026-12-11 加固）：锁屏态也不给选中/长按菜单。
+     密码框单独放行，否则站长自己粘贴密码会受影响。 */
+  html, body {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  input, textarea {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  @media print {
+    body { visibility: hidden !important; }
+  }
   body {
     margin: 0;
     padding: 3rem 1.25rem 5rem;
@@ -452,8 +466,19 @@
         // 认证通过（GCM 自带完整性校验，密码错会抛错）
         // 2026-11-17：不再停靠「写作进度」面板，直接换页进全文。
         decrypted = new TextDecoder().decode(plain);
+        // 2026-12-11：正文靠 document.write 换页，原页脚本会随 document.open() 一起消失。
+        // 把「能拦的搬运路径」以外部 CSS/JS 重新注入：选中/右键/打印/PrintScreen/
+        // 失焦遮蔽/会话水印。系统级截图与 OCR 挡不住，但能拦的入口一个都不留。
+        var shieldCss = '<link rel="stylesheet" href="./notes-shield.css?v=1">';
+        var shieldJs = '<script>document.body.setAttribute("data-sxg-notes-unlocked","1");<\/script>'
+          + '<script src="./notes-shield.js?v=1"><\/script>';
+        var out = decrypted;
+        if (/<\/head>/i.test(out)) out = out.replace(/<\/head>/i, shieldCss + '<\/head>');
+        else out = shieldCss + out;
+        if (/<\/body>/i.test(out)) out = out.replace(/<\/body>/i, shieldJs + '<\/body>');
+        else out += shieldJs;
         document.open();
-        document.write(decrypted);
+        document.write(out);
         document.close();
       } catch (err2) {
         err.textContent = '密码不对。';

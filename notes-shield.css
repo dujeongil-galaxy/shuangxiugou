@@ -1,0 +1,66 @@
+/* notes.html 解锁后由 document.write 注入的防搬运样式（2026-12-11）。
+   只能提高门槛：系统级截图 / 微信 QQ 的 OCR 读的是屏幕像素，网页 CSS 拦不住。
+   目标是把「能禁止的」全禁止：选中、长按菜单、打印、失焦后继续可见。 */
+
+html, body {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+}
+input, textarea {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+}
+
+/* 失焦 / 切标签 / 打印前：正文整块藏起来，回到前台再恢复。
+   截图工具若抢焦点，拍到的就是这张提示页而不是正文。 */
+body.sxg-blurred > *:not(#sxgAntiShotVeil):not(#sxgNotesWatermark) {
+  visibility: hidden !important;
+}
+#sxgAntiShotVeil {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  box-sizing: border-box;
+  background: var(--bg, #fff);
+  color: var(--hl, #b3271f);
+  font: 700 1rem/1.8 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  text-align: center;
+}
+body.sxg-blurred #sxgAntiShotVeil { display: flex; }
+
+/* 会话水印：不阻止 OCR，但截图外传可追溯。透明度压低，不影响正常阅读。 */
+#sxgNotesWatermark {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483646;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0.055;
+  color: var(--ink, #1a1a1a);
+  font: 600 13px/2 ui-monospace, SFMono-Regular, Consolas, monospace;
+  white-space: pre-wrap;
+  word-break: break-all;
+  transform: rotate(-18deg) scale(1.4);
+  transform-origin: center;
+}
+
+/* 打印 / 导出：整页留一张声明，不出正文。 */
+@media print {
+  html, body { visibility: hidden !important; }
+  body::after {
+    content: "本页内容禁止打印 / 导出";
+    visibility: visible !important;
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #b3271f;
+    font: 700 18px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+}

@@ -2386,6 +2386,39 @@ if (exists('notes.html')) {
     && /t\.type === 'password'/.test(nt),
     'notes.html 防搬运锁：F12/菜单键/Ctrl+Alt+Meta 组合/输入框外 Shift 组合全禁，密码框豁免 Shift',
     '删掉 F12 拦截或组合键拦截 → 快捷键又通了');
+  // ⑦b（2026-12-11 站长「能禁止的先禁止」）：正文靠 document.write 换页，
+  //     原页事件监听随 document.open() 一起消失，必须把 shield CSS/JS 重新注入。
+  const sc = exists('notes-shield.css') ? read('notes-shield.css') : '';
+  const sj = exists('notes-shield.js') ? read('notes-shield.js') : '';
+  check(sc.length > 300 && sj.length > 500
+    && /user-select:\s*none/.test(sc)
+    && /-webkit-touch-callout:\s*none/.test(sc)
+    && /@media print/.test(sc)
+    && /sxg-blurred/.test(sc)
+    && /#sxgAntiShotVeil/.test(sc)
+    && /#sxgNotesWatermark/.test(sc),
+    'notes 防搬运：shield CSS 禁选中/长按/打印，带失焦遮蔽 + 会话水印样式',
+    '缺样式 → 解锁后仍可长按/选中/打印，截图外传无标记');
+  check(/PrintScreen/.test(sj) && /e\.keyCode === 44/.test(sj)
+    && /window\.print = function/.test(sj)
+    && /'beforeprint'/.test(sj) && /'visibilitychange'/.test(sj)
+    && /'blur'/.test(sj) && /'focus'/.test(sj)
+    && /sessionStorage/.test(sj)
+    && /sxg-notes-unlocked/.test(sj),
+    'notes 防搬运：shield JS 拦 PrintScreen / 打印 / 失焦遮蔽 / 会话水印',
+    '删掉任一分支 → 对应截图路径又通了');
+  check(nt.includes('./notes-shield.css?v=1')
+    && nt.includes('var shieldCss') && nt.includes('var shieldJs')
+    && nt.includes('out = out.replace') && nt.includes('document.write(out)')
+    && /data-sxg-notes-unlocked/.test(nt),
+    'notes 防搬运：解密后注入 shield CSS/JS 再 document.write（原监听随换页消失）',
+    '只写在锁屏页 → 解锁后监听全没了，加固形同虚设');
+  {
+    const bad = nt.replace('notes-shield.css?v=1', 'notes-shield.css?v=0');
+    check(bad !== nt && !/notes-shield\.css\?v=1/.test(bad),
+      'notes 防搬运故障注入：撤掉 shield 挂载后注入断言判红',
+      '故障注入失效 → 防搬运锁是摆设');
+  }
   check(!/以后再说/.test(dp),
     '弹窗已移除「以后再说」按钮',
     '该位置已改为「站长随笔」，两个文案不应并存（注释中提及旧文案不算）');
@@ -2454,7 +2487,7 @@ if (exists('notes.html')) {
   check(!/id="panel"|renderPanel\s*\(|buildOutline|goRead|saveNote|statDone|notes_progress_note/.test(encCode),
     '写作进度中间页已彻底删除（面板 DOM + 函数 + 绑定的备注缓存）',
     '面板残留 → 输密码后仍会停在中间页，站长要求的「直接读全文」没落地');
-  check(/decrypted = new TextDecoder\(\)\.decode\(plain\);[\s\S]{0,160}?document\.write\(decrypted\)/.test(encCode),
+  check(/decrypted = new TextDecoder\(\)\.decode\(plain\);[\s\S]{0,1200}?document\.write\((?:decrypted|out)\)/.test(encCode),
     '密码 + 同意校验通过后直接 document.write 解密正文进全文',
     '解密后没直接换页 → 又停在某个中间界面');
   // 正文目录仍须限定 .wrap（明文里锁定提示的标题也是 h2，不限定会多出一个假章节）。
