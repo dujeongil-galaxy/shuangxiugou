@@ -1,3 +1,9 @@
+### revert: 撤销手机菜单友情链接具名入口（2026-12-11 · 提交 `9ba9fb82`）
+
+- 站长同日改口：「手机端下箭头就是友情链接，菜单里面不单独设置这个按钮」。撤销 `5ea3ba5a` 加的 `#sxg-fab-friendlinks`，`mobile-fab-ball.js` 恢复到加它之前的行为；球下方 ↓ 小圆钮仍是友情链接入口，点它跳页脚 `#friend-links`。
+- 不改写已推历史，用新提交回退；`mobile-fab-ball.js` 缓存号按「改脚本只增不复用」从 v8 再 bump 到 v9，避免老访客缓存住带具名项的 v8。
+- 四语 README 顶部新增「手机菜单友情链接规则」：展开菜单**不单设**友情链接、不要再恢复 `#sxg-fab-friendlinks`；verify §66i-3/§66i-4 负向钉死，§66zf/§66zg 故障注入验证「菜单塞回该项 / 删 README 规则」都会判红；全量 **2760 项全绿**，四语 README 结构校验全绿。
+
 ## 2026-12-10 · 新增 Android 每日打卡提醒友链
 
 - 全站友链区新增 https://github.com/dujeongil-galaxy/android-daily-checkin-reminder，与账号下其他仓库相互挂链；多语页面按语种显示卡片文案。
