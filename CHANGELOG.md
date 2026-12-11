@@ -1,6 +1,6 @@
 ### feat(worker)：notes 状态查询接入 Star 基线复核，取消/二次 Star 当场收回授权（2026-12-12 · 提交 `07d26b28`）
 
-- 站长要求沿用 AI 权益那套「首次访问记 Star 基线、日期对不上判取消」的思路，落到 notes。原缺口：基线逻辑在 `starRightRevoked()` 里已有，但 `/notes/status`（APP 每次打开必查）只查 allow 键，不记基线也不复核——已授权者取消 Star 后仍拿到 key。
+- 沿用 AI 权益链路那套首次访问记 Star 基线、日期对不上判取消的思路，按站长要求落到 notes。原缺口：基线逻辑在 `starRightRevoked()` 里已有，但 `/notes/status`（APP 每次打开必查）只查 allow 键，不记基线也不复核——已授权者取消 Star 后仍拿到 key。
 - `/notes/status` 改为每次调用走 `resolveEntitlement()` 权威判档：首次访问已 Star 者由 `starRightRevoked` 自动沉 `star:first:<uid>`（ISO 全串）；之后 starred_at 对不上就置 `star:revoked:<uid>`、删 `notes:allow:<uid>`、回传 `starRevoked:true`，当场收回授权不再下发 key。取消当下（当前未 Star）同样收回。
 - 防误伤：未 Star 者不记基线（`observedNotStarred` 分支只撤销已有记录）；GitHub 网络故障 `status=upstream-error` 时降级不撤销，不把合法用户锁在门外；已 ban 者跳过复查省 GitHub 调用。前端任何声明一律不信，只认服务端令牌解出的 uid + 实时 GitHub 结果。
 - 单测 `test-notes-auth-worker.cjs` 从 21 项扩到 27 项：新增首次埋点/取消收回/二次 Star 时间对不上/网络故障降级四组，附 fixed-ISO 桩保证多轮 status 基线一致。verify §⑦e-2 新增 4 条含故障注入（撤权威复核判红）。本地全量 2799 项全绿。
