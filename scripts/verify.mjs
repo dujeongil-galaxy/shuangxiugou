@@ -2552,6 +2552,32 @@ if (exists('notes.html')) {
       && /已 ban/.test(authTest),
       'Worker 授权单测覆盖：验签失败/撤销/天数不足/永久拉黑',
       '单测缺关键场景 → 回归防线不全');
+
+    // ⑦e-2（2026-12-12 Star 基线复核进 status）：首次访问埋点、每次访问比对、
+    //       取消/二次 Star 当场收回授权，网络故障降级不误伤。
+    const statusFn = wk.slice(wk.indexOf('async function handleNotesStatus'),
+      wk.indexOf('// GitHub Webhook'));
+    check(/handleNotesStatus/.test(statusFn)
+      && /resolveEntitlement\(sat, env\)/.test(statusFn)
+      && /ent\.status !== 'upstream-error'/.test(statusFn)
+      && /ent\.starRevoked \|\| \(allowed && !ent\.hasStar\)/.test(statusFn),
+      'Worker status 复核：每次访问走权威判档 + 时间对不上判撤销 + 网络故障降级',
+      'status 不复核 → 取消/二次 Star 的用户仍能拿 key');
+    check(/STAR_REVOKED_PREFIX \+ uid, '1'/.test(statusFn)
+      && /delete\(NOTES_ALLOW_PREFIX \+ uid\)/.test(statusFn)
+      && /if \(revokedNow\) out\.starRevoked = true/.test(statusFn),
+      'Worker status 撤销执行：置永久标记 + 删 allow 键 + 回传 starRevoked',
+      '只判不撤 → 授权仍在，防线形同虚设');
+    check(/首次访问已 Star/.test(authTest)
+      && /取消 Star → 删除 allow 键/.test(authTest)
+      && /二次 Star（时间对不上）/.test(authTest)
+      && /GitHub 故障 → 不撤销/.test(authTest),
+      'Worker 单测覆盖 status 基线：首次埋点/取消收回/二次 Star/故障降级',
+      '单测缺基线场景 → 取消 Star 绕过防线无回归保护');
+    const badRecheck = statusFn.replace(/resolveEntitlement\(sat, env\)/g, 'Promise.resolve({})');
+    check(badRecheck !== statusFn && !/resolveEntitlement\(sat, env\)/.test(badRecheck),
+      'Worker status 故障注入：撤掉权威复核后断言判红',
+      '故障注入失效 → 基线复核防线没建起来');
   }
   check(!/以后再说/.test(dp),
     '弹窗已移除「以后再说」按钮',

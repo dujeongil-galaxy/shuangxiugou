@@ -187,27 +187,95 @@ async function main() {
     check('非 issues 事件 → ignored', data.status === 'ignored' && data.event === 'push', data);
   }
 
-  // ---- status ----
-  {
+  // ---- status（2026-12-12 起含 Star 基线复核，必须桩 fetch）----
+  // 桩：可控 Star 状态与 starred_at；stargazers_count 让 fetchStarredAt 走列表页命中
+  const statusStarStub = (starred, daysAgo) => {
+    const iso = new Date(Date.now() - daysAgo * 86400000).toISOString(); // 闭包固定，多轮 status 基线一致
+    return async (url, opts) => {
+    const u = String(url);
+    if (u.includes('/user/starred/')) return { status: starred ? 204 : 404, ok: starred, json: async () => ({}) };
+    if (u === 'https://api.github.com/user') return { status: 200, ok: true, json: async () => ({ login: 'tester' }) };
+    if (u.includes('/repos/') && u.includes('/stargazers')) {
+      return { status: 200, ok: true, json: async () => [{ user: { login: 'tester' }, starred_at: iso }] };
+    }
+    if (u.includes('/repos/') && !u.includes('/issues')) {
+      return { status: 200, ok: true, json: async () => ({ stargazers_count: 17 }) };
+    }
+    return { status: 404, ok: false, json: async () => ({}) };
+    };
+  };
+
+  await withFetchStub(statusStarStub(true, 9), async () => {
     const sat = await makeSat('12345', 'tester', 'gh-token');
     const env = makeEnv();
     env.STAR_RECORD.store.set('notes:allow:12345', '1');
+    env.NOTES_KEY = 'test-notes-password';
+    // 先让首次 status 埋基线（此时尚无 star:first），再查一次验证对得上仍授权
+    await worker.fetch(jsonReq('/notes/status', { sat }), env);
     const res = await worker.fetch(jsonReq('/notes/status', { sat }), env);
     const data = await res.json();
-    check('/notes/status 已授权 → approved:true', data.approved === true && data.uid === '12345', data);
-  }
-  {
+    check('/notes/status 已授权且 Star 日期对得上 → approved:true + 下发 key',
+      data.approved === true && data.uid === '12345' && data.key === 'test-notes-password', data);
+  });
+  await withFetchStub(statusStarStub(false, 9), async () => {
     const sat = await makeSat('99999', 'tester', 'gh-token');
     const env = makeEnv();
     const res = await worker.fetch(jsonReq('/notes/status', { sat }), env);
     const data = await res.json();
-    check('/notes/status 未授权 → approved:false', data.approved === false, data);
-  }
+    check('/notes/status 未授权且未 Star → approved:false', data.approved === false, data);
+    check('/notes/status 首次访问即埋基线：未 Star 者不误记 star:first',
+      !env.STAR_RECORD.store.has('star:first:99999'), env.STAR_RECORD.store);
+  });
   {
     const env = makeEnv({ noSessionSecret: true });
     const res = await worker.fetch(jsonReq('/notes/status', { sat: 'x' }), env);
     check('/notes/status 未配 session secret → 503', res.status === 503, res.status);
   }
+  // 首次访问已 Star 者：悄悄记下 star:first 基线（ISO 全串）
+  await withFetchStub(statusStarStub(true, 9), async () => {
+    const sat = await makeSat('22222', 'tester', 'gh-token');
+    const env = makeEnv();
+    await worker.fetch(jsonReq('/notes/status', { sat }), env);
+    check('/notes/status 首次访问已 Star → 埋 star:first 基线',
+      typeof env.STAR_RECORD.store.get('star:first:22222') === 'string', env.STAR_RECORD.store);
+  });
+  // 已授权用户取消 Star：当场收回授权、置永久撤销、不发 key
+  await withFetchStub(statusStarStub(false, 9), async () => {
+    const sat = await makeSat('33333', 'tester', 'gh-token');
+    const env = makeEnv();
+    env.STAR_RECORD.store.set('notes:allow:33333', '1');
+    env.STAR_RECORD.store.set('star:first:33333', '2026-01-01T00:00:00.000Z');
+    const res = await worker.fetch(jsonReq('/notes/status', { sat }), env);
+    const data = await res.json();
+    check('/notes/status 已授权但取消 Star → approved:false + starRevoked + 不发 key',
+      data.approved === false && data.starRevoked === true && typeof data.key === 'undefined', data);
+    check('/notes/status 取消 Star → 删除 allow 键 + 置永久撤销标记',
+      !env.STAR_RECORD.store.has('notes:allow:33333')
+      && env.STAR_RECORD.store.get('star:revoked:33333') === '1', env.STAR_RECORD.store);
+  });
+  // 取消后重新 Star（star:first 是另一个时间）→ 判二次 Star 永久作废
+  await withFetchStub(statusStarStub(true, 2), async () => {
+    const sat = await makeSat('44444', 'tester', 'gh-token');
+    const env = makeEnv();
+    env.STAR_RECORD.store.set('notes:allow:44444', '1');
+    env.STAR_RECORD.store.set('star:first:44444', '2026-01-01T00:00:00.000Z'); // 与桩里新时间对不上
+    const res = await worker.fetch(jsonReq('/notes/status', { sat }), env);
+    const data = await res.json();
+    check('/notes/status 二次 Star（时间对不上）→ 判撤销 + 收回授权',
+      data.approved === false && data.starRevoked === true
+      && env.STAR_RECORD.store.get('star:revoked:44444') === '1', data);
+  });
+  // GitHub 网络故障：不撤销、不误伤（既不锁合法用户，也不因故障放 new key）
+  await withFetchStub(async () => { throw new Error('network down'); }, async () => {
+    const sat = await makeSat('55555', 'tester', 'gh-token');
+    const env = makeEnv();
+    env.STAR_RECORD.store.set('notes:allow:55555', '1');
+    const res = await worker.fetch(jsonReq('/notes/status', { sat }), env);
+    const data = await res.json();
+    check('/notes/status GitHub 故障 → 不撤销授权（降级放行已有授权）',
+      data.approved === true && env.STAR_RECORD.store.get('star:revoked:55555') !== '1',
+      { data, kv: env.STAR_RECORD.store });
+  });
 
   // ---- apply ----
   const stubStar = (days, starred = true) => async (url, opts) => {

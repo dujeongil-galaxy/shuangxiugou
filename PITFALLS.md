@@ -3857,3 +3857,13 @@ verify 新增 §23m 扫两个品牌页 + index 自定义卡 + 备注补丁 + 缓
 **怎么修**：① 用 `javap -classpath android.jar android.app.Activity | grep -i capture` 直接查 SDK 真实签名，照抄方法名与参数类型；API 34+ 方法用 `Build.VERSION.SDK_INT >= UPSIDE_DOWN_CAKE` 守卫，`Executor` 传 `Runnable::run`。② 检测虚拟屏改用公开字段：`getDisplayId() != Display.DEFAULT_DISPLAY` + `(getFlags() & Display.FLAG_PRESENTATION) != 0` 判定外接/投屏。③ 把 Listener 提成类字段 `displayListener`，注册与注销都引用它。④ 生成 APP 图标用 `scripts/make-app-icon.py`（Pillow），单一 1024 主图缩放出五档 mipmap + adaptive 前景，`assets/jjgo-icon.png` 只是预览；改配色只改脚本顶部常量。
 
 **判据**：① 凡调用「印象里的」Android/第三方 API，先 `javap` 或查 SDK 源码确认签名与存在性，别等编译教做人；隐藏 API 一律找公开等价字段替代。② 任何 `register*` / `addListener*` 都要能一一对应 `unregister*` / `removeListener*`，且是同一实例；匿名对象注册的，注销时必然对不上。③ 应用名/图标这类品牌标识要写进 verify 断言（含故障注入），改了不同步判据就是漏防。
+
+## 第一百三十四章：状态查询端点也要走权威复核，否则「取消 Star」只在申请时拦得住（2026-12-12）
+
+**现象**：notes 的「取消 Star 永久作废」基线机制（`star:first` + `starRightRevoked`）早就在 AI 权益链路实现了，`/notes/apply` 申请时也接上了；但已授权用户取消 Star 后再打开 APP，`/notes/status` 看 `notes:allow:<uid>=1` 就直接下发解密 key——授权绕过。
+
+**根因**：基线比对只挂在「领权益的入口」（apply / ai 判档），没挂在「每次使用都要过」的状态查询端点。用户拿授权是一次性的，之后每次读都只走 status，所以那一处不复核 = 整条防线对用户失效。
+
+**怎么修**：`/notes/status` 也调 `resolveEntitlement(sat, env)` 做权威判档——首次访问自动埋 `star:first`，之后 starred_at 对不上或当前未 Star 就置 `star:revoked` + 删 `notes:allow` + 不下发 key。两条安全红线：① 只信服务端令牌解出的 uid 和实时 GitHub 结果，不信前端声明；② GitHub 故障（`upstream-error`）时降级不撤销，既不冤枉合法用户也不发新 key。单测注意桩里的 ISO 要用闭包固定，否则每次调用生成新时间，基线自比对必然对不上、假判红。
+
+**判据**：① 有「一次性领权益」和「每次使用」两类端点的系统，撤销判定必须挂在后者——只在领的时候查，等于没查。② 任何基于外部 API 的撤销逻辑都要有网络故障降级分支，且故障分支不得提升权限。③ 状态查询端点返回体里的 `approved`/`key` 必须由服务端现算，不能只回显早期写入的 KV 值。

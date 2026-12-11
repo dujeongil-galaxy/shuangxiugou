@@ -570,7 +570,15 @@ async function handleNotesApply(request, env) {
   return json({ status: 'pending', issue: issueData.number, uid, html_url: issueData.html_url || '' }, 201, cors);
 }
 
-// APP 查询授权状态：解 sat 得 uid → 查 KV allow 键。
+// APP 查询授权状态：解 sat 得 uid → 查 KV allow 键 → 实时复核 Star 基线。
+//
+// 2026-12-12 站长定规（沿用 AI 权益那套 star:first 基线）：
+//   首次访问 notes 就用 GitHub 数字 uid 记下当时的 starred_at（ISO 全串）；
+//   之后每次访问都复核——当前时间对不上首次记录 = 取消过又点回来 = 永久作废，
+//   已发的授权当场收回。不再需要「恰好撞见取消瞬间」。
+// 安全检查两条红线：① 只认权威 resolveEntitlement 的结果，不信前端任何声明；
+//                  ② GitHub 网络故障(status=upstream-error)时降级——本次不撤销，
+//                     既不把合法用户锁在门外，也不发 key 之外的新权限。
 async function handleNotesStatus(request, env) {
   const cors = {
     'Access-Control-Allow-Origin': '*',
@@ -582,13 +590,36 @@ async function handleNotesStatus(request, env) {
   if (!env.STAR_SESSION_SECRET) return json({ error: 'session-unavailable' }, 503, cors);
   let body;
   try { body = await request.json(); } catch (e) { return json({ error: 'invalid-json' }, 400, cors); }
-  const session = await openSession(typeof body.sat === 'string' ? body.sat : '', env.STAR_SESSION_SECRET);
+  const sat = typeof body.sat === 'string' ? body.sat : '';
+  const session = await openSession(sat, env.STAR_SESSION_SECRET);
   if (!session || !session.uid) return json({ error: 'invalid-session' }, 401, cors);
   const uid = String(session.uid);
   let allowed = false;
   if (env.STAR_RECORD) {
     try { allowed = (await env.STAR_RECORD.get(NOTES_ALLOW_PREFIX + uid)) === '1'; } catch (e) {}
   }
+
+  // 每次访问都做一次权威复核：记首次基线 + 对不上就置永久撤销。
+  // 只在两种情况省略以省 GitHub 调用：已确认被 revoked（无需再查），
+  // 或未配 STAR_RECORD（没法存基线，退回纯实时判断）。
+  let revokedNow = false;
+  if (env.STAR_RECORD && allowed) {
+    try { revokedNow = (await env.STAR_RECORD.get(STAR_REVOKED_PREFIX + uid)) === '1'; } catch (e) {}
+  }
+  if (env.STAR_RECORD && !revokedNow) {
+    const ent = await resolveEntitlement(sat, env);
+    // 网络故障不撤销：既不冤枉合法用户，也绝不在故障时下发 key（见下）。
+    if (ent.status !== 'upstream-error' && (ent.starRevoked || (allowed && !ent.hasStar))) {
+      revokedNow = true;
+      try { await env.STAR_RECORD.put(STAR_REVOKED_PREFIX + uid, '1'); } catch (e) {}
+      // 已发的授权当场收回：取消 Star / 二次 Star 后立即读不到正文。
+      if (allowed) {
+        try { await env.STAR_RECORD.delete(NOTES_ALLOW_PREFIX + uid); } catch (e) {}
+        allowed = false;
+      }
+    }
+  }
+
   // 授权通过才下发随笔解密口令：口令只在 Worker secret（NOTES_KEY），不进 APP 包、
   // 不进公开仓库。ROOT 反编译拿不到；未授权者拿到响应也没有 key。
   const out = {
@@ -596,6 +627,7 @@ async function handleNotesStatus(request, env) {
     uid,
     issue: env.STAR_RECORD ? await env.STAR_RECORD.get(NOTES_PENDING_PREFIX + uid) : null,
   };
+  if (revokedNow) out.starRevoked = true;
   if (allowed && env.NOTES_KEY) out.key = String(env.NOTES_KEY);
   return json(out, 200, cors);
 }
