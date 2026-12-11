@@ -1,3 +1,12 @@
+### feat(notes)：Android 专用 APP 落地（FLAG_SECURE 禁截屏）+ 手机/鸿蒙网页版拦截（2026-12-11 · 提交 `685d939` · 23:16:36 +0800）
+
+- 站长结论：网页侧截图永远拦不住（系统截图/OCR/另一台设备拍照都在浏览器权限外），决定随笔改 Android APP 专用；iOS 搁置（无 `FLAG_SECURE` 等价 API，只能事后通知/遮蔽）；鸿蒙明确拒绝（「问就是讨厌华为」）。
+- APP 方案：`android-app/` WebView 壳，`getWindow().addFlags(FLAG_SECURE)` 系统级禁止截屏/录屏/最近任务预览——指关节、三指下滑、电源+音量键、通知栏截屏全部失效。内置自包含 `assets/notes.html`（PAYLOAD 由 `scripts/build-android-assets.mjs` 从唯一密文源 notes.html 抽取 + 内联 shield + 去外链，密文不在 git 里存第二份、APP 不联网）。保留密码输入流程，站长后期再改登录方式。
+- 环境锁：启动时检测鸿蒙/华为/荣耀（MANUFACTURER/BRAND/system property）与模拟器（机型 token + `ro.kernel.qemu` + `/dev/qemu_pipe` + qemud），命中即拒绝进入。Manifest 禁分屏/禁最近任务/禁备份；WebView 禁缩放/长按/外链跳转。
+- 网页侧：`notes-mobile-guard.js?v=1` 同步引入 head，移动/鸿蒙 UA 命中即打 `data-sxg-mobile-deny` 藏正文并挂"请用 Android APP"提示卡；PC 放行；APP 内置版注入 `__SXG_NATIVE_APP__` 标记自动放行（构建脚本已从 APP assets 去掉该外链脚本）。
+- 验收：APK 实构建成功 960K（JDK `D:\Android\jdk21` 完整版 + Gradle 8.9 + AGP 8.7.3，环境零障碍）；jsdom 实测移动端拦截 6/6 通过（PC/Mac 放行，Android/iPhone/鸿蒙拦，APP 标记放行）；verify CI 口径 2785 项、带 `NOTES_KEY` 2838 项全绿；新增 10 条断言含 FLAG_SECURE / APP 标记故障注入。
+- APP 产物 `assets/notes.html`、`.gradle/`、`build/`、APK 全部进 `.gitignore`，git 只收 8 个壳源码文件。未跟踪的 `tunnel-fire-escape.html` 非本次改动，未动。
+
 ### fix(notes)：任意键遮蔽+统一延迟 8 秒，修掉点目录误弹遮挡（2026-12-11 · 提交 `bd0b961` · 21:15:06 +0800）
 
 - 站长口径：QQ/微信截图快捷键（Ctrl+Alt+A / Ctrl+Shift+A）按下时窗口未必失焦，光靠 blur 拦不住；「键盘上任意键都不行，检测到按键先锁住几秒」，延迟统一、稍微拉长。站长明确选择**不豁免**方向键/空格/PageDown——键盘翻页不可用也照做。

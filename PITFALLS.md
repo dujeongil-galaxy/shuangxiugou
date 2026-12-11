@@ -3827,3 +3827,13 @@ verify 新增 §23m 扫两个品牌页 + index 自定义卡 + 备注补丁 + 缓
 **怎么修**：blur/focus 回调首行加 `if (e.target !== window) return;`，只认真窗口失焦；任意 keydown 都遮蔽正文，统一常量 `SXG_LOCK_MS = 8000` 到点恢复，PrintScreen / 修饰键额外 `preventDefault`；遮蔽状态拆 `awayByFocus`（回来即恢复）与 `awayByKey`（定时恢复）两路，别让按键锁到期把失焦态一起解开；注入版本号升 v2 破旧缓存。
 
 **判据**：① 凡在 window/document 上用捕获监听 blur/focus，必须判 `e.target`，否则子元素换焦点处处误报——这类 bug 只在真交互里闪现，静态看代码看不出来，要在 jsdom/浏览器里做焦点转移实测；② 「任意键遮蔽」这类全局锁要先想清楚副作用（方向键/空格/PageDown 翻页全废），本次站长明确选不豁免，别自作主张留后门；③ verify 里给 target 判断配故障注入（整段删掉后断言判红），否则回归时无从发现；④ 正则断言里 `a||b` 之间可能有空格，写 `/a\s*\|\|\s*b/`，别写死无空格版导致误报。
+
+## 第一百三十一章：密文只能有一份 + 故障注入 replace 必须带 /g（2026-12-11）
+
+**现象**：随笔改 Android APP 专用，需要把加密正文内置进 APK。直觉做法是复制一份 `notes.html` 到 `android-app/assets/`——但密文因此双份：每次重新加密只更新了 `notes.html`，assets 那份仍是旧的，APP 里读到过期正文；而且 git 里多存一份 1.2MB 密文，扩大泄露面。
+
+**根因**：① 密文双份必然漂移——`encrypt-notes.mjs` 只写 `notes.html`，不会同步任何副本；② Android WebView 走 `file://` 协议，`./notes-shield.css?v=1` 这类带查询串的外链在 assets 里根本加载不到（文件名含 `?v=1`），且 APP 不该发任何网络请求；③ 写 verify 故障注入时 `act.replace('FLAG_SECURE', 'X')` 只替换第一处（源码里 FLAG_SECURE 出现 3 次：注释+代码），`!/FLAG_SECURE/.test(bad)` 仍为 false，故障注入没真正撤掉防护却误以为判红了——这是同类坑第三次（前两次是 target 判断、缓存号 replace）。
+
+**怎么修**：① 写 `scripts/build-android-assets.mjs` 从唯一密文源 `notes.html` 抽取 PAYLOAD，去掉全部外链、内联 shield CSS/JS（用 `JSON.stringify` 注入避免 `</script>` 提前闭合）、注入 `__SXG_NATIVE_APP__` 标记，产物落 `assets/notes.html` 并进 `.gitignore`——git 里永远只有一份密文；② 移动端拦截 `notes-mobile-guard.js` 见 `__SXG_NATIVE_APP__` 标记放行，构建脚本已从 APP assets 去掉该外链，APP 内 WebView 的 Android UA 不会把自己拦掉；③ 故障注入 replace 一律带 `/g`（`act.replace(/FLAG_SECURE/g, ...)`），并断言 `bad !== act && !/FLAG_SECURE/.test(bad)` 双侧都成立。
+
+**判据**：① 凡涉及密文/密钥/凭据，先问「仓库里有几份？」——答案必须是 1，第二份一律改为构建时生成并 gitignore；② WebView assets 里的资源必须自包含（内联或相对路径无 query），任何 `http(s)://` 端点都要在构建脚本里门禁拦下；③ 故障注入的 replace 若目标字符串在源码中出现多次，必须 `/g`，且断言里同时检查「确实改了」和「改后判据不成立」，缺一都是假故障注入。
