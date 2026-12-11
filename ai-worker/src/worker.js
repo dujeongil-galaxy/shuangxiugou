@@ -176,7 +176,9 @@ export default {
           || request.headers.get('x-forwarded-for') || '未知',
         textModel: '@cf/openai/gpt-oss-20b', // 7 天档默认（历史字段，老前端仍读它）
         textModels: [
-          '@cf/meta/llama-3.2-3b-instruct', '@cf/zai-org/glm-4.7-flash',
+          // 2026-12-11：旧第 0 档 llama-3.2-3b 已被 CF 于 11-20 下线（410/5028），
+          // 换成仍可用且更便宜的 granite-4.0-h-micro，否则未 Star / 限流档一问就 502。
+          '@cf/ibm-granite/granite-4.0-h-micro', '@cf/zai-org/glm-4.7-flash',
           '@cf/google/gemma-4-26b-a4b-it', '@cf/openai/gpt-oss-20b',
           '@cf/mistralai/mistral-small-3.1-24b-instruct', '@cf/meta/llama-4-scout-17b-16e-instruct',
         ],
@@ -311,7 +313,10 @@ export default {
     // 白名写在服务端——前端传的 modelTier / starDays 可伪造，这里按额度档位再校一遍：
     // guest / revoked 一律压到第 0 档，full 也只能取到 starDays 允许的档位。
     const MODEL_TEXT_TIERS = [
-      '@cf/meta/llama-3.2-3b-instruct',               // 0 天：未 Star 默认，最省
+      // 2026-12-11：旧第 0 档 3B 模型 ID 已于 2026-11-20 被 Cloudflare 下线，
+      // 请求返回 410/5028；所有 guest / revoked 都压到这一档，结果整站一问就 502。
+      // 换 granite-4.0-h-micro：官方现行模型，$0.017/$0.112 每百万 token，比旧 3B 还便宜。
+      '@cf/ibm-granite/granite-4.0-h-micro',          // 0 天：未 Star 默认，最省
       '@cf/zai-org/glm-4.7-flash',                    // 1 天
       '@cf/google/gemma-4-26b-a4b-it',                // 3 天
       '@cf/openai/gpt-oss-20b',                       // 7 天

@@ -125,6 +125,11 @@ footer{text-align:center;font-size:11px;color:#98a1b2;padding:10px 12px 16px;fle
 .route-btn.route-btn-deco:hover{background:#fff;color:var(--sub);border-color:var(--line)}
 .route-tip{font-size:11px;color:var(--warn-ink);text-align:center;padding:0 16px 6px;flex:0 0 auto}
 .route-tip a{color:var(--brand);text-decoration:underline}
+/* 2026-12-11：本页弹窗登录入口，不要求用户跳走首页再回来 */
+.route-tip .ai-login-btn{
+  font:inherit;font-weight:600;color:#fff;background:var(--brand);border:0;border-radius:999px;
+  padding:3px 12px;margin:0 6px;cursor:pointer;vertical-align:middle
+}
 .vpn-promo{
   background:#fff8e6;border-bottom:1px solid #f5e2a8;color:#8a6200;
   font-size:12px;line-height:1.65;text-align:center;padding:8px 14px;flex:0 0 auto
@@ -362,7 +367,9 @@ var MODEL_LABEL = {
 var MODEL_DAYS = [0, 1, 3, 7, 15, 30];
 var MODEL_TIERS = {
   cf: [
-    { label: "Llama 3.2 3B（Cloudflare Workers AI）",  id: "@cf/meta/llama-3.2-3b-instruct" },
+    /* 2026-12-11：旧第 0 档 llama-3.2-3b 已被 CF 2026-11-20 下线（410/5028），
+       全站未登录 / 限流档都压在这一档，一问就 502；换现行且更便宜的 granite-4.0-h-micro。 */
+    { label: "Granite 4.0 H Micro（Cloudflare Workers AI）",  id: "@cf/ibm-granite/granite-4.0-h-micro" },
     { label: "GLM 4.7 Flash（Cloudflare Workers AI）",  id: "@cf/zai-org/glm-4.7-flash" },
     { label: "Gemma 4 26B（Cloudflare Workers AI）",    id: "@cf/google/gemma-4-26b-a4b-it" },
     { label: "GPT-OSS-20B（Cloudflare Workers AI）",    id: "@cf/openai/gpt-oss-20b" },
@@ -396,6 +403,38 @@ var HOME_URL = "https://dujeongil-galaxy.github.io/shuangxiugou/";
 function hasHomeLogin(){
   try { return !!localStorage.getItem('sxg_star_session'); } catch (e) { return false; }
 }
+
+/* 2026-12-11：本页直接弹窗登录。
+   弹窗打开的是首页的 ai_login 入口，OAuth 仍走 Worker 那套；回调在首页写同一份
+   localStorage（同源），再由首页 postMessage 回来，这里只做监听与重渲染。
+   不自建第二套 OAuth，也不要求用户跳走首页再回来。 */
+var aiLoginPopup = null;
+function openAiLogin(){
+  var url = HOME_URL + '?ai_login=1';
+  try {
+    if (aiLoginPopup && !aiLoginPopup.closed){ aiLoginPopup.focus(); return; }
+    aiLoginPopup = window.open(url, 'sxgGithubLogin', 'width=520,height=680,scrollbars=yes');
+    if (!aiLoginPopup){ window.location.href = url; return; }
+    aiLoginPopup.focus();
+  } catch (e) {
+    window.location.href = url;
+  }
+}
+function refreshAfterLogin(){
+  /* 先问服务端当前 Star / 撤销状态，再重画登录提示、模型档位与附件门禁。 */
+  Promise.resolve(verifyStarSession()).then(function(){ renderRoute(); });
+}
+window.addEventListener('message', function(e){
+  if (!e || e.origin !== new URL(HOME_URL).origin) return;
+  var d = e.data;
+  if (!d || d.type !== 'sxg-login-done') return;
+  aiLoginPopup = null;
+  refreshAfterLogin();
+});
+window.addEventListener('storage', function(e){
+  if (!e || !e.key) return;
+  if (/^sxg_(star_session|github_has_star|star_revoked|star_date|star_days)$/.test(e.key)) refreshAfterLogin();
+});
 
 /* 附件上限：单图 5MB / 单文档 10MB / 最多 3 个；base64 膨胀约 1.33 倍，防止请求体失控 */
 var ATTACH_LIMIT = { max: 3, imageBytes: 5 * 1024 * 1024, docBytes: 10 * 1024 * 1024 };
@@ -584,13 +623,23 @@ function renderRoute(){
      2026-11-30：撤国内线，线路提示不再提「两条线路」，网络访问改由上方 VPN 常驻条说明。 */
   /* 2026-12-05：登录入口统一回首页，用首页的 Login GitHub 按钮。
      检查不到首页登录令牌就直说未登录，点链接跳首页；检查到则只说明状态、仍给首页入口。 */
-  routeTip.innerHTML = (hasHomeLogin()
-      ? '已识别首页的 GitHub 登录状态。'
-      : '未识别到首页登录，请回首页用 Login GitHub 登录。')
-    + '<br><a href="' + HOME_URL
+  /* 2026-12-11：把「为什么锁档」直接写在页面上——登录了但落在限流档时，
+     光说「已识别登录」会让人误以为登录没生效；同时给本页弹窗登录入口。 */
+  var stNow = starStatus();
+  var stateLine;
+  if (!stNow.logged) stateLine = '未识别到首页登录，可以在本页弹窗登录，或前往首页登录。';
+  else if (stNow.revoked) stateLine = '登录状态已识别，但当前为限流档，模型档位锁在第 0 档。若你曾取消过 Star，相关权益不再恢复；换账号请重新登录。';
+  else if (stNow.star) stateLine = '已识别登录与 Star（第 ' + stNow.days + ' 天），模型按点亮天数解锁。';
+  else stateLine = '已识别登录，但还没给本仓库点亮 Star，模型仍锁在第 0 档。';
+  routeTip.innerHTML = stateLine
+    + '<br><button type="button" class="ai-login-btn" id="aiLoginBtn">'
+    + (stNow.logged ? '在本页换账号登录' : '在本页弹窗登录')
+    + '</button><a href="' + HOME_URL
     + '" target="_blank" rel="noopener noreferrer">前往首页登录</a>'
     + '，登录GitHub并Star可获取更多额度。'
     + '<br>具体额度规则请到 GitHub 仓库的 README 中阅读。';
+  var aiLoginBtn = document.getElementById('aiLoginBtn');
+  if (aiLoginBtn) aiLoginBtn.addEventListener('click', openAiLogin);
   /* 模型公开（2026-11-26 去重）：此处显示当前档位的模型。
      Star 相关警告统一由上方 routeTip 承担，本行不再复述取消后果。 */
   modelLine.innerHTML = '当前模型：<b>' + currentModelLabel() + '</b>';

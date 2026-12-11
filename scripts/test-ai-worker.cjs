@@ -116,7 +116,7 @@ async function main() {
 
     check('AI 恰好调用一次', env.calls.length === 1);
     const call = env.calls[0];
-    check('model ID = 第 0 档 llama-3.2-3b（未带档位声明时按最省档）', call.modelId === '@cf/meta/llama-3.2-3b-instruct');
+    check('model ID = 第 0 档 granite-4.0-h-micro（旧 llama-3.2-3b 已被 CF 下线）', call.modelId === '@cf/ibm-granite/granite-4.0-h-micro');
     check('max_tokens = 3000（纯文本留足正文余量）', call.params.max_tokens === 3000);
 
     const msgs = call.params.messages;
@@ -147,7 +147,7 @@ async function main() {
   console.log('== ②b 模型分级：服务端按 sat 实时判档（2026-11-29 加固，前端字段一律作废）==');
   {
     const TIERS = [
-      '@cf/meta/llama-3.2-3b-instruct', '@cf/zai-org/glm-4.7-flash',
+      '@cf/ibm-granite/granite-4.0-h-micro', '@cf/zai-org/glm-4.7-flash',
       '@cf/google/gemma-4-26b-a4b-it', '@cf/openai/gpt-oss-20b',
       '@cf/mistralai/mistral-small-3.1-24b-instruct', '@cf/meta/llama-4-scout-17b-16e-instruct',
     ];
@@ -560,9 +560,9 @@ async function main() {
     const sbody = await sr.text();
     check('SSE 逐帧含 response 字段', (sbody.match(/"response"/g) || []).length === 5, sbody);
     check('SSE 以 [DONE] 收尾', /data: \[DONE\]/.test(sbody), sbody.slice(-40));
-    check('AI.run 收到 stream:true 且模型与文本线路一致（默认第 0 档 llama-3.2-3b）',
+    check('AI.run 收到 stream:true 且模型与文本线路一致（默认第 0 档 granite-4.0-h-micro）',
       senv.calls.length === 1 && senv.calls[0].params.stream === true
-      && senv.calls[0].modelId === '@cf/meta/llama-3.2-3b-instruct', senv.calls);
+      && senv.calls[0].modelId === '@cf/ibm-granite/granite-4.0-h-micro', senv.calls);
     check('流式提示词与非流式同源（含敏感话题锁死条款 + 190 家数据 + 官方网址）',
       /【争议与公共话题·中立不站队/.test(senv.calls[0].params.messages[0].content)
       && /BRAND|评级|双休/.test(senv.calls[0].params.messages[0].content)

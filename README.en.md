@@ -110,7 +110,7 @@ Text Q&A models are unlocked by the number of days a Star has been lit (Cloudfla
 
 | Star days | Cloudflare route |
 | --- | --- |
-| Not starred / previously cancelled | Llama 3.2 3B |
+| Not starred / previously cancelled | Granite 4.0 H Micro |
 | 1 day | GLM 4.7 Flash |
 | 3 days | Gemma 4 26B |
 | 7 days | GPT-OSS 20B |

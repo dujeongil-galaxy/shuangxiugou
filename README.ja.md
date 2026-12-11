@@ -110,7 +110,7 @@ Star は最初の点灯のみが有効です。システムが取り消しを検
 
 | Star 日数 | Cloudflare 回線 |
 | --- | --- |
-| Star なし / 取り消し済み | Llama 3.2 3B |
+| Star なし / 取り消し済み | Granite 4.0 H Micro |
 | 1 日 | GLM 4.7 Flash |
 | 3 日 | Gemma 4 26B |
 | 7 日 | GPT-OSS 20B |

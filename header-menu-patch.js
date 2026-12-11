@@ -187,9 +187,20 @@
     document.body.appendChild(overlay);
   }
 
+  /* 2026-12-11：AI 页在本页弹窗登录。弹窗落到首页的 ?ai_login=1，
+     这里直接转 OAuth（GitHub 已登录时无需重复输密码），回调依旧写同一份 localStorage；
+     回调完成后把结果 postMessage 给 opener 并关窗，AI 页只做监听，不自建第二套 OAuth。 */
+  const SXG_LOGIN_ORIGIN = 'https://dujeongil-galaxy.github.io';
+  const SXG_GITHUB_LOGIN = 'https://shuangxiugou-ai-worker.ovpj01-hk.workers.dev/auth/github';
+
   function checkLoginStatusOnLoad() {
     // 检查 URL 参数里的 star_check
     const urlParams = new URLSearchParams(window.location.search);
+    // AI 页弹窗专用入口：只在本页确实是弹窗时转 OAuth，单独打开首页不受影响。
+    if (urlParams.get('ai_login') === '1' && window.opener && window.opener !== window) {
+      window.location.replace(SXG_GITHUB_LOGIN);
+      return;
+    }
     const starCheck = urlParams.get('star_check');
     const starDays = parseInt(urlParams.get('star_days') || '0');
     const starDate = urlParams.get('star_date') || '未知';
@@ -219,6 +230,20 @@
         message = `你 GitHub 已登录，但还没给本仓库点 Star。\n\n登录GitHub并Star可获取更多额度。`;
       }
       showModal(title, message, '知道了');
+      // 从 AI 页弹窗进来的：把结果回传给 opener（同源白名单），再由 opener 重渲染
+      // 登录态 / 模型档位；延迟关窗，留时间让 postMessage 与本地写入落地。
+      if (window.opener && window.opener !== window) {
+        try {
+          window.opener.postMessage({
+            type: 'sxg-login-done',
+            starCheck: starCheck,
+            starred: localStorage.getItem('sxg_github_has_star') === '1',
+            revoked: localStorage.getItem('sxg_star_revoked') === '1',
+            hasSession: !!localStorage.getItem('sxg_star_session')
+          }, SXG_LOGIN_ORIGIN);
+        } catch (e) {}
+        setTimeout(function () { try { window.close(); } catch (e) {} }, 500);
+      }
       // 清除 URL 参数，避免刷新重复提示
       history.replaceState({}, document.title, window.location.pathname);
     }

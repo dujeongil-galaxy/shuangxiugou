@@ -110,7 +110,7 @@ Star는 첫 번째 점등만 인정합니다. 시스템이 취소를 감지하�
 
 | Star 일수 | Cloudflare 회선 |
 | --- | --- |
-| Star 없음 / 취소했음 | Llama 3.2 3B |
+| Star 없음 / 취소했음 | Granite 4.0 H Micro |
 | 1일 | GLM 4.7 Flash |
 | 3일 | Gemma 4 26B |
 | 7일 | GPT-OSS 20B |

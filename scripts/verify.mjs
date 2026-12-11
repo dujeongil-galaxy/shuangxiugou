@@ -6972,8 +6972,8 @@ section('21c. 首页滑到底部按钮');
       && !/localStorage\.setItem\('sxg_ai_blacklisted'/.test(hmp),
       '旧前端硬拉黑机制（那两个 localStorage key）已彻底移除；AI 页告知按站长授权可直说「拉黑」，首页回调仍禁',
       '把 sxg_ai_blacklisted 等旧 key 写回 → 旧前端硬拉黑复活；首页回调说拉黑 → 撞对外口径');
-    check(/header-menu-patch\.js\?v=21/.test(read('index.html')),
-      '首页脚本内容已变，缓存号 bump 到 v21');
+    check(/header-menu-patch\.js\?v=22/.test(read('index.html')),
+      '首页脚本内容已变，缓存号 bump 到 v22');
     check(/ipNotice/.test(la) && /visitorIp/.test(la) && /个人敏感信息/.test(la)
       && /请求过于频繁将触发短时限流/.test(la) && /请间隔片刻再试/.test(la),
       '安全公告：显示访问 IP + 勿发敏感信息 + 高频只说「触发短时限流、间隔再试」（不谎称封禁）');
@@ -7004,9 +7004,9 @@ section('21c. 首页滑到底部按钮');
         && !/免费额度/.test(read('privacy.html')),
         '§21h-5 对外文案不写「免费」：按钮只留 Cloudflare，无「免费额度/免费开放」',
         '把「免费开放」括号或「免费额度」写回 → 截图里那两处又出现「免费」字样');
-      check(/header-menu-patch\.js\?v=21/.test(read('index.html'))
-        && !/header-menu-patch\.js\?v=20/.test(read('index.html')),
-        '§21h-5 首页补丁脚本内容已变，缓存号 bump 到 v21',
+      check(/header-menu-patch\.js\?v=22/.test(read('index.html'))
+        && !/header-menu-patch\.js\?v=21/.test(read('index.html')),
+        '§21h-5 首页补丁脚本内容已变，缓存号 bump 到 v22',
         '文案/逻辑改了但缓存号没 bump → 老访客浏览器仍读旧弹窗文案');
       // §21h-5a（2026-11-30）：Login GitHub 已登录不再重复跳 OAuth，弹状态窗；
       // 但状态窗必须留「换账号重新登录」出口，否则令牌过期 / 换账号后被锁死。
@@ -7278,7 +7278,7 @@ section('21c. 首页滑到底部按钮');
         // §21h-17：模型档位规则也落在 README（页面同样不公开档位数字）
         const rdmModel = read('README.md');
         check(/模型档位：点亮越久，可用模型越强/.test(rdmModel)
-          && /未 Star \/ 取消过[\s\S]{0,120}Llama 3\.2 3B/.test(rdmModel)
+          && /未 Star \/ 取消过[\s\S]{0,120}Granite 4\.0 H Micro/.test(rdmModel)
           && /30 天[\s\S]{0,80}Llama 4 Scout 17B/.test(rdmModel)
           && !/Qwen3\.5 4B|DeepSeek V3\.2|国内直连线路/.test(rdmModel)
           && /服务端按 Star 天数核验/.test(rdmModel),
@@ -7303,7 +7303,7 @@ section('21c. 首页滑到底部按钮');
         && /if \(hasImage\) return MODEL_VISION\[route\]/.test(la),
         '§21h-17 六档解锁逻辑：天数 0/1/3/7/15/30，未 Star 与撤销锁第 0 档，带图固定视觉模型',
         '删掉档位判定或让 guest 也能选高价模型 → Star 分级作废，白嫖贵模型');
-      check((/@cf\/meta\/llama-3\.2-3b-instruct/.test(la) && /@cf\/zai-org\/glm-4\.7-flash/.test(la)
+      check((/@cf\/ibm-granite\/granite-4\.0-h-micro/.test(la) && /@cf\/zai-org\/glm-4\.7-flash/.test(la)
           && /@cf\/google\/gemma-4-26b-a4b-it/.test(la) && /@cf\/mistralai\/mistral-small-3\.1-24b-instruct/.test(la)
           && /@cf\/meta\/llama-4-scout-17b-16e-instruct/.test(la))
         && !/Qwen\/Qwen3\.5-4B|Qwen\/Qwen3-8B|Qwen\/Qwen3-30B-A3B|deepseek-ai\/DeepSeek-V3\.2/.test(la)
@@ -15563,6 +15563,43 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   const badRoute76 = routeFn76.replace("href=\"' + HOME_URL", "href=\"' + AUTH_URL");
   check(!homeCheckOk(badHome76) && !statusOk(badStatus76) && !routeOk(badRoute76),
     '§76c 故障注入：判据改回本地快照 / 链接改回失效端点后 §76a/§76b 判红');
+
+  /* 2026-12-11：AI 页本页弹窗登录。AI 页只开窗 + 监听；OAuth 仍走首页那套，
+     回调在首页 postMessage 给 opener 并关窗。既不能另起一套 OAuth，
+     也不能把消息发给任意 origin（否则任何窗口都能伪造登录成功）。 */
+  const hmp76 = read('header-menu-patch.js');
+  const popupOk = (la, hmp) => /HOME_URL \+ '\?ai_login=1'/.test(la)
+    && /window\.open\(url, 'sxgGithubLogin'/.test(la)
+    && /addEventListener\('message'/.test(la)
+    && /'sxg-login-done'/.test(la)
+    && /new URL\(HOME_URL\)\.origin/.test(la)
+    && /refreshAfterLogin\(\)/.test(la)
+    && /id="aiLoginBtn"/.test(la)
+    && /模型档位锁在第 0 档/.test(la)
+    && /urlParams\.get\('ai_login'\) === '1'/.test(hmp)
+    && /window\.location\.replace\(SXG_GITHUB_LOGIN\)/.test(hmp)
+    && /postMessage\(\{/.test(hmp)
+    && /\},\s*SXG_LOGIN_ORIGIN\);/.test(hmp)
+    && /window\.close\(\)/.test(hmp);
+  check(popupOk(la76, hmp76),
+    '§76d AI 页弹窗登录：本页开窗 + 同源消息监听；首页 ai_login 直转 OAuth、回调回传并关窗',
+    '少了监听或回传 → 登录后弹窗关了但 AI 页仍锁；postMessage 不限 origin → 任意窗口可伪造登录');
+
+  const badPopupLa = la76.replace("HOME_URL + '?ai_login=1'", "HOME_URL + '?login=1'");
+  const badPopupHmp = hmp76.replace("}, SXG_LOGIN_ORIGIN);", "}, '*');");
+  check(!popupOk(badPopupLa, hmp76) && !popupOk(la76, badPopupHmp),
+    '§76e 故障注入：去掉 ai_login 标记 / postMessage 改 wildcard origin 后 §76d 判红');
+
+  /* 第 0 档模型 2026-11-20 被 CF 下线（410/5028），Worker 统一转 502；
+     guest / revoked 全压第 0 档，所以「一问就 502」是模型下线不是网络问题。 */
+  const worker76 = read('ai-worker/src/worker.js');
+  const stripLineComments = (s) => s.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
+  check(/@cf\/ibm-granite\/granite-4\.0-h-micro/.test(la76)
+    && /@cf\/ibm-granite\/granite-4\.0-h-micro/.test(worker76)
+    && !/@cf\/meta\/llama-3\.2-3b-instruct/.test(stripLineComments(la76))
+    && !/@cf\/meta\/llama-3\.2-3b-instruct/.test(stripLineComments(worker76)),
+    '§76f 第 0 档换成现行 Granite 4.0 H Micro，下线的 llama-3.2-3b 不在生效代码里回潮',
+    '旧 3B 模型回来 → guest / revoked 一提问就 410 → Worker 转成 502 ai-upstream-error');
 }
 
 // ---------- 77. 公益提醒文章移入比亚迪卡片备注栏 / 弹窗永久取消（2026-12-07 站长指令） ----------

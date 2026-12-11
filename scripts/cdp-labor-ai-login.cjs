@@ -1,6 +1,7 @@
-// 【本机专用 · 不挂 CI】labor-ai 登录改走首页的真浏览器验收（2026-12-05）
-// 钉两件事：① 未识别到首页令牌时提示回首页、链接指向首页；
-// ② 有首页令牌时按首页登录识别并进入 full 档。截图落 D:/WorkBuddy-Cache/shots/。
+// 【本机专用 · 不挂 CI】labor-ai 登录态真浏览器验收（2026-12-05，12-11 扩到弹窗）
+// 钉四件事：① 未识别到首页令牌时提示回首页；② 有令牌进入 full 档；
+// ③ 限流档（曾 Star 后取消）说清锁档原因；④ 本页弹窗 URL 与回调消息能让状态实时刷新。
+// 截图落 D:/WorkBuddy-Cache/shots/。
 const { cacheRoot, cacheDir } = require('./_cache-dir.cjs');
 const { spawn } = require('child_process');
 const http = require('http');
@@ -128,6 +129,21 @@ async function shot(ws, name) {
   })()`);
   console.log('FULL=' + JSON.stringify(full));
   await shot(ws, 'shots/labor-ai-login-full.png');
+
+  // ③ 限流档：已登录但撤销过 Star → 说清锁档原因
+  await evalExpr(ws, `localStorage.setItem('sxg_star_session','home-login-token');localStorage.setItem('sxg_github_has_star','1');localStorage.setItem('sxg_star_revoked','1');localStorage.setItem('sxg_star_date','2026-11-01');`);
+  await cdp(ws, 'Page.reload', { ignoreCache: true });
+  await sleep(1600);
+  const revoked = await evalExpr(ws, `(function(){var e=document.getElementById('routeTip');return {text:e?e.innerText:'',tier:starStatus().tier,max:maxModelTier()}})()`);
+  console.log('REVOKED=' + JSON.stringify(revoked));
+
+  // ④ 本页弹窗：拦截 window.open 捕获 URL；模拟首页回调消息后状态刷新
+  await evalExpr(ws, `window.open=function(u){window.__lastOpen=u;return {closed:false,focus:function(){}}};window.fetch=function(u,o){if(String(u).indexOf('/api/check-star')>=0)return Promise.resolve({ok:true,json:function(){return Promise.resolve({status:'starred',starDays:12,starredAtDate:'2026-11-29'})}});return new Promise(function(){})};`);
+  await evalExpr(ws, `document.getElementById('aiLoginBtn').click()`);
+  console.log('POPUP_URL=' + JSON.stringify(await evalExpr(ws, `window.__lastOpen`)));
+  await evalExpr(ws, `localStorage.setItem('sxg_star_session','token2');localStorage.setItem('sxg_github_has_star','1');localStorage.setItem('sxg_star_revoked','0');localStorage.setItem('sxg_star_date','2026-11-29');localStorage.setItem('sxg_star_date','2026-11-29');localStorage.setItem('sxg_star_days','12');window.dispatchEvent(new MessageEvent('message',{origin:'https://dujeongil-galaxy.github.io',data:{type:'sxg-login-done'}}))`);
+  await sleep(900);
+  console.log('AFTER_MSG=' + JSON.stringify(await evalExpr(ws, `(function(){var e=document.getElementById('routeTip');return {text:e?e.innerText:'',tier:starStatus().tier,days:starStatus().days}})()`)));
 
   console.log('PAGEERRORS=' + JSON.stringify(errors));
   await cdp(ws, 'Page.close');

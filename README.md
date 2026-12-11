@@ -110,7 +110,7 @@ Star 只认第一次点亮。系统检测到取消后，即便重新点亮也不
 
 | Star 天数 | Cloudflare 线路 |
 | --- | --- |
-| 未 Star / 取消过 | Llama 3.2 3B |
+| 未 Star / 取消过 | Granite 4.0 H Micro |
 | 1 天 | GLM 4.7 Flash |
 | 3 天 | Gemma 4 26B |
 | 7 天 | GPT-OSS 20B |
