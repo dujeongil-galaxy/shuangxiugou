@@ -2442,6 +2442,62 @@ if (exists('notes.html')) {
       'notes 防搬运故障注入：撤掉失焦 target 判断后断言判红',
       '故障注入失效 → 目录误弹遮挡的回归防线没建起来');
   }
+  // ⑦c（2026-12-11 站长「手机端锁了，单独做 APP，网页版不准访问」）：
+  //     随笔改 Android APP 专用。网页版只允许 PC；移动 / 鸿蒙 UA 全屏硬拦，
+  //     APP 内置版注入 __SXG_NATIVE_APP__ 标记后放行。
+  {
+    const mg = exists('notes-mobile-guard.js') ? read('notes-mobile-guard.js') : '';
+    check(nt.includes('<script src="./notes-mobile-guard.js?v=1"></script>')
+      && mg.includes('window.__SXG_NATIVE_APP__ === true') && mg.includes('return'),
+      'notes 移动端拦截：notes.html 挂 notes-mobile-guard.js?v=1，脚本认 APP 标记放行',
+      '未挂脚本 → 手机网页版能看随笔；误伤 APP 标记 → APP 内也打不开');
+    check(/Android\|iPhone\|iPad\|iPod\|Mobile/.test(mg)
+      && /HarmonyOS\|OpenHarmony\|ArkTS/.test(mg)
+      && /HUAWEI\|Honor/.test(mg)
+      && /data-sxg-mobile-deny/.test(mg)
+      && /appendChild\(box\)/.test(mg),
+      'notes 移动端拦截：移动/鸿蒙 UA 命中即打标藏正文并挂提示卡，PC 放行',
+      '缺鸿蒙特征 → 华为设备仍能看；缺打标 → 正文先闪现');
+    const badMg = ng => ng.replace('window.__SXG_NATIVE_APP__ === true', 'false');
+    check(badMg(mg) !== mg && !/window\.__SXG_NATIVE_APP__ === true/.test(badMg(mg)),
+      'notes 移动端拦截故障注入：撤掉 APP 标记放行后断言判红',
+      '故障注入失效 → APP 豁免回归防线没建起来');
+  }
+  // ⑦d（2026-12-11 Android APP 工程）：壳源码 + 构建脚本必须齐全，
+  //     FLAG_SECURE / 模拟器 / 鸿蒙检测 / 离线内置都要在源码里可查。
+  {
+    const act = exists('android-app/app/src/main/java/com/sxg/notes/MainActivity.java')
+      ? read('android-app/app/src/main/java/com/sxg/notes/MainActivity.java') : '';
+    const mani = exists('android-app/app/src/main/AndroidManifest.xml')
+      ? read('android-app/app/src/main/AndroidManifest.xml') : '';
+    const build = exists('scripts/build-android-assets.mjs')
+      ? read('scripts/build-android-assets.mjs') : '';
+    check(/FLAG_SECURE/.test(act)
+      && /file:\/\/\/android_asset\/notes\.html/.test(act)
+      && /detectDeniedEnvironment\(\)/.test(act)
+      && /ro\.kernel\.qemu/.test(act) && /dev\/qemu_pipe/.test(act),
+      'Android APP：FLAG_SECURE 系统级禁截屏 + 内置 notes.html + 模拟器检测',
+      '缺 FLAG_SECURE → 截屏没被系统拦；缺 qemud 特征 → 模拟器能进');
+    check(/huawei/.test(act) && /honor/.test(act)
+      && /harmony/i.test(act) && /ohos/i.test(act),
+      'Android APP：鸿蒙 / 华为 / 荣耀检测命中即拒绝',
+      '缺鸿蒙特征 → 站长明确拒绝的设备仍能进');
+    check(/excludeFromRecents="true"/.test(mani)
+      && /resizeableActivity="false"/.test(mani)
+      && /allowBackup="false"/.test(mani),
+      'Android APP Manifest：禁最近任务快照 / 禁分屏 / 禁备份',
+      '缺这些属性 → 最近任务列表仍可看到正文缩略图');
+    check(/var PAYLOAD = \\\{/.test(build)
+      && /__SXG_NATIVE_APP__/.test(build)
+      && /notes-mobile-guard/.test(build)
+      && /fs\.writeFileSync\(OUT/.test(build),
+      'Android 构建脚本：从唯一密文源 notes.html 抽取 PAYLOAD 生成自包含 APP assets',
+      '脚本缺失或没去掉外链 → 密文双份不同步 / APP 联网泄露');
+    const badFlag = act.replace(/FLAG_SECURE/g, 'FLAG_KEEP_SCREEN_ON');
+    check(badFlag !== act && !/FLAG_SECURE/.test(badFlag),
+      'Android APP 故障注入：撤掉 FLAG_SECURE 后断言判红',
+      '故障注入失效 → 系统级禁截屏防线没建起来');
+  }
   check(!/以后再说/.test(dp),
     '弹窗已移除「以后再说」按钮',
     '该位置已改为「站长随笔」，两个文案不应并存（注释中提及旧文案不算）');

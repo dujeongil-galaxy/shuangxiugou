@@ -84,3 +84,13 @@ _ccb-*.html
 _ccb-*.css
 _ccb-*.png
 _enc-map.json
+
+# ===== Android APP（2026-12-11）：只提交壳源码，产物与密文 assets 不入库 =====
+# assets/notes.html 由 scripts/build-android-assets.mjs 从唯一密文源 notes.html 生成，
+# 里面含 AES 密文；再入库一份等于密文双份，且体积 1.2MB/每次加密都变。
+android-app/app/src/main/assets/notes.html
+android-app/.gradle/
+android-app/build/
+android-app/app/build/
+android-app/local.properties
+android-app/*.iml
