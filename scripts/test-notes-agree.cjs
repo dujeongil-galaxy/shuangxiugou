@@ -67,9 +67,11 @@ await (async () => {
     d.querySelector('.lock__agree-hint') === null && !HTML.includes('lock__agree-hint'));
   check('★ 统一公告写明「年内上线」且说明故事还在写',
     !!launchNote && /年内上线/.test(launchNote.textContent) && /还有不少故事在写/.test(launchNote.textContent));
-  check('★ 统一公告写清 GitHub Star 持有天数与访问限制（不抄站长原话）',
+  check('★ 统一公告写清 GitHub Star 持有 7 天 + MBTI 全屏截图申请制（不抄站长原话）',
     !!launchNote && /GitHub Star/.test(launchNote.textContent)
-    && /持有天数/.test(launchNote.textContent) && /天数不足/.test(launchNote.textContent));
+    && /持有天数/.test(launchNote.textContent) && /7 天/.test(launchNote.textContent)
+    && /MBTI/.test(launchNote.textContent) && /全屏/.test(launchNote.textContent)
+    && /审核通过/.test(launchNote.textContent));
   check('统一公告用中性色 class，不再挂红色 --hl 样式',
     !!launchNote && !/var\(--hl\)/.test(launchNote.getAttribute('style') || ''));
   dom.window.close();
