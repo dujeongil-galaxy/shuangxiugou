@@ -13,7 +13,7 @@ const TMALL = 'https://' + 'luxiyi.tmall.com/'; // 拼接避免本文件被参�
 // 同日后续口径：淘宝只留裸店址、零参数，陆喜依天猫店同理。
 const PDL_TAOBAO = 'https://n3sf0tqhvhbw60ae2xdq4nodo2g4kxl.taobao.com/';
 const PDL_DOUYIN = 'https://www.douyin.com/user/MS4wLjABAAAANjHa0B-e7JAX89HjRiCnSLRbFYYG3b0wrt7397e7IBA';
-// 2026-11-28 站长新增星巴克卡：落地腾讯应用宝的星巴克 App 官方下载页
+// 2026-12-11 站长：胖东来/星巴克已下架（开关 false），常量与设计图留着可恢复
 const SBX_APP = 'https://sj.qq.com/appdetail/com.starbucks.cn';
 const ART_BRAND = './assets/ad-luxiyi.svg?v=4';
 const ART_PDL = './assets/ad-pangdonglai.svg?v=4';
@@ -108,133 +108,63 @@ function check(label, cond, extra) {
   check('品牌卡小头像仍用 mascot 单一真相源',
     !!avatar && avatar.getAttribute('src') === './assets/luxiyi.jpg',
     avatar && avatar.getAttribute('src'));
-  check('当前在展示 4 张卡（胖东来恢复上架 + 新增星巴克），各挂一张设计图', arts.length === 4,
+  // 2026-12-11 站长：只留 01 陆喜依与 04 虚位以待（01 不知名需强推）。
+  // 胖东来/星巴克用开关下架，DOM 里不该再出现；常量与设计图留着随时可恢复。
+  check('当前只展示 2 张卡（陆喜依 01 / 虚位以待 04），各挂一张设计图', arts.length === 2,
     [...arts].map((x) => x.getAttribute('src')));
-  check('胖东来设计稿引用正确',
-    !!arts[1] && arts[1].getAttribute('src') === ART_PDL);
-  check('星巴克设计稿引用正确',
-    !!arts[2] && arts[2].getAttribute('src') === ART_SBX);
-  check('招商卡设计稿引用正确',
-    !!arts[3] && arts[3].getAttribute('src') === ART_RECRUIT);
+  check('胖东来与星巴克卡已从轮播移除（DOM 里查不到）',
+    !slot.querySelector('.sxg-adslot__card--pdl')
+    && !slot.querySelector('.sxg-adslot__card--sbx'));
+  check('胖东来 / 星巴克设计稿常量仍在（下架靠开关，恢复不用重写）',
+    src.indexOf("var ART_PDL = '" + ART_PDL + "'") !== -1
+    && src.indexOf("var ART_SBX = '" + ART_SBX + "'") !== -1);
+  check('招商卡设计稿引用正确（现在是第 2 张）',
+    !!arts[1] && arts[1].getAttribute('src') === ART_RECRUIT);
 
-  // ─────────── 1b. 胖东来卡：恢复上架 + 真点击弹窗 ───────────
-  console.log('\n--- 1b. 胖东来卡：恢复渲染，点击开居中弹窗 ---');
-  const pdlName = slot.querySelector('.sxg-adslot__card--pdl .sxg-adslot__name');
-  const pdlAvatar = slot.querySelector('.sxg-adslot__card--pdl .sxg-adslot__avatar');
-  const pdlTag = slot.querySelector('.sxg-adslot__card--pdl .sxg-adslot__tag');
-  const pdlBanner = slot.querySelector('.sxg-adslot__card--pdl .sxg-adslot__banner');
-  const pdlCta = slot.querySelector('.sxg-adslot__card--pdl .sxg-adslot__cta');
-  check('胖东来卡恢复渲染（品牌名/头像/标签/整图/CTA 全在）',
-    !!pdlName && !!pdlAvatar && !!pdlTag && !!pdlBanner && !!pdlCta
-    && !!slot.querySelector('.sxg-adslot__card--pdl'));
-  check('下架开关仍在且当前为 true（上下架只改这一处）',
-    /var PDL_ON = true;/.test(src) && /\(PDL_ON \? \(/.test(src) && /\) : ''\) \+/.test(src));
-  check('胖东来品牌名与头像只链站内详情页',
-    !!pdlName && pdlName.getAttribute('href') === PDL_DETAIL
-    && !!pdlAvatar && /pdl\.png$/.test(pdlAvatar.getAttribute('src')));
-  check('源码已无小程序口令常量 / 微信复制链路（旧口径全撤）',
-    (function () {
-      // 历史沿革注释保留决策链（本站惯例），只扫剥掉注释后的真代码
-      const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
-      return !/var PDL_LINK/.test(code) && !/小程序:\/\//.test(code)
-        && !/copySync\(|execCommand\('copy'\)/.test(code)
-        && !/bendibao/.test(code);
-    })());
-  // 文案进图里：劳动者态度（站长 19:48「备注两个字去掉」，可见文案不许再带该前缀）
-  // + 挂上广告位的原因，缺一不可。关键词只认 <text> 可见文案
-  //（aria-label/注释里写满原话也能逃逸断言的坑）。
-  const pdlSvg = read('assets/ad-pangdonglai.svg');
-  const pdlWords = [...pdlSvg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]).join(' ');
-  check('胖东来海报去掉「备注」两字，劳动者态度仍写进图里',
-    !/备注/.test(pdlWords) && /货车司机送货/.test(pdlWords) && /尊重/.test(pdlWords),
-    pdlWords);
-  check('胖东来海报写明这正是挂上公益广告位的原因',
-    /公益广告位的原因/.test(pdlWords) && /善待劳动者/.test(pdlWords));
-  // 「但不得直接把视频链接挂在广告位」——脚本 / 三张海报 / 渲染 DOM 三侧都不许出现
-  // 短链域名。按源码原文扫（含注释）：剥注释的 // 正则会把 https:// 当行注释吃掉
-  // URL 尾巴（故障注入实测静默放行）；域名模式带点，避免误伤 douyin-prompt.css。
-  // 2026-11-27 站长明确要挂抖音主页（www.douyin.com/user/...），所以「零视频链接」
-  // 收窄为「零短视频单链」：v.douyin.com / b23.tv 仍禁止；主页链接允许且只出现在
-  // 弹窗的 sxg-adslot__modal-douyin 里，不进卡片、不进海报。
-  const videoRe = /v\.douyin\.com|b23\.tv/i;
-  check('广告位零短视频单链（主页链接只在弹窗出口，脚本/四张设计图/卡片 DOM 干净）',
-    !videoRe.test(src)
-    && !videoRe.test(read('assets/ad-luxiyi.svg'))
-    && !videoRe.test(read('assets/ad-pangdonglai.svg'))
-    && !videoRe.test(read('assets/ad-starbucks.svg'))
-    && !videoRe.test(read('assets/ad-recruit.svg'))
-    && !videoRe.test(slot.innerHTML)
-    && !/douyin\.com/i.test(slot.innerHTML),
-    '广告位卡片/海报出现了短视频单链或抖音链接');
-
-  // ─────────── 1c. 点击开居中弹窗（真点击，不是只比对字符串） ───────────
-  // 站长 2026-11-27「还是用之前那个风格弹窗吧，既可以推荐去淘宝购物，
-  // 也可以引导用户访问他们的抖音」；2026-11-28 胖东来恢复上架，这条链路重新生效。
-  console.log('\n--- 1c. 点击 CTA 弹出居中弹窗（真点击） ---');
-  const pdlCtaEvt = new window.MouseEvent('click', { bubbles: true, cancelable: true });
-  pdlCta.dispatchEvent(pdlCtaEvt);
-  check('点击 CTA 弹出居中弹窗（不是静默跳走）',
-    !!doc.querySelector('[data-sxg-pdl-modal]')
-    && !!doc.querySelector('[data-sxg-pdl-modal].is-show'));
-  check('点击被 preventDefault（不会自己跳走，等用户在弹窗里选）', pdlCtaEvt.defaultPrevented);
-  const pdlModal = doc.querySelector('[data-sxg-pdl-modal]');
-  const pdlTb = pdlModal && pdlModal.querySelector('.sxg-adslot__modal-taobao');
-  const pdlDy = pdlModal && pdlModal.querySelector('.sxg-adslot__modal-douyin');
-  check('弹窗里淘宝与抖音是两条真 <a>（零参数裸店址 / 官方主页）',
-    !!pdlTb && pdlTb.getAttribute('href') === PDL_TAOBAO
-    && !!pdlDy && pdlDy.getAttribute('href') === PDL_DOUYIN
-    && pdlTb.getAttribute('target') === '_blank' && pdlTb.getAttribute('rel') === 'noopener');
-  check('弹窗有遮罩与 × 两种关闭入口',
-    !!pdlModal.querySelector('.sxg-adslot__modal-mask')
-    && !!pdlModal.querySelector('.sxg-adslot__modal-close'));
-  check('弹窗代码仍在源码里',
+  // ─────────── 1b/1c. 胖东来与星巴克已下架：DOM 不渲染，但实现完整保留 ───────────
+  console.log('\n--- 1b. 胖东来 / 星巴克已下架（开关 false，实现留着可恢复） ---');
+  check('两个下架开关都在且当前为 false（上下架只改这两处）',
+    /var PDL_ON = false;/.test(src) && /var SBX_ON = false;/.test(src)
+    && /\(PDL_ON \? \(/.test(src) && /\(SBX_ON \? \(/.test(src));
+  check('胖东来卡卡片 HTML 未渲染（品牌名/整图/CTA 都查不到）',
+    !slot.querySelector('.sxg-adslot__card--pdl .sxg-adslot__name')
+    && !slot.querySelector('.sxg-adslot__card--pdl .sxg-adslot__banner')
+    && !slot.querySelector('.sxg-adslot__card--pdl .sxg-adslot__cta'));
+  check('星巴克卡卡片 HTML 未渲染',
+    !slot.querySelector('.sxg-adslot__card--sbx .sxg-adslot__name')
+    && !slot.querySelector('.sxg-adslot__card--sbx .sxg-adslot__banner'));
+  check('居中弹窗代码仍在源码里（恢复上架即可用）',
     /function ensureModal\(/.test(src) && /function openModal\(/.test(src)
     && /function bindShare\(/.test(src)
     && /sxg-adslot__modal-taobao/.test(src) && /sxg-adslot__modal-douyin/.test(src)
     && /href="' \+ PDL_TAOBAO \+ '" target="_blank" rel="noopener"/.test(src)
     && /href="' \+ PDL_DOUYIN \+ '" target="_blank" rel="noopener"/.test(src));
-  const codeAd = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
-  check('弹窗文案仍写淘宝店与抖音，且不再出现小程序/口令/微信',
-    !/小程序|口令|微信|复制/.test(codeAd)
-    && /淘宝店/.test(codeAd) && /抖音/.test(codeAd));
-
-  // ─────────── 1d. 星巴克卡（2026-11-28 站长：挂腾讯应用宝 App 下载页） ───────────
-  console.log('\n--- 1d. 星巴克卡：真链接直跳 + 明确告知去向 ---');
-  const sbxCard = slot.querySelector('.sxg-adslot__card--sbx');
-  const sbxBanner = sbxCard && sbxCard.querySelector('.sxg-adslot__banner');
-  const sbxCta = sbxCard && sbxCard.querySelector('.sxg-adslot__cta');
-  const sbxName = sbxCard && sbxCard.querySelector('.sxg-adslot__name');
-  const sbxJump = sbxCard && sbxCard.querySelector('.sxg-adslot__jump');
-  check('星巴克卡在位', !!sbxCard);
-  check('整图是真 <a>，href 指向腾讯应用宝星巴克 App 官方下载页',
-    !!sbxBanner && sbxBanner.tagName === 'A'
-    && sbxBanner.getAttribute('href') === SBX_APP
-    && sbxBanner.getAttribute('target') === '_blank'
-    && sbxBanner.getAttribute('rel') === 'noopener');
-  check('CTA 也是真 <a>，同样指向应用宝下载页',
-    !!sbxCta && sbxCta.tagName === 'A'
-    && sbxCta.getAttribute('href') === SBX_APP
-    && sbxCta.getAttribute('target') === '_blank'
-    && sbxCta.getAttribute('rel') === 'noopener');
-  check('星巴克卡不走弹窗二次确认（学 AD1 陆喜依的路数）',
-    !sbxCard.querySelector('[data-sxg-share]')
-    && !/data-sxg-share/.test(sbxCard.innerHTML));
-  check('品牌名只链站内星巴克详情页',
-    !!sbxName && sbxName.getAttribute('href') === './brand/starbucks.html');
-  check('「点击会跳到哪里」写在可见文案里（卡面跳转说明行 + 域名）',
-    !!sbxJump && /腾讯应用宝/.test(sbxJump.textContent)
-    && /星巴克 App 官方下载页/.test(sbxJump.textContent)
-    && /sj\.qq\.com/.test(sbxJump.textContent)
-    && !!sbxJump.querySelector('a[href="' + SBX_APP + '"]'));
-  check('CTA 文案也写明落地页与新标签页',
-    !!sbxCta && /腾讯应用宝/.test(sbxCta.textContent)
-    && /新标签页打开/.test(sbxCta.textContent));
-  check('aria-label 同样写明去向',
-    !!sbxBanner && /腾讯应用宝/.test(sbxBanner.getAttribute('aria-label'))
-    && /新标签页/.test(sbxBanner.getAttribute('aria-label')));
-  check('海报里也写明「点击将在新标签页打开腾讯应用宝下载页」',
-    /点击将在新标签页打开腾讯应用宝下载页/.test(read('assets/ad-starbucks.svg'))
-    && /点击将在新标签页打开腾讯应用宝下载页/.test(read('assets/ad-starbucks-mobile.svg')));
+  check('星巴克应用宝落地页常量仍在源码里',
+    src.indexOf("var SBX_APP = '" + SBX_APP + "'") !== -1
+    && src.indexOf("var SBX_DETAIL = './brand/starbucks.html'") !== -1);
+  check('源码已无小程序口令常量 / 微信复制链路（旧口径全撤）',
+    (function () {
+      const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+      return !/var PDL_LINK/.test(code) && !/小程序:\/\//.test(code)
+        && !/copySync\(|execCommand\('copy'\)/.test(code)
+        && !/bendibao/.test(code);
+    })());
+  // 海报文件都留着（恢复上架无需重画），文案与零短链口径继续钉死
+  for (const [f, label] of [['assets/ad-pangdonglai.svg', '胖东来'],
+                            ['assets/ad-starbucks.svg', '星巴克']]) {
+    const svg = read(f);
+    const words = [...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]).join(' ');
+    check(label + '设计稿仍在且文案完整（恢复上架可直接用）',
+      words.length > 40 && !/v\.douyin\.com|b23\.tv/i.test(svg));
+  }
+  check('广告位零短视频单链（脚本/四张设计图/卡片 DOM 干净）',
+    !/v\.douyin\.com|b23\.tv/i.test(src)
+    && !/v\.douyin\.com|b23\.tv/i.test(read('assets/ad-luxiyi.svg'))
+    && !/v\.douyin\.com|b23\.tv/i.test(read('assets/ad-pangdonglai.svg'))
+    && !/v\.douyin\.com|b23\.tv/i.test(read('assets/ad-starbucks.svg'))
+    && !/v\.douyin\.com|b23\.tv/i.test(read('assets/ad-recruit.svg'))
+    && !/douyin\.com/i.test(slot.innerHTML),
+    '广告位出现短视频单链或抖音链接');
 
   // ─────────── 1e. 卡面下方新增「排名不分先后」备注行 ───────────
   console.log('\n--- 1e. 广告页下方备注行 ---');
@@ -288,32 +218,20 @@ function check(label, cond, extra) {
   // ─────────── 3. 轮播交互没被改坏 ───────────
   console.log('\n--- 3. 手动切换 / 自动轮播 ---');
   const track = slot.querySelector('.sxg-adslot__track');
-  check('共 4 张广告卡（陆喜依 / 胖东来 / 星巴克 / 招商）',
-    slot.querySelectorAll('.sxg-adslot__card').length === 4);
-  check('4 个圆点且首张高亮',
-    slot.querySelectorAll('.sxg-adslot__dot').length === 4
+  check('共 2 张广告卡（陆喜依 01 / 虚位以待 04）',
+    slot.querySelectorAll('.sxg-adslot__card').length === 2);
+  check('2 个圆点且首张高亮',
+    slot.querySelectorAll('.sxg-adslot__dot').length === 2
     && slot.querySelector('.sxg-adslot__dot').className.indexOf('is-active') !== -1);
   check('初始 transform 为 translateX(0%)', /translateX\(0%\)/.test(track.style.transform),
     track.style.transform);
   next.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
-  check('点「下一张」后滚动到第 2 张（胖东来）', /translateX\(-100%\)/.test(track.style.transform),
+  check('点「下一张」后滚动到第 2 张（虚位以待）', /translateX\(-100%\)/.test(track.style.transform),
     track.style.transform);
   const dots = slot.querySelectorAll('.sxg-adslot__dot');
   check('圆点高亮同步到第 2 个', dots[1].className.indexOf('is-active') !== -1);
-  next.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
-  check('再点「下一张」到第 3 张（星巴克）', /translateX\(-200%\)/.test(track.style.transform),
-    track.style.transform);
-  next.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
-  check('再点「下一张」到第 4 张（虚位以待）', /translateX\(-300%\)/.test(track.style.transform),
-    track.style.transform);
   prev.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
-  check('点「上一张」回到第 3 张', /translateX\(-200%\)/.test(track.style.transform),
-    track.style.transform);
-  prev.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
-  check('再点「上一张」回到第 2 张', /translateX\(-100%\)/.test(track.style.transform),
-    track.style.transform);
-  prev.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
-  check('再点「上一张」回到第 1 张', /translateX\(0%\)/.test(track.style.transform),
+  check('点「上一张」回到第 1 张（陆喜依）', /translateX\(0%\)/.test(track.style.transform),
     track.style.transform);
   check('自动轮播间隔仍是 5 秒', /var AUTOPLAY_MS = 5000/.test(src));
 

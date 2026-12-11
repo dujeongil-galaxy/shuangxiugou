@@ -100,20 +100,21 @@ function check(label, cond, extra) {
   const pics = slot.querySelectorAll('picture');
   const sources = slot.querySelectorAll('source[media="(max-width:480px)"]');
   const arts = slot.querySelectorAll('img.sxg-adslot__art');
-  check('当前在展示的 4 张卡各有一个 <picture>', pics.length === 4, pics.length);
-  check('当前在展示的 4 张卡各有窄屏 <source>', sources.length === 4, sources.length);
-  check('四张桌面原稿仍然挂在 <img src> 上（桌面不受影响）',
-    arts.length === 4
+  // 2026-12-11 站长：胖东来/星巴克下架，只剩 01 陆喜依 + 04 虚位以待两张卡。
+  // 两张手机稿常量与文件都留着（恢复上架直接用），断言按当前展示的 2 张走。
+  check('当前在展示的 2 张卡各有一个 <picture>', pics.length === 2, pics.length);
+  check('当前在展示的 2 张卡各有窄屏 <source>', sources.length === 2, sources.length);
+  check('两张桌面原稿仍然挂在 <img src> 上（桌面不受影响）',
+    arts.length === 2
     && arts[0].getAttribute('src') === './assets/ad-luxiyi.svg?v=4'
-    && arts[1].getAttribute('src') === './assets/ad-pangdonglai.svg?v=4'
-    && arts[2].getAttribute('src') === './assets/ad-starbucks.svg?v=1'
-    && arts[3].getAttribute('src') === './assets/ad-recruit.svg?v=7',
+    && arts[1].getAttribute('src') === './assets/ad-recruit.svg?v=7',
     [...arts].map((x) => x.getAttribute('src')));
-  check('四个 <source> 分别指向对应手机稿',
+  check('胖东来 / 星巴克手机稿常量仍在源码里（下架靠开关，恢复不用重画）',
+    src.indexOf("var ART_PDL_MOBILE = './assets/ad-pangdonglai-mobile.svg?v=3'") !== -1
+    && src.indexOf("var ART_SBX_MOBILE = './assets/ad-starbucks-mobile.svg?v=1'") !== -1);
+  check('两个 <source> 分别指向对应手机稿',
     sources[0] && sources[0].getAttribute('srcset') === './assets/ad-luxiyi-mobile.svg?v=3'
-    && sources[1] && sources[1].getAttribute('srcset') === './assets/ad-pangdonglai-mobile.svg?v=3'
-    && sources[2] && sources[2].getAttribute('srcset') === './assets/ad-starbucks-mobile.svg?v=1'
-    && sources[3] && sources[3].getAttribute('srcset') === './assets/ad-recruit-mobile.svg?v=3',
+    && sources[1] && sources[1].getAttribute('srcset') === './assets/ad-recruit-mobile.svg?v=3',
     [...sources].map((x) => x.getAttribute('srcset')));
   check('海报 <img> 的父节点是 <picture>（结构没退化）',
     [...arts].every((x) => x.parentNode && x.parentNode.tagName === 'PICTURE'));

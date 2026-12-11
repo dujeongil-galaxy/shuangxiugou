@@ -180,10 +180,12 @@
   var ART_RECRUIT_MOBILE = './assets/ad-recruit-mobile.svg?v=3';
   var AUTOPLAY_MS = 5000;
 
-  /* ⑭ 胖东来卡恢复上架（2026-11-28 站长「算了，恢复吧」）：
-     轮播回到 4 张：陆喜依 01/04、胖东来 02/04、星巴克 03/04、招商 04/04。
-     开关仍留着（改回 false 即可再下架），但当前为 true。 */
-  var PDL_ON = true;
+  /* 2026-12-11 站长：公益广告位只留 01 陆喜依与 04 虚位以待，移除 02 胖东来、
+     03 星巴克，因为 01 不太知名需要强推。按 11-27 老做法用开关下架——卡片 HTML、
+     弹窗与两张设计图全部留着，随时能恢复；当前两张开关均为 false，轮播只剩 2 张。
+     编号沿用固定广告位编号 01 / 04，不随在展示张数重编（空号位仍保留编号）。 */
+  var PDL_ON = false;
+  var SBX_ON = false;
 
   /* ⑬ 居中弹窗（照 liangpei-ad.js 2026-11-19 lp-modal 那套风格：
      遮罩 + 白卡 + × / 点遮罩 / Esc 三种关闭；display:none↔flex 硬切换，
@@ -450,31 +452,35 @@
              - 明确告知去向：可见文案三处写明落地页——海报 CTA 下方一行、
                卡片 meta 的说明行、aria-label；不只藏在 title 里。
              - 品牌名与头像只链站内 brand/starbucks.html。 */
-          '<div class="sxg-adslot__card sxg-adslot__card--sbx">' +
-            '<a class="sxg-adslot__banner" href="' + SBX_APP + '" target="_blank" rel="noopener" ' +
-              'aria-label="前往腾讯应用宝，打开星巴克 App 官方下载页（新标签页打开）">' +
-              '<div class="sxg-adslot__art-wrap" data-art-error-text="星巴克 · 官方 App 下载">' +
-                '<picture>' +
-                  '<source media="(max-width:480px)" srcset="' + ART_SBX_MOBILE + '">' +
-                  '<img class="sxg-adslot__art" src="' + ART_SBX + '" ' +
-                    'alt="星巴克 · 官方 App 下载 · 点击前往腾讯应用宝">' +
-                '</picture>' +
+          /* 星巴克卡（2026-12-11 站长移除，开关下架：卡片实现与设计图全留着，
+             恢复上架把 SBX_ON 改回 true 即可）。 */
+          (SBX_ON ? (
+            '<div class="sxg-adslot__card sxg-adslot__card--sbx">' +
+              '<a class="sxg-adslot__banner" href="' + SBX_APP + '" target="_blank" rel="noopener" ' +
+                'aria-label="前往腾讯应用宝，打开星巴克 App 官方下载页（新标签页打开）">' +
+                '<div class="sxg-adslot__art-wrap" data-art-error-text="星巴克 · 官方 App 下载">' +
+                  '<picture>' +
+                    '<source media="(max-width:480px)" srcset="' + ART_SBX_MOBILE + '">' +
+                    '<img class="sxg-adslot__art" src="' + ART_SBX + '" ' +
+                      'alt="星巴克 · 官方 App 下载 · 点击前往腾讯应用宝">' +
+                  '</picture>' +
+                '</div>' +
+              '</a>' +
+              '<div class="sxg-adslot__meta">' +
+                '<img class="sxg-adslot__avatar" src="' + SBX_IMG + '" alt="星巴克">' +
+                '<a class="sxg-adslot__name" href="' + SBX_DETAIL + '" rel="noopener">星巴克</a>' +
+                '<span class="sxg-adslot__mark">公益展示</span>' +
+                '<span class="sxg-adslot__tag">A 级 · 真实双休率 98% · 官方 App</span>' +
+                '<a class="sxg-adslot__cta" href="' + SBX_APP + '" target="_blank" rel="noopener">' +
+                  '点此前往腾讯应用宝下载星巴克 App（新标签页打开）→</a>' +
               '</div>' +
-            '</a>' +
-            '<div class="sxg-adslot__meta">' +
-              '<img class="sxg-adslot__avatar" src="' + SBX_IMG + '" alt="星巴克">' +
-              '<a class="sxg-adslot__name" href="' + SBX_DETAIL + '" rel="noopener">星巴克</a>' +
-              '<span class="sxg-adslot__mark">公益展示</span>' +
-              '<span class="sxg-adslot__tag">A 级 · 真实双休率 98% · 官方 App</span>' +
-              '<a class="sxg-adslot__cta" href="' + SBX_APP + '" target="_blank" rel="noopener">' +
-                '点此前往腾讯应用宝下载星巴克 App（新标签页打开）→</a>' +
-            '</div>' +
-            /* 「点击会跳到哪里」独立成行、放在卡面显眼处：站长 2026-11-28
-               「不要做那种一声不吭的」——落点写明白，不让人猜。 */
-            '<div class="sxg-adslot__jump">点击整张广告图或上面这个按钮，将在新标签页打开' +
-              '<a href="' + SBX_APP + '" target="_blank" rel="noopener">腾讯应用宝 · 星巴克 App 官方下载页</a>' +
-              '（sj.qq.com）。</div>' +
-          '</div>' +
+              /* 「点击会跳到哪里」独立成行、放在卡面显眼处：站长 2026-11-28
+                 「不要做那种一声不吭的」——落点写明白，不让人猜。 */
+              '<div class="sxg-adslot__jump">点击整张广告图或上面这个按钮，将在新标签页打开' +
+                '<a href="' + SBX_APP + '" target="_blank" rel="noopener">腾讯应用宝 · 星巴克 App 官方下载页</a>' +
+                '（sj.qq.com）。</div>' +
+            '</div>'
+          ) : '') +
           '<div class="sxg-adslot__card sxg-adslot__card--recruit">' +
             '<div class="sxg-adslot__art-wrap" data-art-error-text="公益广告位 · 虚位以待">' +
               '<picture>' +

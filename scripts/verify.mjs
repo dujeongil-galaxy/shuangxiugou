@@ -5682,9 +5682,9 @@ section('20q. 推广活动残留清理 + 推广代码保留');
   check(!/<link[^>]*liangpei-ad\.css\?v=18[^>]*>/i.test(idxNoCmt)
     && !/<script[^>]*liangpei-ad\.js\?v=17[^>]*>/i.test(idxNoCmt),
     'index.html 无旧良配活动活跃挂载（旧版本仍只在注释里）');
-  check(/<link[^>]*liangpei-ad\.css\?v=23[^>]*>/i.test(idxNoCmt)
+  check(/<link[^>]*liangpei-ad\.css\?v=24[^>]*>/i.test(idxNoCmt)
     && /<script[^>]*liangpei-ad\.js\?v=22[^>]*>/i.test(idxNoCmt),
-    'index.html 已活跃挂载蚂蚁阿福推广（CSS v23 / JS v22 破缓存）');
+    'index.html 已活跃挂载蚂蚁阿福推广（CSS v24 / JS v22 破缓存）');
   check(exists('liangpei-ad.css') && exists('liangpei-ad.js'),
     '原良配推广文件仍在仓库并复用（不彻底抹除）');
 
@@ -8560,8 +8560,8 @@ section('21c. 首页滑到底部按钮');
     '§33a2 广告位四张设计图首屏预热，且每张的 ?v 与 black-card-adslot.js 里的常量完全一致',
     '预热 URL 与脚本里的实际 URL 不一致 → 白预热，广告位照样「卡片先出来、图还是空的」');
 
-  check(/<script async src="\.\/black-card-adslot\.js\?v=27"><\/script>/.test(idx)
-    && idx.indexOf('black-card-adslot.js?v=27') < idx.indexOf('</head>')
+  check(/<script async src="\.\/black-card-adslot\.js\?v=28"><\/script>/.test(idx)
+    && idx.indexOf('black-card-adslot.js?v=28') < idx.indexOf('</head>')
     && !/script defer src="\.\/black-card-adslot\.js/.test(idx),
     '§33b 广告位补丁在 head 里 async 加载（不再排在第 40 个 defer，也不必等 692KB body 解析完）',
     '广告位补丁退回 defer 队列尾部 → 慢网又要 15 秒才冒出广告位');
@@ -10210,8 +10210,8 @@ section('25. 成功案例专题页（QQ奶奶）');
     '§29h 广告位天猫链接仍是零参数店铺首页，mascot 仍与品牌卡共用单一真相源');
 
   check(exists('scripts/test-adslot.cjs') && /test-adslot\.cjs/.test(wf29)
-    && /black-card-adslot\.js\?v=27/.test(idx29),
-    '§29i 广告位真 DOM 测试存在且挂进 CI，首页脚本已升版防缓存');
+    && /black-card-adslot\.js\?v=28/.test(idx29),
+    '§29i 广告位真 DOM 测试存在且挂进 CI，首页脚本已升 v28 防缓存');
 
   // —— 站长 2026-11-10 晚：胖东来广告卡（首页推荐位） ——
   // 「视频中提到的胖东来对待劳动者的态度，务必备注，这也是为什么挂上广告位的原因，
@@ -10461,8 +10461,8 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
   check((code32.match(/公益广告位/g) || []).length >= 4
     && !/广告位招商中|品牌展示|>广告位</.test(code32)
     && /data-adslot-kind', 'public-welfare'/.test(code32)
-    && /black-card-adslot\.js\?v=27/.test(idx32),
-    '§32b 广告位所有可见文案统一「公益广告位」，旧「广告位招商中」/「品牌展示」清零，?v 升 24');
+    && /black-card-adslot\.js\?v=28/.test(idx32),
+    '§32b 广告位所有可见文案统一「公益广告位」，旧「广告位招商中」/「品牌展示」清零，?v 升 28');
 
   // 站长 2026-11-10 二次纠正「广告图叫你重构，不是让你改成纯文字 / 文字明显重叠」：
   // 文案已全部画进 ad-recruit.svg 的 <text>（与图同坐标系同缩放，结构上不可能叠字），
@@ -10694,8 +10694,8 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
 
   const preload35 = mob35.every(([f, , ver]) =>
     idx35.indexOf('<link rel="preload" as="image" href="./' + f + '?v=' + ver + '" media="(max-width:480px)" />') !== -1);
-  check(preload35 && /black-card-adslot\.js\?v=27/.test(idx35),
-    '§35c 手机三图带 media 预热、?v 与脚本 *_MOBILE 常量一致，首页脚本已升 24（2026-11-27 淘宝入口去推广参数后再 bump）',
+  check(preload35 && /black-card-adslot\.js\?v=28/.test(idx35),
+    '§35c 手机三图带 media 预热、?v 与脚本 *_MOBILE 常量一致，首页脚本已升 28（2026-12-11 移除两张卡后再 bump）',
     '预热漏 media 或 ?v 不一致 → 慢网首帧先出桌面稿再跳手机稿');
 
   check(/function keepClear\(/.test(code35) && /keepClear\(slot\);/.test(code35)
@@ -10798,13 +10798,13 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     && /modalShown/.test(cdp36) && /taobaoHref/.test(cdp36)
     && !/PDL_LINK = '#小程序/.test(t36) && !/PDL_LINK = '#小程序/.test(cdp36)
     && /CHECK '/.test(cdp36)
-    // 2026-11-28 胖东来恢复上架（§45a 那一组）：jsdom 侧回到「卡面渲染这张卡 +
-    // 点击开弹窗」的真点击断言；真渲染验收脚本同步按 4 张卡断言。
-    && /胖东来卡恢复渲染/.test(t36)
-    && /点击 CTA 弹出居中弹窗/.test(t36)
+    // 2026-12-11 站长移除胖东来与星巴克：jsdom 侧改断言「两卡不渲染、实现与弹窗代码保留」；
+    // 真渲染验收脚本同步按 2 张卡断言。
+    && /当前只展示 2 张卡/.test(t36)
+    && /居中弹窗代码仍在源码里/.test(t36)
     && /sxg-adslot__modal-taobao/.test(t36) && /sxg-adslot__modal-douyin/.test(t36),
-    '§36d 胖东来恢复上架后 jsdom 测试回到「卡面渲染 + 真点击弹窗」断言；真渲染验收脚本同步按 4 张卡',
-    '恢复上架却还断言「不渲染」→ 断言与现实脱节；真点击验收删掉 → 没法验');
+    '§36d 胖东来/星巴克移除后 jsdom 测试断言「两卡不渲染、实现保留」；真渲染验收脚本同步按 2 张卡',
+    '移除后还断言「卡面渲染 + 真点击弹窗」→ 断言与现实脱节而无法运行');
 
   check(/不要用同一种风格/.test(rd36) && /两两互异/.test(rd36)
     && /第一张/.test(rd36) && /第二张/.test(rd36)
@@ -10899,7 +10899,7 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     'JEV 条目写成互惠/互挂 → 与「不要求互挂」矛盾');
 
   // ④ 脚本在 index.html 的 ?v 随内容变更 bump，否则浏览器缓存旧脚本（新友链看不到）
-  check(/black-card-adslot\.js\?v=27/.test(idx36f)
+  check(/black-card-adslot\.js\?v=28/.test(idx36f)
     && /friend-links-footer\.js\?v=29/.test(idx36f)
     && /bottom-button\.js\?v=7/.test(idx36f),
     '§36f friend-links-footer.js ?v 已 bump 到 29（友链清单新增 Android 每日打卡提醒）、bottom-button.js 到 7（精准滚动）',
@@ -11004,8 +11004,8 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
   check(/n\.id\s*===\s*['"]sxg-flash-mask['"]/.test(ad36h),
     '§36h keepClear 按 id 排除闪屏遮罩 #sxg-flash-mask（不被当悬浮钮隐藏、整页磨砂不破洞）',
     'keepClear 漏排除闪屏遮罩 → 广告位相交时遮罩被隐藏、磨砂破洞、广告位穿模');
-  check(/black-card-adslot\.js\?v=27/.test(idx36h),
-    '§36h black-card-adslot.js 的 ?v 已 bump 到 24（浏览器缓存旧脚本会吃掉本次修复）',
+  check(/black-card-adslot\.js\?v=28/.test(idx36h),
+    '§36h black-card-adslot.js 的 ?v 已 bump 到 28（浏览器缓存旧脚本会吃掉本次修复）',
     '?v 没 bump → 旧脚本仍带 z-index:9995，修复不生效');
 }
 
@@ -11018,8 +11018,8 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
   check(!/@media \(max-width:480px\)\{\.sxg-adslot__nav\{display:none\}/.test(ad36k),
     '§36k 手机端（≤480px）不再隐藏公益广告位左右翻页箭头（放出 prev/next 按钮）',
     '移动端媒体查询又把 .sxg-adslot__nav 设 display:none → 手机上看不到左右翻页箭头');
-  check(/black-card-adslot\.js\?v=27/.test(idx36k),
-    '§36k black-card-adslot.js 的 ?v 已 bump 到 24（浏览器缓存旧脚本会吃掉本次改动）',
+  check(/black-card-adslot\.js\?v=28/.test(idx36k),
+    '§36k black-card-adslot.js 的 ?v 已 bump 到 28（浏览器缓存旧脚本会吃掉本次改动）',
     '?v 没 bump → 旧脚本仍隐藏手机端箭头，改动不生效');
 }
 
@@ -11172,8 +11172,8 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     /中国大陆/.test(ad36n),
     '§36n 脚注已声明适用范围仅限中国大陆品牌与门店（本站意在改进国内用工状况，不评价境外）',
     '缺「仅限中国大陆」限定 → 读者会以为榜单对境外品牌也作同等评判');
-  check(/black-card-adslot\.js\?v=27/.test(idx36n),
-    '§36n black-card-adslot.js 的 ?v 已 bump 到 24（浏览器缓存旧脚本会吃掉本次脚注）',
+  check(/black-card-adslot\.js\?v=28/.test(idx36n),
+    '§36n black-card-adslot.js 的 ?v 已 bump 到 28（浏览器缓存旧脚本会吃掉本次脚注）',
     '?v 没 bump → 旧脚本无脚注、本次改动不生效');
 }
 
@@ -13437,9 +13437,13 @@ section('43. 公益广告位恢复胖东来 + 新增星巴克 App 卡');
   const maskUrl43 = (s) => s.replace(/https?:\/\/[^\s'"<>)]+/g, 'URL');
   const code43 = maskUrl43(ad43).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
 
-  check(/var PDL_ON = true;/.test(code43) && /\(PDL_ON \? \(/.test(code43) && /\) : ''\) \+/.test(code43),
-    '§45a 胖东来卡由开关控制且当前为 true（站长 11-28「算了，恢复吧」）',
-    '开关丢失或被改成 false → 胖东来广告又下架了，或卡片永久无法上下架');
+  /* 2026-12-11 站长：公益广告位只留 01 陆喜依与 04 虚位以待，移除 02 胖东来与
+     03 星巴克（01 不知名需强推）。两张卡都用开关下架、实现完整保留可恢复。 */
+  check(/var PDL_ON = false;/.test(code43) && /var SBX_ON = false;/.test(code43)
+      && /\(PDL_ON \? \(/.test(code43) && /\(SBX_ON \? \(/.test(code43)
+      && (code43.match(/\) : ''\) \+/g) || []).length >= 2,
+    '§45a 胖东来/星巴克两张卡由开关控制且当前均为 false（站长 12-11 移除，只留 01/04）',
+    '开关丢失或被改回 true → 已移除的两张卡又冒出来，或卡片实现被删无法恢复');
 
   check(/sxg-adslot__card--pdl/.test(ad43) && /data-sxg-share="pdl"/.test(ad43)
       && /function ensureModal\(/.test(code43) && /function bindShare\(/.test(code43),
@@ -13479,10 +13483,10 @@ section('43. 公益广告位恢复胖东来 + 新增星巴克 App 卡');
   check(exists('scripts/test-adslot.cjs') && exists('scripts/test-adslot-mobile.cjs')
       && read('.github/workflows/verify.yml').includes('test-adslot.cjs')
       && read('.github/workflows/verify.yml').includes('test-adslot-mobile.cjs')
-      && /共 4 张广告卡/.test(read('scripts/test-adslot.cjs'))
-      && /胖东来卡恢复渲染/.test(read('scripts/test-adslot.cjs')),
-    '§45g 广告位两个行为测试在 CI，且按「恢复上架后 4 张卡」断言',
-    '测试没跟着改 → 恢复上架后轮播张数对不上');
+      && /共 2 张广告卡/.test(read('scripts/test-adslot.cjs'))
+      && /胖东来与星巴克卡已从轮播移除/.test(read('scripts/test-adslot.cjs')),
+    '§45g 广告位两个行为测试在 CI，且按「移除两卡后仅 01/04 共 2 张」断言',
+    '测试没跟着改 → 轮播张数对不上现实（仍是旧的 4 张口径）');
 
   // —— ⑭ 星巴克卡（站长 2026-11-28：「新增一个星巴克的，挂一下腾讯应用宝的
   //     星巴克 App 下载页面。学 AD1 陆喜依，需要明确告知用户，点击会跳转到哪里，
@@ -15133,9 +15137,9 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   const bar70 = (adCss70.match(/@media\s*\(max-width:\s*1439px\)\s*\{([\s\S]*?)\n\}/) || ['', ''])[1];
 
   // a) 挂载与位置
-  check(/<link[^>]*liangpei-ad\.css\?v=23[^>]*>/i.test(idxNoCmt70)
+  check(/<link[^>]*liangpei-ad\.css\?v=24[^>]*>/i.test(idxNoCmt70)
     && /<script[^>]*liangpei-ad\.js\?v=22[^>]*>/i.test(idxNoCmt70),
-    '§70a 首页活跃挂载蚂蚁阿福推广（CSS v23 / JS v22）');
+    '§70a 首页活跃挂载蚂蚁阿福推广（CSS v24 / JS v22）');
   check(/\.lp-ad\s*\{[^}]*left:\s*16px/.test(wide70)
     && /\.lp-ad\s*\{[^}]*right:\s*auto/.test(wide70)
     && !/\.lp-ad\s*\{[^}]*right:\s*16px/.test(wide70),
@@ -15238,8 +15242,8 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   check(exists('adslot-redesign.js'), '§71a 公益广告位重设计补丁文件存在');
   check(/<script[^>]+src="\.\/adslot-redesign\.js\?v=7"/.test(idx71),
     '§71b 首页活跃挂载重设计补丁（?v=7 破缓存）');
-  check(/<script async src="\.\/black-card-adslot\.js\?v=27"/.test(idx71),
-    '§71c 原 black-card-adslot.js 挂载与版本未动（链接 / 弹窗 / 避让逻辑零改）');
+  check(/<script async src="\.\/black-card-adslot\.js\?v=28"/.test(idx71),
+    '§71c 原 black-card-adslot.js 挂载为 v28 且 async（本次仅下架两卡，链接 / 避让逻辑零改）');
   check(!/z-index/.test(patchCode),
     '§71d 补丁不写 z-index，广告位仍在文档流（§36h 红线不破）');
   check(/sxg-adslot__counter/.test(patch) && /sxg-adslot__details/.test(patch)
@@ -15785,8 +15789,8 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
   const stack80 = read('float-stack-scale.js');
   const readmes80 = [read('README.md'), read('README.en.md'), read('README.ja.md'), read('README.ko.md')];
 
-  check(/black-card-adslot\.js\?v=27/.test(idx80)
-      && /liangpei-ad\.css\?v=23/.test(idx80)
+  check(/black-card-adslot\.js\?v=28/.test(idx80)
+      && /liangpei-ad\.css\?v=24/.test(idx80)
       && /float-stack-scale\.js\?v=10/.test(idx80),
     '§80a 三份改动脚本/样式全部升缓存号，手机旧缓存不会继续隐藏广告或沿用旧竖列顺序');
 
@@ -15829,13 +15833,13 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
     'var parent = h.parent && document.documentElement.contains(h.parent) ? h.parent : document.body;',
     'var parent = document.body;');
   const badZh80 = readmes80[0].replace(/^> \*\*右侧悬浮列版本号规则[^\n]*\n/m, '');
-  const badIdx80 = idx80.replace('black-card-adslot.js?v=27', 'black-card-adslot.js?v=26')
-    .replace('liangpei-ad.css?v=23', 'liangpei-ad.css?v=22')
+  const badIdx80 = idx80.replace('black-card-adslot.js?v=28', 'black-card-adslot.js?v=27')
+    .replace('liangpei-ad.css?v=24', 'liangpei-ad.css?v=23')
     .replace('float-stack-scale.js?v=10', 'float-stack-scale.js?v=9');
   check(!keepSkipOk(badKeep80) && !adCssOk(badCss80) && !order80(badIds80)
       && !moveOut80(badMove80) && !zhRule80(badZh80)
-      && !/black-card-adslot\.js\?v=27/.test(badIdx80)
-      && !/liangpei-ad\.css\?v=23/.test(badIdx80)
+      && !/black-card-adslot\.js\?v=28/.test(badIdx80)
+      && !/liangpei-ad\.css\?v=24/.test(badIdx80)
       && !/float-stack-scale\.js\?v=10/.test(badIdx80),
     '§80e 故障注入：撤避让排除/CSS 兜底、挪版本号、破坏窄屏还原、删 README 规则或回退缓存号后判红');
 }

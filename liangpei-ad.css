@@ -404,7 +404,10 @@
 @media (min-width: 1440px) {
   .lp-ad {
     position: fixed;
-    top: 88px;
+    /* 2026-12-11 站长截图：「广告下来点，差不多在这个位置」。原 top:88px 正好压住
+       顶部导航条（sticky header 底 103px）与黄色提示条；下移到 148px，卡片顶部落在
+       导航条下方约 45px，不再遮挡顶部信息。仅桌面竖排卡受影响，手机吸底条不动。 */
+    top: 148px;
     left: 16px;
     right: auto;
     z-index: 9990;
