@@ -3837,3 +3837,13 @@ verify 新增 §23m 扫两个品牌页 + index 自定义卡 + 备注补丁 + 缓
 **怎么修**：① 写 `scripts/build-android-assets.mjs` 从唯一密文源 `notes.html` 抽取 PAYLOAD，去掉全部外链、内联 shield CSS/JS（用 `JSON.stringify` 注入避免 `</script>` 提前闭合）、注入 `__SXG_NATIVE_APP__` 标记，产物落 `assets/notes.html` 并进 `.gitignore`——git 里永远只有一份密文；② 移动端拦截 `notes-mobile-guard.js` 见 `__SXG_NATIVE_APP__` 标记放行，构建脚本已从 APP assets 去掉该外链，APP 内 WebView 的 Android UA 不会把自己拦掉；③ 故障注入 replace 一律带 `/g`（`act.replace(/FLAG_SECURE/g, ...)`），并断言 `bad !== act && !/FLAG_SECURE/.test(bad)` 双侧都成立。
 
 **判据**：① 凡涉及密文/密钥/凭据，先问「仓库里有几份？」——答案必须是 1，第二份一律改为构建时生成并 gitignore；② WebView assets 里的资源必须自包含（内联或相对路径无 query），任何 `http(s)://` 端点都要在构建脚本里门禁拦下；③ 故障注入的 replace 若目标字符串在源码中出现多次，必须 `/g`，且断言里同时检查「确实改了」和「改后判据不成立」，缺一都是假故障注入。
+
+## 第一百三十二章：sat 令牌里就有 GitHub token；校验器文本会被自己的正则命中（2026-12-12）
+
+**现象**：随笔改纯授权（Star 7 天 + MBTI 全屏截图 + 站长 issue 点标签放权）。要给 APP 申请接口建 issue，直觉是让站长配一个高权限 PAT，但 PAT 权限大、暴露面广。另外全量校验莫名报「旧版天数门槛残留」，扫了半天发现命中的是 verify.mjs 自己的判据正则。
+
+**根因**：① OAuth 回调早就把 access_token 用 `sealSession` 加密进 sat（`{u, uid, t:accessToken, exp}`，AES-GCM），Worker 侧 `openSession` 就能解出 token——用它以**申请者自己身份**建 issue 即可，根本不需要 PAT，也不碰站长账号；② 全局一致性断言把 `scripts/verify.mjs` 列进 liveFiles，而判据正则 `/满\s*7\s*天/` 的字面量文本本身含「满 … 7 … 天」，被同一 `.test()` 命中——校验器检查一下自己的源码，这是自指陷阱；③ Gradle 默认 `-Xmx2048m`，本机内存吃紧时 daemon 直接 OOM crash（`hs_err_pid*.log`）。
+
+**怎么修**：① `/notes/apply` 解 sat 拿 token → `resolveEntitlement` 权威判 Star≥7 天且未 ban → 用该 token POST `/repos/{owner}/{repo}/issues`；② 全局一致性这类「扫源码文本」的断言，liveFiles 必须排除校验器自身（verify.mjs 是检查者，不是被查的生效代码）；③ 构建卡顿/崩溃用 `GRADLE_OPTS="-Xmx1024m -XX:MaxMetaspaceSize=512m"` + `--max-workers=1 --no-daemon` 重试；④ 网页下载引导要能真下到 APK，就得把 `shuangxiugou-notes.apk` 提交进站点根目录（Pages 静态托管），这与「APP assets 产物不入库」不矛盾——前者是分发物、后者是含密文中间产物。
+
+**判据**：① 需要「以用户身份操作 GitHub」时，先查现有 OAuth 令牌里有没有 token，别急着引入新的高权限凭证；② 凡「扫描源码文本」的校验，先确认被扫集合不含校验器自己，否则正则字面量自指判红；③ Webhook 放权必须 HMAC-SHA256 验签 + 定时安全比较，uid 只认 issue 正文里 Worker 写死的 `uid:<数字>`，不认显示名（改名绕过）；④ 解密口令下发必须**先授权后下发**（`/notes/status` 里 `if (allowed && env.NOTES_KEY) out.key = ...`），否则门槛形同虚设。

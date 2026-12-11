@@ -1,3 +1,12 @@
+### feat(notes)：网页改下载引导+移除防截图，APP 接 Star 7 天/MBTI 截图/Issue 放权授权链路（2026-12-12 · 提交 `50cd626` · 00:45:54 +0800）
+
+- 站长口径反转：网页端拦不住系统级截图/OCR，防截图代码全部移除——删 `notes-shield.css/js`、notes.html 里的右键/复制/组合键锁与解密后 shield 注入，正文只留站长隐藏入口自查。
+- 网页版 `notes.html` 整页改「下载 Android APP」引导（`notes-mobile-guard.js?v=2`，`data-sxg-app-gate`），所有访问一律拦；两种放行：APP 内置标记 `__SXG_NATIVE_APP__`、站长隐藏 URL 参数 `?owner=<key>`（key 不进公开文档）。站点附 `shuangxiugou-notes.apk` 供下载。
+- APP 解锁改为**纯授权、不输密码**：GitHub 系统浏览器 OAuth（`?state=app` 分流，回调走 `sxgnotes://auth` 深链接带加密 sat）→ Worker 权威校验 Star≥7 天且未永久撤销 → 上传 MBTI 全屏截图（base64 ≤2MB）申请 → Worker 用申请者 token 在仓库建 issue（正文含 uid、截图）→ 站长点 `approved` 标签 → GitHub Webhook（HMAC-SHA256 验签）写 KV `notes:allow:<uid>` → APP 查 `/notes/status` 拿到下发 key → 内存 AES-GCM 解密。口令只在 Worker secret `NOTES_KEY`，不进 APP 包/仓库。
+- Worker 新增 `/notes/apply`、`/notes/status`、`/webhook/github` 三路由；取消 Star 沿用 `star:revoked:<uid>` 永久拉黑，再 Star 不放行。Android 加深链接 intent-filter、JS bridge（`SxgBridge.openLogin/takeSat`）、`onNewIntent` 收 sat。
+- 校验：verify 反转防截图断言为「已移除」、总闸/授权链路/深链接断言 + 故障注入；新增 `scripts/test-notes-auth-worker.cjs`（21 项，已挂 CI）。CI 口径 2787 项、带 `NOTES_KEY` 全量 2841 项全绿；jsdom 实测总闸三态 4/4。
+- 待站长部署/配置（我无 Cloudflare 凭证）：Worker 需 `npx wrangler@latest deploy`；新增两个 secret `wrangler secret put GITHUB_WEBHOOK_SECRET`、`wrangler secret put NOTES_KEY`（用随笔密码）；仓库 Settings→Webhooks 加 `https://shuangxiugou-ai-worker.ovpj01-hk.workers.dev/webhook/github`，Content type=json、secret 同上，勾选 Issues 事件。
+
 ### feat(notes)：Android 专用 APP 落地（FLAG_SECURE 禁截屏）+ 手机/鸿蒙网页版拦截（2026-12-11 · 提交 `685d939` · 23:16:36 +0800）
 
 - 站长结论：网页侧截图永远拦不住（系统截图/OCR/另一台设备拍照都在浏览器权限外），决定随笔改 Android APP 专用；iOS 搁置（无 `FLAG_SECURE` 等价 API，只能事后通知/遮蔽）；鸿蒙明确拒绝（「问就是讨厌华为」）。
