@@ -1,3 +1,13 @@
+### fix：AI 页 IP 公告加 15 秒总闸与 VPN 引导（2026-12-11 · 提交 `2759dd57`）
+
+- 站长实测：大陆直连**真的会卡在「正在获取你的访问 IP…」**。两处根因：① `cfSupportsVision()` 在响应头到达时就 `clearTimeout`，后面 `await r.json()` 无超时，半截响应体可以永久挂住；② 整条链路没有总闸，单源竞速之外的挂起没人兜底。
+- 修法：3 秒 abort 计时器移到 `finally`，活到 JSON 读完；从发起 CF 探测起启动 15 秒 `ipWatchdog`，超时或全源失败都把公告改写成「请开启 VPN，通过中国香港或其他海外 IP 访问后刷新重试」，并复用上方 VPN 提示链接（`encodeURI` 防注入）。`ipNoticeSettled` 单向闩保证迟到结果不覆盖失败态。CF → ipip → ipify → 未知四级降级保留，成功时安全提示文案不变。
+- 校验：verify 新增 §21h-3d 两项（含故障注入：放宽总闸 / 抹掉 VPN 文案 / 提前清 timer / 撤迟到闩），全量 **2749 项全绿**。
+- 真浏览器（Edge + CDP）：注入「fetch 永不 settle 且不响应 abort」→ 15 秒后公告显示「15 秒超时」+ VPN 引导、`data-ip-source=fail`；屏蔽三个探测端点 → 快速显示「IP 源均不可用」+ 同样引导。截图 `D:/WorkBuddy-Cache/shots/ip-notice-15s-timeout.png`、`D:/WorkBuddy-Cache/shots/ip-notice-blocked.png`，文字完整无拥挤。
+- README 四语及细则原无该流程描述，无需新增；未发现陈旧口径。
+
+---
+
 ### revert: 撤销手机菜单友情链接具名入口（2026-12-11 · 提交 `9ba9fb82`）
 
 - 站长同日改口：「手机端下箭头就是友情链接，菜单里面不单独设置这个按钮」。撤销 `5ea3ba5a` 加的 `#sxg-fab-friendlinks`，`mobile-fab-ball.js` 恢复到加它之前的行为；球下方 ↓ 小圆钮仍是友情链接入口，点它跳页脚 `#friend-links`。

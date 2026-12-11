@@ -9,6 +9,15 @@
 
 ---
 
+### 近期 bug 根因（fix）：大陆直连 AI 页卡在「正在获取你的访问 IP…」（2026-12-11 · 提交 `2759dd57` · 14:32:02 +0800）
+
+- **现象**：站长实测，中国大陆网络直接打开 `labor-ai.html`，公告长期停在「正在获取你的访问 IP…」，用户既看不到安全提示也不知道该换线路。
+- **根因**：① `cfSupportsVision()` 在 `fetch()` 返回响应头后就 `clearTimeout`，随后的 `await r.json()` 失去 abort 保护，半截响应体可永久挂住；② 三个 IP 源虽各有 8 秒超时，但 CF 探测本身或不受 AbortController 约束的 `fetch` 挂起时，整条链路没有总闸，也没有「失败态不可被迟到结果覆盖」的闩。
+- **修法**：3 秒计时器移到 `finally`，活到 JSON 读完；从发起 CF 探测起启动 15 秒 `ipWatchdog`，超时（`15 秒超时`）或全源失败（`IP 源均不可用`）都把公告改写成 VPN 引导——「请开启 VPN，通过中国香港或其他海外 IP 访问后刷新重试」，链接取页面已有 `vpnPromoLink` 并 `encodeURI`；`ipNoticeSettled` 单向闩挡住迟到结果。CF → ipip → ipify → 未知四级降级与成功文案保持原样。
+- **验证**：verify §21h-3d 两项（含故障注入：放宽总闸 / 抹 VPN 文案 / 提前清 timer / 撤迟到闩），全量 2749 项全绿；Edge + CDP 用「fetch 永不 settle 且不响应 abort」复现 15 秒总闸、用 `Network.setBlockedURLs` 复现快速失败，两条路径公告均为 VPN 引导、`data-ip-source=fail`，截图 `D:/WorkBuddy-Cache/shots/ip-notice-15s-timeout.png` / `ip-notice-blocked.png`。
+
+---
+
 ### 近期 bug 根因（fix）：SEO 补的 h1 真显示在页面顶部、Bing 摘要抓走小米案免责长文（2026-12-11 · 提交 `e0f59d61`）
 
 - **现象**：站长圈图两处——① 首页 `#root` 上方多出一行大标题「双休购｜查公司双休评级，避雷单休大小周 996 血汗工厂」，读者以为是重复标题；② Bing 搜「双休购」，`/shuangxiugou` 那条结果的摘要被抓成小米卡备注里的「本案属产品声誉与网络测评范畴，与工时、双休无关，不进入本卡证据链…」，看起来像案件站。

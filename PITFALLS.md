@@ -1,5 +1,11 @@
 # 踩坑与失效模式报告
 
+## 零之前之十、超时计时器别在响应头到达时就清；总闸要从链路起点开始（2026-12-11）
+
+站长实测大陆直连会卡死在 AI 页「正在获取你的访问 IP…」。两个坑叠在一起：① `fetch()` resolve 只代表**响应头到了**，`await r.json()` 读响应体仍可能永远挂住；旧代码在 `fetch` 之后立刻 `clearTimeout`，3 秒 abort 形同虚设。计时器必须留到 JSON 读完（或失败）再在 `finally` 清。② 每个 IP 源各有 8 秒超时，但 CF 能力探测挂起、或 `fetch` 实现不响应 abort 时，整条链路仍没有兜底——必须从「发起探测」就启动 15 秒总闸，并用单向闩拦住迟到结果，否则超时提示会被后来返回的「未知」覆盖。
+
+失败态不能只写「未知」了事：用户需要可执行动作。公告要直接说「请开启 VPN，通过中国香港或其他海外 IP 访问后刷新重试」，链接复用页面已有的 `vpnPromoLink`，不要硬编码第二个推广 URL（`encodeURI` 后再进 `innerHTML`）。CDP 验收技巧：用 `Page.addScriptToEvaluateOnNewDocument` 把 `window.fetch` 替换成永不 settle 的 Promise，才能稳定复现总闸路径；测完记得用返回的 `identifier` 调 `Page.removeScriptToEvaluateOnNewDocument`，否则后续「快速失败」场景会继续被 stub 顶住。另：本机临时静态服务的 `ROOT` 要用 `path.resolve()` 归一化，否则 `fp.startsWith(ROOT)` 会因正反斜杠不一致一律 404。
+
 ## 零之前之九、按 z-index 批量避让会误伤常驻吸底条；搬 DOM 要记原 parent（2026-12-07）
 
 公益广告位的 `keepClear()` 用 z-index 区间 `[1000,9995)` 找悬浮元素，蚂蚁阿福吸底条 `.lp-ad` 正好是 9990：广告位一进视口就被打上 `data-sxg-adslot-avoid`，首屏看着像「卡片没加载」，实际是 CSS 把它隐藏了。避让规则不能只靠 z-index，常驻广告条要按 class 精确排除，并在自身 CSS 里再留一条 `visibility:visible!important` 兜底。另一个坑是把导航面板里的版本号提升为竖列一级节点后，`moveOut()` 仍按旧逻辑一律 `insertBefore` 到 body，切回窄屏就丢在 body 里；`remember()` 必须记下真实 parent，还原时回到导航面板，dock 才能继续 `liftNavItems()`。新增故障注入要覆盖「撤排除 / 撤兜底 / 挪顺序 / 破坏 parent 还原 / 回退缓存号」。
