@@ -1,3 +1,11 @@
+### fix：换掉 CF 已下线第 0 档模型修复 502；AI 页可弹窗登录（2026-12-11 · 提交 `b6e654a5`）
+
+- 根因：Cloudflare 2026-11-20 下线 `@cf/meta/llama-3.2-3b-instruct`（HTTP 410、错误码 5028）。该模型是第 0 档，未登录访客与「曾 Star 后取消」的限流档都被服务端压到这一档，于是所有提问都在上游失败，Worker 统一转成 `502 {"error":"ai-upstream-error"}`。与用户本地 VPN / 线路无关。
+- 修法：第 0 档换为 Cloudflare 现行且更便宜的 `@cf/ibm-granite/granite-4.0-h-micro`（$0.017 / $0.112 每百万 token），前端下拉标签、Worker 白名单、能力探测、README 四语档位表与 Worker 单测同步；旧模型 ID 写成负向断言防回潮。
+- 登录体验：AI 页新增本页弹窗登录按钮，弹窗走首页 `?ai_login=1` 现有 OAuth（GitHub 已登录时可免重复输密码），回调在首页写同一份 localStorage 后 postMessage 给 opener 并关窗；AI 页监听 message/storage 实时重渲染，不自建第二套 OAuth。限流档在页面直接写明「模型档位锁在第 0 档」的原因，不再只显示「已识别登录」让人误以为登录失效。
+- 校验：verify 新增 §76d/§76e/§76f（弹窗、同源消息、模型替换与故障注入）全绿，共 2770 项；Worker 单测 99 项全绿；真浏览器验证未登录 / full / revoked 三态与弹窗 URL、回调消息重渲染。
+- 部署提醒：Worker 源码改动必须 `wrangler deploy` 才生效，仓库 push 只更新静态页；本机无 CF 凭证，部署步骤见 `ai-worker/DEPLOY-教程.md`。
+
 ### fix：左侧推广卡下移避开导航条；公益广告位只留 01/04（2026-12-11 · 提交 `d7c43cae`）
 
 - 站长截图指出桌面左侧「蚂蚁阿福」推广卡顶部压在导航条与黄色提示条上，要求下移到红虚线位置（`liangpei-ad.css` 桌面断点 `top` 88px → 148px）；手机吸底条不受影响。
