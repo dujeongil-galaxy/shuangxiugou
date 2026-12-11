@@ -2407,17 +2407,40 @@ if (exists('notes.html')) {
     && /sxg-notes-unlocked/.test(sj),
     'notes 防搬运：shield JS 拦 PrintScreen / 打印 / 失焦遮蔽 / 会话水印',
     '删掉任一分支 → 对应截图路径又通了');
+  // ⑦b-2（2026-12-11 站长「任意键先锁几秒 + 统一延迟」）：QQ/微信截图快捷键
+  //    按下时窗口未必失焦，单靠 blur 拦不住。任意 keydown 都要遮蔽，且延迟
+  //    必须是单一常量（不能各处写死不同毫秒）。
+  check(/SXG_LOCK_MS\s*=\s*\d+/.test(sj)
+    && (sj.match(/=\s*\d{4,5}\s*;/g) || []).some((x) => x.includes('8000'))
+    && /addEventListener\('keydown'/.test(sj)
+    && /awayByKey\s*=\s*true/.test(sj)
+    && /setTimeout\(function \(\) \{[\s\S]{0,120}?awayByKey\s*=\s*false[\s\S]{0,120}?\}, SXG_LOCK_MS\)/.test(sj),
+    'notes 防搬运：任意键按下先遮蔽，统一延迟常量 SXG_LOCK_MS 到点恢复',
+    '去掉任意键 keydown 或写死多处延迟 → 截图快捷键又通了 / 延迟不一致');
+  // ⑦b-3（2026-12-11「点目录弹遮挡」真因）：window 的 blur/focus 用捕获监听时，
+  //    子元素（目录 <a>、锚点 <h2>）之间换焦点也会被当成窗口失焦，正文闪遮挡。
+  //    必须判断 e.target === window 才算真失焦。
+  check(/window\.addEventListener\('blur', function \(e\) \{[\s\S]{0,60}?if \(e\.target !== window\) return;/.test(sj)
+    && /window\.addEventListener\('focus', function \(e\) \{[\s\S]{0,60}?if \(e\.target !== window\) return;/.test(sj)
+    && /awayByFocus\s*\|\|\s*awayByKey/.test(sj),
+    'notes 防搬运：blur/focus 只认窗口本身，点目录换焦点不再误弹遮挡',
+    '去掉 target 判断 → 点目录项换焦点就闪现「窗口失焦」遮挡');
   check(nt.includes('./notes-shield.css?v=1')
+    && nt.includes('./notes-shield.js?v=2')
     && nt.includes('var shieldCss') && nt.includes('var shieldJs')
     && nt.includes('out = out.replace') && nt.includes('document.write(out)')
     && /data-sxg-notes-unlocked/.test(nt),
-    'notes 防搬运：解密后注入 shield CSS/JS 再 document.write（原监听随换页消失）',
-    '只写在锁屏页 → 解锁后监听全没了，加固形同虚设');
+    'notes 防搬运：解密后注入 shield CSS/JS v2 再 document.write（原监听随换页消失）',
+    '只写在锁屏页或脚本没升 v2 → 解锁后监听全没了 / 访客还吃旧缓存');
   {
     const bad = nt.replace('notes-shield.css?v=1', 'notes-shield.css?v=0');
     check(bad !== nt && !/notes-shield\.css\?v=1/.test(bad),
       'notes 防搬运故障注入：撤掉 shield 挂载后注入断言判红',
       '故障注入失效 → 防搬运锁是摆设');
+    const bad2 = sj.replace(/if \(e\.target !== window\) return;/g, "/* target check removed */");
+    check(bad2 !== sj && !/if \(e\.target !== window\) return;/.test(bad2),
+      'notes 防搬运故障注入：撤掉失焦 target 判断后断言判红',
+      '故障注入失效 → 目录误弹遮挡的回归防线没建起来');
   }
   check(!/以后再说/.test(dp),
     '弹窗已移除「以后再说」按钮',

@@ -471,7 +471,7 @@
         // 失焦遮蔽/会话水印。系统级截图与 OCR 挡不住，但能拦的入口一个都不留。
         var shieldCss = '<link rel="stylesheet" href="./notes-shield.css?v=1">';
         var shieldJs = '<script>document.body.setAttribute("data-sxg-notes-unlocked","1");<\/script>'
-          + '<script src="./notes-shield.js?v=1"><\/script>';
+          + '<script src="./notes-shield.js?v=2"><\/script>';
         var out = decrypted;
         if (/<\/head>/i.test(out)) out = out.replace(/<\/head>/i, shieldCss + '<\/head>');
         else out = shieldCss + out;
