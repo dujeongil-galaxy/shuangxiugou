@@ -6931,6 +6931,19 @@ section('21c. 首页滑到底部按钮');
   //   revoked 曾Star后取消 5次/小时+附件仍开（额外权益不恢复）
   {
     const la = read('labor-ai.html');
+    // §21h-1a（2026-12-11 站长实测）：批量插「查看源码」按钮时把裸 HTML 写进了
+    // openImageZoom 的 JS 字符串（+ '<!-- SRC-BTN:START --> 后直接换行），整段内联脚本
+    // SyntaxError → 顶部 IP 公告的 15 秒总闸和 VPN 引导根本没注册，永远停在「正在获取」。
+    // 静态文案断言发现不了它，必须直接校验内联脚本语法。
+    {
+      const inlineCode = (la.match(/<script>\n([\s\S]*?)\n<\/script>/) || [,''])[1];
+      check(inlineCode.length > 1000 && nodeSyntaxCheck(inlineCode) !== 'bad',
+        '§21h-1a labor-ai 内联脚本语法有效（批量插标记不得打断 JS 字符串）',
+        '内联脚本 SyntaxError → 整页 JS 不执行，IP 公告卡在「正在获取」、AI 功能全废');
+      check(!/\+ '<!-- SRC-BTN:START -->\s*\n/.test(la),
+        '§21h-1a 「查看源码」标记必须包成合法 JS 字符串，不得裸插换行',
+        '批量脚本再次裸插 HTML → 语法错误回归，页面再次卡死');
+    }
     const hmp = read('header-menu-patch.js');
     check(/sxg_github_logged_in/.test(la) && /sxg_github_has_star/.test(la)
       && /RATE_FULL = 20/.test(la) && /RATE_GUEST = 5/.test(la) && /RATE_REVOKED = 5/.test(la)
