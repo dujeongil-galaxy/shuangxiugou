@@ -7901,6 +7901,41 @@ section('21c. 首页滑到底部按钮');
       && /ip !== '未知' \? succeed\(\{ ip: ip, source: 'ipify' \}\) : fail\(\)/.test(la),
       'IP 降级有格式白名单校验 + 两个源都「失败才让位」（防注入/防假成功覆盖真 IP）',
       '无格式校验 → 第三方响应可注入 HTML；失败源误判成功 → 覆盖可用 IP');
+    // §21h-3d（2026-12-11 站长实测）：大陆直连会真卡在「正在获取你的访问 IP…」。
+    // 15 秒总闸从 CF 探测发起就开始计时，超时/全源失败都改写公告为 VPN（中国香港/海外 IP）引导；
+    // 迟到的异步结果不许覆盖失败态。CF 探测的 3 秒 abort 计时器必须活到 JSON 读完。
+    {
+      const bootBlock = (la.match(/var IP_NOTICE_TIMEOUT_MS = 15000;[\s\S]*?cfSupportsVision\(\)\.then\(renderIpNotice, renderIpNotice\);/) || [''])[0];
+      const cfBody = (la.match(/async function cfSupportsVision\(\)\{[\s\S]*?\n\}/) || [''])[0];
+      const failBody = (la.match(/function writeIpFailure\(reason\)\{[\s\S]*?\n\}/) || [''])[0];
+      const noticeBody = (la.match(/async function renderIpNotice\(\)\{[\s\S]*?\n\}/) || [''])[0];
+      const okDeadline = (s) => /IP_NOTICE_TIMEOUT_MS = 15000/.test(s)
+        && /var ipWatchdog = setTimeout\(function\(\)\{ ipNoticeFail\('15 秒超时'\); \}, IP_NOTICE_TIMEOUT_MS\)/.test(s)
+        && s.indexOf('var ipWatchdog') < s.indexOf('cfSupportsVision().then');
+      const okGuide = (s) => /classList\.add\('ip-fail'\)/.test(s)
+        && /data-ip-source', 'fail'/.test(s)
+        && /请开启 VPN/.test(s) && /中国香港或其他海外 IP/.test(s)
+        && /刷新页面重试/.test(s) && /vpnPromoLink/.test(s) && !/未知/.test(s);
+      const okCf = (s) => /setTimeout\(function\(\)\{ ctl\.abort\(\); \}, 3000\)/.test(s)
+        && /var j = await r\.json\(\);/.test(s)
+        && s.indexOf('var j = await r.json();') < s.indexOf('finally{ if (timer) clearTimeout(timer); }')
+        && /finally\{ if \(timer\) clearTimeout\(timer\); \}/.test(s);
+      const okNotice = (s) => /if \(ipNoticeSettled\) return/.test(s)
+        && /clearTimeout\(ipWatchdog\)/.test(s)
+        && /writeIpFailure\('IP 源均不可用'\)/.test(s)
+        && /请求过于频繁将触发短时限流/.test(s);
+      check(okDeadline(bootBlock) && okGuide(failBody) && okCf(cfBody) && okNotice(noticeBody)
+        && /\.ip-notice\.ip-fail\{background:#fff4e5/.test(la),
+        '§21h-3d IP 公告 15 秒总闸 + 失败态 VPN（中国香港/海外 IP）引导 + CF 探测计时器活到 JSON 读完',
+        '只靠 3s/8s 单源超时或提前清 timer → 大陆直连仍卡「正在获取」，用户不知道要换线路');
+      check(okDeadline(bootBlock.replace('IP_NOTICE_TIMEOUT_MS = 15000', 'IP_NOTICE_TIMEOUT_MS = 30000')) === false
+        && okGuide(failBody.replace('请开启 VPN', '请稍等片刻')) === false
+        && okCf(cfBody.replace('var j = await r.json();', 'if (timer) clearTimeout(timer);\n    var j = await r.json();')
+          .replace('finally{ if (timer) clearTimeout(timer); }', '')) === false
+        && okNotice(noticeBody.replace('if (ipNoticeSettled) return;', '')) === false,
+        '§21h-3d 故障注入：放宽总闸 / 抹掉 VPN 引导 / 撤迟到闩后断言判红',
+        '故障注入仍全绿 → 15 秒与 VPN 提示断言是摆设');
+    }
     // 全局一致：生效代码里不许残留旧的「按天数才能开国内线路」口径（历史 CHANGELOG / 最近更新是留痕，不改）
     {
       const liveFiles = ['labor-ai.html', 'header-menu-patch.js', 'ai-worker/src/worker.js',
