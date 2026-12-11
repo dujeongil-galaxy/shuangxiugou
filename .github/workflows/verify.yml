@@ -268,6 +268,10 @@ jobs:
       - name: 笔记锁屏同意门测试
         run: node scripts/test-notes-agree.cjs
 
+      # Notes APP 授权链路（webhook 验签 / 放权写 KV / Star 7 天 / 永久拉黑）：桩 fetch 不联网。
+      - name: 笔记授权链路测试
+        run: node scripts/test-notes-auth-worker.cjs
+
       # 品牌 LOGO 加密容器（2026-11-05）：真 .enc + logo-vault.js 源码口令
       # 解出 59 张 PNG（magic 抽验），load 成功回填 / 失败恢复文字、幂等、
       # adopt 排队，index.html 侧 enc: 配置与脚本接线断言。

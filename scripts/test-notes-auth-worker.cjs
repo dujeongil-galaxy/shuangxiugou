@@ -1,0 +1,286 @@
+/* ==========================================================================
+   test-notes-auth-worker.cjs —— Notes APP 授权链路单测（不联网，桩 GitHub / KV）
+   --------------------------------------------------------------------------
+   覆盖：
+     ① webhook HMAC-SHA256 验签：签名对放行、签名错 401、未配 secret 503
+     ② issues labeled approved → 写 KV notes:allow:<uid>=1
+     ③ issues unlabeled approved → 删 KV allow 键
+     ④ 非 issues 事件 / 非 approved 标签 / 无 uid → ignored / 422
+     ⑤ uid 从 issue 正文 uid:<数字> 解析，不认显示名
+     ⑥ /notes/status：解 sat 得 uid，返回 KV 授权状态
+     ⑦ /notes/apply：Star 不足 7 天拒、已 ban 拒、无截图拒、已 approved 不重复建
+     ⑧ /notes/apply 成功路径：桩 fetch 建 issue，写 pending，返回 pending
+   ========================================================================== */
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const ROOT = path.join(__dirname, '..');
+const WORKER_SRC = fs.readFileSync(path.join(ROOT, 'ai-worker/src/worker.js'), 'utf8');
+
+let passed = 0, failed = 0;
+function check(name, cond, detail) {
+  if (cond) { passed++; console.log('  ✓ ' + name); }
+  else { failed++; console.log('  ✗ ' + name + (detail !== undefined ? ' → ' + JSON.stringify(detail) : '')); }
+}
+
+function loadWorker() {
+  const src = WORKER_SRC.replace('export default', 'module.exports =');
+  const mod = { exports: null };
+  const fn = new Function('module', 'exports', 'globalThis', src);
+  fn(mod, mod.exports, globalThis);
+  return mod.exports;
+}
+
+// Node 18+ 有 globalThis.crypto.webcrypto；老版本补一个
+if (!globalThis.crypto || !globalThis.crypto.subtle) {
+  globalThis.crypto = require('crypto').webcrypto;
+}
+
+const SECRET = 'test-webhook-secret';
+const SESSION_SECRET = 'test-session-secret';
+
+function makeKv() {
+  const store = new Map();
+  return {
+    store,
+    get: async (k) => store.has(k) ? store.get(k) : null,
+    put: async (k, v) => { store.set(k, String(v)); },
+    delete: async (k) => { store.delete(k); },
+  };
+}
+
+function makeEnv(opts = {}) {
+  return {
+    GITHUB_WEBHOOK_SECRET: opts.noWebhookSecret ? undefined : SECRET,
+    STAR_SESSION_SECRET: opts.noSessionSecret ? undefined : SESSION_SECRET,
+    STAR_RECORD: opts.noKv ? undefined : (opts.kv || makeKv()),
+    blockedFetch: opts.blockedFetch || false,
+    fetchCalls: [],
+  };
+}
+
+const WEBHOOK_URL = 'https://ai.example.workers.dev/webhook/github';
+
+function sign(secret, raw) {
+  return 'sha256=' + crypto.createHmac('sha256', secret).update(raw).digest('hex');
+}
+
+function webhookReq(raw, sig, event) {
+  return new Request(WEBHOOK_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Hub-Signature-256': sig,
+      'X-GitHub-Event': event || 'issues',
+    },
+    body: raw,
+  });
+}
+
+function issuePayload(action, labelName, body) {
+  return JSON.stringify({
+    action,
+    label: { name: labelName },
+    issue: { body: body || 'uid:12345\n@someone' },
+  });
+}
+
+// 造一个合法 sat（AES-GCM 加密 {u,uid,t,exp}）——复用 worker 内部 sealSession 的等价实现
+async function makeSat(uid, username, accessToken) {
+  const enc = new TextEncoder();
+  const keyRaw = await crypto.subtle.digest('SHA-256', enc.encode(SESSION_SECRET));
+  const key = await crypto.subtle.importKey('raw', keyRaw, { name: 'AES-GCM' }, false, ['encrypt']);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const payload = JSON.stringify({
+    u: username, uid, t: accessToken, exp: Date.now() + 86400000,
+  });
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(payload)));
+  const merged = new Uint8Array(iv.length + ct.length);
+  merged.set(iv, 0); merged.set(ct, iv.length);
+  let s = '';
+  for (const b of merged) s += String.fromCharCode(b);
+  return Buffer.from(s, 'binary').toString('base64url');
+}
+
+function jsonReq(path, body) {
+  return new Request('https://ai.example.workers.dev' + path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Origin': 'null' },
+    body: JSON.stringify(body),
+  });
+}
+
+// 桩全局 fetch：apply 需要的 GitHub API 调用走这里；返回可配置
+function withFetchStub(handler, fn) {
+  const orig = globalThis.fetch;
+  globalThis.fetch = handler;
+  return Promise.resolve().then(fn).finally(() => { globalThis.fetch = orig; });
+}
+
+// 造一个合法 1x1 png data URL（走 MIME 判定，不打真实图片校验）
+const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==';
+
+async function main() {
+  const worker = loadWorker();
+  console.log('\n=== Notes APP 授权链路单测 ===\n');
+
+  // ---- Webhook 验签 ----
+  {
+    const env = makeEnv();
+    const raw = issuePayload('labeled', 'approved');
+    const res = await worker.fetch(webhookReq(raw, sign(SECRET, raw), 'issues'), env);
+    const data = await res.json();
+    check('webhook 签名正确 → 200 approved', res.status === 200 && data.status === 'approved' && data.uid === '12345', { status: res.status, data });
+    check('labeled approved → KV 写入 notes:allow:12345=1', env.STAR_RECORD.store.get('notes:allow:12345') === '1', env.STAR_RECORD.store);
+  }
+  {
+    const env = makeEnv();
+    const raw = issuePayload('labeled', 'approved');
+    const res = await worker.fetch(webhookReq(raw, sign('wrong-secret', raw), 'issues'), env);
+    check('webhook 签名错误 → 401 bad-signature', res.status === 401, res.status);
+    check('签名错误不写 KV', env.STAR_RECORD.store.size === 0, env.STAR_RECORD.store);
+  }
+  {
+    const env = makeEnv({ noWebhookSecret: true });
+    const raw = issuePayload('labeled', 'approved');
+    const res = await worker.fetch(webhookReq(raw, sign(SECRET, raw), 'issues'), env);
+    check('未配 webhook secret → 503', res.status === 503, res.status);
+  }
+  {
+    const env = makeEnv();
+    const kv = env.STAR_RECORD;
+    kv.store.set('notes:allow:12345', '1');
+    const raw = issuePayload('unlabeled', 'approved');
+    const res = await worker.fetch(webhookReq(raw, sign(SECRET, raw), 'issues'), env);
+    const data = await res.json();
+    check('unlabeled approved → 200 revoked', res.status === 200 && data.status === 'revoked', { status: res.status, data });
+    check('unlabeled approved → 删除 KV allow 键', !kv.store.has('notes:allow:12345'), kv.store);
+  }
+  {
+    const env = makeEnv();
+    const raw = issuePayload('labeled', 'documentation');
+    const res = await worker.fetch(webhookReq(raw, sign(SECRET, raw), 'issues'), env);
+    const data = await res.json();
+    check('非 approved 标签 → ignored，不写 KV', data.status === 'ignored-label' && env.STAR_RECORD.store.size === 0, { data, kv: env.STAR_RECORD.store });
+  }
+  {
+    const env = makeEnv();
+    const raw = issuePayload('opened', 'approved');
+    const res = await worker.fetch(webhookReq(raw, sign(SECRET, raw), 'issues'), env);
+    const data = await res.json();
+    check('非 labeled/unlabeled action → ignored', data.status === 'ignored', data);
+  }
+  {
+    const env = makeEnv();
+    const raw = issuePayload('labeled', 'approved', 'no uid here');
+    const res = await worker.fetch(webhookReq(raw, sign(SECRET, raw), 'issues'), env);
+    check('issue 正文无 uid → 422', res.status === 422, res.status);
+  }
+  {
+    const env = makeEnv();
+    const raw = issuePayload('labeled', 'approved');
+    const res = await worker.fetch(webhookReq(raw, sign(SECRET, raw), 'push'), env);
+    const data = await res.json();
+    check('非 issues 事件 → ignored', data.status === 'ignored' && data.event === 'push', data);
+  }
+
+  // ---- status ----
+  {
+    const sat = await makeSat('12345', 'tester', 'gh-token');
+    const env = makeEnv();
+    env.STAR_RECORD.store.set('notes:allow:12345', '1');
+    const res = await worker.fetch(jsonReq('/notes/status', { sat }), env);
+    const data = await res.json();
+    check('/notes/status 已授权 → approved:true', data.approved === true && data.uid === '12345', data);
+  }
+  {
+    const sat = await makeSat('99999', 'tester', 'gh-token');
+    const env = makeEnv();
+    const res = await worker.fetch(jsonReq('/notes/status', { sat }), env);
+    const data = await res.json();
+    check('/notes/status 未授权 → approved:false', data.approved === false, data);
+  }
+  {
+    const env = makeEnv({ noSessionSecret: true });
+    const res = await worker.fetch(jsonReq('/notes/status', { sat: 'x' }), env);
+    check('/notes/status 未配 session secret → 503', res.status === 503, res.status);
+  }
+
+  // ---- apply ----
+  const stubStar = (days, starred = true) => async (url, opts) => {
+    const u = String(url);
+    if (u.includes('/user/starred/')) return { status: starred ? 204 : 404, ok: starred, json: async () => ({}) };
+    if (u === 'https://api.github.com/user') return { status: 200, ok: true, json: async () => ({ login: 'tester' }) };
+    if (u.includes('/repos/') && u.includes('/stargazers')) {
+      const iso = new Date(Date.now() - days * 86400000).toISOString();
+      return { status: 200, ok: true, json: async () => [{ user: { login: 'tester' }, starred_at: iso }] };
+    }
+    if (u.includes('/repos/') && u.endsWith('/issues') && opts && opts.method === 'POST') {
+      return { status: 201, ok: true, json: async () => ({ number: 42, html_url: 'https://github.com/.../issues/42' }) };
+    }
+    if (u.includes('/repos/') && !u.includes('/issues')) {
+      return { status: 200, ok: true, json: async () => ({ stargazers_count: 17 }) };
+    }
+    return { status: 404, ok: false, json: async () => ({}) };
+  };
+
+  await withFetchStub(stubStar(3), async () => {
+    const sat = await makeSat('12345', 'tester', 'gh-token');
+    const env = makeEnv();
+    const res = await worker.fetch(jsonReq('/notes/apply', { sat, mbtiShot: PNG, mbtiType: 'INTJ-A' }), env);
+    const data = await res.json();
+    check('/notes/apply Star 仅 3 天 → 403 star-days-not-enough', data.error === 'star-days-not-enough' && data.starDays === 3, data);
+  });
+
+  await withFetchStub(stubStar(9), async () => {
+    const sat = await makeSat('12345', 'tester', 'gh-token');
+    const env = makeEnv();
+    env.STAR_RECORD.store.set('star:revoked:12345', '1');
+    const res = await worker.fetch(jsonReq('/notes/apply', { sat, mbtiShot: PNG }), env);
+    const data = await res.json();
+    check('/notes/apply 已 ban → 403 star-revoked-banned', data.error === 'star-revoked-banned', data);
+  });
+
+  await withFetchStub(stubStar(9), async () => {
+    const sat = await makeSat('12345', 'tester', 'gh-token');
+    const env = makeEnv();
+    const res = await worker.fetch(jsonReq('/notes/apply', { sat }), env);
+    const data = await res.json();
+    check('/notes/apply 无 MBTI 截图 → 400 mbti-shot-required', data.error === 'mbti-shot-required', data);
+  });
+
+  await withFetchStub(stubStar(9), async () => {
+    const sat = await makeSat('12345', 'tester', 'gh-token');
+    const env = makeEnv();
+    env.STAR_RECORD.store.set('notes:allow:12345', '1');
+    const res = await worker.fetch(jsonReq('/notes/apply', { sat, mbtiShot: PNG }), env);
+    const data = await res.json();
+    check('/notes/apply 已授权 → 直接 approved 不重复建 issue', data.status === 'approved', data);
+  });
+
+  await withFetchStub(stubStar(9), async () => {
+    const sat = await makeSat('12345', 'tester', 'gh-token');
+    const env = makeEnv();
+    const res = await worker.fetch(jsonReq('/notes/apply', { sat, mbtiShot: PNG, mbtiType: 'INTJ-A' }), env);
+    const data = await res.json();
+    check('/notes/apply 成功 → 201 pending issue 42', res.status === 201 && data.status === 'pending' && data.issue === 42, { status: res.status, data });
+    check('/notes/apply 成功 → 写 pending KV', env.STAR_RECORD.store.get('notes:pending:12345') === '42', env.STAR_RECORD.store);
+  });
+
+  await withFetchStub(stubStar(9), async () => {
+    const sat = await makeSat('12345', 'tester', 'gh-token');
+    const env = makeEnv();
+    env.STAR_RECORD.store.set('notes:pending:12345', '42');
+    const res = await worker.fetch(jsonReq('/notes/apply', { sat, mbtiShot: PNG }), env);
+    const data = await res.json();
+    check('/notes/apply 已有 pending → 复用 issue 42（不刷屏）', data.status === 'pending' && data.issue === 42, data);
+  });
+
+  console.log('\n========== 结果：' + passed + ' 项通过，' + failed + ' 项失败 ==========');
+  process.exit(failed ? 1 : 0);
+}
+
+main().catch((e) => { console.error(e); process.exit(1); });

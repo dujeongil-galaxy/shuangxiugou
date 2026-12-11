@@ -3,12 +3,15 @@ package com.sxg.notes;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.res.Configuration;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -32,6 +35,9 @@ import java.util.Locale;
 public class MainActivity extends Activity {
 
     private WebView webView;
+    private String pendingSat = "";
+    private static final String OAUTH_URL =
+            "https://shuangxiugou-ai-worker.ovpj01-hk.workers.dev/auth/github?state=app";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -50,7 +56,51 @@ public class MainActivity extends Activity {
         webView = new WebView(this);
         setContentView(webView);
         configureWebView(webView);
+        // 冷启动也是从 OAuth 深链接回来时，先收下 sat 再加载页面。
+        collectAuthFromIntent(getIntent());
         webView.loadUrl("file:///android_asset/notes.html");
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        collectAuthFromIntent(intent);
+        if (webView != null) injectSatToPage();
+    }
+
+    /** 从 sxgnotes://auth?... 深链接里取 sat，不外泄、不写磁盘。 */
+    private void collectAuthFromIntent(Intent intent) {
+        if (intent == null || intent.getData() == null) return;
+        Uri data = intent.getData();
+        if (!"sxgnotes".equalsIgnoreCase(data.getScheme())) return;
+        String sat = data.getQueryParameter("sat");
+        if (!TextUtils.isEmpty(sat)) pendingSat = sat;
+    }
+
+    /** 把 sat 通过 JS 注入内置页内存（不落 localStorage，避免明文 token 落盘）。 */
+    private void injectSatToPage() {
+        if (webView == null || TextUtils.isEmpty(pendingSat)) return;
+        final String safe = pendingSat.replace("\\", "\\\\").replace("'", "\\'");
+        webView.evaluateJavascript(
+                "window.__SXG_SAT__='" + safe + "';"
+                        + "if(window.onSxgAuth)window.onSxgAuth(window.__SXG_SAT__);", null);
+    }
+
+    /** JS bridge：页面点「GitHub 登录」时打开系统浏览器走 OAuth。 */
+    public class SxgBridge {
+        @JavascriptInterface
+        public void openLogin() {
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(OAUTH_URL));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        }
+        @JavascriptInterface
+        public String takeSat() {
+            String s = pendingSat;
+            pendingSat = "";
+            return s == null ? "" : s;
+        }
     }
 
     /** 返回拒绝原因；返回 null 表示环境允许。 */
@@ -106,7 +156,10 @@ public class MainActivity extends Activity {
         s.setSavePassword(false);
         s.setSaveFormData(false);
 
-        // 禁长按选中与文本选择（与网页 shield 双保险）
+        // JS bridge：内置页用它打开系统浏览器 OAuth、取回回调 sat。
+        wv.addJavascriptInterface(new SxgBridge(), "SxgBridge");
+
+        // 禁长按选中与文本选择
         wv.setOnLongClickListener(v -> true);
         wv.setLongClickable(false);
         wv.setHapticFeedbackEnabled(false);
@@ -114,8 +167,12 @@ public class MainActivity extends Activity {
         wv.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
-                // 只允许 file://assets 内部跳转，外链一律不加载
+                // 只允许 file://assets 内部跳转，外链一律不加载（OAuth 走系统浏览器）
                 return !url.startsWith("file:///android_asset/");
+            }
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                injectSatToPage();
             }
         });
     }

@@ -1,15 +1,20 @@
 /* ==========================================================================
-   Android APP 内置随笔构建脚本
+   Android APP 内置随笔构建脚本（2026-12-11 授权版）
    --------------------------------------------------------------------------
-   用途：从仓库唯一的密文源 notes.html 生成 APP 自包含 assets/notes.html。
+   用途：从仓库唯一的密文源 notes.html 抽取 PAYLOAD，生成 APP 自包含 assets/notes.html。
    这样 git 里始终只有一份密文（notes.html），APP assets 产物不入库，
    避免「两份密文不同步」的老坑，也不扩大明文/密文泄露面。
 
-   用法：
-     node scripts/build-android-assets.mjs
+   APP 版与网页版的区别（关键）：
+     - 网页版：整页下载引导，仅站长隐藏入口 ?owner=<key> 才见密码框（自查用）。
+     - APP 版：注入 __SXG_NATIVE_APP__=true + 纯授权 UI（无密码框）：
+         GitHub 登录（系统浏览器 OAuth，深链接回传 sat）→ Worker 权威校验 Star≥7 天
+         → 上传 MBTI 全屏截图申请 → 站长在 issue 点 approved 标签放权
+         → Webhook 写 KV → APP 查 /notes/status 拿到下发 key → 内存解密正文。
+       解密口令只在 Worker secret（NOTES_KEY），不进 APP 包、不进仓库。
 
-   产物：
-     android-app/app/src/main/assets/notes.html   （自包含：内联 shield、去外链）
+   用法：node scripts/build-android-assets.mjs
+   产物：android-app/app/src/main/assets/notes.html（自包含、零外链、无明文口令）
    产物被 .gitignore 忽略，只在本地/打包时生成。
    ========================================================================== */
 import fs from 'node:fs';
@@ -20,8 +25,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const SRC = path.join(ROOT, 'notes.html');
 const OUT = path.join(ROOT, 'android-app', 'app', 'src', 'main', 'assets', 'notes.html');
-const SHIELD_CSS = path.join(ROOT, 'notes-shield.css');
-const SHIELD_JS = path.join(ROOT, 'notes-shield.js');
+const WORKER_ORIGIN = 'https://shuangxiugou-ai-worker.ovpj01-hk.workers.dev';
 
 function die(msg) {
   console.error('[build-android-assets] ' + msg);
@@ -32,59 +36,243 @@ if (!fs.existsSync(SRC)) die('找不到 notes.html，无法生成 APP assets。'
 
 let html = fs.readFileSync(SRC, 'utf8');
 
-// ① 必须有完整的 PAYLOAD 密文，否则拒绝生成空壳
+// ① 抽取唯一密文 PAYLOAD 原文（保持源码字面，不解析重建，避免精度丢失）
 const payloadMatch = html.match(/var PAYLOAD = \{[\s\S]*?\};/);
 if (!payloadMatch) die('notes.html 里找不到 PAYLOAD 密文，已中止。');
 if (/<[^>]*>|[\u4e00-\u9fa5]/.test(payloadMatch[0])) {
   die('PAYLOAD 含标签或中文，疑似明文混入，已中止。');
 }
+const PAYLOAD_DECL = payloadMatch[0];
 
-// ② 去掉所有外部 JS/CSS 引用（APP 离线自包含，不外链、不发网络请求）
-const externalPatterns = [
-  /<script[^>]*src="\.\/ua-guard\.js[^"]*"[^>]*><\/script>/gi,
-  /<script[^>]*src="\.\/top-button\.js[^"]*"[^>]*><\/script>/gi,
-  /<script[^>]*src="\.\/ai-link\.js[^"]*"[^>]*><\/script>/gi,
-  /<script[^>]*src="\.\/notes-mobile-guard\.js[^"]*"[^>]*><\/script>/gi,
-  /<link[^>]*href="\.\/[^"]+\.css[^"]*"[^>]*>/gi,
-];
-for (const re of externalPatterns) html = html.replace(re, '');
+// ② 抽取 KDF 迭代次数（从 PAYLOAD 里读，避免写死漂移）
+const iterMatch = PAYLOAD_DECL.match(/"iter":(\d+)/);
+if (!iterMatch) die('PAYLOAD 缺 iter 字段，已中止。');
+const KDF_ITER = Number(iterMatch[1]);
 
-// ③ 内联 shield CSS / JS（解锁后 document.write 换页要靠它们重建防护）
-const css = fs.existsSync(SHIELD_CSS) ? fs.readFileSync(SHIELD_CSS, 'utf8') : '';
-const js = fs.existsSync(SHIELD_JS) ? fs.readFileSync(SHIELD_JS, 'utf8') : '';
-if (!css || !js) die('notes-shield.css / notes-shield.js 缺失，已中止。');
+// ③ 生成 APP 专用自包含页面：完全不复用锁屏页 DOM，去掉 notes-mobile-guard 外链，
+//    由本脚本产出的授权 UI 取代。密文仍唯一来自 notes.html 的 PAYLOAD。
+const appPage = `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>站长随笔 · Android APP</title>
+<script>window.__SXG_NATIVE_APP__ = true;<\/script>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:#eef7f2;color:#134e4a;font-family:system-ui,-apple-system,"PingFang SC",sans-serif;line-height:1.7}
+  .wrap{max-width:34rem;margin:0 auto;padding:1.6rem 1.2rem 3rem}
+  .badge{display:inline-block;font-size:.72rem;letter-spacing:.12em;color:#0f766e;border:1px solid #99d6cc;border-radius:999px;padding:.2rem .7rem}
+  h1{font-size:1.35rem;color:#0f766e;margin:.8rem 0 .4rem}
+  h2{font-size:1.05rem;color:#0f766e;margin:1.4rem 0 .5rem}
+  p{font-size:.92rem;color:#4b5563;margin:.4rem 0}
+  .card{background:#fff;border:1px solid #c7e8e0;border-radius:14px;padding:1.3rem 1.2rem;margin:1rem 0}
+  button,.btn{display:inline-block;background:#0f766e;color:#fff;border:0;border-radius:999px;font-size:.98rem;padding:.65rem 1.4rem;cursor:pointer;text-decoration:none;margin:.4rem .4rem .4rem 0}
+  button:disabled{background:#9ca3af;cursor:not-allowed}
+  input[type=file]{display:block;margin:.6rem 0;font-size:.85rem}
+  .state{font-size:.9rem;padding:.6rem .9rem;border-radius:10px;background:#f0fdf9;border:1px solid #c7e8e0;margin:.6rem 0}
+  .state.err{background:#fef2f2;border-color:#fecaca;color:#b91c1c}
+  .state.ok{background:#ecfdf5;border-color:#a7f3d0;color:#065f46}
+  #article{background:#fff;border:1px solid #c7e8e0;border-radius:14px;padding:1.4rem 1.2rem;margin-top:1rem;word-break:break-word}
+  #article h2,#article h3{color:#0f766e}
+  #article img{max-width:100%;height:auto}
+  code{background:#f0fdf9;padding:.1rem .35rem;border-radius:5px;font-size:.85em}
+  .small{font-size:.8rem;color:#9ca3af}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="badge">ANDROID · FLAG_SECURE</span>
+  <h1>站长随笔</h1>
+  <p class="small">本页系统级禁止截屏与录屏；授权通过后正文才在本机内存解开。</p>
 
-// 页面锁屏态的样式：把 shield CSS 直接塞进 head（APP 内无外链）
-html = html.replace(/<\/head>/i, `<style id="sxgShieldCss">\n${css}\n</style></head>`);
+  <div class="card" id="gate">
+    <h2>① GitHub 登录</h2>
+    <p>用你的 GitHub 账号登录，需给本仓库点过 Star。</p>
+    <button type="button" id="loginBtn" onclick="window.SxgBridge && window.SxgBridge.openLogin()">用 GitHub 登录</button>
+    <div class="state" id="loginState">等待登录…</div>
 
-// 解密后注入改用内联脚本，去掉 ./notes-shield.*?v= 外链
-html = html.replace(
-  "var shieldCss = '<link rel=\"stylesheet\" href=\"./notes-shield.css?v=1\">';",
-  "var shieldCss = '<style id=\"sxgShieldCssInline\">' + window.__SXG_SHIELD_CSS__ + '</style>';"
-);
-html = html.replace(
-  "var shieldJs = '<script>document.body.setAttribute(\"data-sxg-notes-unlocked\",\"1\");<\\/script>'\n          + '<script src=\"./notes-shield.js?v=2\"><\\/script>';",
-  "var shieldJs = '<script>document.body.setAttribute(\"data-sxg-notes-unlocked\",\"1\");<\\/script>'\n          + '<script>window.__SXG_SHIELD_JS_RUN__=true; ' + window.__SXG_SHIELD_JS__ + '<\\/script>';"
-);
+    <h2>② Star 满 7 天 + MBTI 截图</h2>
+    <p>Star 需满 7 天；上传 MBTI 64 人格测试的<strong>全屏</strong>结果截图，裁剪的一律拒审。</p>
+    <input type="file" id="shot" accept="image/*">
+    <button type="button" id="applyBtn" disabled onclick="doApply()">提交申请</button>
+    <div class="state" id="applyState">登录后可申请。</div>
 
-// 注入标记：APP 环境；并把 shield 源码以 JSON 字符串形式安全地提供给解密后脚本使用
-const esc = (s) => JSON.stringify(s).replace(/<\//g, '<\\/');
-const inlineVars = '<script>'
-  + 'window.__SXG_NATIVE_APP__=true;'
-  + 'window.__SXG_SHIELD_CSS__=' + esc(css) + ';'
-  + 'window.__SXG_SHIELD_JS__=' + esc(js) + ';'
-  + '<\/script>';
-html = html.replace(/<head[^>]*>/i, (m) => m + inlineVars);
+    <h2>③ 等待放权</h2>
+    <p>提交后站长会在 GitHub issue 里审核；通过后本页自动显示正文。</p>
+    <button type="button" id="checkBtn" onclick="checkStatus()">检查授权状态</button>
+    <div class="state" id="statusState">尚未申请。</div>
+  </div>
 
-// ④ 门禁：APP 版不得残留任何外链脚本，也不得含网络端点
-const leftovers = html.match(/<script[^>]*src="[^"]+"/g) || [];
-if (leftovers.length) die('APP assets 仍残留外链脚本：' + leftovers.join(', '));
-if (/https?:\/\//.test(html.replace(/https?:\/\/github\.com\/dujeongil-galaxy\/shuangxiugou/g, ''))) {
-  // 仅允许页面里既有的一条 GitHub 仓库署名链接；其余网络端点一律拒绝
-  die('APP assets 含未预期的 http(s) 端点，已中止。');
+  <div id="article" style="display:none"></div>
+</div>
+
+<script>
+var PAYLOAD = ${PAYLOAD_DECL};
+var KDF_ITER = ${KDF_ITER};
+var WORKER = ${JSON.stringify(WORKER_ORIGIN)};
+var sat = '';
+
+function setState(id, msg, cls) {
+  var el = document.getElementById(id);
+  el.textContent = msg;
+  el.className = 'state' + (cls ? ' ' + cls : '');
+}
+
+function onSxgAuth(token) {
+  if (!token) return;
+  sat = token;
+  setState('loginState', '已登录 GitHub，正在校验 Star 天数…', '');
+  fetchSatInfo();
+}
+window.onSxgAuth = onSxgAuth;
+
+// 冷启动时原生可能已收到 sat：主动取一次（takeSat 会清空，避免重复注入）
+(function () {
+  if (window.SxgBridge && window.SxgBridge.takeSat) {
+    var s = window.SxgBridge.takeSat();
+    if (s) onSxgAuth(s);
+  }
+})();
+
+async function fetchSatInfo() {
+  try {
+    var r = await fetch(WORKER + '/api/check-star', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({sat: sat})
+    });
+    var d = await r.json();
+    if (!d.hasStar) {
+      setState('loginState', '你还没有给本仓库点 Star，或已取消（取消永久拉黑）。', 'err');
+      return;
+    }
+    if ((d.starDays || 0) < 7) {
+      setState('loginState', 'Star 已满 ' + d.starDays + ' 天，需满 7 天才能申请。', 'err');
+      return;
+    }
+    setState('loginState', '已登录：Star 满 ' + d.starDays + ' 天，可以上传 MBTI 截图申请。', 'ok');
+    document.getElementById('applyBtn').disabled = false;
+  } catch (e) {
+    setState('loginState', '校验失败：' + e.message, 'err');
+  }
+}
+
+function readFileAsDataURL(file) {
+  return new Promise(function (resolve, reject) {
+    var fr = new FileReader();
+    fr.onload = function () { resolve(fr.result); };
+    fr.onerror = reject;
+    fr.readAsDataURL(file);
+  });
+}
+
+async function doApply() {
+  var f = document.getElementById('shot').files[0];
+  if (!f) { setState('applyState', '请先选择 MBTI 全屏结果截图。', 'err'); return; }
+  setState('applyState', '正在提交申请…', '');
+  try {
+    var shot = await readFileAsDataURL(f);
+    var r = await fetch(WORKER + '/notes/apply', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({sat: sat, mbtiShot: shot, mbtiType: ''})
+    });
+    var d = await r.json();
+    if (d.status === 'approved') {
+      setState('applyState', '你已获授权。', 'ok'); checkStatus(); return;
+    }
+    if (d.error === 'star-days-not-enough') {
+      setState('applyState', 'Star 仅 ' + d.starDays + ' 天，需满 ' + d.need + ' 天。', 'err'); return;
+    }
+    if (d.error === 'star-revoked-banned') {
+      setState('applyState', '你曾取消 Star，已被永久拉黑，无法申请。', 'err'); return;
+    }
+    if (d.status === 'pending') {
+      setState('applyState', '已提交（issue #' + d.issue + '），等站长放权。', 'ok');
+      setState('statusState', '待审核，点“检查授权状态”或稍后重进 APP。', '');
+      startPolling(); return;
+    }
+    setState('applyState', '申请失败：' + (d.error || r.status), 'err');
+  } catch (e) {
+    setState('applyState', '申请失败：' + e.message, 'err');
+  }
+}
+
+var pollTimer = null;
+function startPolling() {
+  if (pollTimer) return;
+  pollTimer = setInterval(function () { checkStatus(true); }, 10000);
+}
+
+async function checkStatus(silent) {
+  if (!sat) { setState('statusState', '请先登录 GitHub。', 'err'); return; }
+  try {
+    var r = await fetch(WORKER + '/notes/status', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({sat: sat})
+    });
+    var d = await r.json();
+    if (d.approved && d.key) {
+      if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+      setState('statusState', '授权通过，正在解开正文…', 'ok');
+      await decryptAndShow(d.key);
+      return;
+    }
+    if (!silent) setState('statusState', '尚未放权，请耐心等待站长审核。', '');
+  } catch (e) {
+    if (!silent) setState('statusState', '检查失败：' + e.message, 'err');
+  }
+}
+
+function b64ToBytes(b64) {
+  var bin = atob(b64), out = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+async function derive(password, salt) {
+  var base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+  var bits = await crypto.subtle.deriveBits(
+    {name:'PBKDF2', salt: salt, iterations: KDF_ITER, hash:'SHA-256'}, base, 256);
+  return crypto.subtle.importKey('raw', bits, 'AES-GCM', false, ['decrypt']);
+}
+async function decryptAndShow(password) {
+  try {
+    var key = await derive(password, b64ToBytes(PAYLOAD.salt));
+    var body = b64ToBytes(PAYLOAD.data), tag = b64ToBytes(PAYLOAD.tag);
+    var buf = new Uint8Array(body.length + tag.length);
+    buf.set(body, 0); buf.set(tag, body.length);
+    var plain = await crypto.subtle.decrypt(
+      {name:'AES-GCM', iv: b64ToBytes(PAYLOAD.iv), tagLength:128}, key, buf);
+    var html = new TextDecoder().decode(plain);
+    var art = document.getElementById('article');
+    art.innerHTML = html;
+    art.style.display = 'block';
+    document.getElementById('gate').style.display = 'none';
+    window.scrollTo(0, 0);
+  } catch (e) {
+    setState('statusState', '正文解开失败：' + e.message, 'err');
+  }
+}
+<\/script>
+</body>
+</html>`;
+
+// ④ 门禁：APP 版不得残留任何外链脚本、不得含明文口令、不得含网络端点（Worker 除外）。
+const scriptSrcs = appPage.match(/<script[^>]*src="[^"]+"/g) || [];
+if (scriptSrcs.length) die('APP assets 残留外链脚本：' + scriptSrcs.join(', '));
+if (/<link[^>]*href="https?:/i.test(appPage)) die('APP assets 残留外链样式。');
+if (!/__SXG_NATIVE_APP__/.test(appPage)) die('APP 标记缺失。');
+if (/notes-mobile-guard/.test(appPage)) die('APP 页不应含 notes-mobile-guard 外链（网页版总闸），已中止。');
+if (/sxg-notes-|3udvELY/i.test(appPage)) die('APP assets 疑似混入明文口令，已中止。');
+const allowedHosts = [WORKER_ORIGIN.replace(/^https?:\/\//, '')];
+const urls = appPage.match(/https?:\/\/[^\s"'<>]+/g) || [];
+for (const u of urls) {
+  const host = u.replace(/^https?:\/\//, '').split(/[\/?"'<>]/)[0];
+  if (host !== 'github.com' && !allowedHosts.includes(host) && !host.endsWith('.workers.dev')) {
+    die('APP assets 含未预期端点：' + u);
+  }
 }
 
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
-fs.writeFileSync(OUT, html, 'utf8');
-console.log(`[build-android-assets] 已生成 ${path.relative(ROOT, OUT)}（${html.length} 字符）`);
-console.log('[build-android-assets] 密文源唯一：notes.html；assets 产物不入库。');
+fs.writeFileSync(OUT, appPage, 'utf8');
+console.log(`[build-android-assets] 已生成 ${path.relative(ROOT, OUT)}（${appPage.length} 字符）`);
+console.log('[build-android-assets] 密文源唯一：notes.html；assets 产物不入库；APP 纯授权解锁。');

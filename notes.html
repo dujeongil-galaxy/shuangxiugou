@@ -301,7 +301,7 @@
 <script src="./ua-guard.js?v=23"></script>
 <!-- 移动端 / 鸿蒙硬拦截（2026-12-11）：随笔改 Android APP 专用，网页仅 PC 可看。
      APP 内置版注入 __SXG_NATIVE_APP__ 标记后自动放行。 -->
-<script src="./notes-mobile-guard.js?v=1"></script>
+<script src="./notes-mobile-guard.js?v=2"></script>
 </head>
 <body>
 <div class="box">
@@ -326,9 +326,9 @@
         <button type="submit">打开</button>
       </form>
       <p class="err" id="err" role="alert"></p>
-      <!-- 红字提示（2026-11-11 站长要求）：只写「本页做了什么防护 + 引用该守什么规矩」，
-           不写情绪化措辞；页面确实拦了 F12 单键、Ctrl/Alt/Meta 组合键与右键菜单（见页尾脚本）。 -->
-      <p class="lock__warn">本页锁定 F12 等快捷键；<br>截图请勿断章取义，引用请连上下文。</p>
+      <!-- 2026-12-11：网页版防截图代码已移除，随笔改为 Android APP 专用；
+           此页仅站长隐藏入口可见，提示同步改为 APP 导向。 -->
+      <p class="lock__warn">网页端不提供正文防护，请在 Android APP 内阅读；<br>引用请连上下文，勿断章取义。</p>
       <!-- 「我同意 / 我不同意」二选一勾选 + 统一的「年内上线」公告（2026-11-10 起不再放红色提示语） -->
       <div class="lock__agree" role="radiogroup" aria-label="声明确认">
         <button type="button" class="agree-opt" id="agreeYes" role="radio" aria-checked="false">
@@ -339,7 +339,7 @@
         </button>
       </div>
       <p class="lock__launch-note">随笔年内上线，还有不少故事在写；定稿后取消密码、公开全文。<br>
-      访问按 GitHub Star 的持有天数放行：现在给项目点 Star，上线当天直接进；届时才点，天数不足会被挡在门外。</p>
+      访问需在 Android APP 内申请：GitHub Star 持有天数满 7 天，并附 MBTI 全屏测试结果截图，审核通过后开放。</p>
       <p class="lock__desc">情绪自己留出空间，工具不让情绪干扰。首页负责“可信”，随笔负责“可感”，两者功能不同；如果混在同一页面，评级就会立刻从“数据”变成“站长的立场”，所有 A、B、C 都会被当作站长的个人评价看待。</p>
     </div>
 
@@ -469,19 +469,11 @@
         // 认证通过（GCM 自带完整性校验，密码错会抛错）
         // 2026-11-17：不再停靠「写作进度」面板，直接换页进全文。
         decrypted = new TextDecoder().decode(plain);
-        // 2026-12-11：正文靠 document.write 换页，原页脚本会随 document.open() 一起消失。
-        // 把「能拦的搬运路径」以外部 CSS/JS 重新注入：选中/右键/打印/PrintScreen/
-        // 失焦遮蔽/会话水印。系统级截图与 OCR 挡不住，但能拦的入口一个都不留。
-        var shieldCss = '<link rel="stylesheet" href="./notes-shield.css?v=1">';
-        var shieldJs = '<script>document.body.setAttribute("data-sxg-notes-unlocked","1");<\/script>'
-          + '<script src="./notes-shield.js?v=2"><\/script>';
-        var out = decrypted;
-        if (/<\/head>/i.test(out)) out = out.replace(/<\/head>/i, shieldCss + '<\/head>');
-        else out = shieldCss + out;
-        if (/<\/body>/i.test(out)) out = out.replace(/<\/body>/i, shieldJs + '<\/body>');
-        else out += shieldJs;
+        // 2026-12-11：网页端防截图代码全部移除——系统级截图/OCR 网页拦不住，
+        // 随笔改为 Android APP 专用（FLAG_SECURE 真禁截屏）。
+        // 网页版只留给站长隐藏入口解锁自查，不再注入任何 shield 遮蔽/水印脚本。
         document.open();
-        document.write(out);
+        document.write(decrypted);
         document.close();
       } catch (err2) {
         err.textContent = '密码不对。';
@@ -494,48 +486,8 @@
 </script>
 
 <script defer src="./ai-link.js?v=4"></script>
-<!-- 防搬运锁（2026-11-04 站长指令）：随笔页禁 F12/右键/复制剪切选择拖拽，
-     Ctrl/Shift/Alt/Meta 组合键全禁。唯一豁免：密码输入框放行 Shift（大写字母，
-     否则密码无法输入）、放行粘贴（站长自己粘密码），其余键位组合一律拦。 -->
-<script>
-(function () {
-  var isInput = function (t) {
-    return !!(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' ||
-      t.isContentEditable));
-  };
-  var isPw = function (t) {
-    return !!(t && t.tagName === 'INPUT' && t.type === 'password');
-  };
-  // 右键菜单全禁
-  document.addEventListener('contextmenu', function (e) {
-    e.preventDefault();
-  }, true);
-  // 复制/剪切/选中/拖拽全禁（正文一个字都带不走）
-  ['copy', 'cut', 'selectstart', 'dragstart'].forEach(function (ev) {
-    document.addEventListener(ev, function (e) { e.preventDefault(); }, true);
-  });
-  // 粘贴：仅密码框放行（站长粘自己的密码），其余位置全禁
-  document.addEventListener('paste', function (e) {
-    if (!isPw(e.target)) e.preventDefault();
-  }, true);
-  // 键盘：F12 单拦；Ctrl/Alt/Meta 组合键全拦（含输入框内，杜绝 Ctrl+A/C/V/P/S）；
-  // Shift 组合在输入框外全拦（Shift+F10 菜单、Shift+方向选择等），输入框内放行
-  // ——否则密码里的大写字母打不出来。
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'F12' || e.key === 'ContextMenu') {
-      e.preventDefault();
-      e.stopPropagation();
-      return;
-    }
-    var combo = e.ctrlKey || e.altKey || e.metaKey;
-    if (isInput(e.target)) {
-      if (combo) { e.preventDefault(); e.stopPropagation(); }
-      return;
-    }
-    if (combo || e.shiftKey) { e.preventDefault(); e.stopPropagation(); }
-  }, true);
-})();
-</script>
+<!-- 2026-12-11：网页端防搬运锁已全部移除。系统级截图/OCR 网页拦不住，
+     随笔改为 Android APP 专用（FLAG_SECURE 真禁截屏），网页版只留隐藏入口供站长自查。 -->
 <!-- SRC-BTN:START -->
 <a class="src-btn" href="https://github.com/dujeongil-galaxy/shuangxiugou" target="_blank" rel="noopener" data-src-btn="1" style="display:block;width:max-content;margin:18px auto;padding:7px 15px;border:1px solid #059669;border-radius:999px;background:#ecfdf5;color:#047857;font-size:12px;font-weight:600;text-decoration:none">查看源码 ↗</a>
 <!-- SRC-BTN:END -->

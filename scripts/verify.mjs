@@ -2370,98 +2370,52 @@ if (exists('notes.html')) {
     && /STORY_HREF = '\.\/byd-report\.html'/.test(read('byd-expose-patch.js')),
     '专题页已进 sitemap，且比亚迪卡片备注栏挂了跳转入口',
     '缺 sitemap 或卡面入口 → 新页用户找不到');
-  // ⑦ 防搬运锁（2026-11-04 站长指令）：随笔页禁 F12/右键/复制剪切选择拖拽，
-  //    Ctrl/Shift/Alt/Meta 组合键全禁；密码输入框豁免 Shift（大写字母）与粘贴。
-  //    盯行为关键点：事件名 + preventDefault 必须成对出现在 notes.html 里，
-  //    且密码框豁免逻辑（isPw / type==='password'）真实存在。
-  check(/addEventListener\('contextmenu'[\s\S]{0,80}preventDefault\(\)/.test(nt)
-    && /'(copy|cut|selectstart|dragstart)'/.test(nt)
-    && /addEventListener\('paste'[\s\S]{0,120}isPw\(e\.target\)[\s\S]{0,40}preventDefault\(\)/.test(nt),
-    'notes.html 防搬运锁：右键/复制/剪切/选中/拖拽全禁、粘贴仅密码框放行',
-    '删掉任一禁用分支 → 正文可被右键/复制带走');
-  check(/e\.key === 'F12'/.test(nt)
-    && /e\.key === 'ContextMenu'/.test(nt)
-    && /e\.ctrlKey \|\| e\.altKey \|\| e\.metaKey/.test(nt)
-    && /if \(combo \|\| e\.shiftKey\)/.test(nt)
-    && /t\.type === 'password'/.test(nt),
-    'notes.html 防搬运锁：F12/菜单键/Ctrl+Alt+Meta 组合/输入框外 Shift 组合全禁，密码框豁免 Shift',
-    '删掉 F12 拦截或组合键拦截 → 快捷键又通了');
-  // ⑦b（2026-12-11 站长「能禁止的先禁止」）：正文靠 document.write 换页，
-  //     原页事件监听随 document.open() 一起消失，必须把 shield CSS/JS 重新注入。
-  const sc = exists('notes-shield.css') ? read('notes-shield.css') : '';
-  const sj = exists('notes-shield.js') ? read('notes-shield.js') : '';
-  check(sc.length > 300 && sj.length > 500
-    && /user-select:\s*none/.test(sc)
-    && /-webkit-touch-callout:\s*none/.test(sc)
-    && /@media print/.test(sc)
-    && /sxg-blurred/.test(sc)
-    && /#sxgAntiShotVeil/.test(sc)
-    && /#sxgNotesWatermark/.test(sc),
-    'notes 防搬运：shield CSS 禁选中/长按/打印，带失焦遮蔽 + 会话水印样式',
-    '缺样式 → 解锁后仍可长按/选中/打印，截图外传无标记');
-  check(/PrintScreen/.test(sj) && /e\.keyCode === 44/.test(sj)
-    && /window\.print = function/.test(sj)
-    && /'beforeprint'/.test(sj) && /'visibilitychange'/.test(sj)
-    && /'blur'/.test(sj) && /'focus'/.test(sj)
-    && /sessionStorage/.test(sj)
-    && /sxg-notes-unlocked/.test(sj),
-    'notes 防搬运：shield JS 拦 PrintScreen / 打印 / 失焦遮蔽 / 会话水印',
-    '删掉任一分支 → 对应截图路径又通了');
-  // ⑦b-2（2026-12-11 站长「任意键先锁几秒 + 统一延迟」）：QQ/微信截图快捷键
-  //    按下时窗口未必失焦，单靠 blur 拦不住。任意 keydown 都要遮蔽，且延迟
-  //    必须是单一常量（不能各处写死不同毫秒）。
-  check(/SXG_LOCK_MS\s*=\s*\d+/.test(sj)
-    && (sj.match(/=\s*\d{4,5}\s*;/g) || []).some((x) => x.includes('8000'))
-    && /addEventListener\('keydown'/.test(sj)
-    && /awayByKey\s*=\s*true/.test(sj)
-    && /setTimeout\(function \(\) \{[\s\S]{0,120}?awayByKey\s*=\s*false[\s\S]{0,120}?\}, SXG_LOCK_MS\)/.test(sj),
-    'notes 防搬运：任意键按下先遮蔽，统一延迟常量 SXG_LOCK_MS 到点恢复',
-    '去掉任意键 keydown 或写死多处延迟 → 截图快捷键又通了 / 延迟不一致');
-  // ⑦b-3（2026-12-11「点目录弹遮挡」真因）：window 的 blur/focus 用捕获监听时，
-  //    子元素（目录 <a>、锚点 <h2>）之间换焦点也会被当成窗口失焦，正文闪遮挡。
-  //    必须判断 e.target === window 才算真失焦。
-  check(/window\.addEventListener\('blur', function \(e\) \{[\s\S]{0,60}?if \(e\.target !== window\) return;/.test(sj)
-    && /window\.addEventListener\('focus', function \(e\) \{[\s\S]{0,60}?if \(e\.target !== window\) return;/.test(sj)
-    && /awayByFocus\s*\|\|\s*awayByKey/.test(sj),
-    'notes 防搬运：blur/focus 只认窗口本身，点目录换焦点不再误弹遮挡',
-    '去掉 target 判断 → 点目录项换焦点就闪现「窗口失焦」遮挡');
-  check(nt.includes('./notes-shield.css?v=1')
-    && nt.includes('./notes-shield.js?v=2')
-    && nt.includes('var shieldCss') && nt.includes('var shieldJs')
-    && nt.includes('out = out.replace') && nt.includes('document.write(out)')
-    && /data-sxg-notes-unlocked/.test(nt),
-    'notes 防搬运：解密后注入 shield CSS/JS v2 再 document.write（原监听随换页消失）',
-    '只写在锁屏页或脚本没升 v2 → 解锁后监听全没了 / 访客还吃旧缓存');
+  // ⑦（2026-12-11 口径反转）：网页端拦不住系统级截图/OCR，防截图代码全部移除。
+  //    反查：notes.html 不得再有防搬运事件锁、shield 注入、遮蔽/水印；正文只留
+  //    站长隐藏入口自查，真正防护交给 Android APP 的 FLAG_SECURE。
+  check(!/addEventListener\('contextmenu'/.test(nt)
+    && !/'(copy|cut|selectstart|dragstart)'/.test(nt)
+    && !/e\.key === 'F12'/.test(nt)
+    && !/e\.ctrlKey \|\| e\.altKey \|\| e\.metaKey/.test(nt)
+    && !/notes-shield\.css/.test(nt) && !/notes-shield\.js/.test(nt)
+    && !/shieldCss/.test(nt) && !/shieldJs/.test(nt)
+    && !/document\.write\(out\)/.test(nt)
+    && /document\.write\(decrypted\)/.test(nt),
+    'notes.html 防截图代码已移除：无右键/组合键锁、无 shield 注入，正文仅隐藏入口自查',
+    '防搬运锁回潮 → 网页版又在做拦不住的截图防护，违背 APP 专用口径');
   {
-    const bad = nt.replace('notes-shield.css?v=1', 'notes-shield.css?v=0');
-    check(bad !== nt && !/notes-shield\.css\?v=1/.test(bad),
-      'notes 防搬运故障注入：撤掉 shield 挂载后注入断言判红',
-      '故障注入失效 → 防搬运锁是摆设');
-    const bad2 = sj.replace(/if \(e\.target !== window\) return;/g, "/* target check removed */");
-    check(bad2 !== sj && !/if \(e\.target !== window\) return;/.test(bad2),
-      'notes 防搬运故障注入：撤掉失焦 target 判断后断言判红',
-      '故障注入失效 → 目录误弹遮挡的回归防线没建起来');
+    const hasShieldCss = exists('notes-shield.css');
+    const hasShieldJs = exists('notes-shield.js');
+    check(!hasShieldCss && !hasShieldJs,
+      'notes 防截图文件已删除：notes-shield.css / notes-shield.js 不再存在',
+      'shield 文件残留 → 防截图代码没清干净');
   }
-  // ⑦c（2026-12-11 站长「手机端锁了，单独做 APP，网页版不准访问」）：
-  //     随笔改 Android APP 专用。网页版只允许 PC；移动 / 鸿蒙 UA 全屏硬拦，
-  //     APP 内置版注入 __SXG_NATIVE_APP__ 标记后放行。
+  // ⑦c（2026-12-11 口径升级）：网页版整页改「下载 APP」引导，所有访问一律拦，
+  //     只有两种放行：APP 内置标记 __SXG_NATIVE_APP__、站长隐藏入口 ?owner=<key>。
   {
     const mg = exists('notes-mobile-guard.js') ? read('notes-mobile-guard.js') : '';
-    check(nt.includes('<script src="./notes-mobile-guard.js?v=1"></script>')
+    check(nt.includes('<script src="./notes-mobile-guard.js?v=2"></script>')
       && mg.includes('window.__SXG_NATIVE_APP__ === true') && mg.includes('return'),
-      'notes 移动端拦截：notes.html 挂 notes-mobile-guard.js?v=1，脚本认 APP 标记放行',
-      '未挂脚本 → 手机网页版能看随笔；误伤 APP 标记 → APP 内也打不开');
-    check(/Android\|iPhone\|iPad\|iPod\|Mobile/.test(mg)
-      && /HarmonyOS\|OpenHarmony\|ArkTS/.test(mg)
-      && /HUAWEI\|Honor/.test(mg)
-      && /data-sxg-mobile-deny/.test(mg)
+      'notes 总闸：notes.html 挂 notes-mobile-guard.js?v=2，脚本认 APP 标记放行',
+      '未挂脚本或版本没升 → 访客吃旧缓存 / APP 内也打不开');
+    check(/params\.get\('owner'\)/.test(mg)
+      && /SXG-OWNER-[0-9A-F]{12}/.test(mg)
+      && /data-sxg-app-gate/.test(mg)
+      && /下载 Android APP/.test(mg)
+      && /shuangxiugou-notes\.apk/.test(mg)
       && /appendChild\(box\)/.test(mg),
-      'notes 移动端拦截：移动/鸿蒙 UA 命中即打标藏正文并挂提示卡，PC 放行',
-      '缺鸿蒙特征 → 华为设备仍能看；缺打标 → 正文先闪现');
+      'notes 总闸：隐藏 owner 参数放行、其余整页下载引导（含 APK 链接）',
+      '缺 owner 判据 → 站长进不去；缺下载引导 → 访客看到空页');
+    check(!/data-sxg-mobile-deny/.test(mg) && !/Android\|iPhone/.test(mg),
+      'notes 总闸已升级：不再按 UA 放行 PC，PC 也一律看下载引导',
+      'PC 仍放行 → 网页端还能被截图，违背 APP 专用');
     const badMg = ng => ng.replace('window.__SXG_NATIVE_APP__ === true', 'false');
     check(badMg(mg) !== mg && !/window\.__SXG_NATIVE_APP__ === true/.test(badMg(mg)),
-      'notes 移动端拦截故障注入：撤掉 APP 标记放行后断言判红',
+      'notes 总闸故障注入：撤掉 APP 标记放行后断言判红',
       '故障注入失效 → APP 豁免回归防线没建起来');
+    check(exists('shuangxiugou-notes.apk'),
+      '站点 APK 存在：下载引导页指向的 shuangxiugou-notes.apk 已随站点部署',
+      'APK 缺失 → 引导页下载按钮 404');
   }
   // ⑦d（2026-12-11 Android APP 工程）：壳源码 + 构建脚本必须齐全，
   //     FLAG_SECURE / 模拟器 / 鸿蒙检测 / 离线内置都要在源码里可查。
@@ -2484,19 +2438,66 @@ if (exists('notes.html')) {
       '缺鸿蒙特征 → 站长明确拒绝的设备仍能进');
     check(/excludeFromRecents="true"/.test(mani)
       && /resizeableActivity="false"/.test(mani)
-      && /allowBackup="false"/.test(mani),
-      'Android APP Manifest：禁最近任务快照 / 禁分屏 / 禁备份',
-      '缺这些属性 → 最近任务列表仍可看到正文缩略图');
+      && /allowBackup="false"/.test(mani)
+      && /android:scheme="sxgnotes"/.test(mani)
+      && /android:host="auth"/.test(mani),
+      'Android APP Manifest：禁快照/分屏/备份 + 深链接 sxgnotes://auth 回调',
+      '缺深链接 → OAuth 登录后 sat 带不回 APP');
     check(/var PAYLOAD = \\\{/.test(build)
       && /__SXG_NATIVE_APP__/.test(build)
-      && /notes-mobile-guard/.test(build)
+      && /\/notes\/apply/.test(build)
+      && /\/notes\/status/.test(build)
+      && /SxgBridge\.openLogin/.test(build)
+      && /notes\.mobile-guard|notes-mobile-guard/.test(build)
       && /fs\.writeFileSync\(OUT/.test(build),
-      'Android 构建脚本：从唯一密文源 notes.html 抽取 PAYLOAD 生成自包含 APP assets',
-      '脚本缺失或没去掉外链 → 密文双份不同步 / APP 联网泄露');
+      'Android 构建脚本：唯一密文源生成自包含 APP 页 + 纯授权 UI（登录/申请/放权）',
+      '脚本缺失或没接授权链路 → 密文双份 / APP 无法申请');
+    check(/onNewIntent/.test(act) && /sxgnotes/.test(act)
+      && /SxgBridge/.test(act) && /addJavascriptInterface/.test(act)
+      && /auth\/github\?state=app/.test(act)
+      && /evaluateJavascript/.test(act),
+      'Android APP：深链接收 sat + JS bridge 打开 OAuth + 注入 sat 到内置页',
+      '缺 bridge/深链接 → APP 内无法登录、授权流程断链');
     const badFlag = act.replace(/FLAG_SECURE/g, 'FLAG_KEEP_SCREEN_ON');
     check(badFlag !== act && !/FLAG_SECURE/.test(badFlag),
       'Android APP 故障注入：撤掉 FLAG_SECURE 后断言判红',
       '故障注入失效 → 系统级禁截屏防线没建起来');
+  }
+  // ⑦e（2026-12-11 Notes 授权服务端）：申请建 issue / webhook 放权 / 状态下发 key。
+  {
+    const wk = exists('ai-worker/src/worker.js') ? read('ai-worker/src/worker.js') : '';
+    check(/\/notes\/apply/.test(wk) && /\/notes\/status/.test(wk)
+      && /\/webhook\/github/.test(wk)
+      && /NOTES_MIN_STAR_DAYS\s*=\s*7/.test(wk)
+      && /GITHUB_WEBHOOK_SECRET/.test(wk)
+      && /NOTES_ALLOW_PREFIX/.test(wk),
+      'Worker 授权路由：申请/状态/webhook + Star 7 天门槛 + HMAC secret + KV 白名单',
+      '缺任一路由或门槛 → APP 授权链路断 / 天数可绕过');
+    check(/hmacHex/.test(wk) && /timingSafeEqual/.test(wk)
+      && /X-Hub-Signature-256/.test(wk)
+      && /NOTES_APPROVE_LABEL\s*=\s*'approved'/.test(wk)
+      && /uidFromIssueBody/.test(wk),
+      'Worker webhook：HMAC-SHA256 验签 + 定时安全比较 + approved 标签 + 正文解析 uid',
+      '不验签 → 任何人可伪造放权；uid 信显示名 → 改名绕过');
+    check(/starRightRevoked/.test(wk) && /STAR_REVOKED_PREFIX/.test(wk)
+      && /star-revoked-banned/.test(wk),
+      'Worker 授权：取消过 Star 永久拉黑，再点回来也不放行',
+      '撤销判定缺失 → 拉黑用户重新 Star 就能申请');
+    check(/if \(allowed && env\.NOTES_KEY\) out\.key/.test(wk)
+      && /mbti-shot-required/.test(wk) && /mbti-shot-too-large/.test(wk),
+      'Worker 授权：仅放权后下发解密 key + MBTI 全屏截图必传且限 2MB',
+      'key 提前下发 / 不收截图 → 门槛形同虚设');
+    check(/state=app/.test(wk) && /sxgnotes:\/\/auth/.test(wk),
+      'Worker OAuth：state=app 区分来源，APP 回调走深链接、PC 行为不变',
+      '没 state 分流 → APP 登录回不到 APP / PC 回调被改坏');
+    const authTest = exists('scripts/test-notes-auth-worker.cjs')
+      ? read('scripts/test-notes-auth-worker.cjs') : '';
+    check(/webhook 签名错误/.test(authTest)
+      && /unlabeled approved → 删除 KV/.test(authTest)
+      && /Star 仅 3 天/.test(authTest)
+      && /已 ban/.test(authTest),
+      'Worker 授权单测覆盖：验签失败/撤销/天数不足/永久拉黑',
+      '单测缺关键场景 → 回归防线不全');
   }
   check(!/以后再说/.test(dp),
     '弹窗已移除「以后再说」按钮',
@@ -8063,8 +8064,10 @@ section('21c. 首页滑到底部按钮');
     }
     // 全局一致：生效代码里不许残留旧的「按天数才能开国内线路」口径（历史 CHANGELOG / 最近更新是留痕，不改）
     {
+      // verify.mjs 自身含判据正则字面量（"满\s*7\s*天"），会被自己的 .test 命中，
+      // 属校验器文本而非线上生效口径，故排除；真正要盯的是页面与 Worker 源码/文档。
       const liveFiles = ['labor-ai.html', 'header-menu-patch.js', 'ai-worker/src/worker.js',
-        'ai-worker/README.md', 'ai-worker/DEPLOY-教程.md', 'scripts/verify.mjs']
+        'ai-worker/README.md', 'ai-worker/DEPLOY-教程.md']
         .filter((f) => exists(f));
       const stale = liveFiles.filter((f) => /Star\s*满?\s*7\s*天|满\s*7\s*天|攒满\s*7\s*天/.test(read(f)));
       check(stale.length === 0,

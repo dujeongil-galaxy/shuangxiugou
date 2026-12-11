@@ -134,13 +134,26 @@ export default {
 
     // ---------- GitHub OAuth 路由（页面跳转，不走 CORS） ----------
     if (path === '/auth/github') {
-      return handleGitHubLogin(env);
+      return handleGitHubLogin(env, url);
     }
     if (path === '/auth/github/callback') {
       return handleGitHubCallback(request, env, url);
     }
     if (path === '/api/check-star') {
       return handleCheckStar(request, env, url);
+    }
+
+    // ---------- Notes APP 授权路由（2026-12-11）----------
+    // Webhook 来自 GitHub 服务器（无 Origin、自己验签），必须放在 CORS 之前。
+    if (path === '/webhook/github') {
+      return handleNotesWebhook(request, env);
+    }
+    // APP 内置页走 file://，浏览器 Origin 为 'null'；这两个接口自己回 CORS。
+    if (path === '/notes/apply') {
+      return handleNotesApply(request, env);
+    }
+    if (path === '/notes/status') {
+      return handleNotesStatus(request, env);
     }
 
     // ---------- CORS 预检 ----------
@@ -419,6 +432,206 @@ function json(obj, status, cors) {
   });
 }
 
+/* ==========================================================================
+   Notes APP 授权：申请建 issue + 站长点标签放权 + Webhook 回写 KV（2026-12-11）
+   --------------------------------------------------------------------------
+   门槛：GitHub 登录（sat 令牌）+ Star 达到 NOTES_MIN_STAR_DAYS + 未永久撤销；MBTI 全屏截图随申请上传。
+   放权：站长在 issue 上打 `approved` 标签 → GitHub webhook 推 /webhook/github →
+         验 HMAC-SHA256 签名后写 KV notes:allow:<uid>=1；去掉标签则删除该键。
+   权限位只存在服务端 KV（按 GitHub 数字 uid，不随改名漂移），APP 端一律查 /notes/status。
+   APP 走 file:// origin，CORS 白名单额外放行 'null' 与 APP 自带来源（见路由处）。
+   ========================================================================== */
+const NOTES_MIN_STAR_DAYS = 7;
+const NOTES_APPROVE_LABEL = 'approved';
+const NOTES_ALLOW_PREFIX = 'notes:allow:';
+const NOTES_PENDING_PREFIX = 'notes:pending:';
+
+// HMAC-SHA256 签名（Web Crypto），返回 hex。用于 GitHub webhook 验签。
+async function hmacHex(secret, message) {
+  const key = await crypto.subtle.importKey(
+    'raw', new TextEncoder().encode(String(secret)),
+    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
+  );
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(message));
+  return Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function timingSafeEqual(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+// 从 issue 正文里解析 uid（建 issue 时写入固定格式 `uid:<数字>`），避免信标题里的显示名。
+function uidFromIssueBody(body) {
+  if (typeof body !== 'string') return '';
+  const m = body.match(/uid:(\d{1,20})/);
+  return m ? m[1] : '';
+}
+
+// APP 申请授权：解 sat → 权威校验 Star≥7 天且未 ban → 用用户 token 建 issue → 写 pending。
+async function handleNotesApply(request, env) {
+  const cors = {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+  };
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+  if (request.method !== 'POST') return json({ error: 'method-not-allowed' }, 405, cors);
+  if (!env.STAR_SESSION_SECRET) return json({ error: 'session-unavailable' }, 503, cors);
+
+  let body;
+  try { body = await request.json(); } catch (e) { return json({ error: 'invalid-json' }, 400, cors); }
+  const sat = typeof body.sat === 'string' ? body.sat : '';
+  const session = await openSession(sat, env.STAR_SESSION_SECRET);
+  if (!session || !session.t || !session.uid) return json({ error: 'invalid-session' }, 401, cors);
+
+  const uid = String(session.uid);
+  const username = session.u || '';
+
+  // 已永久撤销（取消过 Star）：直接拒，不给再申请的机会。
+  if (env.STAR_RECORD) {
+    const revoked = await env.STAR_RECORD.get(STAR_REVOKED_PREFIX + uid);
+    if (revoked === '1') return json({ error: 'star-revoked-banned' }, 403, cors);
+  }
+
+  // 权威判档：实时问 GitHub + 取 Star 日期算出天数，必须 ≥ 7 天。
+  const ent = await resolveEntitlement(sat, env);
+  if (!ent.hasStar || ent.quotaTier !== 'full') {
+    return json({ error: 'star-required', starDays: ent.starDays, status: ent.status }, 403, cors);
+  }
+  if (ent.starDays < NOTES_MIN_STAR_DAYS) {
+    return json({ error: 'star-days-not-enough', starDays: ent.starDays, need: NOTES_MIN_STAR_DAYS }, 403, cors);
+  }
+
+  // 已有 approved 权限 → 直接告知通过，不重复建 issue。
+  if (env.STAR_RECORD) {
+    const allowed = await env.STAR_RECORD.get(NOTES_ALLOW_PREFIX + uid);
+    if (allowed === '1') return json({ status: 'approved', uid }, 200, cors);
+  }
+
+  // MBTI 全屏截图：base64 data URL，限制 ≤2MB，且必须是图片 MIME。
+  const shot = typeof body.mbtiShot === 'string' ? body.mbtiShot : '';
+  if (!/^data:image\/(png|jpeg|jpg|webp);base64,/.test(shot)) {
+    return json({ error: 'mbti-shot-required' }, 400, cors);
+  }
+  if (shot.length > 2 * 1024 * 1024) return json({ error: 'mbti-shot-too-large' }, 413, cors);
+
+  // 重复申请节流：已有 pending issue 且未关就复用，不刷屏。
+  if (env.STAR_RECORD) {
+    const pending = await env.STAR_RECORD.get(NOTES_PENDING_PREFIX + uid);
+    if (pending) return json({ status: 'pending', issue: Number(pending) || pending, uid }, 200, cors);
+  }
+
+  const mbtiType = (typeof body.mbtiType === 'string' ? body.mbtiType : '').slice(0, 12);
+  const issuedAt = new Date().toISOString();
+  const title = `[Notes 授权申请] @${username} uid:${uid}`;
+  const issueBody = [
+    '## Notes APP 访问授权申请',
+    '',
+    `- uid: ${uid}`,
+    `- GitHub: @${username}`,
+    `- Star 天数: ${ent.starDays} 天（门槛 ${NOTES_MIN_STAR_DAYS} 天）`,
+    `- MBTI 自述: ${mbtiType || '（未填）'}`,
+    `- 申请时间: ${issuedAt}`,
+    '',
+    '### MBTI 全屏测试结果截图',
+    '',
+    `![MBTI 全屏截图](${shot})`,
+    '',
+    '---',
+    `放权：给本 issue 加 \`${NOTES_APPROVE_LABEL}\` 标签；撤销：去掉该标签。`,
+  ].join('\n');
+
+  let issueResp, issueData;
+  try {
+    issueResp = await fetch(`https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/issues`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `token ${session.t}`,
+        'User-Agent': 'shuangxiugou-ai-worker',
+        'Accept': 'application/vnd.github+json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ title, body: issueBody, labels: [] }),
+    });
+    issueData = await issueResp.json();
+  } catch (e) {
+    return json({ error: 'github-issue-failed', detail: String(e && e.message || e) }, 502, cors);
+  }
+  if (!issueResp.ok || !issueData.number) {
+    return json({ error: 'github-issue-failed', status: issueResp.status, detail: issueData.message || '' }, 502, cors);
+  }
+
+  if (env.STAR_RECORD) {
+    try { await env.STAR_RECORD.put(NOTES_PENDING_PREFIX + uid, String(issueData.number)); } catch (e) {}
+  }
+  return json({ status: 'pending', issue: issueData.number, uid, html_url: issueData.html_url || '' }, 201, cors);
+}
+
+// APP 查询授权状态：解 sat 得 uid → 查 KV allow 键。
+async function handleNotesStatus(request, env) {
+  const cors = {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+  };
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+  if (request.method !== 'POST') return json({ error: 'method-not-allowed' }, 405, cors);
+  if (!env.STAR_SESSION_SECRET) return json({ error: 'session-unavailable' }, 503, cors);
+  let body;
+  try { body = await request.json(); } catch (e) { return json({ error: 'invalid-json' }, 400, cors); }
+  const session = await openSession(typeof body.sat === 'string' ? body.sat : '', env.STAR_SESSION_SECRET);
+  if (!session || !session.uid) return json({ error: 'invalid-session' }, 401, cors);
+  const uid = String(session.uid);
+  let allowed = false;
+  if (env.STAR_RECORD) {
+    try { allowed = (await env.STAR_RECORD.get(NOTES_ALLOW_PREFIX + uid)) === '1'; } catch (e) {}
+  }
+  // 授权通过才下发随笔解密口令：口令只在 Worker secret（NOTES_KEY），不进 APP 包、
+  // 不进公开仓库。ROOT 反编译拿不到；未授权者拿到响应也没有 key。
+  const out = {
+    approved: allowed,
+    uid,
+    issue: env.STAR_RECORD ? await env.STAR_RECORD.get(NOTES_PENDING_PREFIX + uid) : null,
+  };
+  if (allowed && env.NOTES_KEY) out.key = String(env.NOTES_KEY);
+  return json(out, 200, cors);
+}
+
+// GitHub Webhook：只处理 issues labeled/unlabeled 事件，HMAC-SHA256 验签后写/删 allow 键。
+async function handleNotesWebhook(request, env) {
+  if (request.method !== 'POST') return json({ error: 'method-not-allowed' }, 405);
+  if (!env.GITHUB_WEBHOOK_SECRET) return json({ error: 'webhook-secret-unset' }, 503);
+
+  const raw = await request.text();
+  const sigHeader = request.headers.get('X-Hub-Signature-256') || '';
+  const expected = 'sha256=' + await hmacHex(env.GITHUB_WEBHOOK_SECRET, raw);
+  if (!timingSafeEqual(sigHeader, expected)) return json({ error: 'bad-signature' }, 401);
+
+  const event = request.headers.get('X-GitHub-Event') || '';
+  if (event !== 'issues') return json({ status: 'ignored', event }, 200);
+  let payload;
+  try { payload = JSON.parse(raw); } catch (e) { return json({ error: 'invalid-json' }, 400); }
+
+  const action = payload.action || '';
+  if (action !== 'labeled' && action !== 'unlabeled') return json({ status: 'ignored', action }, 200);
+  const label = (payload.label && payload.label.name || '').toLowerCase();
+  if (label !== NOTES_APPROVE_LABEL) return json({ status: 'ignored-label', label }, 200);
+
+  const uid = uidFromIssueBody(payload.issue && payload.issue.body);
+  if (!uid) return json({ error: 'uid-not-found' }, 422);
+  if (!env.STAR_RECORD) return json({ error: 'kv-unavailable' }, 503);
+
+  if (action === 'labeled') {
+    await env.STAR_RECORD.put(NOTES_ALLOW_PREFIX + uid, '1');
+    return json({ status: 'approved', uid }, 200);
+  }
+  await env.STAR_RECORD.delete(NOTES_ALLOW_PREFIX + uid);
+  return json({ status: 'revoked', uid }, 200);
+}
+
 /* ---------- Star 会话令牌（2026-11-21：实现实时验签，替代空壳 /api/check-star）----------
    为什么需要：本站是静态站，localStorage 里的 Star 状态是 OAuth 登录那一刻的快照，
    用户取消 Star 后不会自动失效，且懂技术的人可直接改 localStorage 伪造。
@@ -648,10 +861,14 @@ async function fetchStarredAt(token, username) {
 }
 
 // 跳转到 GitHub 授权页
-async function handleGitHubLogin(env) {
+async function handleGitHubLogin(env, url) {
   const clientId = 'Ov23liCgZ4zBj9LQXHhH'; // 硬编码正确的 Client ID（小写 L 开头）
   const redirectUri = 'https://shuangxiugou-ai-worker.ovpj01-hk.workers.dev/auth/github/callback';
-  const githubAuthUrl = `https://github.com/login/oauth/authorize?client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=public_repo`;
+  // 2026-12-11：APP 走系统浏览器 OAuth，带 state=app 让回调改投 deep link。
+  // state 由 GitHub 原样透传回回调，PC 登录不带 state → 行为完全不变。
+  const state = url && url.searchParams && url.searchParams.get('state') === 'app' ? 'app' : '';
+  const stateParam = state ? '&state=' + encodeURIComponent(state) : '';
+  const githubAuthUrl = `https://github.com/login/oauth/authorize?client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=public_repo${stateParam}`;
   return Response.redirect(githubAuthUrl, 302);
 }
 
@@ -661,6 +878,8 @@ async function handleGitHubCallback(request, env, url) {
   if (!code) {
     return new Response('缺少 code 参数', { status: 400 });
   }
+  // APP 登录标记：state 由 GitHub 原样带回，决定回调重定向目标。
+  const isApp = url.searchParams.get('state') === 'app';
 
   // Client ID 是公开标识，可以入库；Client Secret 必须走 Worker secret，
   // 源码里绝不落明文——本仓库是公开的，一旦提交就永久留在公开历史里。
@@ -765,8 +984,12 @@ async function handleGitHubCallback(request, env, url) {
     }
   }
 
-  // 重定向回首页，带上结果（sat 为加密令牌，不含明文 token）
-  const redirectUrl = `https://dujeongil-galaxy.github.io/shuangxiugou/?star_check=${meetsRequirement ? 'success' : 'failed'}&star_days=${starDays}&star_date=${encodeURIComponent(starredAtDate)}${satParam}`;
+  // 重定向：APP 走深链接把 sat 带回原生层；PC 保持原首页回调，行为不变。
+  // sat 是加密令牌（内含 GitHub token），深链接只在本机 APP 可接收，不外泄。
+  const query = `star_check=${meetsRequirement ? 'success' : 'failed'}&star_days=${starDays}&star_date=${encodeURIComponent(starredAtDate)}&username=${encodeURIComponent(username)}${satParam}`;
+  const redirectUrl = isApp
+    ? `sxgnotes://auth?${query}`
+    : `https://dujeongil-galaxy.github.io/shuangxiugou/?${query}`;
   return Response.redirect(redirectUrl, 302);
 }
 
