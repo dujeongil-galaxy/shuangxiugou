@@ -2,6 +2,7 @@
 > **README sync rule (added 2026-12-05, long-term)**: whenever the Chinese README is updated, all other language READMEs (English / 日本語 / 한국어) must be translated and updated in the same change. Updating only the Chinese source and leaving translations at an older version is not allowed.
 > **Right-side floating stack version rule (added 2026-12-07, long-term)**: on both desktop and mobile, the current version must sit below every other button (including TOP) and be last; it must not be placed above TOP or above "Favorite this site" again. All four READMEs must stay in sync.
 > **Mobile floating dock order rule (added 2026-12-07, long-term)**: at ≤640px, `#sxg-fab-dock` must read top to bottom: AI chat → Reminder → Video → Evidence index → Similar projects → Success stories → Lucky pick → Favorite this site → Jump to footer links → Back to top → Current version. Unique core features first, browser-replaceable scroll aids last, version at the very bottom. All four READMEs must stay in sync.
+> **Mobile menu friend-link rule (2026-12-11, long-term)**: the expanded floating-ball menu must NOT have a separate "Friend links" item. The ↓ button below the ball IS the friend-links entry and scrolls to `#friend-links`. Do not restore a named menu item such as `#sxg-fab-friendlinks`.
 
 # ShuangxiuGo · ShuangxiuGo
 

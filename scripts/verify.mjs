@@ -14658,12 +14658,11 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
 // 站长：手机参考 iPhone 悬浮球，默认一颗球，点一下才弹出菜单，菜单由助手设计。
 // 实现纪律：独立脚本只建球 + 遮罩 + 注入 <style>，不改 fab-dock.js 收编/还原、
 // 不改 mobile-fixes.css 的 order、不动 bundle；菜单复用 dock 现成按钮，一个事件不改。
-// 2026-12-11 站长指出菜单里没有「友情链接」：补一枚菜单专用节点承接，
-// 点击仍触发原生到底钮（不把原生钮塞回菜单，2026-12-04 定规不变）。
 // 本节机器钉死：活跃挂载且排在 fab-dock 之后、默认收起（visibility/opacity）、
 // 四种收起路径（再点球/遮罩/点菜单项/Esc）、球与遮罩只在 ≤640px、桌面彻底移除、
 // 菜单项清单齐全且版本号垫底、菜单把 dock 排成卡片；故障注入分别验
-// 「改成常显 / 摘遮罩 / 摘 Esc / 桌面不移除 / 菜单项缺项 / 摘友链入口」都会判红。
+// 「改成常显 / 摘遮罩 / 摘 Esc / 桌面不移除 / 菜单项缺项 / 友链项回潮 / README 规则被删」都会判红。
+// 2026-12-11 站长改口：球下方 ↓ 就是友情链接，展开菜单不单设具名项（§66i-3/§66i-4 负向钉死）。
 {
   const idx66 = read('index.html');
   const idxNoCmt66 = idx66.replace(/<!--[\s\S]*?-->/g, '');
@@ -14705,7 +14704,7 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   const items66 = (ball.match(/var ITEMS = \[([\s\S]*?)\];/) || ['', ''])[1];
   ['sxg-ai-fab', 'sxg-remind-btn', 'sxg-video-btn',
     'sxg-nav-evidence', 'sxg-nav-projects', 'sxg-nav-stories', 'sxg-nav-notes',
-    'sxg-fab-friendlinks', 'login-github-btn', 'sxg-anon-mail-btn'].forEach(function (id) {
+    'login-github-btn', 'sxg-anon-mail-btn'].forEach(function (id) {
     check(items66.includes("'" + id + "'"), '§66i 菜单含入口 ' + id);
   });
   check(!items66.includes("'sxg-top-btn'") && !items66.includes("'sxg-bottom-btn'")
@@ -14716,22 +14715,18 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     && /if \(on\) el\.setAttribute\('hidden', ''\);[\s\S]{0,80}?else el\.removeAttribute\('hidden'\)/.test(ball)
     && /markMovedOut\(true\)/.test(ball) && /markMovedOut\(false\)/.test(ball),
     '§66i-2 顶部 / 到底不在菜单清单内，手机端任何状态均 display:none + hidden（改到球上下两颗钮）');
-  /* 2026-12-11 站长：展开菜单里要有具名「友情链接」。实现是菜单专用节点，
-     不是把原生到底钮塞回来：点击仍只走原生按钮那一份滚动/近底部逻辑。 */
-  check(/var FRIEND_ITEM_ID = 'sxg-fab-friendlinks'/.test(ball)
-    && items66.indexOf("'sxg-nav-notes'") < items66.indexOf("'sxg-fab-friendlinks'")
-    && items66.indexOf("'sxg-fab-friendlinks'") < items66.indexOf("'login-github-btn'")
-    && /function placeFriendItem\(\)/.test(ball)
-    && /var item = document\.getElementById\(FRIEND_ITEM_ID\);[\s\S]{0,80}?if \(!item\)/.test(ball)
-    && /item\.setAttribute\('data-sxg-dock-label',\s*'友情链接'\)/.test(ball)
-    && /item\.setAttribute\('aria-label',\s*'友情链接'\)/.test(ball)
-    && /var native = document\.getElementById\('sxg-bottom-btn'\);[\s\S]{0,80}?native\.click\(\)/.test(ball)
-    && /placeFriendItem\(\);/.test(ball)
-    && /var fi = document\.getElementById\(FRIEND_ITEM_ID\);[\s\S]{0,80}?removeChild\(fi\)/.test(ball)
-    && /html\[' \+ OPEN_ATTR \+ '="' \+ STATE \+ '"\] #' \+ DOCK_ID \+ ' > #' \+ FRIEND_ITEM_ID \+ '\{order:8!important\}/.test(ball)
-    && /#' \+ BOTTOM_PROXY_ID \+ ',#' \+ FRIEND_ITEM_ID \+ '\{display:none!important\}/.test(ball),
-    '§66i-3 手机菜单含具名「友情链接」菜单项（手气不错之后），幂等创建 / 标签 / 复用原生到底钮滚动 / 桌面隐藏齐备',
-    '缺项或改成直接搬原生钮回菜单 → 菜单里仍看不到名字，或违反 2026-12-04「原生钮不进菜单」定规');
+  /* 2026-12-11 站长改口：球下方 ↓ 就是友情链接（点它跳 #friend-links），
+     展开菜单不再单设具名入口。5ea3ba5a 曾加过 #sxg-fab-friendlinks，当日回退；
+     此处负向断言 + 四语 README 规则双重钉死，防止又被「好心」加回来。 */
+  const noFriendItem = (s) => !/sxg-fab-friendlinks/.test(s);
+  check(noFriendItem(ball)
+    && noFriendItem(items66)
+    && !/FRIEND_ITEM_ID|placeFriendItem/.test(ball),
+    '§66i-3 展开菜单不单设「友情链接」项（球下方 ↓ 即入口），5ea3ba5a 的具名项不得回潮',
+    '菜单里重新出现 sxg-fab-friendlinks → 站长已明确否决的方案复活');
+  const readmes66 = [read('README.md'), read('README.en.md'), read('README.ja.md'), read('README.ko.md')];
+  check(readmes66.every(function (r) { return r.includes('sxg-fab-friendlinks') && /友情リンク|friend-link|친구 링크|友情链接/.test(r); }),
+    '§66i-4 四语 README 写死「手机菜单不单设友情链接」规则（防止以后又被恢复）');
   check(/var VER = 'sxg-nav-ver'/.test(ball)
     && /order:999!important/.test(ball)
     && items66.indexOf("'sxg-ai-fab'") < items66.indexOf("'sxg-remind-btn'"),
@@ -14771,10 +14766,9 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
 
   // 断点与不动源脚本
   check(/@media \(min-width:641px\)\{/.test(ball)
-    && /'  #' \+ BALL_ID \+ ',#' \+ VEIL_ID \+ ',#' \+ TOP_PROXY_ID \+ ',#' \+ BOTTOM_PROXY_ID \+ ',#' \+ FRIEND_ITEM_ID \+ '\{display:none!important\}/.test(ball)
-    && /function removeUi\(\)[\s\S]{0,800}?removeChild\(b\)/.test(ball)
-    && /function removeUi\(\)[\s\S]{0,800}?removeChild\(fi\)/.test(ball),
-    '§66k 桌面端球 / 遮罩 / 两颗代理钮 / 菜单友链项彻底移除、dock 交回原逻辑');
+    && /'  #' \+ BALL_ID \+ ',#' \+ VEIL_ID \+ ',#' \+ TOP_PROXY_ID \+ ',#' \+ BOTTOM_PROXY_ID \+ '\{display:none!important\}/.test(ball)
+    && /function removeUi\(\)[\s\S]{0,420}?removeChild\(b\)/.test(ball),
+    '§66k 桌面端球 / 遮罩 / 两颗代理钮彻底移除、dock 交回原逻辑');
   /* black-card-adslot.js 会给所有 fixed 浮层打 data-sxg-adslot-avoid，广告位附近
      以 !important 强制 hidden。球/遮罩/菜单是用户主动点开的，必须压过它。 */
   check(/visibility:visible!important;pointer-events:auto!important/.test(ball)
@@ -14828,13 +14822,6 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   const ballBackLow = ball.replace('bottom:calc(var(--sxg-bar-h,0px) + 84px', 'bottom:calc(var(--sxg-bar-h,0px) + 70px');
   check(!/'  #' \+ BALL_ID \+ '\{[\s\S]{0,400}?bottom:calc\(var\(--sxg-bar-h,0px\) \+ 84px/.test(ballBackLow),
     '§66ze 故障注入：球底距退回 70px（离到底钮只剩 10px）后 §66x 断言判红');
-  const ballNoFriendLabel = ball.split("item.setAttribute('data-sxg-dock-label', '友情链接');").join('');
-  check(!/item\.setAttribute\('data-sxg-dock-label',\s*'友情链接'\)/.test(ballNoFriendLabel),
-    '§66zf 故障注入：摘掉友链项的「友情链接」菜单标签后 §66i-3 断言判红');
-  const ballNoFriendOrder = ball.split("' > #' + FRIEND_ITEM_ID + '{order:8!important}'")
-    .join("' > #' + FRIEND_ITEM_ID + '{order:500!important}'");
-  check(!/html\[' \+ OPEN_ATTR \+ '="' \+ STATE \+ '"\] #' \+ DOCK_ID \+ ' > #' \+ FRIEND_ITEM_ID \+ '\{order:8!important\}/.test(ballNoFriendOrder),
-    '§66zg 故障注入：友链项 order 退回默认 500（掉到版本号后面）后 §66i-3 断言判红');
   /* 折叠态整条 dock 必须 display:none：只留 opacity/visibility 时子元素 visibility
      会翻上来，正是站长截图里「残留代码」的根源。 */
   check(/html\[' \+ OPEN_ATTR \+ '="closed"\] #' \+ DOCK_ID \+ '\{display:none!important\}/.test(ball)
@@ -14843,6 +14830,14 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   const ballNoClosedHide = ball.replace('closed"] #\' + DOCK_ID + \'{display:none!important}', 'closed"] #\' + DOCK_ID + \'{display:flex!important}');
   check(!/html\[' \+ OPEN_ATTR \+ '="closed"\] #' \+ DOCK_ID \+ '\{display:none!important\}/.test(ballNoClosedHide),
     '§66zd 故障注入：折叠态兜底改回 display:flex 后 §66zc 断言判红');
+  const ballFriendBack = ball.replace("'sxg-nav-notes',", "'sxg-nav-notes', 'sxg-fab-friendlinks',");
+  check(!noFriendItem(ballFriendBack),
+    '§66zf 故障注入：菜单清单塞回具名友链项后 §66i-3 判红');
+  const zhNoFriendRule = readmes66[0].split('\n').filter(function (l) { return !l.includes('手机菜单友情链接规则'); }).join('\n');
+  const readmesNoRule = readmes66.slice();
+  readmesNoRule[0] = zhNoFriendRule;
+  check(!readmesNoRule.every(function (r) { return r.includes('sxg-fab-friendlinks') && /友情链接/.test(r); }),
+    '§66zg 故障注入：中文 README 删掉「菜单不单设友情链接」规则后 §66i-4 判红');
 }
 
 // ---------- 65. README 摘要与全家数字口径整理（2026-12-04） ----------
@@ -15261,7 +15256,7 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   check(/max-height:calc\(100dvh - 296px\)/.test(ball72),
     '§72i 菜单高度上限未动（长文案只改宽度，滚动净空沿用已验收几何）');
   check(/fab-dock\.js\?v=8/.test(idx72) && /header-to-dock\.js\?v=2/.test(idx72)
-    && /share-entry\.js\?v=6/.test(idx72) && /mobile-fab-ball\.js\?v=8/.test(idx72),
+    && /share-entry\.js\?v=6/.test(idx72) && /mobile-fab-ball\.js\?v=9/.test(idx72),
     '§72j 四处源头脚本 ?v 全部 bump（改内容不改缓存号 = 静默失效老坑）');
 
   if (exists('.github/workflows/verify.yml')) {
