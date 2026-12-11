@@ -1,3 +1,12 @@
+### feat(notes)：APP 更名 JJGO + 方案 A 图标 + 银行级防截屏/模拟器加固（2026-12-12 · 提交 `41b43879` · 02:13:19 +0800）
+
+- 站长定名：APP 从「双休购随笔」更名 **JJGO**（J 取「J 人」的 J，站长原话「哈哈哈就叫 JJGO」）；Manifest `android:label` 改 JJGO，下载引导页标题同步为「JJGO · 站长随笔阅读器」，`notes-mobile-guard.js` 缓存号 v2→v3 破旧缓存。
+- 图标方案 A（站长三选一选定）：延续 sxgo 品牌绿购物袋，袋口挂金锁——深绿底 `#12351C` + 黄绿袋 `#A6D829` + 金锁 `#FFCE3A`。新增 `scripts/make-app-icon.py`（仅依赖 Pillow）从单一 1024 主图生成五档 mipmap + adaptive 前景/背景 + `assets/jjgo-icon.png` 预览；图标源资产入库、可复现。APK aapt 实测 `application-label:'JJGO'`、五档图标齐全。
+- **银行级系统加固**：按站长要求对标银行 APP 锁死截屏、手段不限。`FLAG_SECURE` 之外叠加——① API 34+ `registerScreenCaptureCallback`，系统截屏发生即 `secureWipe` 清空内存态、卸载正文、强制退出；② `DisplayManager` 监听外接/虚拟屏（`FLAG_PRESENTATION`）、触摸查 `FLAG_WINDOW_IS_OBSCURED` 悬浮窗覆盖，命中即销毁；③ `onResume` 回前台复查环境与投屏；④ root/Magisk/Xposed(`XposedBridge`)/Frida(27042 端口)/ADB/开发者选项/无障碍读屏服务全拦截。
+- **模拟器锁定增强**：旧 token + QEMU 属性之外，补 x86/x86_64 ABI、`goldfish`/`ranchu`/`cutf_cvm` 硬件、`/dev/android_adb`、Genymotion/BlueStacks/LDPlayer 包名；鸿蒙/华为/荣耀仍硬拒绝。
+- 校验：verify §⑦d-2 新增 9 条（更名/图标全套/配色/银行级加固/模拟器增强 + 截屏回调与 label 两条故障注入）；本地全绿后提交。README 四语「一个木函套壳」过时段精简为 JJGO 现状说明（大改必精简 README 规则）。
+- 修复 3 个编译/质量坑：`addScreenCaptureCallback` 并不存在（真签名是 `Activity.registerScreenCaptureCallback(Executor, cb)`，用 javap 核实 android.jar）；`Display.getType()/TYPE_VIRTUAL` 是隐藏 API 编译不过，改用 `getDisplayId()!=DEFAULT` + `FLAG_PRESENTATION`；注册与注销用了不同 Listener 对象会泄漏，统一为字段 `displayListener`。
+
 ### feat(notes)：网页改下载引导+移除防截图，APP 接 Star 7 天/MBTI 截图/Issue 放权授权链路（2026-12-12 · 提交 `50cd626` · 00:45:54 +0800）
 
 - 站长口径反转：网页端拦不住系统级截图/OCR，防截图代码全部移除——删 `notes-shield.css/js`、notes.html 里的右键/复制/组合键锁与解密后 shield 注入，正文只留站长隐藏入口自查。

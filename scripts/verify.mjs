@@ -9401,8 +9401,11 @@ section('22. 素材链接规则（blob 格式 / 素材不得明文入库）');
   try {
     tracked22 = execSync('git ls-files', { cwd: ROOT, encoding: 'utf8' });
   } catch { tracked22 = ''; }
+  // android-app/src/main/res/ 下是编译进 APK 的功能图标（ic_launcher 各密度），
+  // 与 assets/ 的品牌图同理，不是站长口述素材，豁免；否则新增密度就误判红。
   const stray22 = tracked22.split('\n').map((s) => s.trim()).filter((f) =>
-    f && !f.startsWith('assets/') && !LEGACY_MEDIA22.has(f)
+    f && !f.startsWith('assets/') && !f.startsWith('android-app/app/src/main/res/')
+    && !LEGACY_MEDIA22.has(f)
     && /\.(jpe?g|png|webp|gif|mp4|mov|webm|pdf)$/i.test(f));
   check(stray22.length === 0,
     '§22c 已跟踪文件里无未登记的明文素材（新增素材须走 .enc 密文 + blob 渲染）',
