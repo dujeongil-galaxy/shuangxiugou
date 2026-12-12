@@ -24,10 +24,14 @@ import java.util.Locale;
 /**
  * JJGO · Android 专用壳。
  *
- * 站长 2026-12-12 最终口径（覆盖此前所有加固方案）：
- *   只做四件事 —— 禁止截图、禁止模拟器、禁止开发者开关、全屏半透明水印。
- *   其余一切拦截（root/hook/Frida/Xposed/投屏/窗口覆盖/截屏回调/强杀进程/无障碍隐身）
- *   一律不做。此前"银行级加固"把真机搞到反复闪退，本版全部拆除。
+ * 站长 2026-12-12 最终口径：
+ *   五件事 —— 禁止截图、禁止模拟器、禁止开发者开关、全屏半透明水印，
+ *   以及站长当日追加的「禁止 root / BL 解锁」（硬拦截，命中即拒绝运行）。
+ *   其余拦截（hook/Frida/Xposed/投屏/窗口覆盖/截屏回调/强杀进程/无障碍隐身）
+ *   一律不做。此前"银行级加固"把真机搞到反复闪退，本版一律不碰。
+ *
+ *   root/BL 检测同样只做只读判断（系统属性 + File.exists），命中走原生拒绝页，
+ *   不弹 Dialog、不杀进程、不 hook —— 避免重演闪退。
  *
  *   截图防护只靠 FLAG_SECURE：系统层拦截，截屏/录屏/最近任务缩略图全是黑屏，
  *   这才是真正拦得住、又不会闪退的做法（不注册回调、不杀进程）。
@@ -51,8 +55,10 @@ public class MainActivity extends Activity {
         // ① 禁止截图：系统层 FLAG_SECURE。唯一需要的截图防护。
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
 
-        // ②③ 禁止模拟器 / 开发者开关：命中就显示原因后停留，不强杀、不闪退。
+        // ②③ 禁止模拟器 / 开发者开关；⑤ 禁止 root / BL 解锁。
+        //    命中就显示原生原因页后停留，不强杀、不闪退、不弹 Dialog。
         String deny = detectDeniedEnvironment();
+        if (deny == null) deny = detectRootOrUnlock();
         if (deny != null) {
             showDeniedScreen(deny);
             return;
@@ -111,6 +117,59 @@ public class MainActivity extends Activity {
                     || Settings.Global.getInt(getContentResolver(),
                     Settings.Global.ADB_ENABLED, 0) == 1) {
                 return "检测到开发者选项或 USB 调试已开启，本应用拒绝运行。";
+            }
+        } catch (Throwable ignored) { }
+
+        return null;
+    }
+
+    /**
+     * ⑤ 禁止 root / BL 解锁（站长 2026-12-12 追加，硬拦截）。
+     * 只读判断：系统属性 + su 文件 + root 管理包名，不执行命令、不读 mem、不杀进程。
+     * 命中返回原因交给 showDeniedScreen 原生页停留，绝不弹 Dialog（onCreate 弹窗必崩）。
+     * 任何反射/遍历都包 Throwable，任何机型缺属性都不会把 APP 搞闪退。
+     */
+    private String detectRootOrUnlock() {
+        // (a) Bootloader 解锁标志：标准 verified boot / flash lock 属性。
+        try {
+            String[] unlockedKeys = {
+                    "ro.boot.verifiedbootstate",  // green=未解锁；orange/yellow/red=已解锁
+                    "ro.boot.vbmeta.device_state",// locked / unlocked
+                    "ro.boot.flash.locked",       // 1=锁定；0=解锁
+                    "ro.boot.veritymode"          // enforcing / eio
+            };
+            for (String key : unlockedKeys) {
+                String v = safeLower(systemProperty(key));
+                if (v.isEmpty()) continue;
+                if (v.equals("orange") || v.equals("yellow") || v.equals("red")
+                        || v.equals("unlocked") || v.equals("0") || v.equals("eio")) {
+                    return "检测到 Bootloader 已解锁，本应用拒绝运行。";
+                }
+            }
+        } catch (Throwable ignored) { }
+
+        // (b) root 迹象：常见 su 路径存在即命中。只查文件，不执行 su。
+        try {
+            String[] suPaths = {
+                    "/system/bin/su", "/system/xbin/su", "/sbin/su",
+                    "/vendor/bin/su", "/vendor/xbin/su", "/su/bin/su",
+                    "/data/magisk/su", "/data/adb/magisk", "/data/adb/ksu",
+                    "/system/app/Superuser.apk", "/system/priv-app/Superuser.apk"
+            };
+            for (String p : suPaths) {
+                if (new File(p).exists()) return "检测到 root 权限，本应用拒绝运行。";
+            }
+        } catch (Throwable ignored) { }
+
+        // (c) PATH 里找 su：避开"只在固定路径藏 su"的绕过。只读 env，不 exec。
+        try {
+            String path = System.getenv("PATH");
+            if (!TextUtils.isEmpty(path)) {
+                for (String dir : path.split(":")) {
+                    if (new File(dir, "su").exists()) {
+                        return "检测到 root 权限，本应用拒绝运行。";
+                    }
+                }
             }
         } catch (Throwable ignored) { }
 

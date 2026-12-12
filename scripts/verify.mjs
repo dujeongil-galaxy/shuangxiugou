@@ -2419,7 +2419,8 @@ if (exists('notes.html')) {
   }
   // ⑦d（2026-12-11 Android APP 工程）：壳源码 + 构建脚本必须齐全，
   //     FLAG_SECURE / 模拟器 / 开发者开关 / 离线内置都要在源码里可查。
-  //     2026-12-12 最终口径：只做四项，鸿蒙/华为/荣耀等专项检测一律不做。
+  //     2026-12-12 口径：四项（截图/模拟器/开发者开关/水印）+ 站长当日追加的
+  //     root/BL 解锁只读检测；鸿蒙/华为/荣耀等专项检测一律不做。
   {
     const act = exists('android-app/app/src/main/java/com/sxg/notes/MainActivity.java')
       ? read('android-app/app/src/main/java/com/sxg/notes/MainActivity.java') : '';
@@ -2499,10 +2500,10 @@ if (exists('notes.html')) {
       && /rounded_rectangle/.test(iconGen) && /\.arc\(/.test(iconGen),
       'APP 图标配色：深绿底 + 黄绿购物袋 + 金锁（方案 A 视觉锁定）',
       '配色被改 → 与站点 sxgo 绿袋品牌脱节');
-    // 2026-12-12 站长最终口径（覆盖此前所有加固方案）：APP 只做四件事——
-    // 禁止截图、禁止模拟器、禁止开发者开关、全屏半透明水印；其余一律不做。
-    // 此前"银行级加固"（截屏回调强杀/投屏/窗口覆盖/root/hook/无障碍隐身）把真机
-    // 搞到反复闪退，已全部拆除。本节锁死四项范围，并断言暴力拦截代码不回归。
+    // 2026-12-12 站长口径：四项（禁止截图/禁止模拟器/禁止开发者开关/全屏水印）
+    // + 当日追加的第五项 root/BL 解锁只读检测（见 ⑦d-2c）；其余一律不做。
+    // 此前"银行级加固"（截屏回调强杀/投屏/窗口覆盖/hook/无障碍隐身）把真机
+    // 搞到反复闪退，已全部拆除。本节锁死范围，并断言暴力拦截代码不回归。
     // ① 禁止截图：系统层 FLAG_SECURE，截屏/录屏/最近任务缩略图全黑屏。
     check(/addFlags\(WindowManager\.LayoutParams\.FLAG_SECURE\)/.test(act),
       'APP 防护只保留 FLAG_SECURE 禁截图（系统层黑屏，不回调不杀进程）',
@@ -2542,6 +2543,23 @@ if (exists('notes.html')) {
     check(badNoDev !== act && !/DEVELOPMENT_SETTINGS_ENABLED/.test(badNoDev),
       'APP 禁开发者开关故障注入：撤掉开关检测后断言判红',
       '故障注入失效 → 开发者开关拦截没建起来');
+    // ⑦d-2c（2026-12-12 站长追加，覆盖原「四项」口径）：root / BL 解锁硬拦截。
+    //    只做只读检测（系统属性 + su 文件 + PATH），命中走原生拒绝页；不弹 Dialog、不杀进程。
+    check(/detectRootOrUnlock\(\)/.test(act)
+      && /detectRootOrUnlock\(\);/.test(act)
+      && /ro\.boot\.verifiedbootstate/.test(act)
+      && /ro\.boot\.flash\.locked/.test(act)
+      && /system\/bin\/su/.test(act)
+      && /data\/adb\/magisk/.test(act)
+      && /检测到 Bootloader 已解锁/.test(act)
+      && /检测到 root 权限/.test(act),
+      'APP 禁止 root / BL 解锁：只读属性 + su 路径 + 原生拒绝页（站长 2026-12-12 追加，硬拦截）',
+      '缺检测或缺拒绝文案 → root/解锁设备能进；改用 Dialog/杀进程 → 真机闪退');
+    const badNoRoot = act.replace(/if \(deny == null\) deny = detectRootOrUnlock\(\);/, '');
+    check(badNoRoot !== act
+      && !/if \(deny == null\) deny = detectRootOrUnlock\(\);/.test(badNoRoot),
+      'APP root/BL 拦截故障注入：撤掉 onCreate 里的调用后断言判红',
+      '故障注入失效 → 检测方法写了却没接进启动流程，等于没做');
     const badLabel = mani.replace(/android:label="JJGO"/, 'android:label="OLD"');
     check(badLabel !== mani && !/android:label="JJGO"/.test(badLabel),
       'APP 更名故障注入：label 改回旧名后断言判红',
