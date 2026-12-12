@@ -482,5 +482,6 @@ MIT License © 2026 ZhiqingHeyi / dujeongil-galaxy
 - [Visa / Mastercard 多币种余额账本](https://github.com/dujeongil-galaxy/visa-mastercard-balance-ledger)
 
 - [Android 每日打卡提醒](https://github.com/dujeongil-galaxy/android-daily-checkin-reminder)
+- [手机被偷了应急清单](https://dujeongil-galaxy.github.io/phone-stolen-emergency-guide/)
 
 <!-- FLN:END -->
