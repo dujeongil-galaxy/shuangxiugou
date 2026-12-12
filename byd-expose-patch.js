@@ -1,41 +1,35 @@
 #!/usr/bin/env node
 /**
- * 比亚迪卡片「直营门店强制加班曝光」登记补丁（byd-expose-patch.js）
+ * 比亚迪卡片「法务悬赏点评 + 都江堰抖音号留档」备注补丁（byd-expose-patch.js）
  *
- * 站长 2026-11-09 提供线索：抖音账号「BYD直营员工维权」的作品指称某直营门店
- * 店长要求员工强制加班至晚十点，发布者援引《劳动法》第九十六条作为维权依据；
- * 要求登记到比亚迪卡片、公开曝光，并注明「详见站长随笔第10章」。
- * 2026-11-10 站长补正：视频已被删除、原链接已经挂了，发布者受到了某种压力，
- * 要求直接如实登记、不再把失效链接当可点来源。
+ * 2026-12-12 站长指令：直营门店强制加班那条**全撤**——首页卡面红框、详情页
+ * 证据条目、公示区登记三处一并删除，不再保留该话题（含失效短链、P3 车主身份
+ * 说明与专题报道入口）。卡面备注栏改为两只框：
+ *   ① 11-13 琥珀框「站长点评 · 法务部悬赏征集黑公关线索」（原第二只，上移第一）；
+ *   ② 都江堰抖音号那篇（《买车之前，先看清谁在替比亚迪说话》）的**标题 + 链接**，
+ *      指向 byd-report.html 的留档锚点 #archive-20261116（原文唯一副本在那页）。
  *
  * 为什么单独写脚本：BYD 是内置卡，数据在压缩 bundle
  * （assets/index-YthXZ9eP.js）里，按仓库铁律**不能改 bundle**。
- * 本脚本在渲染后的 DOM 上给 BYD 卡插一条红框曝光登记，bundle 零改动。
+ * 本脚本在渲染后的 DOM 上给 BYD 卡插备注框，bundle 零改动。
  * 写法与 luckin-note-patch.js / rate-note-patch.js 同构：
  * 幂等标记 + requestAnimationFrame 合帧 + MutationObserver 兜底 React 重渲染
  * （搜索、评级筛选都会重建卡片）。
  *
  * 口径：
  *  ① 按标题「BYD (比亚迪)」定位卡片，向上找 .bg-white.rounded-2xl.border 根节点；
- *  ② 曝光框插在标题行之后、工时政策栏之前，保证一眼可见；
- *  ③ 只写线索与已发生的事实（视频已删、链接失效），不对指称内容作事实认定；
- *  ④ 失效的抖音短链不写进卡片；2026-11-13 站长指令后，卡面备注栏**只挂一条**当日抖音
- *     短链（rel="nofollow noopener" target="_blank"），其余外链仍不进卡面；
- *     随笔只引用章节号，不抄口述原话；
- *  ⑤ 卡面标签区把比亚迪旗下子品牌全部写完（王朝网/海洋网/腾势/方程豹/仰望/弗迪/比亚迪电子）。
+ *  ② 两只框插在标题行之后、工时政策栏之前，保证一眼可见；
+ *  ③ 卡面备注栏**只挂一条**抖音短链（rel="nofollow noopener" target="_blank"），
+ *     即 11-13 法务悬赏那条；都江堰那条走站内相对链接，不计入外链；
+ *  ④ 卡面标签区把比亚迪旗下子品牌全部写完（王朝网/海洋网/腾势/方程豹/仰望/弗迪/比亚迪电子）。
  */
 (function () {
-  var TITLE = '⚠️ 直营门店强制加班曝光（员工／社群反馈）';
-  var P1 = '抖音账号「BYD直营员工维权」曾发布视频指称：某 BYD 直营门店店长要求员工强制加班至晚十点；发布者援引《劳动法》第九十六条（以暴力、威胁或者非法限制人身自由的手段强迫劳动，以及侮辱、体罚、殴打、非法搜查和拘禁劳动者的处罚规定）作为维权依据。';
-  var P2 = '该视频现已删除、原链接已失效；站长判断发布者受到了某种压力，本站无从核实，也不作进一步推断。视频本体无法回看，这一条只按线索如实登记，不对指称内容作事实认定。';
-  // 2026-11-14 站长指令：原先预告的「站长故事」单独建一个专题页承载，卡面备注栏
-  // 改为指向该页（站内相对链接，不新增外链口径；§30e 的「卡面只挂一条抖音短链」
-  // 指第二只框的外链，这里只是站内跳转）。
-  var P3 = '(站长本人于2025年起持有比亚迪王朝，双休购是2026年上线的；车主亲历与近期车型澄清已整理成专题报道。)';
-  var STORY_HREF = './byd-report.html';
-  var STORY_LINK_TEXT = '打开专题报道：一辆王朝车，两年，三件小事 →';
+  // 2026-12-12 新增：都江堰抖音号那篇的标题 + 链接（站内留档页，不复制正文）。
+  var ARCHIVE_TITLE = '《买车之前，先看清谁在替比亚迪说话（2026-11-16 晚）》';
+  var ARCHIVE_HREF = './byd-report.html#archive-20261116';
+  var ARCHIVE_LINK_TEXT = '打开留档原文 →';
 
-  // 2026-11-13 站长第二条首页备注（卡面第二只框，琥珀色区分）：
+  // 2026-11-13 站长第二条首页备注（卡面第一只框，琥珀色区分）：
   // 事实：11-11 澎湃报道车主投诉「唐」前后轮毂装反（公示区在册）；11-13 法务部发文
   // 悬赏 50 万–500 万征集「黑公关」线索。
   // 2026-11-14 站长指令：原点评是口语「站长原话」直录（「你大唐刚出事，你就开始
@@ -67,9 +61,6 @@
     '弗迪电池（弗迪系）', '比亚迪电子', '车载储能', '汽车周边'];
   var BRANDS_ORIGIN = '秦/汉/海鸥电动车';
 
-  var BOX_STYLE = 'margin:2px 0 0;padding:10px 12px;border:1px solid #fecaca;' +
-    'border-left:4px solid #dc2626;border-radius:10px;background:#fef2f2;' +
-    'color:#991b1b;font-size:12.5px;line-height:1.75';
   var TITLE_STYLE = 'font-weight:800;font-size:13px;color:#b91c1c;margin:0 0 4px';
   var P_STYLE = 'margin:3px 0 0';
   var LINK_STYLE = 'color:#b91c1c;font-weight:700;text-decoration:underline';
@@ -101,38 +92,37 @@
     return p;
   }
 
-  function buildBox() {
+  /* 2026-12-12 第二只框（蓝色·留档入口）：都江堰比亚迪抖音号那篇。
+     只放标题 + 站内链接，正文唯一副本留在 byd-report.html#archive-20261116。
+     与琥珀框共用 data-byd-expose 幂等标记（同一容器一次插入两只框），
+     不新增标记 → 无需登记克隆剥离表。 */
+  function buildArchiveBox() {
     var box = document.createElement('div');
     box.setAttribute('data-byd-expose', '1');
-    box.setAttribute('style', BOX_STYLE);
+    box.setAttribute('style', 'margin:6px 0 0;padding:10px 12px;border:1px solid #bfdbfe;' +
+      'border-left:4px solid #2563eb;border-radius:10px;background:#eff6ff;' +
+      'color:#1e3a8a;font-size:12.5px;line-height:1.75');
 
     var head = document.createElement('div');
-    head.setAttribute('style', TITLE_STYLE);
-    head.textContent = TITLE;
+    head.setAttribute('style', 'font-weight:800;font-size:13px;color:#1d4ed8;margin:0 0 4px');
+    head.textContent = '留档原文 · 都江堰比亚迪抖音号';
     box.appendChild(head);
 
-    box.appendChild(makePara(P1));
-    box.appendChild(makePara(P2));
+    box.appendChild(makePara(ARCHIVE_TITLE));
 
-    box.appendChild(makePara(P3));
-
-    // 专题报道入口（2026-11-14 站长「这个单独去建立页面」）：
-    // 站内相对链接、新窗口打开；不带 http，避免破坏「曝光框内无外链」口径。
-    var storyLine = makePara('');
-    var storyLink = document.createElement('a');
-    storyLink.setAttribute('href', STORY_HREF);
-    storyLink.setAttribute('target', '_blank');
-    storyLink.setAttribute('rel', 'noopener');
-    storyLink.setAttribute('style', 'color:#991b1b;font-weight:700;text-decoration:underline');
-    storyLink.textContent = STORY_LINK_TEXT;
-    storyLine.appendChild(storyLink);
-    box.appendChild(storyLine);
+    var link = makePara('');
+    var a = document.createElement('a');
+    a.setAttribute('href', ARCHIVE_HREF);
+    a.setAttribute('target', '_blank');
+    a.setAttribute('rel', 'noopener');
+    a.setAttribute('style', 'color:#1d4ed8;font-weight:700;text-decoration:underline');
+    a.textContent = ARCHIVE_LINK_TEXT;
+    link.appendChild(a);
+    box.appendChild(link);
     return box;
   }
 
-  /* 2026-11-13 第二只框（琥珀色·站长点评）：法务部悬赏 + 站长原话。
-     与红色曝光框共用 data-byd-exose 幂等标记（同一容器一次插入两只框），
-     不新增标记 → 无需登记克隆剥离表。 */
+  /* 2026-11-13 第一只框（琥珀色·站长点评）：法务部悬赏 + 站长原话。 */
   function buildLegalBox() {
     var box = document.createElement('div');
     box.setAttribute('data-byd-expose', '1');
@@ -206,10 +196,11 @@
     var host = inner || card;
     var anchor = inner && inner.children.length > 1 ? inner.children[1] : null;
     try {
-      // 2026-11-13 起一次插两只框（红色曝光登记 + 琥珀色站长点评）
+      // 2026-12-12 起一次插两只框（琥珀色站长点评 + 蓝色都江堰留档入口）；
+      // 原红色曝光框按站长指令全撤，不再插入。
       var frag = document.createDocumentFragment();
-      frag.appendChild(buildBox());
       frag.appendChild(buildLegalBox());
+      frag.appendChild(buildArchiveBox());
       if (anchor) host.insertBefore(frag, anchor);
       else host.appendChild(frag);
     } catch (e) {

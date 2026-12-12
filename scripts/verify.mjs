@@ -2367,8 +2367,8 @@ if (exists('notes.html')) {
     '留档正文只有原文，没有误拼进弹窗模板源码（dyp__ / newnew / aria-modal 等 DOM 特征）',
     '模板源码再被拼进 <article> → 浏览器渲染成真弹窗，读者看到一屏乱码');
   check(/\/byd-report\.html/.test(read('sitemap.xml'))
-    && /STORY_HREF = '\.\/byd-report\.html'/.test(read('byd-expose-patch.js')),
-    '专题页已进 sitemap，且比亚迪卡片备注栏挂了跳转入口',
+    && /ARCHIVE_HREF = '\.\/byd-report\.html#archive-20261116'/.test(read('byd-expose-patch.js')),
+    '专题页已进 sitemap，且比亚迪卡片备注栏的都江堰留档入口指向留档锚点',
     '缺 sitemap 或卡面入口 → 新页用户找不到');
   // ⑦（2026-12-11 口径反转）：网页端拦不住系统级截图/OCR，防截图代码全部移除。
   //    反查：notes.html 不得再有防搬运事件锁、shield 注入、遮蔽/水印；正文只留
@@ -9271,7 +9271,7 @@ section('21c. 首页滑到底部按钮');
 // 无一手可核验证据，按「员工自述、待核实」单列登记，不替换西南已核实口径，
 // 也不据此单独改判 C 级。蜜雪是内置卡（bundle 不可改），故独立补丁
 // mixue-region-note.js 在渲染层挂红框；详情页是真相源，证据公示区由生成器同步
-// （ev-mixue 5 条、全站 581 条）。
+// （ev-mixue 5 条、全站 580 条）。
 // 隐私红线：不展示聊天截图，不记录昵称/账号/城市/门店等可识别信息。
 // 三层强制：静态断言 + 故障注入（全判红）+ CHANGELOG / 最近更新 / README 三处记账。
 {
@@ -9309,8 +9309,8 @@ section('21c. 首页滑到底部按钮');
     && /员工自述、待核实/.test(detailT),
     '§21t 详情页写明西南 4 天 / 华北员工自述 2 天且华北标为待核实');
   const evMixueT = idxT.slice(idxT.indexOf('id="ev-mixue"'), idxT.indexOf('id="ev-mixue"') + 240);
-  check(/data-n="5" data-l="3"/.test(evMixueT) && /data-ev-total="581"/.test(idxT),
-    '§21t 公示区由生成器同步：ev-mixue 5 条证据 / 全站 581 条');
+  check(/data-n="5" data-l="3"/.test(evMixueT) && /data-ev-total="580"/.test(idxT),
+    '§21t 公示区由生成器同步：ev-mixue 5 条证据 / 全站 580 条');
   check(/华北地区门店员工自述：两天公休（月休 2 天）（待核实）/.test(detailT)
     && /华北地区门店员工自述：两天公休（月休 2 天）（待核实）/.test(idxT)
     && /华北月休 2 天口径更紧/.test(detailT),
@@ -9345,7 +9345,7 @@ section('21c. 首页滑到底部按钮');
 // 2026-11-30 唯一例外：茶百道经站长线下核实改大学城两家门店学期内月休 3 天，
 // 原「西南地区门店月休 4 天」口径作废，详见 §23n（本段其余品牌断言不变）。
 // 内置卡数据在压缩 bundle 不能改 → 独立 DOM 补丁 tea-region-note.js + 复用
-// luckin-note-patch.js；详情页是真相源，证据公示区由生成器同步（581 条）。
+// luckin-note-patch.js；详情页是真相源，证据公示区由生成器同步（580 条）。
 {
   const idxU = read('index.html');
   const bundleU = read('assets/index-YthXZ9eP.js');
@@ -9393,9 +9393,9 @@ section('21c. 首页滑到底部按钮');
     '§21u 瑞幸补丁工时政策栏同步加西南地区限定');
 
   // ④ 公示区由生成器同步：证据总数不变，喜茶证据标题带地区
-  check(/data-ev-total="581"/.test(idxU)
+  check(/data-ev-total="580"/.test(idxU)
     && /站长线下核实：西南地区门店月休 4 天/.test(idxU),
-    '§21u 证据公示区已同步：581 条且喜茶证据标题带地区');
+    '§21u 证据公示区已同步：580 条且喜茶证据标题带地区');
   // ⑤ 铁律：压缩 bundle 里旧文案一字未动（新口径全在渲染层/详情页）
   check(/站长线下核实六休一（月休 4 天）/.test(bundleU)
     && !/西南地区门店线下一手核实：月休 4 天/.test(bundleU),
@@ -10517,12 +10517,10 @@ section('25. 成功案例专题页（QQ奶奶）');
     '只换常量留着「口令」字样 / 淘宝链接又挂上追踪参数 / README 没写新口径 → 站长 11-27 指令失守');
 }
 
-// ---------- 30. 比亚迪卡片曝光登记 + 视频下架如实登记 ----------
-// 站长 2026-11-09 线索：抖音「BYD直营员工维权」指称直营门店强制加班至晚十点，
-// 援引《劳动法》第九十六条；要求登记到比亚迪卡片、曝光，并注明站长随笔第10章。
-// 2026-11-10 补正：视频已被删除、原链接已挂、发布者受到了某种压力，要如实登记。
-// 上一批只在 brand/byd.html 与公示区补了证据条目，**卡片本身没改**（站长当场指出）。
-// 本节锁死：卡片必须真挂出曝光框、死链不许冒充可点来源、随笔引用不抄口述原话。
+// ---------- 30. 比亚迪卡片备注栏（11-13 悬赏点评 + 都江堰留档）----------
+// 2026-12-12 站长指令：直营门店强制加班话题全撤——卡片红框、详情页证据条目、
+// 公示区登记三处一并删除。本节锁死：三处都撤干净、琥珀框上移第一、
+// 都江堰那篇以「标题 + 站内链接」补在下面、外链仍只挂 11-13 那一条。
 {
   const p30 = exists('byd-expose-patch.js') ? read('byd-expose-patch.js') : '';
   const idx30 = read('index.html');
@@ -10530,14 +10528,14 @@ section('25. 成功案例专题页（QQ奶奶）');
   const rd30 = read('README.md');
   const wf30 = read('.github/workflows/verify.yml');
 
-  check(/比亚迪卡片曝光登记/.test(rd30) && /失效链接不得冒充可点来源/.test(rd30)
-    && /卡片必须真挂出曝光说明/.test(rd30) && /如实登记、不作事实认定/.test(rd30),
-    '§30a README 写死比亚迪曝光登记四条口径（卡片真挂载 / 死链不冒充 / 如实登记 / 随笔引用）',
-    '规则只挂口头 → 又会出现「详情页写了、卡片没动」的静默失效');
+  check(/比亚迪卡片备注栏/.test(rd30) && /直营门店话题全撤/.test(rd30)
+    && /都江堰/.test(rd30),
+    '§30a README 写死备注栏口径（直营门店全撤 / 两只框 / 都江堰留档）',
+    '规则只挂口头 → 撤改会被后续改动悄悄回退');
 
-  check(p30.length > 0 && /<script defer src="\.\/byd-expose-patch\.js\?v=8"><\/script>/.test(idx30)
+  check(p30.length > 0 && /<script defer src="\.\/byd-expose-patch\.js\?v=9"><\/script>/.test(idx30)
     && /不能改 bundle|不能改\s*bundle/.test(p30),
-    '§30b 曝光补丁入库并挂进首页（?v=8，2026-11-20 视频时长改为约 1 分 50 秒 + 悬赏口径分档），且写明不动压缩 bundle');
+    '§30b 备注补丁入库并挂进首页（?v=9，2026-12-12 撤红框 + 补都江堰留档），且写明不动压缩 bundle');
 
   check(/\^BYD\\s\*\\\(比亚迪\\\)/.test(p30) && /data-byd-expose/.test(p30)
     && /new MutationObserver\(schedule\)/.test(p30)
@@ -10545,40 +10543,40 @@ section('25. 成功案例专题页（QQ奶奶）');
     && /div\.p-5\.space-y-3\\\\\.5/.test(p30),
     '§30c 补丁按标题定位 BYD 卡、幂等标记 + MutationObserver + rAF 兜底重渲染');
 
-  check(/强制加班至晚十点/.test(p30) && /《劳动法》第九十六条/.test(p30)
-    && /该视频现已删除/.test(p30) && /原链接已失效/.test(p30)
-    && /受到了某种压力/.test(p30) && /不对指称内容作事实认定/.test(p30),
-    '§30d 曝光框六条事实齐全（加班至晚十点 / 第96条 / 视频已删 / 链接失效 / 受压 / 不作事实认定）');
+  check(!/直营门店强制加班曝光/.test(p30) && !/kKmeU180irU/.test(p30)
+    && !/站长本人于2025年起持有比亚迪王朝/.test(p30)
+    && !/function buildBox/.test(p30)
+    && !/NOTES_TEXT/.test(p30) && !/NOTES_HREF/.test(p30) && !/日记/.test(p30),
+    '§30d 补丁源码里直营门店话题全撤（无红框构建 / 无失效短链 / 无车主身份说明 / 无随笔链接）');
 
-  check(/var P3 = '\(站长本人于2025年起持有比亚迪王朝，双休购是2026年上线的；车主亲历与近期车型澄清已整理成专题报道。\)'/.test(p30)
-    && /STORY_HREF = '\.\/byd-report\.html'/.test(p30)
-    && !/NOTES_TEXT/.test(p30)
-    && !/NOTES_HREF/.test(p30)
-    && !/日记/.test(p30)
-    && /var LEGAL_HREF = 'https:\/\/v\.douyin\.com\/3oI-7tZ12R8\/'/.test(p30)
+  check(/var ARCHIVE_TITLE = '《买车之前，先看清谁在替比亚迪说话/.test(p30)
+    && /var ARCHIVE_HREF = '\.\/byd-report\.html#archive-20261116'/.test(p30)
+    && /function buildArchiveBox/.test(p30)
+    && /frag\.appendChild\(buildLegalBox\(\)\)/.test(p30)
+    && /frag\.appendChild\(buildArchiveBox\(\)\)/.test(p30),
+    '§30e 都江堰那篇以标题+站内链接补入（byd-report.html 留档锚点），琥珀框上移第一、留档框第二');
+
+  check(/var LEGAL_HREF = 'https:\/\/v\.douyin\.com\/3oI-7tZ12R8\/'/.test(p30)
     && (p30.match(/https?:\/\//g) || []).length === 1
     && /setAttribute\('rel', 'nofollow noopener'\)/.test(p30)
     && /setAttribute\('target', '_blank'\)/.test(p30)
-    && !/kKmeU180irU/.test(p30)
     && !/LEGAL_HREF = 'https:\/\/v\.douyin\.com\/NrP3/.test(p30),
-    '§30e 卡面备注栏 P3 保留车主身份说明、改挂比亚迪专题报道页（./byd-report.html）入口；删掉站内 notes.html 随笔第10章链接；不抄口述、不写「日记」；卡面备注栏只挂一条抖音短链（nofollow noopener + 新窗口打开），失效旧短链一律不进卡');
+    '§30f 卡面备注栏只挂一条抖音短链（nofollow noopener + 新窗口打开），失效旧短链一律不进卡');
 
   const evByd30 = (idx30.match(/<details id="ev-byd"[\s\S]*?<\/details>/) || [])[0] || '';
-  const liByd30 = (byd30.match(/<li style="margin:0 0 12px"><strong>BYD 直营门店强制加班曝光[\s\S]*?<\/li>/) || [])[0] || '';
-  check(liByd30.length > 0 && /该视频现已删除/.test(liByd30)
-    && /原链接已失效/.test(liByd30) && /受到了某种压力/.test(liByd30)
-    && /不对指称内容作事实认定/.test(liByd30)
-    && !/<a href="https:\/\/v\.douyin\.com\/kKmeU180irU\//.test(byd30)
-    && /v\.douyin\.com\/kKmeU180irU\//.test(liByd30),
-    '§30f 详情页如实登记视频下架，失效抖音短链降级为纯文本、不再冒充可点来源');
+  check(!/BYD 直营门店强制加班曝光/.test(byd30)
+    && !/直营门店强制加班曝光 · 线索登记/.test(byd30)
+    && !/kKmeU180irU/.test(byd30)
+    && /买车之前，先看清谁在替比亚迪说话/.test(byd30)
+    && /byd-report\.html#archive-20261116/.test(byd30),
+    '§30g 详情页直营门店条目与红框全撤，改挂都江堰那篇标题+留档链接');
 
-  check(/data-n="5" data-l="3"/.test(evByd30)
-    && evByd30.indexOf('该视频现已删除') !== -1
-    && evByd30.indexOf('原链接已失效') !== -1
+  check(/data-n="4" data-l="3"/.test(evByd30)
+    && !/直营门店强制加班曝光/.test(evByd30)
     && evByd30.indexOf('轮毂装反') !== -1
     && evByd30.indexOf('法务部') !== -1
-    && (evByd30.match(/（本条无可点原始链接/g) || []).length === 2,
-    '§30g 公示区由生成器同步：ev-byd 5 条证据（11-13 新增法务部悬赏线索，带链）、可点链接 3 条、摘要仍写出视频下架');
+    && (evByd30.match(/（本条无可点原始链接/g) || []).length === 1,
+    '§30h 公示区由生成器同步：ev-byd 4 条证据（直营门店那条已撤）、可点链接 3 条、无可点标注 1 条');
 
   check(/var BRANDS = \[/.test(p30)
 && /王朝网/.test(p30) && /海洋网/.test(p30) && /腾势/.test(p30) && /方程豹/.test(p30)
@@ -14717,7 +14715,7 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
 }
 
 // ---------- 62. meta description 数字口径与公示区实况一致（2026-12-03 AdSense 复审整改） ----------
-// 站长指出：meta 写 173 家 / 416 条，但公示区可见正文与 brand/ 实况是 196 家 / 581 条。
+// 站长指出：meta 写 173 家 / 416 条，但公示区可见正文与 brand/ 实况是 196 家 / 580 条。
 // Google 抓取时 meta 与可见正文数字矛盾，属「不可靠声明」风险。机器钉死：
 // ① meta 数字与公示区 data-ev-total 同源；② 旧数字 173/416 不得回潮。
 // 注释里的 193/553 爬虫看不到，不纳入断言（那是生成器注释，另案处理）。
@@ -14727,18 +14725,18 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   const seo62 = (idx62.match(/<meta name="description" content="([^"]*)"/) || [])[1] || '';
   const total62 = (idx62.match(/data-ev-total="(\d+)"/) || [])[1] || '';
 
-  check(/196 家企业/.test(seo62) && /581 条证据/.test(seo62),
-    '§62a meta description 写 196 家 / 581 条（与公示区实况一致）');
-  check(total62 === '581',
-    '§62b 公示区 data-ev-total 为 581（与 meta 数字同源）');
+  check(/196 家企业/.test(seo62) && /580 条证据/.test(seo62),
+    '§62a meta description 写 196 家 / 580 条（与公示区实况一致）');
+  check(total62 === '580',
+    '§62b 公示区 data-ev-total 为 580（与 meta 数字同源）');
   check(!/173|416/.test(seo62),
     '§62c meta description 不含旧数字 173 / 416（防止口径回潮）');
 
   // 故障注入：meta 退回旧数字 / 公示区数字被改 → 对应断言必须判红。
-  const seoBad62 = seo62.replace('196 家企业', '173 家企业').replace('581 条证据', '416 条证据');
+  const seoBad62 = seo62.replace('196 家企业', '173 家企业').replace('580 条证据', '416 条证据');
   check(!/196 家企业/.test(seoBad62) && /173|416/.test(seoBad62),
     '§62d 故障注入：meta 退回旧数字后一致断言判红');
-  const totalBad62 = total62.replace('581', '553');
+  const totalBad62 = total62.replace('580', '553');
   check(totalBad62 !== '580',
     '§62e 故障注入：公示区数字被改成旧值后同源断言判红');
 }

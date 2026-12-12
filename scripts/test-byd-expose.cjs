@@ -1,4 +1,5 @@
-// 2026-11-10 站长批次回归：比亚迪卡片「曝光登记」+ 视频下架如实登记。
+// 比亚迪卡片备注栏回归（2026-12-12 改版）：直营门店曝光全撤，卡面只留
+// 11-13 法务悬赏琥珀框 + 都江堰抖音号那篇的标题+链接（蓝色留档框）。
 // 真 DOM 验证（jsdom 加载 byd-expose-patch.js），不是只比对配置字符串——
 // 这个站的默认静默失效方式就是「源码写了、渲染出来的卡片上啥也没有」。
 // 跑法：npm install --no-save jsdom && node scripts/test-byd-expose.cjs
@@ -22,7 +23,7 @@ function check(label, cond, extra) {
 const tick = (ms) => new Promise((r) => setTimeout(r, ms));
 
 (async () => {
-  console.log('=== 比亚迪卡片：曝光登记 / 视频下架如实登记 ===\n');
+  console.log('=== 比亚迪卡片备注栏：法务悬赏 + 都江堰留档 ===\n');
 
   // ─────────── 0. 静态接线（三层强制的第三层） ───────────
   console.log('--- 0. 文件与接线 ---');
@@ -32,38 +33,28 @@ const tick = (ms) => new Promise((r) => setTimeout(r, ms));
   const wf = read('.github/workflows/verify.yml');
   const rd = read('README.md');
 
-  check('曝光补丁文件存在', exists('byd-expose-patch.js'));
-  check('首页挂了曝光补丁（?v=8 防缓存）',
-    /<script defer src="\.\/byd-expose-patch\.js\?v=8"><\/script>/.test(html));
+  check('备注补丁文件存在', exists('byd-expose-patch.js'));
+  check('首页挂了备注补丁（?v=9 防缓存）',
+    /<script defer src="\.\/byd-expose-patch\.js\?v=9"><\/script>/.test(html));
   check('真 DOM 测试挂进 CI 的 pinyin job', /test-byd-expose\.cjs/.test(wf));
-  check('README 写死曝光登记口径',
-    /比亚迪卡片曝光登记/.test(rd) && /失效链接不得冒充可点来源/.test(rd));
+  check('README 写死备注栏口径',
+    /比亚迪卡片备注栏/.test(rd) && /都江堰/.test(rd) && /直营门店话题全撤/.test(rd));
 
-  // ─────────── 1. 如实登记：详情页 + 公示区 ───────────
-  console.log('\n--- 1. 视频下架如实登记 ---');
+  // ─────────── 1. 直营门店话题全撤：详情页 + 公示区 ───────────
+  console.log('\n--- 1. 直营门店话题全撤 ---');
   const evBlock = (detail.match(/<h2>证据来源<\/h2>\s*<ul>([\s\S]*?)<\/ul>/) || [])[1] || '';
-  const bydLi = (evBlock.match(/<li style="margin:0 0 12px"><strong>BYD 直营门店强制加班曝光[\s\S]*?<\/li>/) || [])[0] || '';
-  check('详情页证据条目存在', !!bydLi);
-  for (const [label, needle] of [
-    ['视频已删除', '该视频现已删除'],
-    ['原链接已失效', '原链接已失效'],
-    ['发布者受到某种压力', '受到了某种压力'],
-    ['不作事实认定', '不对指称内容作事实认定'],
-    ['劳动法第九十六条', '《劳动法》第九十六条'],
-    ['强制加班至晚十点', '强制加班至晚十点'],
-  ]) {
-    check('详情页写了「' + label + '」', bydLi.indexOf(needle) !== -1 || detail.indexOf(needle) !== -1);
-  }
-  check('失效的抖音短链保留为纯文本记录（可追溯）', /v\.douyin\.com\/kKmeU180irU\//.test(bydLi));
-  check('失效短链不再冒充可点原始链接（无 <a href>）',
-    !/<a href="https:\/\/v\.douyin\.com\/kKmeU180irU\//.test(detail));
+  check('详情页直营门店证据条目已删除', !/BYD 直营门店强制加班曝光/.test(evBlock));
+  check('详情页直营门店红框已删除', !/直营门店强制加班曝光 · 线索登记/.test(detail));
+  check('详情页失效短链 v.douyin.com/kKmeU180irU 全撤', !/kKmeU180irU/.test(detail));
+  check('详情页补了都江堰那篇标题+链接',
+    /买车之前，先看清谁在替比亚迪说话/.test(detail)
+    && /byd-report\.html#archive-20261116/.test(detail));
   const ebByd = (html.match(/<details id="ev-byd"[\s\S]*?<\/details>/) || [])[0] || '';
-  check('公示区 ev-byd 5 条证据、可点链接 3 条（死链不计；11-13 新增法务部悬赏线索 +1 条带链）',
-    /data-n="5" data-l="3"/.test(ebByd), ebByd.slice(0, 120));
-  check('公示区摘要如实写出视频已删除 / 链接已失效',
-    ebByd.indexOf('该视频现已删除') !== -1 && ebByd.indexOf('原链接已失效') !== -1);
-  check('公示区该条标注「无可点原始链接」',
-    (ebByd.match(/（本条无可点原始链接/g) || []).length === 2);
+  check('公示区 ev-byd 4 条证据、可点链接 3 条（直营门店那条已撤）',
+    /data-n="4" data-l="3"/.test(ebByd), ebByd.slice(0, 120));
+  check('公示区不再出现直营门店话题', !/直营门店强制加班曝光/.test(ebByd));
+  check('公示区无链接条目 1 条（仲裁那条）',
+    (ebByd.match(/（本条无可点原始链接/g) || []).length === 1);
 
   // ─────────── 2. 补丁源码口径 ───────────
   console.log('\n--- 2. 补丁源码口径 ---');
@@ -71,15 +62,19 @@ const tick = (ms) => new Promise((r) => setTimeout(r, ms));
   check('幂等标记 + MutationObserver + rAF 合帧',
     /data-byd-expose/.test(src) && /new MutationObserver\(schedule\)/.test(src)
     && /requestAnimationFrame/.test(src));
+  check('直营门店曝光已从补丁源码全撤（红框/失效短链/车主身份说明都不再出现）',
+    !/直营门店强制加班曝光/.test(src) && !/kKmeU180irU/.test(src)
+    && !/站长本人于2025年起持有比亚迪王朝/.test(src)
+    && !/function buildBox/.test(src));
   check('卡面备注只挂站长指定的那一条抖音短链（其余不放外链、旧短链清干净）',
     (src.match(/https?:\/\//g) || []).length === 1
     && /var LEGAL_HREF = 'https:\/\/v\.douyin\.com\/3oI-7tZ12R8\/'/.test(src)
     && /setAttribute\('rel', 'nofollow noopener'\)/.test(src)
-    && !/kKmeU180irU/.test(src)
     && !/LEGAL_HREF = 'https:\/\/v\.douyin\.com\/NrP3/.test(src));
+  check('都江堰那篇走站内相对链接（byd-report.html#archive-20261116，不计外链）',
+    /var ARCHIVE_HREF = '\.\/byd-report\.html#archive-20261116'/.test(src)
+    && /var ARCHIVE_TITLE = '《买车之前，先看清谁在替比亚迪说话/.test(src));
   check('不抄站长口述、不写「日记」', !/日记/.test(src));
-  check('P3 已改为纯文本括号，不再含 NOTES_HREF/notes.html 随笔引用',
-    !/NOTES_HREF|NOTES_TEXT/.test(src));
 
   // ─────────── 3. 真 DOM：渲染后卡片上真的挂了曝光框 ───────────
   console.log('\n--- 3. 真 DOM 渲染 ---');
@@ -112,36 +107,30 @@ const tick = (ms) => new Promise((r) => setTimeout(r, ms));
   const bydCard = doc.getElementById('byd-card');
   const otherCard = doc.getElementById('volvo-card');
   const box = bydCard && bydCard.querySelector('[data-byd-expose]');
-  check('比亚迪卡片上真的挂出了曝光框', !!box);
+  check('比亚迪卡片上真的挂出了备注框', !!box);
   if (!box) { console.log('渲染失败，后续断言跳过'); process.exit(1); }
-  check('曝光框在卡片内容区里', box.parentElement.className === 'p-5 space-y-3.5',
+  check('备注框在卡片内容区里', box.parentElement.className === 'p-5 space-y-3.5',
     box.parentElement.className);
-  check('曝光框插在标题行之后、工时政策栏之前（一眼可见）',
+  check('备注框插在标题行之后、工时政策栏之前（一眼可见）',
     box.parentElement.children[1] === box, [...box.parentElement.children].map((c) => c.tagName));
   const text = box.textContent.replace(/\s+/g, ' ').trim();
-  check('标题是「直营门店强制加班曝光」', text.indexOf('直营门店强制加班曝光') !== -1);
-  for (const [label, needle] of [
-    ['强制加班至晚十点', '强制加班至晚十点'],
-    ['《劳动法》第九十六条', '《劳动法》第九十六条'],
-    ['该视频现已删除', '该视频现已删除'],
-    ['原链接已失效', '原链接已失效'],
-    ['受到了某种压力', '受到了某种压力'],
-    ['不作事实认定', '不对指称内容作事实认定'],
-    ['站长本人于2025年起持有比亚迪王朝', '站长本人于2025年起持有比亚迪王朝'],
-  ]) {
-    check('曝光框写了「' + label + '」', text.indexOf(needle) !== -1, text.slice(0, 160));
-  }
-  const storyLink = box.querySelector('a');
-  check('P3 段落不再指向 notes.html 随笔，改挂比亚迪专题报道页（站内相对链接）',
-    !!storyLink
-    && /byd-report\.html/.test(storyLink.getAttribute('href') || '')
-    && !/notes\.html/.test(storyLink.getAttribute('href') || ''));
-  check('曝光框内没有任何外链 / 图片',
-    !/https?:\/\//.test(box.innerHTML) && !box.querySelector('img'));
-  // 2026-11-13 第二只框：琥珀色「站长点评 · 法务部悬赏」（同一幂等标记，一次插入两只）
+  check('第一只框是 11-13 站长点评（直营门店红框已撤、琥珀框上移）',
+    text.indexOf('法务部悬赏') !== -1 && text.indexOf('直营门店强制加班曝光') === -1);
+  // 2026-12-12：琥珀框第一 + 蓝色都江堰留档框第二（同一幂等标记，一次插入两只）
   const bothBoxes = bydCard.querySelectorAll('[data-byd-expose]');
-  const legalBox = bothBoxes[1];
-  check('2026-11-13 起卡面共两只框（红色曝光登记 + 琥珀色站长点评）', bothBoxes.length === 2, bothBoxes.length);
+  const legalBox = bothBoxes[0];
+  const archiveBox = bothBoxes[1];
+  check('卡面共两只框（11-13 站长点评 + 都江堰留档入口，红色曝光框已撤）', bothBoxes.length === 2, bothBoxes.length);
+  check('第二只框是都江堰那篇的标题+链接',
+    !!archiveBox
+    && archiveBox.textContent.indexOf('买车之前，先看清谁在替比亚迪说话') !== -1
+    && archiveBox.textContent.indexOf('都江堰') !== -1);
+  const archiveA = archiveBox && archiveBox.querySelector('a');
+  check('都江堰框链接指向 byd-report.html 留档锚点（站内相对，新窗口）',
+    !!archiveA && archiveA.getAttribute('href') === './byd-report.html#archive-20261116'
+    && archiveA.getAttribute('target') === '_blank');
+  check('都江堰框内没有外链 / 图片',
+    !!archiveBox && !/https?:\/\//.test(archiveBox.innerHTML) && !archiveBox.querySelector('img'));
   check('点评框含优化后的站长点评（轮毂争议刚起 / 悬赏时点）与悬赏事实，且不照抄口语原话',
     !!legalBox
     && legalBox.textContent.indexOf('法务部悬赏') !== -1
@@ -180,7 +169,7 @@ const tick = (ms) => new Promise((r) => setTimeout(r, ms));
     (tagText.match(/王朝网/g) || []).length === 1);
   check('别的品牌卡不受影响', !otherCard.querySelector('[data-byd-expose]'));
 
-  // 幂等：再触发一次 DOM 变动，仍只有两只曝光框（红色登记 + 琥珀点评）
+  // 幂等：再触发一次 DOM 变动，仍只有两只备注框（琥珀点评 + 都江堰留档）
   bydCard.appendChild(doc.createElement('span'));
   await tick(120);
   check('重复触发不会重复插框（幂等，2026-11-13 起两只框）',
