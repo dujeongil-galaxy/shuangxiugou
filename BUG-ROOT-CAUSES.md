@@ -9,6 +9,14 @@
 
 ---
 
+### 近期 bug 根因（fix）：AI 页 Star 状态/天数被覆盖为 0，登录了模型仍锁第 0 档（2026-12-12 · 提交 `0a337cb1` · 17:30:01 +0800）
+
+- **现象**：站长反馈 AI 页（labor-ai.html）能完成 GitHub 登录，但 Star 状态和天数检测不到，模型档位锁在第 0 档，附件上传门禁不开。
+- **根因**：AI 页靠首页 OAuth 回调写入的 localStorage 做判定（`sxg_star_date` / `sxg_star_days` / `sxg_github_has_star`）。`verifyStarSession()` 会用会话令牌向 `/api/check-star` 实时复核；代码里 `if (typeof d.starDays === 'number') localStorage.setItem('sxg_star_days', String(d.starDays))` —— **0 也是 number，Worker 抽风（fetchStarredAt 取不到日期）时会把本地已有的好快照覆盖成 0**。同时 `starStatus()` 里无日期时按 0 天算、不回退快照，于是即使 sat 令牌有效、用户确实 Star 过，页面也显示 0 天、锁死第 0 档模型。
+- **修法**：`verifyStarSession()` 里只有服务端返回了有效 `starredAtDate` 时才更新日期+天数，避免 Worker 抽风把好数据覆盖成 0；`starStatus()` 无有效日期时回退到 OAuth 回调写的快照天数 `snap`，实时日期优先、快照兜底。
+- **验证**：labor-ai.html 1/1 script 块语法通过；逻辑上 Worker 返回空日期时不再清除本地快照，无日期时回退快照天数。纯前端逻辑，不涉及 APP 产物与 Worker 部署，verify 2824 项全绿不受影响。
+- **关闭条件**：站长在首页完成一次 GitHub 登录后，再打开 AI 页，登录态 / Star 天数 / 模型档位应正常显示；若首页 OAuth 回调本身未带 `star_date`（线上 Worker 旧版），则此页仍依赖 `/api/check-star` 复核，那种情况需站长 `wrangler deploy`。
+
 ### 近期 bug 根因（fix）：APP 能登录但检测不到 Star 状态和天数——深链接快照被丢弃（2026-12-12 · 提交 `edb654ba` · 17:01:59 +0800）
 
 - **现象**：站长真机反馈 APP 能完成 GitHub 登录，但 Star 状态和天数检测不到，卡在校验或不显示。

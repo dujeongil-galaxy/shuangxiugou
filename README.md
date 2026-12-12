@@ -272,9 +272,8 @@ Star 只认第一次点亮。系统检测到取消后，即便重新点亮也不
 **60 条完整根因（现象 / 根因 / 修法 / 验证 / 真实提交哈希）见 [BUG-ROOT-CAUSES.md](./BUG-ROOT-CAUSES.md)**，按时间倒序；README 只留最近三条。
 
 **修 bug 三处留痕（§21n 机器反查）**：`README.md` 本节摘要、`BUG-ROOT-CAUSES.md` 新增章节、`最近更新.md` 顶部条目，都要带真实提交哈希与 commit 时间；verify 按 `git log` 最近一次 `fix:` 提交反查，缺一处判红。最近三条：
+- **2026-12-12 · `0a337cb1`**（fix）：AI 页（labor-ai.html）Star 状态/天数检测被覆盖为 0——verifyStarSession 把 Worker 返回的 0 天数写回 localStorage，把好快照覆盖掉；starStatus 无日期时按 0 算不回退快照。改为只有服务端返回有效 starredAtDate 才更新日期/天数，无日期时回退 OAuth 回调写的快照天数。关闭 tabs / 其他页面登录后再回 AI 页，状态即可显示；2824 项全绿不受影响（前端纯逻辑，无 APP 产物变更）。
 - **2026-12-12 · `edb654ba`**（fix）：APP 能登录但检测不到 Star 状态和天数——OAuth 回调深链接里服务端已算好 `star_check`/`star_days`，APP 却只取 sat 丢弃它们，靠二次查 Worker 显示，复查失败就没状态。改成原生收下快照+内置页优先显示、后台复核且不覆盖，jsdom 三场景验证；2824 项全绿，同证书重打包可覆盖安装。
-- **2026-12-12 · `fb87a6fa`**（fix）：APP 授权检测报 `Failed to fetch`——根因是 `AndroidManifest.xml` 从 APP 诞生起就漏声明 `INTERNET` 权限，WebView 的 fetch 连 TCP 都建不起来；GitHub 登录能走到回调是因为跳系统浏览器、用的是浏览器权限。补声明权限 + verify 加断言与故障注入，2818 项全绿。
-- **2026-12-12 · `bb555cae`**（fix）：安卓真机三次闪退后按站长最终口径把 APP 砍到只做四项（禁截图/禁模拟器/禁开发者开关/水印）——拆除此前全部银行级加固，MainActivity 549→约 230 行，环境命中改纯原生页停留不杀进程。verify 改四项范围锁 + 暴力拦截零残留断言，2804 项全绿。
 
 > 首屏加载遮罩是**设计行为、不是 bug**（见上一节），别照着「修」它。
 
