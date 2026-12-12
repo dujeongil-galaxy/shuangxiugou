@@ -1,6 +1,6 @@
 ### feat(notes)：APP 追加 root / BL 解锁硬拦截（站长追加第五项）（2026-12-12 · 提交 `c8bc4500`）
 
-- 站长提出「解锁 BL 或有 root 就不让运行此 APP」。先把利弊摆清楚（拦不住 Magisk DenyList、会误杀刷机用户、走回闪退老路、真正要防的是解包 assets 而非进 APP），站长仍拍板选「硬拦截拒绝运行」，按决定执行。
+- 站长提出需求：解锁 BL 或已有 root 的设备一律不许运行本 APP。先把利弊摆清楚（拦不住 Magisk DenyList、会误杀刷机用户、走回闪退老路、真正要防的是解包 assets 而非进 APP），站长仍拍板硬拦截拒绝运行，按决定执行。
 - `MainActivity.java` 新增 `detectRootOrUnlock()`，onCreate 里在模拟器/开发者开关之后调用，命中即走 `showDeniedScreen()` 原生原因页停留——只读检测（系统属性 + su 文件 + PATH），不执行命令、不杀进程、不弹 Dialog，沿用已验证不闪退的做法。
 - 三类信号：① Bootloader 解锁属性 `ro.boot.verifiedbootstate`（orange/yellow/red）、`ro.boot.vbmeta.device_state=unlocked`、`ro.boot.flash.locked=0`、`ro.boot.veritymode=eio`；② su 路径（`/system/bin/su`、`/system/xbin/su`、`/sbin/su`、`/data/adb/magisk`、`/data/adb/ksu` 等）；③ PATH 各段下的 `su`。每项独立 try/Throwable，缺属性不崩。
 - verify 新增 2 项（检测存在 + 故障注入撤掉 onCreate 调用即判红），2816 项全绿；更新过时注释（四项 → 四项 + 追加的第五项）。Gradle assembleRelease 编译成功，同 debug 证书重签，APK SHA-256 前缀 `1A3ABED5…`，站点与桌面一致可覆盖安装。
