@@ -1,3 +1,9 @@
+### chore(notes)：拒绝页加状态栏避让——开发者开关命中提示不再被状态栏/通知栏挡住（2026-12-12 · 提交 `4cc8b251`）
+
+- 站长反馈：故意打开开发者模式触发拒绝页，标题被状态栏/通知栏盖住。根因是正文 WebView 有 `statusBarHeight()` 避让，但原生拒绝页只写死 `box.setPadding(48, 72, 48, 72)`,没算状态栏高度。
+- 修法：拒绝页内容容器顶部 padding 改为 `statusBarHeight() + 72`,与正文同口径；padding 加在 `box`(LinearLayout)而非 ScrollView,避免滚动时被滚掉。verify 加 2 项(避让断言 + 撤掉下移的故障注入),2820 项全绿。
+- 同 debug 证书重签可覆盖安装,APK SHA-256 前缀 `F9AC0A38…`,站点与桌面一致。
+
 ### fix(notes)：Manifest 补 INTERNET 权限——修复授权检测 Failed to fetch（2026-12-12 · 提交 `fb87a6fa`）
 
 - 站长真机反馈：APP 点检测/进入按钮，状态显示检查失败并抛 Failed to fetch。实测服务端端点正常（带空 body 返回 401，CORS 预检 204 全放开），排除服务挂；确认是 WebView 侧请求发不出去。
