@@ -1,3 +1,9 @@
+### chore(notes)：WebView 顶部让开状态栏，避免 Android 15+ edge-to-edge 遮挡正文（2026-12-12 · 提交 `1dbc64f1`）
+
+- 站长确认极简版不闪退，但安卓 17 真机上 WebView 从屏幕最顶端绘制，正文被状态栏压住、不美观。Android 15+/targetSdk 35 强制 edge-to-edge 所致。
+- 修法只动布局、不碰四项拦截：`webView.setPadding(0, statusBarHeight(), 0, 0)` 让开状态栏高度，背景色 `0xFFEEF7F2` 与内置页一致避免色差；新增 `statusBarHeight()` 读系统 `status_bar_height` dimen。拒绝页已有 72px 顶部内边距，不动。
+- 同证书重打包，APK SHA-256 前缀 `CD08EE15…`，可覆盖安装。全量校验 2803 项全绿。
+
 ### fix(notes)：APP 砍到只做四项（禁截图/禁模拟器/禁开发者开关/水印），拆除全部加固防闪退（2026-12-12 · 提交 `bb555cae`）
 
 - 站长三次真机反馈闪退后明确最终口径：「就禁止截图，禁止模拟器，禁止开发者开关，有全屏半透明水印，其他的都不准做」。前两次修复一直在环境命中/Dialog 等条件路径上猜，未命中根因；这次不再猜——把此前所有"银行级加固"全部拆除。
