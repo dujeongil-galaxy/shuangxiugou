@@ -9,6 +9,14 @@
 
 ---
 
+### 近期 bug 根因（fix）：APP 能登录但检测不到 Star 状态和天数——深链接快照被丢弃（2026-12-12 · 提交 `edb654ba` · 17:01:59 +0800）
+
+- **现象**：站长真机反馈 APP 能完成 GitHub 登录，但 Star 状态和天数检测不到，卡在校验或不显示。
+- **根因**：OAuth 回调 `handleGitHubCallback` 其实已实时问过 GitHub，把 `star_check` / `star_days` / `star_date` / `username` 四个参数塞进了 `sxgnotes://auth` 深链接（见 worker.js 的 query 拼接）。但 APP 原生层 `collectAuthFromIntent()` 只取了 `sat`,四个快照参数全丢；内置页 `onSxgAuth` 只能拿 sat 再调一次 `/api/check-star` 重新查。sat 是 AES 加密长串，深链接过长时最容易被截断/失效，第二次查询一失败就「检测不到状态」。本质和 Manifest 漏权限同类：静态看链路完整，真机跑到第二次网络往返才暴露。
+- **修法**：原生层把四个参数一起收下、拼成 JSON 通过 `__SXG_STAR_INFO__` 与 `takeStarInfo()` 交给内置页；前端 `renderStarState()` 优先显示这份服务端当场算好的快照，再后台 `fetchSatInfo(true)` 复核。复核成功以服务端为准（取消/二次 Star 当场生效），复核失败（`hasStar:false` 或抛错）则保留已显示快照、只去掉「正在复核…」后缀，不让页面看着卡住。
+- **验证**：jsdom 跑生成页 script，三场景通过——深链接快照直接显示并启用申请按钮、未 Star 显示对应文案、无快照时走网络查询；另测兜底：复核返回未 Star 或抛 Failed to fetch 均不覆盖已显示状态。生成页 2/2 script 语法通过；verify 加 4 项（原生收集 + 前端优先显示 + 复核兜底 + 故障注入），2824 项全绿；dex 与内置页均确认新标记进包。同 debug 证书重签，APK SHA-256 前缀 `73E74207…` 可覆盖安装。
+- **教训**：服务端已经算好并回传的权威数据，不要在客户端链路中途丢掉再去查一次——多一次网络往返就多一个失败点。加密长令牌放 URL 尾部最容易被截，短快照参数应一并透传作兜底。
+
 ### 近期 bug 根因（fix）：APP 授权检测报 Failed to fetch——Manifest 漏声明 INTERNET 权限（2026-12-12 · 提交 `fb87a6fa` · 16:39:42 +0800）
 
 - **现象**：站长真机上点 APP 的检测/进入按钮，状态栏显示检查失败并抛出 Failed to fetch；此前 GitHub 登录能拿到授权码、走到回调， seeming 矛盾。

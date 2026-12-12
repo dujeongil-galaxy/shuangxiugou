@@ -1,3 +1,10 @@
+### fix(notes)：登录页直接显示回调里的 Star 状态/天数，不再卡在二次复核（2026-12-12 · 提交 `edb654ba`）
+
+- 站长反馈：APP 能登录，但检测不到 Star 状态和天数。
+- 根因：`handleGitHubCallback` 已实时问 GitHub 并把 `star_check`/`star_days`/`star_date`/`username` 塞进深链接，APP 原生层 `collectAuthFromIntent()` 只取 `sat`,四个快照参数全丢，内置页只能拿 sat 再查一次 `/api/check-star`。sat 是加密长串，深链接过长易被截，第二次查询一失败就检测不到。
+- 修法：原生层收下四参数拼成 JSON，经 `__SXG_STAR_INFO__` / `takeStarInfo()` 交给前端；`renderStarState()` 优先显示快照，`fetchSatInfo(true)` 后台复核——成功以服务端为准，失败保留快照只去掉「正在复核…」后缀。
+- 验证：jsdom 三场景 + 两条兜底全过；verify 加 4 项，2824 项全绿；dex/内置页确认新标记进包；同证书重签，APK SHA-256 前缀 `73E74207…` 可覆盖安装。
+
 ### chore(notes)：拒绝页加状态栏避让——开发者开关命中提示不再被状态栏/通知栏挡住（2026-12-12 · 提交 `4cc8b251`）
 
 - 站长反馈：故意打开开发者模式触发拒绝页，标题被状态栏/通知栏盖住。根因是正文 WebView 有 `statusBarHeight()` 避让，但原生拒绝页只写死 `box.setPadding(48, 72, 48, 72)`,没算状态栏高度。
