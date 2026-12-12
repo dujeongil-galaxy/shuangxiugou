@@ -1,3 +1,9 @@
+### fix(notes)：APP 砍到只做四项（禁截图/禁模拟器/禁开发者开关/水印），拆除全部加固防闪退（2026-12-12 · 提交 `bb555cae`）
+
+- 站长三次真机反馈闪退后明确最终口径：「就禁止截图，禁止模拟器，禁止开发者开关，有全屏半透明水印，其他的都不准做」。前两次修复一直在环境命中/Dialog 等条件路径上猜，未命中根因；这次不再猜——把此前所有"银行级加固"全部拆除。
+- `MainActivity.java` 从 549 行重写到约 230 行：删除 `registerScreenCaptureCallback` 截屏回调、`secureWipe` 强杀进程（`killProcess`/`System.exit`）、投屏 `DisplayManager` 检测、窗口覆盖 `FLAG_WINDOW_IS_OBSCURED`、root/Magisk/Xposed/Frida 检测、无障碍节点树隐身、鸿蒙/华为/荣耀专项检测、`AlertDialog`。保留四项：① `FLAG_SECURE` 系统层禁截图（截屏/录屏/最近任务缩略图全黑屏，不回调不杀进程）；② 模拟器检测（机型 token + x86 ABI + qemu 属性/管道）；③ 开发者开关检测（`DEVELOPMENT_SETTINGS_ENABLED` + `ADB_ENABLED`）；④ 全屏半透明水印（在 H5 assets 里，不属 Java 层）。环境命中改纯原生拒绝页显示原因后停留，不杀进程。保留 OAuth 深链接授权与崩溃日志写文件（仅排障、不参与拦截）。
+- verify 对应重写：加固断言改为四项范围锁 + 「暴力拦截零残留」断言（截屏回调/强杀/投屏/覆盖/root/hook/无障碍/Dialog 任一回归判红）+ 禁截图/禁开发者开关两条故障注入；删掉鸿蒙检测断言。全量 2804 项全绿。APK 同证书重签（SHA-256 `795c2e78…`）可覆盖安装，SHA-256 前缀 `25c46683…`。
+
 ### fix(notes)：修安卓真机闪退——onCreate 弹 Dialog 崩溃改纯原生拒绝页 + 崩溃日志兜底（2026-12-12 · 提交 `a77a5974`）
 
 - 站长真机反馈「APK 还是闪退，和上一版没区别」。根因定位：上一版虽把环境命中从 `secureWipe` 强杀改成 `showDenied`，但 `showDenied` 里直接 `new AlertDialog.Builder(this).show()`——`onCreate` 阶段窗口 token 尚未 attach，必抛 `BadTokenException` 崩溃，表现仍是「点开闪退回桌面」，所以看起来没变化。装 APK 常开着 USB 调试/开发者选项，`detectDeniedEnvironment()` 命中即触发。
