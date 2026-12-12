@@ -39,6 +39,9 @@ public class MainActivity extends Activity {
     private String pendingSat = "";
     private static final String OAUTH_URL =
             "https://shuangxiugou-ai-worker.ovpj01-hk.workers.dev/auth/github?state=app";
+    // 申请页「加分项（可选）」自测页，唯一放行的外链前缀。
+    private static final String OPTIONAL_LINK =
+            "https://dujeongil-galaxy.github.io/internet-addiction-camps/am-i-a-good-parent/";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -191,6 +194,14 @@ public class MainActivity extends Activity {
         wv.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                // 站内 assets 自己加载；外链只放行申请页「加分项」那一个自测页，
+                // 用系统浏览器打开。其余外链一律拦掉，不扩大面。
+                if (url != null && url.startsWith(OPTIONAL_LINK)) {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                    } catch (Throwable ignored) { }
+                    return true;
+                }
                 return !url.startsWith("file:///android_asset/");
             }
 

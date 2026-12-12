@@ -2536,6 +2536,26 @@ if (exists('notes.html')) {
     check(badLabel !== mani && !/android:label="JJGO"/.test(badLabel),
       'APP 更名故障注入：label 改回旧名后断言判红',
       '故障注入失效 → 应用名守护没建起来');
+    // ⑦d-2b（2026-12-12 申请页可选项）：加分项提示 + 唯一外链放行 + 系统浏览器打开。
+    // 这是纯提示，不改 Star≥7 天硬门槛：文案必须写「可选」「不做也能申请」。
+    check(/加分项（可选，不做也能申请）/.test(build)
+      && /dujeongil-galaxy\.github\.io\/internet-addiction-camps\/am-i-a-good-parent\//.test(build)
+      && /可以增加你的账号被我通过的概率，仅此而已/.test(build)
+      && /Star 满 24 小时/.test(build)
+      && /除了双休购/.test(build)
+      && /OPTIONAL_LINK_HOST = 'dujeongil-galaxy\.github\.io'/.test(build),
+      'APP 申请页可选项：自测页链接 + 概率提示 + 其他仓库 Star 满 24 小时提醒，白名单只放行该 host',
+      '删文案/链接/白名单 → 加分项链接失效或生成器中止；写成强制门槛 → 违反「可选」口径');
+    check(/OPTIONAL_LINK =/.test(act)
+      && /url\.startsWith\(OPTIONAL_LINK\)/.test(act)
+      && /new Intent\(Intent\.ACTION_VIEW, Uri\.parse\(url\)\)/.test(act),
+      'APP 加分项外链可在系统浏览器打开（只放行该精确前缀，其余外链仍拦）',
+      '缺外链跳转 → 加分项链接点了没反应；放行全部外链 → 扩大攻击面');
+    const badOptBuild = build.replace(
+      /OPTIONAL_LINK_HOST = 'dujeongil-galaxy\.github\.io'/, 'OPTIONAL_LINK_HOST = \'\'');
+    check(badOptBuild !== build && !/OPTIONAL_LINK_HOST = 'dujeongil-galaxy\.github\.io'/.test(badOptBuild),
+      'APP 加分项故障注入：撤掉白名单 host 后断言判红',
+      '故障注入失效 → 外链白名单守护没建起来');
     // ⑦d-3（2026-12-12 溯源水印）：全屏半透明 + 带服务端 uid + 不吃触摸
     check(/installWatermark\(uid\)/.test(build)
       && /function installWatermark/.test(build)

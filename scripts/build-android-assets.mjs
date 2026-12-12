@@ -14,7 +14,8 @@
        解密口令只在 Worker secret（NOTES_KEY），不进 APP 包、不进仓库。
 
    用法：node scripts/build-android-assets.mjs
-   产物：android-app/app/src/main/assets/notes.html（自包含、零外链、无明文口令）
+   产物：android-app/app/src/main/assets/notes.html（自包含、无明文口令）
+   唯一外链：申请页「加分项（可选）」里的自测页 dujeongil-galaxy.github.io（纯提示、非强制）。
    产物被 .gitignore 忽略，只在本地/打包时生成。
    ========================================================================== */
 import fs from 'node:fs';
@@ -104,6 +105,10 @@ const appPage = `<!doctype html>
     <p>提交后站长会在 GitHub issue 里审核；通过后本页自动显示正文。</p>
     <button type="button" id="checkBtn" onclick="checkStatus()">检查授权状态</button>
     <div class="state" id="statusState">尚未申请。</div>
+
+    <h2>④ 加分项（可选，不做也能申请）</h2>
+    <p>可以先看一下这个自测页：<a href="https://dujeongil-galaxy.github.io/internet-addiction-camps/am-i-a-good-parent/" rel="noopener noreferrer">我是不是一个好家长</a>。做了，可以增加你的账号被我通过的概率，仅此而已。</p>
+    <p>另一个提醒：除了双休购，我的账号下其他任意仓库，Star 满 24 小时之后再回来申请，通过申请的概率会更大。</p>
   </div>
 
   <div id="article" style="display:none"></div>
@@ -288,7 +293,10 @@ if (/<link[^>]*href="https?:/i.test(appPage)) die('APP assets 残留外链样式
 if (!/__SXG_NATIVE_APP__/.test(appPage)) die('APP 标记缺失。');
 if (/notes-mobile-guard/.test(appPage)) die('APP 页不应含 notes-mobile-guard 外链（网页版总闸），已中止。');
 if (/sxg-notes-|3udvELY/i.test(appPage)) die('APP assets 疑似混入明文口令，已中止。');
-const allowedHosts = [WORKER_ORIGIN.replace(/^https?:\/\//, '')];
+// 白名单新增 dujeongil-galaxy.github.io：申请页「加分项（可选）」里的自测页链接。
+// 这是一个纯展示外链（不做也能申请），只放行这一个精确 host，不放宽其余。
+const OPTIONAL_LINK_HOST = 'dujeongil-galaxy.github.io';
+const allowedHosts = [WORKER_ORIGIN.replace(/^https?:\/\//, ''), OPTIONAL_LINK_HOST];
 const urls = appPage.match(/https?:\/\/[^\s"'<>]+/g) || [];
 for (const u of urls) {
   const host = u.replace(/^https?:\/\//, '').split(/[\/?"'<>]/)[0];
