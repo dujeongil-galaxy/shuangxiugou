@@ -463,10 +463,11 @@ function timingSafeEqual(a, b) {
   return diff === 0;
 }
 
-// 从 issue 正文里解析 uid（建 issue 时写入固定格式 `uid:<数字>`），避免信标题里的显示名。
+// 从 issue 正文里解析 uid。建 issue 时正文写的是 `- uid: <数字>`（冒号后有空格），
+// 旧正则 `uid:(\d+)` 解析不到，导致approved 标签写了也放不了权；这里容忍冒号后的空白。
 function uidFromIssueBody(body) {
   if (typeof body !== 'string') return '';
-  const m = body.match(/uid:(\d{1,20})/);
+  const m = body.match(/uid:\s*(\d{1,20})/);
   return m ? m[1] : '';
 }
 
@@ -511,12 +512,26 @@ async function handleNotesApply(request, env) {
     if (allowed === '1') return json({ status: 'approved', uid }, 200, cors);
   }
 
-  // MBTI 全屏截图：base64 data URL，限制 ≤2MB，且必须是图片 MIME。
-  const shot = typeof body.mbtiShot === 'string' ? body.mbtiShot : '';
-  if (!/^data:image\/(png|jpeg|jpg|webp);base64,/.test(shot)) {
+  // MBTI 全屏截图：兼容旧版单张 mbtiShot 与 APP 当前版的 mbtiShots 数组（≤5 张、合计 ≤2MB）。
+  // 线上 APK 内置页发的是 mbtiShots（复数数组）+ retaliationOpinionAgreement，
+  // 而 Worker 过去只认 mbtiShot（单数），导致提交永远回 mbti-shot-required、issue 根本建不出来。
+  const validShot = (s) => typeof s === 'string' && /^data:image\/(png|jpeg|jpg|webp);base64,/.test(s);
+  let shots = [];
+  if (Array.isArray(body.mbtiShots)) {
+    if (!body.mbtiShots.length || body.mbtiShots.some((s) => !validShot(s))) {
+      return json({ error: 'mbti-shot-required' }, 400, cors);
+    }
+    shots = body.mbtiShots;
+  } else if (validShot(body.mbtiShot)) {
+    shots = [body.mbtiShot];
+  } else {
     return json({ error: 'mbti-shot-required' }, 400, cors);
   }
-  if (shot.length > 2 * 1024 * 1024) return json({ error: 'mbti-shot-too-large' }, 413, cors);
+  if (shots.length > 5) return json({ error: 'mbti-shot-too-many' }, 413, cors);
+  if (shots.reduce((n, s) => n + s.length, 0) > 2 * 1024 * 1024) {
+    return json({ error: 'mbti-shot-too-large' }, 413, cors);
+  }
+  const opinionAgreed = body.retaliationOpinionAgreement === true;
 
   // 重复申请节流：已有 pending issue 且未关就复用，不刷屏。
   if (env.STAR_RECORD) {
@@ -534,11 +549,12 @@ async function handleNotesApply(request, env) {
     `- GitHub: @${username}`,
     `- Star 天数: ${ent.starDays} 天（门槛 ${NOTES_MIN_STAR_DAYS} 天）`,
     `- MBTI 自述: ${mbtiType || '（未填）'}`,
+    `- 观点选择: ${opinionAgreed ? '同意' : '不同意'}`,
     `- 申请时间: ${issuedAt}`,
     '',
     '### MBTI 全屏测试结果截图',
     '',
-    `![MBTI 全屏截图](${shot})`,
+    shots.map((s, i) => `![MBTI 全屏截图 ${i + 1}](${s})`).join('\n\n'),
     '',
     '---',
     `放权：给本 issue 加 \`${NOTES_APPROVE_LABEL}\` 标签；撤销：去掉该标签。`,

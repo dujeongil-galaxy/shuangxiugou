@@ -80,6 +80,16 @@ const appPage = `<!doctype html>
   .state{font-size:.9rem;padding:.6rem .9rem;border-radius:10px;background:#f0fdf9;border:1px solid #c7e8e0;margin:.6rem 0}
   .state.err{background:#fef2f2;border-color:#fecaca;color:#b91c1c}
   .state.ok{background:#ecfdf5;border-color:#a7f3d0;color:#065f46}
+  .opinion-toggle{display:flex;align-items:flex-start;gap:.8rem;padding:.9rem;background:#f0fdf9;border:1px solid #c7e8e0;border-radius:12px;cursor:pointer}
+  .opinion-toggle input{appearance:none;-webkit-appearance:none;position:relative;flex:0 0 2.7rem;width:2.7rem;height:1.55rem;margin:.1rem 0 0;border:0;border-radius:999px;background:#9ca3af;cursor:pointer;transition:background .18s ease}
+  .opinion-toggle input::before{content:"";position:absolute;top:.18rem;left:.18rem;width:1.19rem;height:1.19rem;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:transform .18s ease}
+  .opinion-toggle input:checked{background:#0f766e}
+  .opinion-toggle input:checked::before{transform:translateX(1.15rem)}
+  .opinion-toggle input:focus-visible{outline:3px solid #5eead4;outline-offset:3px}
+  .opinion-copy{font-size:.9rem;color:#134e4a;line-height:1.65}
+  .opinion-subhead{font-size:.95rem;color:#0f766e;margin:1rem 0 .45rem}
+  .opinion-highlight{color:#b91c1c;font-weight:700}
+  .red-note{color:#b91c1c;font-weight:400}
   #article{background:#fff;border:1px solid #c7e8e0;border-radius:14px;padding:1.4rem 1.2rem;margin-top:1rem;word-break:break-word}
   #article h2,#article h3{color:#0f766e}
   #article img{max-width:100%;height:auto}
@@ -121,8 +131,18 @@ const appPage = `<!doctype html>
     <div class="state" id="loginState">等待登录…</div>
 
     <h2>② Star 满 7 天 + MBTI 截图</h2>
-    <p>Star 需满 7 天；上传 MBTI 64 人格测试的<strong>全屏</strong>结果截图，裁剪的一律拒审。</p>
-    <input type="file" id="shot" accept="image/*">
+    <p>Star 需满 7 天；上传 MBTI 64 人格测试的<strong>全屏</strong>结果截图，裁剪的一律拒审。支持一次选择多张图片，最多 5 张，合计上传数据不超过 2 MiB。</p>
+    <input type="file" id="shot" accept="image/*" multiple>
+    <div class="small" id="shotState">尚未选择截图。</div>
+
+    <h3 class="opinion-subhead">观点选择（可选）</h3>
+    <label class="opinion-toggle" for="retaliationOpinionAgreement">
+      <input type="checkbox" id="retaliationOpinionAgreement" role="switch" aria-label="我同意下方观点">
+      <span class="opinion-copy">我认为，面对<span class="opinion-highlight">某些</span>没有素质的中国人，使用“<span class="opinion-highlight">支那人</span>”这个词语进行还击是合理的、可以被原谅的，也是情有可原的；这不是针对所有中国人。</span>
+    </label>
+    <p>开启表示同意，关闭表示不同意。你的选择会随提交申请一并写入 GitHub Issue。</p>
+
+    <p class="red-note">第④项是可选加分项，是否完成都不影响申请。如选择完成，请完成后返回第②项，点击“提交申请”上传。</p>
     <button type="button" id="applyBtn" disabled onclick="doApply()">提交申请</button>
     <div class="state" id="applyState">登录后可申请。</div>
 
@@ -249,15 +269,31 @@ function readFileAsDataURL(file) {
   });
 }
 
+document.getElementById('shot').addEventListener('change', function () {
+  var files = this.files;
+  var el = document.getElementById('shotState');
+  if (!files.length) { el.textContent = '尚未选择截图。'; return; }
+  if (files.length > 5) { el.textContent = '最多 5 张，请重新选择。'; return; }
+  el.textContent = '已选 ' + files.length + ' 张，合计 ' + (Array.from(files).reduce(function (n, f) { return n + f.size; }, 0) / 1024 / 1024).toFixed(2) + ' MiB。';
+});
+
 async function doApply() {
-  var f = document.getElementById('shot').files[0];
-  if (!f) { setState('applyState', '请先选择 MBTI 全屏结果截图。', 'err'); return; }
+  var files = document.getElementById('shot').files;
+  if (!files.length) { setState('applyState', '请先选择 MBTI 全屏结果截图。', 'err'); return; }
+  if (files.length > 5) { setState('applyState', '最多 5 张截图，请重新选择。', 'err'); return; }
+  if (files.some(function (f) { return !/^image\\/(png|jpeg|jpg|webp)$/i.test(f.type); })) {
+    setState('applyState', '只支持 PNG / JPEG / WebP 截图。', 'err'); return;
+  }
+  var bytes = Array.from(files).reduce(function (n, f) { return n + f.size; }, 0);
+  if (bytes > 2 * 1024 * 1024) { setState('applyState', '截图合计超过 2 MiB，请压缩后再传。', 'err'); return; }
   setState('applyState', '正在提交申请…', '');
   try {
-    var shot = await readFileAsDataURL(f);
+    var shots = [];
+    for (var i = 0; i < files.length; i++) shots.push(await readFileAsDataURL(files[i]));
+    var agreed = !!document.getElementById('retaliationOpinionAgreement').checked;
     var r = await fetch(WORKER + '/notes/apply', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({sat: sat, mbtiShot: shot, mbtiType: ''})
+      body: JSON.stringify({sat: sat, mbtiShots: shots, mbtiType: '', retaliationOpinionAgreement: agreed})
     });
     var d = await r.json();
     if (d.status === 'approved') {
@@ -270,6 +306,8 @@ async function doApply() {
     if (d.error === 'star-revoked-banned') {
       setState('applyState', '你曾取消 Star，已被永久拉黑，无法申请。', 'err'); return;
     }
+    if (d.error === 'mbti-shot-too-many') { setState('applyState', '最多 5 张截图，请重新选择。', 'err'); return; }
+    if (d.error === 'mbti-shot-too-large') { setState('applyState', '截图合计超过 2 MiB，请压缩后再传。', 'err'); return; }
     if (d.status === 'pending') {
       setState('applyState', '已提交（issue #' + d.issue + '），等站长放权。', 'ok');
       setState('statusState', '待审核，点“检查授权状态”或稍后重进 APP。', '');

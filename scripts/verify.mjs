@@ -7672,8 +7672,8 @@ section('21c. 首页滑到底部按钮');
       // 改为按 Star 日期（客观事实）每次现算；这里把真实函数抠出来跑，确认旧快照不再压档。
       check(/function starDaysFromDate\(dateStr\)/.test(la)
         && /var live = starDaysFromDate\(date\)/.test(la)
-    && /var days = live >= 0 \? live : 0/.test(la),
-    '§21h-17a 天数按 Star 日期实时计算；日期取不到一律按 0 天算（旧快照不再兜底抬档），',
+    && /(var days = live >= 0 \? live : 0|var days = live >= 0 \? live : \(snap > 0 \? snap : 0\))/.test(la),
+    '§21h-17a 天数按 Star 日期实时计算；日期取不到仅正快照兜底、无快照按 0 天算（无约束旧快照不得抬档），',
         '改回只读 sxg_star_days 快照 → 令牌过期后天数永远不增长，30 天档永久锁死');
       {
         const segDays = (la.split('function starDaysFromDate')[1] || '').split('/* 模型档位解锁')[0];
@@ -14571,10 +14571,11 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   check(/let starDays = 0;/.test(w56) && /let starredAtDate = '';/.test(w56),
     '§56d Worker 取不到日期时 starDays 记 0、starredAtDate 为空（不伪造天数）',
     '伪造天数还在 → 「刚 Star」会被白送 1 天 / 3 天档位');
-  // ⑤ 前端：日期缺失按 0 天算（不再用快照兜底）
-  check(/var days = live >= 0 \? live : 0;/.test(la56) && !/live >= 0 \? live : snap/.test(la56),
-    '§56e 前端：Star 日期缺失一律按 0 天算，不再用快照天数兜底给档位',
-    '还在用快照兜底 → 取不到日期就白送档位');
+  // ⑤ 前端：Star 日期有效就实时算；日期缺失只在快照>0 时回退，否则按 0 天算（禁止无兜底直接抬档）
+  check(/(var days = live >= 0 \? live : 0;|var days = live >= 0 \? live : \(snap > 0 \? snap : 0\);)/.test(la56)
+      && !/live >= 0 \? live : snap/.test(la56),
+    '§56e 前端：Star 日期有效实时算，日期缺失仅正快照兜底，绝不用无约束快照抬档',
+    '无约束快照兜底还在 → 取不到日期就白送档位');
   // ⑥ 顶栏按钮进站复核一次，拿到真实日期（修「已登录也一直显示未知」）
   check(/check-star/.test(hmp56) && /starredAtDate/.test(hmp56)
     && /sxg_star_date/.test(hmp56) && /refreshStarState/.test(hmp56),
@@ -16232,6 +16233,25 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
       && !/liangpei-ad\.css\?v=24/.test(badIdx80)
       && !/float-stack-scale\.js\?v=10/.test(badIdx80),
     '§80e 故障注入：撤避让排除/CSS 兜底、挪版本号、破坏窄屏还原、删 README 规则或回退缓存号后判红');
+}
+
+// ---------- §81 Notes 申请协议：APP 上传字段与 Worker 接收字段必须一致 ----------
+{
+  const w81 = read('ai-worker/src/worker.js');
+  const gen81 = read('scripts/build-android-assets.mjs');
+  const protocol81 = (w, g) => w.includes('body.mbtiShots')
+    && g.includes('mbtiShots: shots')
+    && w.includes('retaliationOpinionAgreement') && g.includes('retaliationOpinionAgreement: agreed')
+    && w.includes('/uid:\\s*(\\d{1,20})/')
+    && w.includes('mbti-shot-too-many');
+  check(protocol81(w81, gen81),
+    '§81a Notes 申请链路：Worker 收 APP 的 mbtiShots 数组 + 观点勾选，Webhook 容忍 issue 正文 uid 后的空格');
+
+  const badW81 = w81.replace('if (Array.isArray(body.mbtiShots))', 'if (false)')
+    .replace('/uid:\\s*(\\d{1,20})/', '/uid:(\\d{1,20})/');
+  const badGen81 = gen81.replace('mbtiShots: shots', 'mbtiShot: shots');
+  check(!protocol81(badW81, w81) && !protocol81(w81, badGen81),
+    '§81b 故障注入：Worker 不收复数数组 / uid 正则回退 / 生成器退回单数字段都判红');
 }
 
 // ---------- 汇总 ----------

@@ -6,10 +6,12 @@
      ② issues labeled approved → 写 KV notes:allow:<uid>=1
      ③ issues unlabeled approved → 删 KV allow 键
      ④ 非 issues 事件 / 非 approved 标签 / 无 uid → ignored / 422
-     ⑤ uid 从 issue 正文 uid:<数字> 解析，不认显示名
+     ⑤ uid 从 issue 正文 uid:<数字> 解析，容忍冒号后空格，不认显示名
      ⑥ /notes/status：解 sat 得 uid，返回 KV 授权状态
      ⑦ /notes/apply：Star 不足 7 天拒、已 ban 拒、无截图拒、已 approved 不重复建
      ⑧ /notes/apply 成功路径：桩 fetch 建 issue，写 pending，返回 pending
+     ⑨ /notes/apply 兼容 APP 的 mbtiShots 数组 + 观点勾选，并把多图/勾选写进 issue
+     ⑩ 图数超限、混入非法图片 → 413/400，绝不静默丢图
    ========================================================================== */
 'use strict';
 
@@ -135,6 +137,15 @@ async function main() {
     const data = await res.json();
     check('webhook 签名正确 → 200 approved', res.status === 200 && data.status === 'approved' && data.uid === '12345', { status: res.status, data });
     check('labeled approved → KV 写入 notes:allow:12345=1', env.STAR_RECORD.store.get('notes:allow:12345') === '1', env.STAR_RECORD.store);
+  }
+  {
+    // 真实 issue 正文是 `- uid: 12345`（冒号后有空格），旧正则会判 uid-not-found 导致放权失效
+    const env = makeEnv();
+    const raw = issuePayload('labeled', 'approved', '- uid: 12345\n- GitHub: @tester');
+    const res = await worker.fetch(webhookReq(raw, sign(SECRET, raw), 'issues'), env);
+    const data = await res.json();
+    check('真实 issue 正文（uid 带空格）→ 200 approved', res.status === 200 && data.uid === '12345', { status: res.status, data });
+    check('真实 issue 正文（uid 带空格）→ 写入 allow 键', env.STAR_RECORD.store.get('notes:allow:12345') === '1', env.STAR_RECORD.store);
   }
   {
     const env = makeEnv();
@@ -345,6 +356,56 @@ async function main() {
     const res = await worker.fetch(jsonReq('/notes/apply', { sat, mbtiShot: PNG }), env);
     const data = await res.json();
     check('/notes/apply 已有 pending → 复用 issue 42（不刷屏）', data.status === 'pending' && data.issue === 42, data);
+  });
+
+  // APP 当前内置页发的是 mbtiShots 数组（不是单数），并带观点勾选
+  await withFetchStub(stubStar(9), async () => {
+    const sat = await makeSat('12345', 'tester', 'gh-token');
+    const env = makeEnv();
+    let issueBody = '';
+    const captureStub = async (url, opts) => {
+      const u = String(url);
+      if (u.includes('/user/starred/')) return { status: 204, ok: true, json: async () => ({}) };
+      if (u === 'https://api.github.com/user') return { status: 200, ok: true, json: async () => ({ login: 'tester' }) };
+      if (u.includes('/repos/') && u.includes('/stargazers')) {
+        const iso = new Date(Date.now() - 9 * 86400000).toISOString();
+        return { status: 200, ok: true, json: async () => [{ user: { login: 'tester' }, starred_at: iso }] };
+      }
+      if (u.includes('/repos/') && u.endsWith('/issues') && opts && opts.method === 'POST') {
+        issueBody = JSON.parse(opts.body).body;
+        return { status: 201, ok: true, json: async () => ({ number: 43, html_url: 'https://github.com/.../issues/43' }) };
+      }
+      if (u.includes('/repos/') && !u.includes('/issues')) return { status: 200, ok: true, json: async () => ({ stargazers_count: 17 }) };
+      return { status: 404, ok: false, json: async () => ({}) };
+    };
+    const origFetch = globalThis.fetch;
+    globalThis.fetch = captureStub;
+    try {
+      const res = await worker.fetch(jsonReq('/notes/apply', {
+        sat, mbtiShots: [PNG, PNG], retaliationOpinionAgreement: true, mbtiType: 'INTJ'
+      }), env);
+      const data = await res.json();
+      check('/notes/apply 收 mbtiShots 数组 → 201 pending', res.status === 201 && data.issue === 43, { status: res.status, data });
+      check('/notes/apply 两张截图都进 issue 正文', /截图 1/.test(issueBody) && /截图 2/.test(issueBody) && (issueBody.match(/!\[MBTI/g) || []).length === 2, issueBody.slice(0, 400));
+      check('/notes/apply 观点勾选写进 issue 正文', /观点选择: 同意/.test(issueBody), issueBody.slice(0, 400));
+      check('/notes/apply issue 正文 uid 带空格可被 webhook 解析', /- uid: 12345/.test(issueBody), issueBody.slice(0, 400));
+    } finally { globalThis.fetch = origFetch; }
+  });
+
+  await withFetchStub(stubStar(9), async () => {
+    const sat = await makeSat('12345', 'tester', 'gh-token');
+    const env = makeEnv();
+    const res = await worker.fetch(jsonReq('/notes/apply', { sat, mbtiShots: Array(6).fill(PNG) }), env);
+    const data = await res.json();
+    check('/notes/apply 图片超过 5 张 → 413 mbti-shot-too-many', data.error === 'mbti-shot-too-many', data);
+  });
+
+  await withFetchStub(stubStar(9), async () => {
+    const sat = await makeSat('12345', 'tester', 'gh-token');
+    const env = makeEnv();
+    const res = await worker.fetch(jsonReq('/notes/apply', { sat, mbtiShots: [PNG, 'not-a-data-url'] }), env);
+    const data = await res.json();
+    check('/notes/apply 混入非法图片 → 400 mbti-shot-required（不静默丢图）', data.error === 'mbti-shot-required', data);
   });
 
   console.log('\n========== 结果：' + passed + ' 项通过，' + failed + ' 项失败 ==========');
