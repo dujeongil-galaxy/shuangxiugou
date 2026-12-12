@@ -1,3 +1,9 @@
+### feat(notes)：截屏命中即强杀进程，堵死回读缓冲窗口 + API<34 广播兜底（2026-12-12 · 提交 `0908d5a4`）
+
+- 审出两个后门：命中后的 `secureWipe` 弹 AlertDialog 等用户点退出，那几秒进程内存里的正文明文可能还没回收；API 34+ 的截屏回调在 Android 10-13 上不存在，老机型只有 FLAG_SECURE 兜底、没有主动销毁。
+- 修：① `secureWipe` 卸载正文后直接 `finish()` + `Process.killProcess(myPid())` + `System.exit(0)` 三重保险立刻杀进程，不等任何交互；② API<34 动态注册 BroadcastReceiver 监听 SCREEN_CAPTURE/SCREENSHOT/systemui 截屏广播做兜底，onDestroy 注销（尽力而为，FLAG_SECURE 仍是系统层主防线）。
+- verify 钉住强杀 + 广播注册/注销 + 故障注入（撤 killProcess 判红）。javap -c 反编译字节码实证 killProcess/System.exit/registerReceiver/SCREEN_CAPTURE 全在。重打包 APK 三处 hash 一致（12ca2190…）。本地全量 2805 项全绿。
+
 ### feat(notes)：无障碍改 A 方案，正文对节点树隐身不再一刀切拒绝（2026-12-12 · 提交 `344d518c`）
 
 - 原实现把无障碍服务整个当敌人：系统启用任意第三方无障碍服务就拒绝运行。但无障碍是全局通道，用户开的去广告服务（跳开屏广告）也走它，一开就把 JJGO 一起焊死——正常功能被安全策略误伤。
