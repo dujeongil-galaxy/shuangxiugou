@@ -161,23 +161,51 @@ function setState(id, msg, cls) {
   el.className = 'state' + (cls ? ' ' + cls : '');
 }
 
-function onSxgAuth(token) {
+// 把服务端当场算好的 Star 结果显示出来（来自 OAuth 回调深链接，优先采用）。
+function renderStarState(hasStar, days, username) {
+  var who = username ? '（' + username + '）' : '';
+  if (!hasStar) {
+    setState('loginState', '已登录' + who + '：你还没有给本仓库点 Star，或已取消（取消永久拉黑）。', 'err');
+    return false;
+  }
+  if ((days || 0) < 7) {
+    setState('loginState', '已登录' + who + '：Star 已满 ' + (days || 0) + ' 天，需满 7 天才能申请。', 'err');
+    return false;
+  }
+  setState('loginState', '已登录' + who + '：Star 满 ' + days + ' 天，可以上传 MBTI 截图申请。', 'ok');
+  document.getElementById('applyBtn').disabled = false;
+  return true;
+}
+
+function onSxgAuth(token, info) {
   if (!token) return;
   sat = token;
+  var cached = null;
+  try { cached = info ? JSON.parse(info) : null; } catch (e) { cached = null; }
+  if (cached && cached.starCheck) {
+    // callback 当场算好的状态直接显示，不卡在第二次网络查询上。
+    renderStarState(cached.starCheck === 'success', parseInt(cached.starDays, 10) || 0, cached.username);
+    setState('loginState', document.getElementById('loginState').textContent + '（正在复核…）', '');
+    // 后台仍向服务端复核：取消 Star / 二次 Star 能被当场发现；失败则保留已显示的状态。
+    fetchSatInfo(true);
+    return;
+  }
   setState('loginState', '已登录 GitHub，正在校验 Star 天数…', '');
-  fetchSatInfo();
+  fetchSatInfo(false);
 }
 window.onSxgAuth = onSxgAuth;
 
-// 冷启动时原生可能已收到 sat：主动取一次（takeSat 会清空，避免重复注入）
+// 冷启动时原生可能已收到 sat / Star 快照：主动取一次（take 会清空，避免重复注入）
 (function () {
   if (window.SxgBridge && window.SxgBridge.takeSat) {
     var s = window.SxgBridge.takeSat();
-    if (s) onSxgAuth(s);
+    var info = window.SxgBridge.takeStarInfo ? window.SxgBridge.takeStarInfo() : '';
+    if (s) onSxgAuth(s, info);
   }
 })();
 
-async function fetchSatInfo() {
+// silent=true 时复核失败不改已显示的状态；false 时才显示错误提示。
+async function fetchSatInfo(silent) {
   try {
     var r = await fetch(WORKER + '/api/check-star', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
@@ -185,17 +213,30 @@ async function fetchSatInfo() {
     });
     var d = await r.json();
     if (!d.hasStar) {
-      setState('loginState', '你还没有给本仓库点 Star，或已取消（取消永久拉黑）。', 'err');
+      if (!silent) setState('loginState', '你还没有给本仓库点 Star，或已取消（取消永久拉黑）。', 'err');
+      else {
+        var el0 = document.getElementById('loginState');
+        el0.textContent = el0.textContent.replace('（正在复核…）', '');
+      }
       return;
     }
     if ((d.starDays || 0) < 7) {
-      setState('loginState', 'Star 已满 ' + d.starDays + ' 天，需满 7 天才能申请。', 'err');
+      if (!silent) setState('loginState', 'Star 已满 ' + d.starDays + ' 天，需满 7 天才能申请。', 'err');
+      else {
+        var el1 = document.getElementById('loginState');
+        el1.textContent = el1.textContent.replace('（正在复核…）', '');
+      }
       return;
     }
     setState('loginState', '已登录：Star 满 ' + d.starDays + ' 天，可以上传 MBTI 截图申请。', 'ok');
     document.getElementById('applyBtn').disabled = false;
   } catch (e) {
-    setState('loginState', '校验失败：' + e.message, 'err');
+    if (!silent) setState('loginState', '校验失败：' + e.message, 'err');
+    else {
+      // 复核失败：去掉「正在复核…」后缀，保留深链接已显示的状态，不让页面看着卡住。
+      var el = document.getElementById('loginState');
+      el.textContent = el.textContent.replace('（正在复核…）', '');
+    }
   }
 }
 

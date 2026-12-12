@@ -2636,6 +2636,28 @@ if (exists('notes.html')) {
     check(badFp !== build && !/fingerprint\(title, chapterText\(h\)\)/.test(badFp),
       'APP 看过勾选故障注入：撤掉章节指纹后断言判红',
       '故障注入失效 → 章节更新勾选不自动取消');
+    // ⑦d-2e（2026-12-12）：登录深链接里 callback 算好的 Star 状态要被 APP 收下并显示，
+    //    不能只取 sat 再查一次 Worker（ Workers 复查失败/旧版 → 状态检测不到）。
+    check(/data\.getQueryParameter\("star_check"\)/.test(act)
+      && /data\.getQueryParameter\("star_days"\)/.test(act)
+      && /takeStarInfo\(\)/.test(act)
+      && /__SXG_STAR_INFO__/.test(act),
+      'APP 原生层：深链接 star_check/star_days 一起收下并注入内置页（不只取 sat）',
+      '只取 sat → 复查失败就检测不到 Star 状态与天数（站长真机反馈）');
+    check(/function renderStarState\(hasStar, days, username\)/.test(build)
+      && /cached\.starCheck/.test(build)
+      && /parseInt\(cached\.starDays, 10\)/.test(build)
+      && /fetchSatInfo\(true\)/.test(build),
+      'APP 内置页：优先显示 callback 的 Star 快照，后台再向服务端复核',
+      '直接 fetch 覆盖 → 复查失败时状态全丢；不显示快照 → 又卡在校验中');
+    check(/if \(!silent\) setState\('loginState'/.test(build)
+      && /replace\('（正在复核…）', ''\)/.test(build),
+      'APP 内置页复核兜底：silent 复核失败不改已显示状态、去掉复核中后缀',
+      '复查失败覆盖快照 / 后缀常驻 → 用户以为一直卡在校验');
+    const badNoSnap = act.replace(/data\.getQueryParameter\("star_check"\)/g, 'data.getQueryParameter("unused")');
+    check(badNoSnap !== act && !/data\.getQueryParameter\("star_check"\)/.test(badNoSnap),
+      'APP Star 快照故障注入：撤掉 star_check 收集后断言判红',
+      '故障注入失效 → 快照链路断言没建起来');
     // ⑦d-3（2026-12-12 溯源水印）：全屏半透明 + 带服务端 uid + 不吃触摸
     check(/installWatermark\(uid\)/.test(build)
       && /function installWatermark/.test(build)

@@ -41,6 +41,10 @@ public class MainActivity extends Activity {
 
     private WebView webView;
     private String pendingSat = "";
+    // OAuth 回调深链接里服务端当场算好的 Star 状态（star_check/star_days/star_date/username）。
+    // 一起收下交给内置页显示：sat 是加密长串，深链接过长被截时最先坏的就是它，
+    // 而这几个短参数在 sat 之前、更可靠；不依赖第二次 check-star 网络往返。
+    private String pendingStarInfo = "";
     private static final String OAUTH_URL =
             "https://shuangxiugou-ai-worker.ovpj01-hk.workers.dev/auth/github?state=app";
     // 申请页「加分项（可选）」自测页，唯一放行的外链前缀。
@@ -287,14 +291,33 @@ public class MainActivity extends Activity {
         if (!"sxgnotes".equalsIgnoreCase(data.getScheme())) return;
         String sat = data.getQueryParameter("sat");
         if (!TextUtils.isEmpty(sat)) pendingSat = sat;
+        // 收下回调里已算好的 Star 状态，拼成 JSON 交给前端，避免依赖第二次网络查询。
+        String starCheck = nvl(data.getQueryParameter("star_check"));
+        String starDays = nvl(data.getQueryParameter("star_days"));
+        String starDate = nvl(data.getQueryParameter("star_date"));
+        String username = nvl(data.getQueryParameter("username"));
+        if (!TextUtils.isEmpty(starCheck) || !TextUtils.isEmpty(starDays)) {
+            pendingStarInfo = "{\"starCheck\":\"" + jsEsc(starCheck)
+                    + "\",\"starDays\":\"" + jsEsc(starDays)
+                    + "\",\"starDate\":\"" + jsEsc(starDate)
+                    + "\",\"username\":\"" + jsEsc(username) + "\"}";
+        }
+    }
+
+    private static String nvl(String s) { return s == null ? "" : s; }
+
+    private static String jsEsc(String s) {
+        return nvl(s).replace("\\", "\\\\").replace("'", "\\'").replace("\"", "\\\"");
     }
 
     private void injectSatToPage() {
         if (webView == null || TextUtils.isEmpty(pendingSat)) return;
-        final String safe = pendingSat.replace("\\", "\\\\").replace("'", "\\'");
+        final String safe = jsEsc(pendingSat);
+        final String safeInfo = jsEsc(pendingStarInfo);
         webView.evaluateJavascript(
                 "window.__SXG_SAT__='" + safe + "';"
-                        + "if(window.onSxgAuth)window.onSxgAuth(window.__SXG_SAT__);", null);
+                        + "window.__SXG_STAR_INFO__='" + safeInfo + "';"
+                        + "if(window.onSxgAuth)window.onSxgAuth(window.__SXG_SAT__, window.__SXG_STAR_INFO__);", null);
     }
 
     public class SxgBridge {
@@ -309,6 +332,13 @@ public class MainActivity extends Activity {
         public String takeSat() {
             String s = pendingSat;
             pendingSat = "";
+            return s == null ? "" : s;
+        }
+
+        @JavascriptInterface
+        public String takeStarInfo() {
+            String s = pendingStarInfo;
+            pendingStarInfo = "";
             return s == null ? "" : s;
         }
     }
