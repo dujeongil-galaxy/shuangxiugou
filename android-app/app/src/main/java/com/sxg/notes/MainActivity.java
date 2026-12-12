@@ -200,7 +200,9 @@ public class MainActivity extends Activity {
         ScrollView scroll = new ScrollView(this);
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(48, 72, 48, 72);
+        // 状态栏避让：与正文 WebView 同口径，整页往下推，标题不被状态栏/通知栏盖住。
+        // padding 加在内容容器而非 ScrollView，滚动时不会被滚掉。
+        box.setPadding(48, statusBarHeight() + 72, 48, 72);
 
         TextView title = new TextView(this);
         title.setText("环境不支持 · JJGO");

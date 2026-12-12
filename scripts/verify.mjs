@@ -2550,6 +2550,14 @@ if (exists('notes.html')) {
     check(badNoDev !== act && !/DEVELOPMENT_SETTINGS_ENABLED/.test(badNoDev),
       'APP 禁开发者开关故障注入：撤掉开关检测后断言判红',
       '故障注入失效 → 开发者开关拦截没建起来');
+    const badDenyPad = act.replace(/box\.setPadding\(48, statusBarHeight\(\) \+ 72, 48, 72\)/,
+      'box.setPadding(48, 72, 48, 72)');
+    check(badDenyPad !== act && !/statusBarHeight\(\) \+ 72/.test(badDenyPad),
+      'APP 拒绝页状态栏避让故障注入：撤掉下移后断言判红',
+      '故障注入失效 → 拒绝页标题又被状态栏盖住');
+    check(/box\.setPadding\(48, statusBarHeight\(\) \+ 72, 48, 72\)/.test(act),
+      'APP 拒绝页状态栏避让：内容容器 box 顶部 padding 计入 statusBarHeight',
+      '缺避让 → 开发者开关/模拟器命中页标题被状态栏盖住（站长真机反馈）');
     // ⑦d-2c（2026-12-12 站长追加，覆盖原「四项」口径）：root / BL 解锁硬拦截。
     //    只做只读检测（系统属性 + su 文件 + PATH），命中走原生拒绝页；不弹 Dialog、不杀进程。
     check(/detectRootOrUnlock\(\)/.test(act)
