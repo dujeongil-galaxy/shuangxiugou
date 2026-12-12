@@ -1,3 +1,10 @@
+### feat(notes)：申请页新增可选加分项——自测页链接 + 其他仓库 Star 满 24 小时提醒（2026-12-12 · 提交 `6e38bcf0`）
+
+- 站长指令：APP 申请页加一个可选项，链接到 `dujeongil-galaxy.github.io/internet-addiction-camps/am-i-a-good-parent/`，文案「做了，可以增加你的账号被我通过的概率，仅此而已」；另提醒「除了双休购，账号下其他任意仓库 Star 满 24 小时后再申请，通过概率更大」。
+- **不改硬门槛**：Star≥7 天 + MBTI 全屏截图照旧，加分项纯提示、不做也能申请。在 `scripts/build-android-assets.mjs` 的 gate 卡加第 ④ 块（rel=noopener noreferrer），生成器端点白名单只精确放行 `dujeongil-galaxy.github.io` 一个 host，不放宽其余。
+- `MainActivity.java` 配套：新增 `OPTIONAL_LINK` 前缀，`shouldOverrideUrlLoading` 只放行该链接用系统浏览器（`Intent.ACTION_VIEW`）打开，其余外链仍拦掉，不扩大攻击面。
+- verify 新增 3 项（文案/白名单/外链跳转）+ 白名单故障注入，2807 项全绿。同证书重打包，APK SHA-256 前缀 `F77AC83C…`，可覆盖安装。
+
 ### chore(notes)：WebView 顶部让开状态栏，避免 Android 15+ edge-to-edge 遮挡正文（2026-12-12 · 提交 `1dbc64f1`）
 
 - 站长确认极简版不闪退，但安卓 17 真机上 WebView 从屏幕最顶端绘制，正文被状态栏压住、不美观。Android 15+/targetSdk 35 强制 edge-to-edge 所致。
