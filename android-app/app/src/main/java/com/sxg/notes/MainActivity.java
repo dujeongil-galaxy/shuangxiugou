@@ -56,6 +56,11 @@ public class MainActivity extends Activity {
         }
 
         webView = new WebView(this);
+        // 状态栏避让：Android 15+ 强制 edge-to-edge，内容会顶到屏幕最上被状态栏盖住。
+        // 给 WebView 加顶部 padding = 状态栏高度，背景色与内置页一致，观感连贯。
+        // 这只是布局，不碰截图/模拟器/开发者开关任何拦截逻辑。
+        webView.setBackgroundColor(0xFFEEF7F2);
+        webView.setPadding(0, statusBarHeight(), 0, 0);
         setContentView(webView);
         configureWebView(webView);
         collectAuthFromIntent(getIntent());
@@ -107,6 +112,12 @@ public class MainActivity extends Activity {
         } catch (Throwable ignored) { }
 
         return null;
+    }
+
+    /** 读系统状态栏高度，避开 Android 15+ edge-to-edge 的状态栏遮挡。 */
+    private int statusBarHeight() {
+        int id = getResources().getIdentifier("status_bar_height", "dimen", "android");
+        return id > 0 ? getResources().getDimensionPixelSize(id) : 0;
     }
 
     private static String safeLower(String v) {
