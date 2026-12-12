@@ -1,3 +1,9 @@
+### fix(notes)：修安卓真机闪退——onCreate 弹 Dialog 崩溃改纯原生拒绝页 + 崩溃日志兜底（2026-12-12 · 提交 `a77a5974`）
+
+- 站长真机反馈「APK 还是闪退，和上一版没区别」。根因定位：上一版虽把环境命中从 `secureWipe` 强杀改成 `showDenied`，但 `showDenied` 里直接 `new AlertDialog.Builder(this).show()`——`onCreate` 阶段窗口 token 尚未 attach，必抛 `BadTokenException` 崩溃，表现仍是「点开闪退回桌面」，所以看起来没变化。装 APK 常开着 USB 调试/开发者选项，`detectDeniedEnvironment()` 命中即触发。
+- 修：`showDenied` 改为纯原生滚动页（ScrollView + TextView + Button），显示具体命中原因 + 「环境诊断」块（厂商/型号/Android API/ABI/USB 调试值/开发者选项值），onCreate 阶段不弹 Dialog、不崩；「退出」按钮 `finish()`。新增 `installCrashLogger()` 在 `onCreate` 最前面挂 `UncaughtExceptionHandler`，任何未捕获异常写 `getExternalFilesDir("crash")` 再交还原 handler，杜绝「无声闪退拿不到堆栈」。
+- 重打包同证书（Android Debug，SHA-256 `795c2e78…`）可覆盖安装，APK SHA-256 前缀 `0e17e7af…`，桌面与仓库一致。校验 2806 项全绿。
+
 ### feat(byd)：直营门店话题全撤，卡面改挂「11-13 悬赏点评 + 都江堰留档」（2026-12-12 · 提交 `96a77c67`）
 
 - 站长截图点名：首页 BYD 卡备注栏那条「⚠️ 直营门店强制加班曝光」红框全撤，且明确「不聊直营门店这个话题」——首页卡面、详情页 `brand/byd.html` 证据条目与底部红框、公示区 `ev-byd` 登记三处一并删除，含失效短链 `kKmeU180irU`、车主身份说明与旧专题入口。
