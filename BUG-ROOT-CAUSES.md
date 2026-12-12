@@ -9,6 +9,14 @@
 
 ---
 
+### 近期 bug 根因（fix）：安卓真机点开 APP 立刻闪退，和上一版没区别（2026-12-12 · 提交 `a77a5974` · 12:36:39 +0800）
+
+- **现象**：站长安卓真机反馈 JJGO APK「还是闪退，和上一版没区别」；桌面 APK 确认是新打包版（SHA-256 `448ee692…`），排除装错旧包。
+- **根因**：上一版已把「环境检测命中」从 `secureWipe` 强杀改成 `showDenied` 友好拒绝，但 `showDenied` 里直接 `new AlertDialog.Builder(this).show()`——在 `onCreate` 阶段调用，Activity 窗口 token 尚未 attach，必抛 `BadTokenException` 崩溃。装 APK 常开着 USB 调试/开发者选项，`detectDeniedEnvironment()` 命中即触发，于是表现仍是「点开闪退回桌面」，看起来和上一版一样。
+- **修法**：`showDenied` 改为纯原生滚动页（ScrollView + TextView + Button），onCreate 阶段不弹 Dialog、不崩；页面显示具体命中原因 + 「环境诊断」块（厂商/型号/Android API/ABI/USB 调试值/开发者选项值），用户能看懂是哪条拦的、站长能一眼定位。新增 `installCrashLogger()` 在 onCreate 最前面挂 `UncaughtExceptionHandler`，未捕获异常写 `getExternalFilesDir("crash")` 再交还原 handler，杜绝「无声闪退拿不到堆栈」。
+- **验证**：同证书（Android Debug，SHA-256 `795c2e78…`）重打包可覆盖安装，APK SHA-256 前缀 `0e17e7af…`，桌面与仓库一致；verify 2806 项全绿。
+- **教训**：`onCreate` 里不能弹 Dialog——窗口令牌未就绪必崩。环境拒绝这类「要让用户看到原因」的路径，必须用纯 View 页，不能靠 Dialog；且任何崩溃都要有落盘日志兜底，否则「闪退无提示」永远只能靠猜。
+
 ### 近期 bug 根因（fix）：点目录树闪现「窗口失焦」遮挡；截图快捷键按下时未必失焦（2026-12-11 · 提交 `bd0b961` · 21:15:06 +0800）
 
 - **现象**：随笔解锁后点左侧目录项，正文闪一下「窗口失去焦点，正文已隐藏」的遮挡；同时站长指出 QQ/微信截图快捷键（Ctrl+Alt+A / Ctrl+Shift+A）按下时窗口不一定失焦，只靠 blur 遮蔽拦不住。
