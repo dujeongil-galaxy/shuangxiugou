@@ -1,3 +1,9 @@
+### fix(notes)：Manifest 补 INTERNET 权限——修复授权检测 Failed to fetch（2026-12-12 · 提交 `fb87a6fa`）
+
+- 站长真机反馈：APP 点检测/进入按钮，状态显示检查失败并抛 Failed to fetch。实测服务端端点正常（带空 body 返回 401，CORS 预检 204 全放开），排除服务挂；确认是 WebView 侧请求发不出去。
+- 根因：`AndroidManifest.xml` 从 APP 建立初期就漏了 `INTERNET` 权限声明，git 历史三个版本的 uses-permission 计数全为 0。WebView 内 `fetch('/notes/status')` 缺网络权限，请求连 TCP 都建不起来。GitHub 登录那步能走到回调，是因为跳系统浏览器、用浏览器权限完成，与 APP 自身 Manifest 无关，因此登录成功和授权检测失败可以并存。
+- 修法：`<manifest>` 与 `<application>` 之间补一行 INTERNET 权限；verify 加 2 项（权限存在 + 撤权限故障注入）。`aapt dump permissions` 确认新 APK 含该权限；同 debug 证书重签（证书指纹不变可覆盖安装），APK SHA-256 前缀 `FEDBE2C6…`，站点与桌面一致。全量校验 2818 项全绿。
+
 ### feat(notes)：APP 追加 root / BL 解锁硬拦截（站长追加第五项）（2026-12-12 · 提交 `c8bc4500`）
 
 - 站长提出需求：解锁 BL 或已有 root 的设备一律不许运行本 APP。先把利弊摆清楚（拦不住 Magisk DenyList、会误杀刷机用户、走回闪退老路、真正要防的是解包 assets 而非进 APP），站长仍拍板硬拦截拒绝运行，按决定执行。

@@ -9,6 +9,14 @@
 
 ---
 
+### 近期 bug 根因（fix）：APP 授权检测报 Failed to fetch——Manifest 漏声明 INTERNET 权限（2026-12-12 · 提交 `fb87a6fa` · 16:39:42 +0800）
+
+- **现象**：站长真机上点 APP 的检测/进入按钮，状态栏显示检查失败并抛出 Failed to fetch；此前 GitHub 登录能拿到授权码、走到回调， seeming 矛盾。
+- **根因**：`AndroidManifest.xml` 从 APP 建立初期就没有 `<uses-permission android:name="android.permission.INTERNET" />`，三个历史版本里 uses-permission 计数全为 0。WebView 里 `fetch(WORKER + '/notes/status')` 因缺网络权限，请求连 TCP 都建不起来，直接抛 `Failed to fetch`。GitHub 登录那步之所以能走通，是因为它跳转系统浏览器完成，用的是浏览器的网络权限，与 APP 自身 Manifest 无关——所以登录正常、授权检测失败并不矛盾。这类 bug 静态看源码、看构建产物都正常，只有真机跑到 fetch 才暴露，与先前 PAYLOAD 双重赋值属同一类潜伏问题。
+- **修法**：Manifest 的 `<manifest>` 与 `<application>` 之间补一行 INTERNET 权限声明；verify 新增 2 项——权限存在断言 + 故障注入（撤掉声明即判红），防止再次遗漏。
+- **验证**：`aapt dump permissions` 确认新 APK 含 `android.permission.INTERNET`；同 debug 证书重签（证书指纹不变，可覆盖安装），APK SHA-256 前缀 `FEDBE2C6…`，站点与桌面字节一致。全量校验 2818 项全绿。
+- **教训**：WebView 内任何 fetch 都依赖 APP Manifest 的 INTERNET 权限；跳系统浏览器的流程不走 APP 权限，不能用「登录能通」推断「APP 有联网能力」。工程配置类遗漏（Manifest 权限/构建开关）要加机器断言锁死，别只靠肉眼。
+
 ### 近期 bug 根因（fix）：安卓真机三次闪退——加固太多，按最终口径砍到只做四项（2026-12-12 · 提交 `bb555cae` · 12:54:06 +0800）
 
 - **现象**：站长安卓真机连续三次反馈 JJGO 点开就闪退，前两次修复（`ba549e14` 环境拒绝改友好退出、`a77a5974` Dialog 改纯 View）都没用，最后明确："就禁止截图，禁止模拟器，禁止开发者开关，有水印，其他的都不准做。"
