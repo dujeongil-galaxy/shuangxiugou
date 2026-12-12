@@ -2,8 +2,10 @@ package com.sxg.notes;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.hardware.display.DisplayManager;
@@ -95,12 +97,23 @@ public class MainActivity extends Activity {
 
     /** 银行 APP 常用的运行期守卫：拦不住系统截屏动作，但能保证「截到即销毁」。 */
     private void installRuntimeGuards() {
-        // API 34+：系统截屏发生时回调，立刻抹掉内存正文并退出。
+        // API 34+：系统截屏发生时回调，立刻抹掉内存正文并强杀进程。
         // 真实签名是 Activity.registerScreenCaptureCallback(Executor, callback)。
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             registerScreenCaptureCallback(
                     Runnable::run,
                     () -> secureWipe("检测到系统截屏，内容已立即销毁"));
+        } else {
+            // API 33 及以下没有系统截屏回调，尽力监听部分 ROM 的截屏广播兜底。
+            // 动态注册，仅本进程前台有效；FLAG_SECURE 仍是主防线（截屏必黑屏）。
+            try {
+                IntentFilter f = new IntentFilter();
+                f.addAction("android.intent.action.SCREEN_CAPTURE");
+                f.addAction("android.intent.action.SCREENSHOT");
+                f.addAction("com.android.systemui.screen.capture");
+                registerReceiver(screenShotReceiver, f);
+                screenShotReceiverRegistered = true;
+            } catch (Throwable ignored) { }
         }
         // 投屏 / 录屏常伴随虚拟显示器或 presentation display，出现即销毁。
         displayManager = (DisplayManager) getSystemService(Context.DISPLAY_SERVICE);
@@ -124,7 +137,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** 截屏 / 投屏命中后的统一处理：清空内存态、卸载正文、强制退出。 */
+    /** 截屏 / 投屏命中后的统一处理：清空内存态、卸载正文、立刻强杀进程，不留缓冲窗口。 */
     private void secureWipe(String message) {
         if (lockedDown) return;
         lockedDown = true;
@@ -136,12 +149,11 @@ public class MainActivity extends Activity {
             webView.setVisibility(android.view.View.GONE);
             webView.loadUrl("about:blank");
         }
-        new AlertDialog.Builder(this)
-                .setTitle("安全保护")
-                .setMessage(message + "。请重新打开 APP 并重新完成授权。")
-                .setPositiveButton("退出", (d, w) -> finish())
-                .setCancelable(false)
-                .show();
+        // 不留「等你点退出」的缓冲窗口：命中即杀进程，内存里的明文随进程一起消失。
+        // finish + killProcess + System.exit 三重保险，任何一条生效都足以杜绝回读。
+        try { finish(); } catch (Throwable ignored) { }
+        try { android.os.Process.killProcess(android.os.Process.myPid()); } catch (Throwable ignored) { }
+        System.exit(0);
     }
 
     /** 任意触摸都查「窗口被覆盖」标记：其他 APP 悬浮窗盖上来也算风险。 */
@@ -392,6 +404,10 @@ public class MainActivity extends Activity {
         if (displayManager != null) {
             try { displayManager.unregisterDisplayListener(displayListener); } catch (Throwable ignored) { }
         }
+        if (screenShotReceiverRegistered) {
+            try { unregisterReceiver(screenShotReceiver); } catch (Throwable ignored) { }
+            screenShotReceiverRegistered = false;
+        }
         pendingSat = "";
         super.onDestroy();
     }
@@ -403,6 +419,14 @@ public class MainActivity extends Activity {
                 @Override public void onDisplayRemoved(int displayId) { checkExternalDisplay(); }
                 @Override public void onDisplayChanged(int displayId) { checkExternalDisplay(); }
             };
+
+    /** API 34 以下没有系统截屏回调，尽力监听部分 ROM 的截屏广播作为兜底。 */
+    private final BroadcastReceiver screenShotReceiver = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) {
+            if (!lockedDown) secureWipe("检测到系统截屏，内容已立即销毁");
+        }
+    };
+    private boolean screenShotReceiverRegistered = false;
 
     // ---- 工具方法 ----
     private static String safeLower(String v) {

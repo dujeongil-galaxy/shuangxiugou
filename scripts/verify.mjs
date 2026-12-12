@@ -2496,6 +2496,14 @@ if (exists('notes.html')) {
       && /FLAG_WINDOW_IS_OBSCURED/.test(act),
       '银行级加固：截屏回调即销毁 + 投屏/覆盖检测 + 前台复查',
       '缺截屏回调 → 截到后正文还在；缺投屏检测 → 录屏镜像能读');
+    // 截屏后门封堵（2026-12-12）：命中即强杀进程 + API<34 广播兜底，不留弹窗缓冲窗口。
+    check(/killProcess\(android\.os\.Process\.myPid\(\)\)/.test(act)
+      && /System\.exit\(0\)/.test(act)
+      && /android\.intent\.action\.SCREEN_CAPTURE/.test(act)
+      && /registerReceiver\(screenShotReceiver/.test(act)
+      && /unregisterReceiver\(screenShotReceiver/.test(act),
+      '截屏后门封堵：命中即强杀进程无缓冲 + API<34 截屏广播兜底 + 生命周期注销',
+      '弹窗等点击 → 留缓冲窗口；缺低版本兜底 → 老机型截屏无主动销毁');
     check(/ROOT_BINARIES/.test(act) && /HOOK_PACKAGES/.test(act)
       && /XposedBridge/.test(act) && /fridaPortOpen/.test(act)
       && /ADB_ENABLED/.test(act) && /DEVELOPMENT_SETTINGS_ENABLED/.test(act),
@@ -2518,6 +2526,11 @@ if (exists('notes.html')) {
     check(badCap !== act && !/registerScreenCaptureCallback/.test(badCap),
       '银行级加固故障注入：撤掉截屏回调后断言判红',
       '故障注入失效 → 截屏即销毁防线没建起来');
+    const badKill = act.replace(
+      /killProcess\(android\.os\.Process\.myPid\(\)\)/g, 'noKillProcess');
+    check(badKill !== act && !/killProcess\(android\.os\.Process\.myPid\(\)\)/.test(badKill),
+      '截屏后门故障注入：撤掉强杀进程后断言判红',
+      '故障注入失效 → 截屏命中留缓冲窗口，正文可能回读');
     const badA11y = act.replace(
       /IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS/g, 'IMPORTANT_FOR_ACCESSIBILITY_AUTO');
     check(badA11y !== act && !/IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS/.test(badA11y),

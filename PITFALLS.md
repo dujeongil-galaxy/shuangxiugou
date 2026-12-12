@@ -3887,3 +3887,13 @@ verify 新增 §23m 扫两个品牌页 + index 自定义卡 + 备注补丁 + 缓
 **怎么修**：① 删掉一刀切拒绝判断。② 在 WebView 上设 `setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS)`，把正文从无障碍节点树摘出去——服务遍历 `AccessibilityNodeInfo` 拿不到文字，但屏幕渲染和触摸照常，人眼正常读、去广告跳别家广告照常。③ 截屏/录屏那条通道仍由 `FLAG_SECURE` + 截屏即回调销毁封死。两条路合起来才是完整的「节点树读不到 + 截屏截不到」。
 
 **判据**：① 系统级能力（无障碍/通知/悬浮窗）不要一刀切禁，要区分「它读谁」——只藏自己的敏感面，不碰用户其它 APP 的合法用途。② 编译期常量（`IMPORTANT_FOR_ACCESSIBILITY_*`、`FLAG_SECURE` 这类 `static final int`）在 dex 里被内联成整数，`strings dex | grep 常量名` 查不到是正常的，别误判没生效——要用 `javap -c` 看 `invokevirtual` 调用或看源码断言。③ 安全策略调整要同步改 verify 旧断言（原来钉住 `ENABLED_ACCESSIBILITY_SERVICES` 的那条必须删/改，否则判红），并补故障注入（撤掉隐身属性判红）。
+
+## 第一百三十七章：截屏「即毁」别留弹窗缓冲，低版本还要补广播兜底（2026-12-12）
+
+**现象**：银行级截屏防护里，`secureWipe` 命中后弹 `AlertDialog` 等用户点「退出」——那几秒就是缓冲窗口，WebVew 进程还活着、JS 堆里的明文可能还没回收；而且 API 34+ 的 `registerScreenCaptureCallback` 在 Android 10-13（大量真机）上根本没有，那些机型只有 `FLAG_SECURE` 兜底、没有主动销毁。
+
+**根因**：把「销毁」做成了「提示 + 等用户确认」，且把截屏检测全押在 API 34+ 一个回调上。前者留回读窗口，后者在低版本留检测真空。
+
+**怎么修**：① `secureWipe` 卸载正文后直接 `finish()` + `Process.killProcess(myPid())` + `System.exit(0)` 三重保险立刻杀进程，不留弹窗等待。② API<34 动态注册 `BroadcastReceiver` 监听 `SCREEN_CAPTURE` / `SCREENSHOT` / `com.android.systemui.screen.capture` 三种广播动作做兜底，`onDestroy` 注销——注意这是尽力而为，非所有 ROM 都发，`FLAG_SECURE`（系统层截屏必黑屏）才是主防线。③ verify 钉住强杀 + 广播注册/注销 + 故障注入（撤 killProcess 判红）。
+
+**判据**：① 任何「检测到攻击再销毁」的逻辑都不能等用户交互，缓冲窗口就是后门。② 依赖高版本 API 的安全能力，必须评估低版本占比并给兜底，哪怕兜底不完美。③ 进程级销毁用 killProcess + System.exit 双保险，别只 finish（Activity 结束不等于进程内存清空）。
