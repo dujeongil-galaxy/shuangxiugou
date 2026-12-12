@@ -1,3 +1,9 @@
+### feat(notes)：修 APP 点开闪退——环境拒绝不再走截屏强杀 + 投屏检测加冷启动基线（2026-12-12 · 提交 `ba549e14`）
+
+- 站长真机反馈：点 JJGO 图标立刻闪退回桌面。根因是上一版把「环境检测命中」与「截屏命中」共用 `secureWipe`——用文件管理器装 APK 时开着的 USB 调试/开发者选项，在 `onResume` 复查里命中后直接 `killProcess`，用户只看得到闪退动画，连被哪条规则拦了都不知道。
+- 修：① `showDenied` 置 `deniedByEnvironment` + `lockedDown`，拒绝页显示具体原因后正常退出；`onResume` 命中环境拒绝改走 `showDenied`，强杀语义只留给真正的截屏/投屏；② `checkExternalDisplay` 加冷启动 display ID 基线，只对「后来新增」的虚拟屏/投屏销毁，避免国产 ROM 自带多余 display 一开机误杀；③ release 打包关掉 lint（本机 xargs 因环境变量过大中断，lint 不进 APK，安全断言仍由 verify 覆盖）。
+- 校验：本地全量 2805 项全绿；同证书（Android Debug SHA-256 `795c2e78…`）重签，站点根 + 桌面 + 构建产物 hash 一致（`448ee692…`），可直接覆盖安装旧版。
+
 ### feat(notes)：截屏命中即强杀进程，堵死回读缓冲窗口 + API<34 广播兜底（2026-12-12 · 提交 `0908d5a4`）
 
 - 审出两个后门：命中后的 `secureWipe` 弹 AlertDialog 等用户点退出，那几秒进程内存里的正文明文可能还没回收；API 34+ 的截屏回调在 Android 10-13 上不存在，老机型只有 FLAG_SECURE 兜底、没有主动销毁。
