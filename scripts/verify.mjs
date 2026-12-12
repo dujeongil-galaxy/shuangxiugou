@@ -2418,7 +2418,8 @@ if (exists('notes.html')) {
       'APK 缺失 → 引导页下载按钮 404');
   }
   // ⑦d（2026-12-11 Android APP 工程）：壳源码 + 构建脚本必须齐全，
-  //     FLAG_SECURE / 模拟器 / 鸿蒙检测 / 离线内置都要在源码里可查。
+  //     FLAG_SECURE / 模拟器 / 开发者开关 / 离线内置都要在源码里可查。
+  //     2026-12-12 最终口径：只做四项，鸿蒙/华为/荣耀等专项检测一律不做。
   {
     const act = exists('android-app/app/src/main/java/com/sxg/notes/MainActivity.java')
       ? read('android-app/app/src/main/java/com/sxg/notes/MainActivity.java') : '';
@@ -2432,10 +2433,10 @@ if (exists('notes.html')) {
       && /ro\.kernel\.qemu/.test(act) && /dev\/qemu_pipe/.test(act),
       'Android APP：FLAG_SECURE 系统级禁截屏 + 内置 notes.html + 模拟器检测',
       '缺 FLAG_SECURE → 截屏没被系统拦；缺 qemud 特征 → 模拟器能进');
-    check(/huawei/.test(act) && /honor/.test(act)
-      && /harmony/i.test(act) && /ohos/i.test(act),
-      'Android APP：鸿蒙 / 华为 / 荣耀检测命中即拒绝',
-      '缺鸿蒙特征 → 站长明确拒绝的设备仍能进');
+    check(!/huawei/.test(act) && !/honor/.test(act)
+      && !/harmony/i.test(act) && !/ohos/i.test(act),
+      'Android APP：不做鸿蒙/华为/荣耀专项检测（站长最终口径：只做四项，其他不做）',
+      '多加专项检测 → 超出四项范围，真机误判闪退');
     check(/excludeFromRecents="true"/.test(mani)
       && /resizeableActivity="false"/.test(mani)
       && /allowBackup="false"/.test(mani)
@@ -2488,54 +2489,49 @@ if (exists('notes.html')) {
       && /rounded_rectangle/.test(iconGen) && /\.arc\(/.test(iconGen),
       'APP 图标配色：深绿底 + 黄绿购物袋 + 金锁（方案 A 视觉锁定）',
       '配色被改 → 与站点 sxgo 绿袋品牌脱节');
-    // 银行级系统加固：截屏回调即销毁、投屏虚拟屏检测、root/hook/无障碍/调试拦截
-    check(/registerScreenCaptureCallback/.test(act)
-      && /secureWipe\(/.test(act)
-      && /DisplayManager\.DisplayListener/.test(act)
-      && /FLAG_PRESENTATION/.test(act)
-      && /FLAG_WINDOW_IS_OBSCURED/.test(act),
-      '银行级加固：截屏回调即销毁 + 投屏/覆盖检测 + 前台复查',
-      '缺截屏回调 → 截到后正文还在；缺投屏检测 → 录屏镜像能读');
-    // 截屏后门封堵（2026-12-12）：命中即强杀进程 + API<34 广播兜底，不留弹窗缓冲窗口。
-    check(/killProcess\(android\.os\.Process\.myPid\(\)\)/.test(act)
-      && /System\.exit\(0\)/.test(act)
-      && /android\.intent\.action\.SCREEN_CAPTURE/.test(act)
-      && /registerReceiver\(screenShotReceiver/.test(act)
-      && /unregisterReceiver\(screenShotReceiver/.test(act),
-      '截屏后门封堵：命中即强杀进程无缓冲 + API<34 截屏广播兜底 + 生命周期注销',
-      '弹窗等点击 → 留缓冲窗口；缺低版本兜底 → 老机型截屏无主动销毁');
-    check(/ROOT_BINARIES/.test(act) && /HOOK_PACKAGES/.test(act)
-      && /XposedBridge/.test(act) && /fridaPortOpen/.test(act)
-      && /ADB_ENABLED/.test(act) && /DEVELOPMENT_SETTINGS_ENABLED/.test(act),
-      '银行级加固：root/Magisk/Xposed/Frida/ADB/开发者选项全拦截',
-      '缺任一 → 注入或调试可绕过 FLAG_SECURE');
-    // 无障碍改用 A 方案：不拦系统服务，正文 WebView 对节点树隐身。
-    // 保留「正文仍可人眼阅读」+「去广告不被误伤」两个语义，防回退到一刀切。
-    check(/setImportantForAccessibility\(/.test(act)
-      && /IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS/.test(act)
-      && !/ENABLED_ACCESSIBILITY_SERVICES/.test(act),
-      '无障碍 A 方案：正文对节点树隐身，不再一刀切拒绝（去广告不被误伤）',
-      '回退到一刀切拦截 → 用户去广告服务被焊死；缺隐身 → 读屏能拿到正文');
-    // 模拟器锁定增强：x86 ABI + goldfish/ranchu + 已知模拟器包名
-    check(/SUPPORTED_ABIS/.test(act) && /x86/.test(act)
-      && /goldfish/.test(act) && /ranchu/.test(act)
-      && /com\.genymotion/.test(act),
-      '模拟器锁定增强：x86 ABI + goldfish/ranchu 硬件 + 已知模拟器包名',
-      '只靠旧 token → 新型模拟器能进');
-    const badCap = act.replace(/registerScreenCaptureCallback/g, 'noCaptureCallback');
-    check(badCap !== act && !/registerScreenCaptureCallback/.test(badCap),
-      '银行级加固故障注入：撤掉截屏回调后断言判红',
-      '故障注入失效 → 截屏即销毁防线没建起来');
-    const badKill = act.replace(
-      /killProcess\(android\.os\.Process\.myPid\(\)\)/g, 'noKillProcess');
-    check(badKill !== act && !/killProcess\(android\.os\.Process\.myPid\(\)\)/.test(badKill),
-      '截屏后门故障注入：撤掉强杀进程后断言判红',
-      '故障注入失效 → 截屏命中留缓冲窗口，正文可能回读');
-    const badA11y = act.replace(
-      /IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS/g, 'IMPORTANT_FOR_ACCESSIBILITY_AUTO');
-    check(badA11y !== act && !/IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS/.test(badA11y),
-      '无障碍 A 方案故障注入：撤掉正文隐身后断言判红',
-      '故障注入失效 → 正文对读屏可见，隐身防线没建起来');
+    // 2026-12-12 站长最终口径（覆盖此前所有加固方案）：APP 只做四件事——
+    // 禁止截图、禁止模拟器、禁止开发者开关、全屏半透明水印；其余一律不做。
+    // 此前"银行级加固"（截屏回调强杀/投屏/窗口覆盖/root/hook/无障碍隐身）把真机
+    // 搞到反复闪退，已全部拆除。本节锁死四项范围，并断言暴力拦截代码不回归。
+    // ① 禁止截图：系统层 FLAG_SECURE，截屏/录屏/最近任务缩略图全黑屏。
+    check(/addFlags\(WindowManager\.LayoutParams\.FLAG_SECURE\)/.test(act),
+      'APP 防护只保留 FLAG_SECURE 禁截图（系统层黑屏，不回调不杀进程）',
+      '缺 FLAG_SECURE → 截屏能拿到正文；改用回调强杀 → 真机闪退');
+    // ② 禁止模拟器：机型 token + x86 ABI + qemu 属性/管道。
+    check(/emuTokens/.test(act) && /goldfish/.test(act) && /ranchu/.test(act)
+      && /SUPPORTED_ABIS/.test(act) && /x86/.test(act)
+      && /ro\.kernel\.qemu/.test(act) && /dev\/qemu_pipe/.test(act),
+      'APP 禁止模拟器：机型 token + x86 ABI + qemu 属性/管道三重',
+      '任一缺失 → 新型模拟器能进');
+    // ③ 禁止开发者开关：DEVELOPMENT_SETTINGS_ENABLED + ADB_ENABLED。
+    check(/DEVELOPMENT_SETTINGS_ENABLED/.test(act) && /ADB_ENABLED/.test(act),
+      'APP 禁止开发者开关：开发者选项 / USB 调试双开关拦截',
+      '缺任一 → 开着开关能进');
+    // 关键：暴力拦截代码不得回归——否则真机又闪退。
+    check(!/registerScreenCaptureCallback/.test(act)
+      && !/secureWipe/.test(act)
+      && !/killProcess/.test(act)
+      && !/System\.exit\(/.test(act)
+      && !/DisplayManager/.test(act)
+      && !/FLAG_WINDOW_IS_OBSCURED/.test(act)
+      && !/ROOT_BINARIES/.test(act)
+      && !/HOOK_PACKAGES/.test(act)
+      && !/XposedBridge/.test(act)
+      && !/fridaPortOpen/.test(act)
+      && !/setImportantForAccessibility/.test(act)
+      && !/AlertDialog/.test(act),
+      'APP 暴力拦截零残留：无截屏回调/强杀/投屏/覆盖/root/hook/无障碍/Dialog（真机闪退根因）',
+      '任一回归 → 真机点开闪退，用户三次反馈过；只留 FLAG_SECURE + 三个环境开关');
+    const badNoSecure = act.replace(
+      /addFlags\(WindowManager\.LayoutParams\.FLAG_SECURE\)/g, 'noFlagSecure');
+    check(badNoSecure !== act
+      && !/addFlags\(WindowManager\.LayoutParams\.FLAG_SECURE\)/.test(badNoSecure),
+      'APP 禁截图故障注入：撤掉 FLAG_SECURE 后断言判红',
+      '故障注入失效 → 截图防护没建起来');
+    const badNoDev = act.replace(/DEVELOPMENT_SETTINGS_ENABLED/g, 'NO_DEV_SETTING');
+    check(badNoDev !== act && !/DEVELOPMENT_SETTINGS_ENABLED/.test(badNoDev),
+      'APP 禁开发者开关故障注入：撤掉开关检测后断言判红',
+      '故障注入失效 → 开发者开关拦截没建起来');
     const badLabel = mani.replace(/android:label="JJGO"/, 'android:label="OLD"');
     check(badLabel !== mani && !/android:label="JJGO"/.test(badLabel),
       'APP 更名故障注入：label 改回旧名后断言判红',
