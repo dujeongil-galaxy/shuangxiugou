@@ -2498,10 +2498,16 @@ if (exists('notes.html')) {
       '缺截屏回调 → 截到后正文还在；缺投屏检测 → 录屏镜像能读');
     check(/ROOT_BINARIES/.test(act) && /HOOK_PACKAGES/.test(act)
       && /XposedBridge/.test(act) && /fridaPortOpen/.test(act)
-      && /ADB_ENABLED/.test(act) && /DEVELOPMENT_SETTINGS_ENABLED/.test(act)
-      && /ENABLED_ACCESSIBILITY_SERVICES/.test(act),
-      '银行级加固：root/Magisk/Xposed/Frida/ADB/开发者选项/无障碍读屏全拦截',
-      '缺任一 → 注入或读屏可绕过 FLAG_SECURE');
+      && /ADB_ENABLED/.test(act) && /DEVELOPMENT_SETTINGS_ENABLED/.test(act),
+      '银行级加固：root/Magisk/Xposed/Frida/ADB/开发者选项全拦截',
+      '缺任一 → 注入或调试可绕过 FLAG_SECURE');
+    // 无障碍改用 A 方案：不拦系统服务，正文 WebView 对节点树隐身。
+    // 保留「正文仍可人眼阅读」+「去广告不被误伤」两个语义，防回退到一刀切。
+    check(/setImportantForAccessibility\(/.test(act)
+      && /IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS/.test(act)
+      && !/ENABLED_ACCESSIBILITY_SERVICES/.test(act),
+      '无障碍 A 方案：正文对节点树隐身，不再一刀切拒绝（去广告不被误伤）',
+      '回退到一刀切拦截 → 用户去广告服务被焊死；缺隐身 → 读屏能拿到正文');
     // 模拟器锁定增强：x86 ABI + goldfish/ranchu + 已知模拟器包名
     check(/SUPPORTED_ABIS/.test(act) && /x86/.test(act)
       && /goldfish/.test(act) && /ranchu/.test(act)
@@ -2512,6 +2518,11 @@ if (exists('notes.html')) {
     check(badCap !== act && !/registerScreenCaptureCallback/.test(badCap),
       '银行级加固故障注入：撤掉截屏回调后断言判红',
       '故障注入失效 → 截屏即销毁防线没建起来');
+    const badA11y = act.replace(
+      /IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS/g, 'IMPORTANT_FOR_ACCESSIBILITY_AUTO');
+    check(badA11y !== act && !/IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS/.test(badA11y),
+      '无障碍 A 方案故障注入：撤掉正文隐身后断言判红',
+      '故障注入失效 → 正文对读屏可见，隐身防线没建起来');
     const badLabel = mani.replace(/android:label="JJGO"/, 'android:label="OLD"');
     check(badLabel !== mani && !/android:label="JJGO"/.test(badLabel),
       'APP 更名故障注入：label 改回旧名后断言判红',

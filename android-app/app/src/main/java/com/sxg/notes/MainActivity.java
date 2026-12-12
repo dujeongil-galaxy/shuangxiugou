@@ -15,6 +15,7 @@ import android.provider.Settings;
 import android.text.TextUtils;
 import android.view.Display;
 import android.view.MotionEvent;
+import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
@@ -33,8 +34,10 @@ import java.util.Locale;
  *  1) FLAG_SECURE —— 系统层禁止截屏/录屏/最近任务预览，这是网页永远做不到的，
  *     指关节、三指下滑、电源+音量键、通知栏截屏全部在系统层失效。
  *  2) 银行 APP 叠加层：API 34+ 截屏发生即回调 → 内存销毁 + 强制退出；投屏/录屏
- *     虚拟屏出现即销毁；root/Magisk/Xposed/Frida 钩子、无障碍读屏、ADB/开发者
- *     选项、窗口覆盖一律拒绝进入。让「截屏拿到的永远是黑屏，截到了也立刻没内容」。
+ *     虚拟屏出现即销毁；root/Magisk/Xposed/Frida 钩子、ADB/开发者选项、窗口覆盖
+ *     一律拒绝进入。让「截屏拿到的永远是黑屏，截到了也立刻没内容」。
+ *     无障碍不再一刀切拒绝（会误伤用户去广告服务），改为正文 WebView 对无障碍
+ *     节点树隐身——读不到文字但人眼正常阅读。
  *  3) 模拟器 / 鸿蒙 / 华为 / 荣耀一律拒绝（站长明确「锁死」「讨厌华为」），
  *     在原有 QEMU 特征上补 ABI、goldfish/ranchu 硬件、已知模拟器包名检测。
  *  4) 内置加密随笔（PAYLOAD 由构建脚本注入 assets），纯授权解锁、不输密码；
@@ -71,7 +74,8 @@ public class MainActivity extends Activity {
         // ① 系统层禁截屏：必须在任何内容显示之前设置。
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
 
-        // ② 锁死环境：root/hook/无障碍/调试/投屏/模拟器/鸿蒙，一个命中就拒绝。
+        // ② 锁死环境：root/hook/调试/投屏/模拟器/鸿蒙，一个命中就拒绝。
+        //    无障碍服务不在拒绝之列（改用正文隐身，见 configureWebView）。
         String deny = detectDeniedEnvironment();
         if (deny != null) {
             showDenied(deny);
@@ -260,15 +264,11 @@ public class MainActivity extends Activity {
         } catch (Throwable ignored) { }
         if (Debug.isDebuggerConnected()) return "检测到调试器，本应用拒绝运行。";
 
-        try {
-            String a11y = Settings.Secure.getString(getContentResolver(),
-                    Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
-            // 有任何已启用的第三方无障碍服务（读屏/自动点击）就拒绝——这是截图/OCR
-            // 之外另一条把正文读走的通道，银行 APP 同样拦。
-            if (!TextUtils.isEmpty(a11y) && !a11y.contains(getPackageName())) {
-                return "检测到无障碍辅助服务，为保护隐私本应用拒绝运行。";
-            }
-        } catch (Throwable ignored) { }
+        // 无障碍服务不再一刀切拦截：用户在系统里开的「去广告」服务走的也是这条
+        // 通道，拦它等于把正常功能一起焊死。改在 configureWebView 里对正文 WebView
+        // 设 IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS——把正文从无障碍节点树
+        // 摘出去，任何服务遍历不到文字，但人眼阅读完全不受影响，也不碰系统里别的
+        // 服务（去广告跳别家开屏广告照常）。截屏/录屏那条路仍由 FLAG_SECURE 堵死。
 
         return null;
     }
@@ -314,6 +314,13 @@ public class MainActivity extends Activity {
 
         // JS bridge：内置页用它打开系统浏览器 OAuth、取回回调 sat。
         wv.addJavascriptInterface(new SxgBridge(), "SxgBridge");
+
+        // 正文对无障碍节点树隐身（A 方案，替代原来的一刀切拒绝）：
+        // 读屏/自动点击/去广告等服务遍历 AccessibilityNodeInfo 时拿不到正文文字，
+        // 但屏幕渲染与触摸照常——用户正常看得见、滑得动。配合 FLAG_SECURE
+        // 让「节点树读不到 + 截屏截不到」两条通道同时封死，且不影响用户系统里
+        // 的去广告服务在其它 APP 里跳开屏广告。
+        wv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
 
         // 禁长按选中与文本选择
         wv.setOnLongClickListener(v -> true);

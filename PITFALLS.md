@@ -3877,3 +3877,13 @@ verify 新增 §23m 扫两个品牌页 + index 自定义卡 + 备注补丁 + 缓
 **怎么修**：① 用 `canvas` 画平铺文字 + `toDataURL('image/png')` 设为 `#sxg-wm` 的 `background-image`，纯本地、零外链、可复现；`opacity:.17` + 深绿字，肉眼可见又不影响阅读。② `decryptAndShow(d.key, d.uid)` 把 `/notes/status` 服务端解出的 uid 传进水印，不信前端。③ 水印层写死 `pointer-events:none`。④ verify §⑦d-3 钉住水印全套特征（含 `opacity:.17`、`pointer-events:none`、`toDataURL`、服务端 uid 传参）+ 故障注入，改任一项判红。
 
 **判据**：① 离线自包含页面的任何视觉资源都不能依赖外链，用 canvas/data-URL 本地生成。② 溯源/审计类标识必须取服务端权威值，前端声明一律不信。③ 全屏覆盖层一律 `pointer-events:none`，除非它本身要接收交互。④ 视觉类改动也要写进 verify（含故障注入），否则改了没人发现。
+
+## 第一百三十六章：无障碍服务别一刀切拦，要「正文隐身」——去广告和读屏是同一条系统通道（2026-12-12）
+
+**现象**：JJGO 原实现里，只要系统启用了任意第三方无障碍服务（`Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES` 非空）就拒绝运行。用户自己的「去广告」APP（跳开屏广告那类）也靠无障碍权限，一开就把 JJGO 一起焊死——正常功能被安全策略误伤。
+
+**根因**：把「无障碍」整个当成敌人。但无障碍是系统级全局通道：跳广告服务读的是**别家窗口**的节点，JJGO 拦它既拦不到自己想防的（读自己正文），又挡了用户的正常功能。真正要防的是「别人通过无障碍读走 JJGO 正文」，而不是「系统里存在无障碍服务」。
+
+**怎么修**：① 删掉一刀切拒绝判断。② 在 WebView 上设 `setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS)`，把正文从无障碍节点树摘出去——服务遍历 `AccessibilityNodeInfo` 拿不到文字，但屏幕渲染和触摸照常，人眼正常读、去广告跳别家广告照常。③ 截屏/录屏那条通道仍由 `FLAG_SECURE` + 截屏即回调销毁封死。两条路合起来才是完整的「节点树读不到 + 截屏截不到」。
+
+**判据**：① 系统级能力（无障碍/通知/悬浮窗）不要一刀切禁，要区分「它读谁」——只藏自己的敏感面，不碰用户其它 APP 的合法用途。② 编译期常量（`IMPORTANT_FOR_ACCESSIBILITY_*`、`FLAG_SECURE` 这类 `static final int`）在 dex 里被内联成整数，`strings dex | grep 常量名` 查不到是正常的，别误判没生效——要用 `javap -c` 看 `invokevirtual` 调用或看源码断言。③ 安全策略调整要同步改 verify 旧断言（原来钉住 `ENABLED_ACCESSIBILITY_SERVICES` 的那条必须删/改，否则判红），并补故障注入（撤掉隐身属性判红）。
