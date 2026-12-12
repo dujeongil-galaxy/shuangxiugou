@@ -527,10 +527,9 @@ function starStatus(){
   var date = localStorage.getItem('sxg_star_date') || '';
   var snap = parseInt(localStorage.getItem('sxg_star_days') || '0', 10) || 0;
   var live = starDaysFromDate(date);
-  // 2026-11-29：Star 日期缺失/不可解析时**按 0 天算**，不再用快照天数兜底。
-  // 快照只是「上一次回调时服务器算出来的天数」，不是「Star 了几天」的证据；
-  // 拿它给档位，等于把「取不到日期」变成「白送 1 天 / 3 天模型」。
-  var days = live >= 0 ? live : 0;
+  // 2026-12-12：实时日期优先，服务端无法返回日期时回退到 OAuth 回调写的快照天数；
+  // 这样 Worker 抽风也不会把“已 Star N 天”降成 0 天锁死模型档位。
+  var days = live >= 0 ? live : (snap > 0 ? snap : 0);
   var tier, quotaLimit, windowMs, attachUnlocked;
   if (revoked){
     tier = 'revoked'; quotaLimit = RATE_REVOKED; windowMs = RATE_WINDOW_MS; attachUnlocked = true;
@@ -903,8 +902,12 @@ async function verifyStarSession(){
       localStorage.setItem('sxg_github_has_star', nowStar);
       // 服务端撤销标志：撤过 Star 的人归 revoked 档（5 次/小时、附件仍开、权益不恢复）。
       localStorage.setItem('sxg_star_revoked', nowRevoked);
-      if (typeof d.starDays === 'number') localStorage.setItem('sxg_star_days', String(d.starDays));
-      if (d.starredAtDate) localStorage.setItem('sxg_star_date', d.starredAtDate);
+      // 只有服务端返回了有效 Star 日期时，才更新日期+天数快照；
+      // 如果 fetchStarredAt 抽风返回空日期，就不动本地已有的快照，避免把好数据覆盖成 0 天。
+      if (d.starredAtDate) {
+        localStorage.setItem('sxg_star_date', d.starredAtDate);
+        if (typeof d.starDays === 'number') localStorage.setItem('sxg_star_days', String(d.starDays));
+      }
       if (changed) renderRoute(); // 状态变了才重渲染（附件门禁、额度档位随之变化）
     } else if (d.status === 'invalid-session' || d.status === 'session-unavailable'){
       // 令牌过期或服务端没配密钥：清掉失效令牌，避免每次打开都白查一次
