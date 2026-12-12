@@ -2444,6 +2444,16 @@ if (exists('notes.html')) {
       && /android:host="auth"/.test(mani),
       'Android APP Manifest：禁快照/分屏/备份 + 深链接 sxgnotes://auth 回调',
       '缺深链接 → OAuth 登录后 sat 带不回 APP');
+    check(!/var PAYLOAD = var PAYLOAD =/.test(build)
+      && /const PAYLOAD_DECL = payloadMatch\[0\]\.replace\(/.test(build),
+      'Android 构建脚本：PAYLOAD 只取右值，杜绝 var PAYLOAD 双重赋值（整段 script 语法错误、授权后解不开）',
+      '双重赋值 → APP 内置页 script 全挂，登录/检测/解密全失效 yet 静态 HTML 看着正常');
+    // 模板字符串转义坑：新增 JS 里的 \n / \s / \u0000 必须写双反斜杠，
+    // 否则生成产物里变真换行 / 裸 s / 真 NUL，整段 script 语法错误。
+    check(/parts\.join\('\\\\n'\)\.replace\(\/\\\\s\+\/g/.test(build)
+      && /encode\(title \+ '\\\\u0000' \+ text\)/.test(build),
+      'Android 构建脚本：阅读器 JS 的换行/空白/NUL 转义在模板里写成双反斜杠',
+      '单反斜杠 → 生成产物 script 语法错误，目录树/勾选整段不执行');
     check(/var PAYLOAD = \\\{/.test(build)
       && /__SXG_NATIVE_APP__/.test(build)
       && /\/notes\/apply/.test(build)
@@ -2556,6 +2566,43 @@ if (exists('notes.html')) {
     check(badOptBuild !== build && !/OPTIONAL_LINK_HOST = 'dujeongil-galaxy\.github\.io'/.test(badOptBuild),
       'APP 加分项故障注入：撤掉白名单 host 后断言判红',
       '故障注入失效 → 外链白名单守护没建起来');
+    // ⑦d-2c（2026-12-12 阅读器）：底部进入按钮 + 目录树 + 看过勾选 + 章节更新自动取消。
+    // 安全要点：不缓存授权、每次重进点按钮重新向服务器检测，防取消 Star 后被放行。
+    check(/id="enterBtn"[^>]*onclick="onEnter\(\)"/.test(build)
+      && /#enterBtn\{[^}]*background:#9ca3af/.test(build)
+      && /#enterBtn\.ready\{background:#0f766e\}/.test(build)
+      && /async function onEnter\(\)/.test(build)
+      && /btn\.classList\.add\('ready'\)/.test(build)
+      && /authorizedKey = ''; authorizedUid = ''/.test(build)
+      && !/localStorage\.setItem\([^)]*authorizedKey/.test(build),
+      'APP 阅读器进入按钮：未授权灰 → 点按钮向服务器检测 → 通过才绿 → 再点才解密；key 只内存不落盘',
+      '缓存授权/自动放行 → 取消 Star 后仍能读；按钮无灰绿态 → 检测流程不可见');
+    check(/checkStatus\(true\)/.test(build)
+      && /await checkStatus\(true\)/.test(build)
+      && !/if \(d\.approved && d\.key\)[\s\S]{0,200}decryptAndShow/.test(build),
+      'APP 阅读器不自动解密：checkStatus 只把 key 留内存，解密只由底部绿按钮触发',
+      'checkStatus 里自动 decrypt → 重进 APP 不点按钮就放行，与「每次自己检测」要求冲突');
+    check(/scope = art\.querySelector\('\.wrap'\) \|\| art/.test(build)
+      && /scope\.querySelectorAll\('h2'\)/.test(build)
+      && /reader-toc__list/.test(build)
+      && /head\.textContent = '目录（'/.test(build)
+      && !/lastRead|readingProgress|last_read|bookmarkKey/.test(build),
+      'APP 阅读器目录树：只取 .wrap 内 h2（与网页版同口径），点标题跳转、不做书签进度',
+      '收 h3/不限 .wrap → 目录多假章节；存阅读进度 → 违反「不做书签」口径');
+    check(/var READ_KEY = 'jjgo_read_marks_v1'/.test(build)
+      && /function fingerprint\(title, text\)/.test(build)
+      && /fingerprint\(title, chapterText\(h\)\)/.test(build)
+      && /localStorage\.getItem\(READ_KEY\)/.test(build)
+      && /localStorage\.setItem\(READ_KEY/.test(build)
+      && /delete m\[fp\]/.test(build)
+      && /async function decryptAndShow/.test(build),
+      'APP 看过勾选：指纹=标题+正文文字，章节改动即对不上自动取消；勾选只存本机、卸载清空',
+      '存正文/只存标题 → 章节改字勾选不失效；落盘授权 key → 取消 Star 仍可读');
+    // 故障注入：撤掉指纹校验后判红
+    const badFp = build.replace(/fingerprint\(title, chapterText\(h\)\)/g, 'noFingerprint()');
+    check(badFp !== build && !/fingerprint\(title, chapterText\(h\)\)/.test(badFp),
+      'APP 看过勾选故障注入：撤掉章节指纹后断言判红',
+      '故障注入失效 → 章节更新勾选不自动取消');
     // ⑦d-3（2026-12-12 溯源水印）：全屏半透明 + 带服务端 uid + 不吃触摸
     check(/installWatermark\(uid\)/.test(build)
       && /function installWatermark/.test(build)
@@ -2563,7 +2610,8 @@ if (exists('notes.html')) {
       && /opacity:\.17/.test(build)
       && /UID ' \+ String\(uid/.test(build)
       && /toDataURL\('image\/png'\)/.test(build)
-      && /decryptAndShow\(d\.key, d\.uid\)/.test(build),
+      && /decryptAndShow\(authorizedKey, authorizedUid\)/.test(build)
+      && /authorizedUid = d\.uid/.test(build),
       'APP 溯源水印：全屏半透明 canvas 平铺 + 服务端 uid + pointer-events:none 不挡阅读',
       '缺水印/不带 uid → 翻拍外传无法溯源；没设 pointer-events:none → 挡触摸');
     const badWm = build.replace(/pointer-events:none/g, 'pointer-events:auto');

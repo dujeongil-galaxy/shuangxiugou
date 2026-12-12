@@ -10,7 +10,10 @@
      - APP 版：注入 __SXG_NATIVE_APP__=true + 纯授权 UI（无密码框）：
          GitHub 登录（系统浏览器 OAuth，深链接回传 sat）→ Worker 权威校验 Star≥7 天
          → 上传 MBTI 全屏截图申请 → 站长在 issue 点 approved 标签放权
-         → Webhook 写 KV → APP 查 /notes/status 拿到下发 key → 内存解密正文。
+         → Webhook 写 KV → 底部「检测授权」按钮点按才查 /notes/status（每次重进重新检测，
+           不缓存授权、防取消 Star 后被放行）→ key 只在内存 → 再点「进入阅读」才解密。
+       阅读器：电子小说风格目录树（只做跳转，不做书签）+ 每章方形「看过」勾选；
+       勾选指纹=标题+正文文字，章节改动即对不上、自动取消；只存本机 localStorage，卸载清空。
        解密口令只在 Worker secret（NOTES_KEY），不进 APP 包、不进仓库。
 
    用法：node scripts/build-android-assets.mjs
@@ -43,7 +46,10 @@ if (!payloadMatch) die('notes.html 里找不到 PAYLOAD 密文，已中止。');
 if (/<[^>]*>|[\u4e00-\u9fa5]/.test(payloadMatch[0])) {
   die('PAYLOAD 含标签或中文，疑似明文混入，已中止。');
 }
-const PAYLOAD_DECL = payloadMatch[0];
+// payloadMatch[0] 形如 `var PAYLOAD = {...};`。模板里已写 `var PAYLOAD = `
+// 前缀，这里必须只取 {...}; 右值，否则拼成重复声明的赋值语句
+// ——整段 script 语法错误、授权后根本解密不了（2026-12-12 实测发现）。
+const PAYLOAD_DECL = payloadMatch[0].replace(/^var PAYLOAD = /, '');
 
 // ② 抽取 KDF 迭代次数（从 PAYLOAD 里读，避免写死漂移）
 const iterMatch = PAYLOAD_DECL.match(/"iter":(\d+)/);
@@ -79,6 +85,25 @@ const appPage = `<!doctype html>
   #article img{max-width:100%;height:auto}
   code{background:#f0fdf9;padding:.1rem .35rem;border-radius:5px;font-size:.85em}
   .small{font-size:.8rem;color:#9ca3af}
+  /* 底部进入按钮：未授权灰、点击检测授权、通过后才绿、点绿按钮才解密 */
+  #enterBar{position:sticky;bottom:0;background:#fff;border:1px solid #c7e8e0;border-radius:14px;padding:.9rem 1rem;margin-top:1.2rem;box-shadow:0 -4px 16px rgba(15,118,110,.08)}
+  #enterBtn{width:100%;margin:0;background:#9ca3af}
+  #enterBtn.ready{background:#0f766e}
+  #enterState{margin-top:.5rem}
+  /* 电子小说风格目录树：点开展章节列表，只做跳转不做书签 */
+  .reader-toc{background:#fff;border:1px solid #c7e8e0;border-radius:14px;margin:0 0 1rem;overflow:hidden}
+  .reader-toc__head{width:100%;text-align:left;background:#f0fdf9;color:#0f766e;border:0;border-radius:0;margin:0;font-weight:700}
+  .reader-toc__list{margin:0;padding:.4rem .6rem .8rem;list-style:none}
+  .reader-toc__list[hidden]{display:none}
+  .reader-toc__list li{display:flex;align-items:center;gap:.5rem;padding:.3rem 0;border-bottom:1px solid #f0fdf9}
+  .reader-toc__list a{flex:1;color:#134e4a;text-decoration:none;font-size:.9rem}
+  .reader-toc__list a:hover{color:#0f766e;text-decoration:underline}
+  .mark{display:inline-flex;align-items:center;justify-content:center;width:1.6rem;height:1.6rem;flex:0 0 1.6rem;border:1px solid #99d6cc;border-radius:4px;background:#fff;color:#0f766e;font-size:1rem;line-height:1;cursor:pointer;padding:0;margin:0}
+  .mark.done{background:#0f766e;color:#fff;border-color:#0f766e}
+  .reader-toc__list a.done{color:#9ca3af}
+  #article .wrap h2{scroll-margin-top:1rem}
+  #article .chapter-head{display:flex;align-items:center;gap:.6rem;margin:.2rem 0 .6rem}
+  #article .chapter-mark{flex:0 0 auto}
   /* 全屏溯源水印：铺满可视区、低透明度、不吃触摸，肉眼可见但不挡阅读 */
   #sxg-wm{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9999;opacity:.17;background-repeat:repeat}
 </style>
@@ -111,6 +136,11 @@ const appPage = `<!doctype html>
     <p>另一个提醒：除了双休购，我的账号下其他任意仓库，Star 满 24 小时之后再回来申请，通过申请的概率会更大。</p>
   </div>
 
+  <div id="enterBar">
+    <button type="button" id="enterBtn" onclick="onEnter()">检测授权 · 进入阅读</button>
+    <div class="state" id="enterState">未授权：按钮为灰色。点此向服务器检测授权，通过后才变绿并进入。</div>
+  </div>
+
   <div id="article" style="display:none"></div>
 </div>
 
@@ -119,6 +149,11 @@ var PAYLOAD = ${PAYLOAD_DECL};
 var KDF_ITER = ${KDF_ITER};
 var WORKER = ${JSON.stringify(WORKER_ORIGIN)};
 var sat = '';
+// 授权 key 只存内存，不落盘；每次重进 APP 必须重新点「检测授权」向服务器复核，
+// 防止取消 Star 后被本地缓存放行。解锁口令绝不写 localStorage。
+var authorizedKey = '';
+var authorizedUid = '';
+var authChecked = false;
 
 function setState(id, msg, cls) {
   var el = document.getElementById(id);
@@ -185,7 +220,8 @@ async function doApply() {
     });
     var d = await r.json();
     if (d.status === 'approved') {
-      setState('applyState', '你已获授权。', 'ok'); checkStatus(); return;
+      setState('applyState', '你已获授权，请点底部「检测授权 · 进入阅读」自行进入。', 'ok');
+      return;
     }
     if (d.error === 'star-days-not-enough') {
       setState('applyState', 'Star 仅 ' + d.starDays + ' 天，需满 ' + d.need + ' 天。', 'err'); return;
@@ -210,8 +246,9 @@ function startPolling() {
   pollTimer = setInterval(function () { checkStatus(true); }, 10000);
 }
 
+// 只检测授权、把 key 留在内存，不解密、不落盘。返回 true=已授权。
 async function checkStatus(silent) {
-  if (!sat) { setState('statusState', '请先登录 GitHub。', 'err'); return; }
+  if (!sat) { setState('statusState', '请先登录 GitHub。', 'err'); return false; }
   try {
     var r = await fetch(WORKER + '/notes/status', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
@@ -220,14 +257,43 @@ async function checkStatus(silent) {
     var d = await r.json();
     if (d.approved && d.key) {
       if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
-      setState('statusState', '授权通过，正在解开正文…', 'ok');
-      // 正文解开后用服务端令牌解出的 uid 打溯源水印（不信前端声明）
-      await decryptAndShow(d.key, d.uid);
-      return;
+      setState('statusState', '授权通过，请点底部「进入阅读」。', 'ok');
+      authorizedKey = d.key; authorizedUid = d.uid;
+      return true;
     }
+    authorizedKey = ''; authorizedUid = '';
     if (!silent) setState('statusState', '尚未放权，请耐心等待站长审核。', '');
   } catch (e) {
+    authorizedKey = ''; authorizedUid = '';
     if (!silent) setState('statusState', '检查失败：' + e.message, 'err');
+  }
+  return false;
+}
+
+// 底部进入按钮：每次点都重新向服务器检测（不信任内存里的旧授权），
+// 只有本次检测通过才置绿；绿色状态下再点才解密进入。
+async function onEnter() {
+  var btn = document.getElementById('enterBtn');
+  if (!sat) {
+    setState('enterState', '请先点上方「用 GitHub 登录」。', 'err'); return;
+  }
+  if (authChecked && authorizedKey) {
+    // 本次会话已检测通过 → 点绿按钮才解密
+    await decryptAndShow(authorizedKey, authorizedUid);
+    return;
+  }
+  btn.disabled = true;
+  setState('enterState', '正在向服务器检测授权…', '');
+  var ok = await checkStatus(true);
+  btn.disabled = false;
+  if (ok) {
+    authChecked = true;
+    btn.classList.add('ready');
+    setState('enterState', '检测通过。再点一次「进入阅读」解开正文。', 'ok');
+  } else {
+    authChecked = false;
+    btn.classList.remove('ready');
+    setState('enterState', '授权未通过或已失效（如取消 Star）。按钮仍为灰色。', 'err');
   }
 }
 
@@ -263,6 +329,108 @@ function installWatermark(uid) {
   layer.style.backgroundImage = 'url(' + c.toDataURL('image/png') + ')';
 }
 
+// ---- 阅读器：目录树 + 看过勾选（不做书签，不记阅读进度） ----
+// 勾选只存本机 localStorage，卸载 APP 即清空；存的是「章节指纹」，
+// 不是正文。指纹 = 标题 + 该章正文文字，任一字变动即对不上 → 自动取消勾选。
+var READ_KEY = 'jjgo_read_marks_v1';
+function readMarks() {
+  try { return JSON.parse(localStorage.getItem(READ_KEY) || '{}') || {}; }
+  catch (e) { return {}; }
+}
+function writeMarks(m) {
+  try { localStorage.setItem(READ_KEY, JSON.stringify(m)); } catch (e) { }
+}
+async function fingerprint(title, text) {
+  var bytes = new TextEncoder().encode(title + '\\u0000' + text);
+  var digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.prototype.map.call(new Uint8Array(digest),
+    function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+}
+function chapterText(h) {
+  // 从本 h2 到下一个 h2 之间的纯文字，作为「章节是否变动」的依据。
+  var parts = [], n = h.nextElementSibling;
+  while (n && !(n.tagName === 'H2')) {
+    if (n.tagName !== 'H3') parts.push(n.textContent || '');
+    n = n.nextElementSibling;
+  }
+  // 模板字符串里的正则/换行转义必须写双反斜杠，否则生成产物会语法错误。
+  return parts.join('\\n').replace(/\\s+/g, ' ').trim();
+}
+async function buildReader(art) {
+  // 与网页版一致：只取正文区 .wrap 内的 h2，不收 h3，排除锁定提示等非章节 h2。
+  var scope = art.querySelector('.wrap') || art;
+  var heads = [].slice.call(scope.querySelectorAll('h2'));
+  if (!heads.length) return;
+  var marks = readMarks();
+  var toc = document.createElement('div');
+  toc.className = 'reader-toc';
+  var head = document.createElement('button');
+  head.type = 'button';
+  head.className = 'reader-toc__head';
+  head.textContent = '目录（' + heads.length + ' 章） ▾';
+  var list = document.createElement('ul');
+  list.className = 'reader-toc__list';
+  list.hidden = true;
+  head.addEventListener('click', function () {
+    list.hidden = !list.hidden;
+    head.textContent = '目录（' + heads.length + ' 章） ' + (list.hidden ? '▾' : '▴');
+  });
+  toc.appendChild(head); toc.appendChild(list);
+  art.parentNode.insertBefore(toc, art);
+
+  for (var i = 0; i < heads.length; i++) {
+    (function (h, idx) {
+      var id = 'ch-' + (idx + 1);
+      h.id = id;
+      var title = (h.getAttribute('data-toc') || h.textContent || '').trim();
+      var fpPromise = fingerprint(title, chapterText(h));
+
+      // 章节开头的方形「看过」按钮
+      var mBox = document.createElement('div');
+      mBox.className = 'chapter-head';
+      var mBtn = document.createElement('button');
+      mBtn.type = 'button';
+      mBtn.className = 'mark chapter-mark';
+      mBox.appendChild(mBtn);
+      var mLabel = document.createElement('span');
+      mLabel.className = 'small';
+      mLabel.textContent = '看过';
+      mBox.appendChild(mLabel);
+      h.parentNode.insertBefore(mBox, h);
+
+      // 目录项：方形勾选 + 章节标题（点标题跳转，不做书签）
+      var li = document.createElement('li');
+      var liMark = document.createElement('button');
+      liMark.type = 'button';
+      liMark.className = 'mark';
+      var a = document.createElement('a');
+      a.href = '#' + id;
+      a.textContent = title;
+      a.addEventListener('click', function () { list.hidden = true; });
+      li.appendChild(liMark); li.appendChild(a);
+      list.appendChild(li);
+
+      fpPromise.then(function (fp) {
+        var done = !!marks[fp];
+        // 章节变动：旧指纹不在新指纹表里 → 本机所有旧勾选按指纹自然失效。
+        var setDone = function (v) {
+          var m = readMarks();
+          if (v) m[fp] = 1; else delete m[fp];
+          writeMarks(m);
+          mBtn.className = 'mark chapter-mark' + (v ? ' done' : '');
+          mBtn.textContent = v ? '✓' : '';
+          liMark.className = 'mark' + (v ? ' done' : '');
+          liMark.textContent = v ? '✓' : '';
+          a.className = v ? 'done' : '';
+        };
+        setDone(done);
+        mBtn.addEventListener('click', function () { setDone(!readMarks()[fp]); });
+        liMark.addEventListener('click', function () { setDone(!readMarks()[fp]); });
+      });
+    })(heads[i], i);
+  }
+}
+
 async function decryptAndShow(password, uid) {
   try {
     var key = await derive(password, b64ToBytes(PAYLOAD.salt));
@@ -276,10 +444,12 @@ async function decryptAndShow(password, uid) {
     art.innerHTML = html;
     art.style.display = 'block';
     document.getElementById('gate').style.display = 'none';
+    document.getElementById('enterBar').style.display = 'none';
     installWatermark(uid);
+    await buildReader(art);
     window.scrollTo(0, 0);
   } catch (e) {
-    setState('statusState', '正文解开失败：' + e.message, 'err');
+    setState('enterState', '正文解开失败：' + e.message, 'err');
   }
 }
 <\/script>
