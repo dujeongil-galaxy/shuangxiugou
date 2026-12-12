@@ -51,7 +51,14 @@ public class MainActivity extends Activity {
     private String pendingSat = "";
     /** 已触发安全销毁：后续任何恢复路径都不得再显示正文。 */
     private boolean lockedDown = false;
+    /** 环境检测不通过：走友好拒绝并正常退出，绝不走截屏强杀。
+     *  否则用户用文件管理器装 APK 时开着的 USB 调试/开发者选项会被当成攻击，
+     *  一启动就被 killProcess，表现为「点开立刻闪退回桌面」。 */
+    private boolean deniedByEnvironment = false;
     private DisplayManager displayManager;
+    /** 冷启动时已存在的显示器 ID 基线：只对「后来新增」的投屏/虚拟屏销毁，
+     *  避免部分国产 ROM 自带的多余 display 一开机就误杀。 */
+    private final java.util.Set<Integer> knownDisplayIds = new java.util.HashSet<>();
     private static final String OAUTH_URL =
             "https://shuangxiugou-ai-worker.ovpj01-hk.workers.dev/auth/github?state=app";
 
@@ -122,15 +129,24 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** 有外接屏 / 虚拟屏（投屏、录屏、云手机镜像）就销毁。 */
+    /** 只对「后来新增」的外接屏 / 虚拟屏（投屏、录屏、云手机镜像）销毁。
+     *  冷启动已存在的 display 只记为基线不动：部分国产 ROM 开机就带多余虚拟屏，
+     *  原来那种「只要不是默认屏就杀」会让正常手机一点开就闪退。 */
     private void checkExternalDisplay() {
         if (lockedDown || displayManager == null) return;
         Display[] displays = displayManager.getDisplays();
         if (displays == null) return;
+        boolean firstPass = knownDisplayIds.isEmpty();
         for (Display d : displays) {
             if (d == null) continue;
-            if (d.getDisplayId() != Display.DEFAULT_DISPLAY
-                    || (d.getFlags() & Display.FLAG_PRESENTATION) != 0) {
+            int id = d.getDisplayId();
+            if (firstPass) {
+                knownDisplayIds.add(id);
+                continue;
+            }
+            boolean added = knownDisplayIds.add(id);
+            if (added && (id != Display.DEFAULT_DISPLAY
+                    || (d.getFlags() & Display.FLAG_PRESENTATION) != 0)) {
                 runOnUiThread(() -> secureWipe("检测到投屏或录屏，内容已立即销毁"));
                 return;
             }
@@ -353,6 +369,10 @@ public class MainActivity extends Activity {
     }
 
     private void showDenied(String reason) {
+        // 环境不合规则「展示原因 + 正常退出」，不走 secureWipe 强杀。
+        // 强杀只留给真正的截屏/投屏命中，否则用户根本看不到被拒原因。
+        deniedByEnvironment = true;
+        lockedDown = true;
         TextViewCompat(getApplicationContext(), reason);
     }
 
@@ -389,10 +409,13 @@ public class MainActivity extends Activity {
         super.onResume();
         // 银行级：回到前台先复查环境（后台可能被装了无障碍/开了调试/接了投屏），
         // 再复查投屏，锁定后绝不恢复正文。
-        if (lockedDown) return;
+        if (lockedDown || deniedByEnvironment) return;
         String deny = detectDeniedEnvironment();
         if (deny != null) {
-            secureWipe(deny);
+            // 注意：这里必须是 showDenied（提示原因后正常退出），不能是 secureWipe。
+            // 前者是「环境不支持」，后者是「截屏命中」的语义；把环境拒绝也强杀，
+            // 用户只会看到闪退动画，连自己被哪条规则拦了都不知道。
+            showDenied(deny);
             return;
         }
         checkExternalDisplay();
