@@ -2434,6 +2434,13 @@ if (exists('notes.html')) {
       && /ro\.kernel\.qemu/.test(act) && /dev\/qemu_pipe/.test(act),
       'Android APP：FLAG_SECURE 系统级禁截屏 + 内置 notes.html + 模拟器检测',
       '缺 FLAG_SECURE → 截屏没被系统拦；缺 qemud 特征 → 模拟器能进');
+    check(/<uses-permission\s+android:name="android\.permission\.INTERNET"\s*\/>/.test(mani),
+      'Android APP：Manifest 声明 INTERNET 权限（授权检测 fetch 才能联网）',
+      '缺 INTERNET → WebView fetch 抛 Failed to fetch，检测/授权全流程瘫痪');
+    const badNoNet = mani.replace(/<uses-permission\s+android:name="android\.permission\.INTERNET"\s*\/>/, '');
+    check(badNoNet !== mani && !/android\.permission\.INTERNET/.test(badNoNet),
+      'Android APP 故障注入：撤掉 INTERNET 权限后断言判红',
+      '故障注入失效 → 权限断言没建起来');
     check(!/huawei/.test(act) && !/honor/.test(act)
       && !/harmony/i.test(act) && !/ohos/i.test(act),
       'Android APP：不做鸿蒙/华为/荣耀专项检测（站长最终口径：只做四项，其他不做）',
