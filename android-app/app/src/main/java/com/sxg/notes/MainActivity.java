@@ -80,6 +80,10 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        // 全局崩溃日志兜底：任何未捕获异常都写到外部 files 目录，避免「一点开就没、
+        // 看不到原因」。FLAG_SECURE 只拦截屏，不拦应用自己写日志文件。
+        installCrashLogger();
+
         // ① 系统层禁截屏：必须在任何内容显示之前设置。
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
 
@@ -369,27 +373,95 @@ public class MainActivity extends Activity {
     }
 
     private void showDenied(String reason) {
-        // 环境不合规则「展示原因 + 正常退出」，不走 secureWipe 强杀。
+        // 环境不合规则「展示原因 + 等用户看完自己退出」，不走 secureWipe 强杀。
         // 强杀只留给真正的截屏/投屏命中，否则用户根本看不到被拒原因。
+        // 特别注意：绝不能在 onCreate 里 AlertDialog.show()——窗口 token 尚未 attach，
+        // 会抛 BadTokenException 直接闪退，上一版就是这么「看起来没变化」的。
         deniedByEnvironment = true;
         lockedDown = true;
-        TextViewCompat(getApplicationContext(), reason);
+        showDeniedScreen(reason);
     }
 
-    /** 用纯原生 TextView 显示拒绝原因，避免任何 WebView 加载。 */
-    private void TextViewCompat(Context ctx, String reason) {
-        android.widget.TextView tv = new android.widget.TextView(ctx);
-        tv.setText(reason);
-        tv.setTextSize(18);
-        tv.setPadding(48, 96, 48, 48);
-        tv.setTextColor(0xFFB3271F);
-        setContentView(tv);
-        new AlertDialog.Builder(this)
-                .setTitle("环境不支持")
-                .setMessage(reason)
-                .setPositiveButton("退出", (d, w) -> finish())
-                .setCancelable(false)
-                .show();
+    /** 纯原生拒绝页：不用 WebView、不用 Dialog，onCreate 阶段调用也不崩。
+     *  把机型/系统/ABI 一起显示，方便站长一眼定位是哪条环境规则命中。 */
+    private void showDeniedScreen(String reason) {
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        android.widget.LinearLayout box = new android.widget.LinearLayout(this);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        box.setPadding(48, 72, 48, 72);
+
+        android.widget.TextView title = new android.widget.TextView(this);
+        title.setText("环境不支持 · JJGO");
+        title.setTextSize(21);
+        title.setTextColor(0xFFB3271F);
+        box.addView(title);
+
+        android.widget.TextView body = new android.widget.TextView(this);
+        body.setText(reason);
+        body.setTextSize(17);
+        body.setTextColor(0xFF991B1B);
+        body.setPadding(0, 28, 0, 24);
+        box.addView(body);
+
+        android.widget.TextView diag = new android.widget.TextView(this);
+        diag.setText(diagnosticText());
+        diag.setTextSize(13);
+        diag.setTextColor(0xFF374151);
+        box.addView(diag);
+
+        android.widget.Button quit = new android.widget.Button(this);
+        quit.setText("退出");
+        quit.setOnClickListener(v -> finish());
+        android.widget.LinearLayout.LayoutParams lp =
+                new android.widget.LinearLayout.LayoutParams(
+                        android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+                        android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = 40;
+        quit.setLayoutParams(lp);
+        box.addView(quit);
+
+        scroll.addView(box);
+        setContentView(scroll);
+    }
+
+    /** 诊断信息：贴给用户即可判断是哪条规则命中（真机开着 USB 调试最常见）。 */
+    private String diagnosticText() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("—— 环境诊断（发给站长排障）——\n");
+        sb.append("厂商/品牌：").append(Build.MANUFACTURER).append(" / ").append(Build.BRAND).append("\n");
+        sb.append("型号：").append(Build.MODEL).append(" / ").append(Build.PRODUCT).append("\n");
+        sb.append("系统：Android ").append(Build.VERSION.RELEASE)
+                .append(" (API ").append(Build.VERSION.SDK_INT).append(")\n");
+        sb.append("ABI：").append(TextUtils.join(",", Build.SUPPORTED_ABIS)).append("\n");
+        try {
+            sb.append("USB调试：").append(Settings.Global.getInt(getContentResolver(),
+                    Settings.Global.ADB_ENABLED, 0)).append("\n");
+            sb.append("开发者选项：").append(Settings.Global.getInt(getContentResolver(),
+                    Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0)).append("\n");
+        } catch (Throwable ignored) { }
+        return sb.toString();
+    }
+
+    /** 未捕获异常写日志到 getExternalFilesDir，避免崩溃无声无息。 */
+    private void installCrashLogger() {
+        final Thread.UncaughtExceptionHandler prev =
+                Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((thread, ex) -> {
+            try {
+                java.io.File dir = getExternalFilesDir("crash");
+                if (dir != null) {
+                    if (!dir.exists()) dir.mkdirs();
+                    java.io.File log = new java.io.File(dir,
+                            "crash-" + System.currentTimeMillis() + ".txt");
+                    java.io.PrintWriter pw = new java.io.PrintWriter(log, "UTF-8");
+                    pw.println(diagnosticText());
+                    ex.printStackTrace(pw);
+                    pw.close();
+                }
+            } catch (Throwable ignored) { }
+            if (prev != null) prev.uncaughtException(thread, ex);
+            else Runtime.getRuntime().halt(1);
+        });
     }
 
     @Override
