@@ -272,7 +272,7 @@ Star 只认第一次点亮。系统检测到取消后，即便重新点亮也不
 **60 条完整根因（现象 / 根因 / 修法 / 验证 / 真实提交哈希）见 [BUG-ROOT-CAUSES.md](./BUG-ROOT-CAUSES.md)**，按时间倒序；README 只留最近三条。
 
 **修 bug 三处留痕（§21n 机器反查）**：`README.md` 本节摘要、`BUG-ROOT-CAUSES.md` 新增章节、`最近更新.md` 顶部条目，都要带真实提交哈希与 commit 时间；verify 按 `git log` 最近一次 `fix:` 提交反查，缺一处判红。最近三条：
-- **2026-12-12 · `0a337cb1`**（fix）：AI 页（labor-ai.html）Star 状态/天数检测被覆盖为 0——verifyStarSession 把 Worker 返回的 0 天数写回 localStorage，把好快照覆盖掉；starStatus 无日期时按 0 算不回退快照。改为只有服务端返回有效 starredAtDate 才更新日期/天数，无日期时回退 OAuth 回调写的快照天数。关闭 tabs / 其他页面登录后再回 AI 页，状态即可显示；2824 项全绿不受影响（前端纯逻辑，无 APP 产物变更）。
+- **2026-12-12 · `0a337cb1`**（fix）：AI 页（labor-ai.html）Star 状态/天数检测被覆盖为 0——verifyStarSession 把 Worker 返回的 0 天数写回 localStorage，把好快照覆盖掉。改为只有服务端返回有效 starredAtDate 时才更新日期/天数，Worker 抽风返回空日期时不动本地快照。站长在首页完成一次 GitHub 登录后，再打开 AI 页，状态即可正常显示；2824 项全绿不受影响。
 - **2026-12-12 · `edb654ba`**（fix）：APP 能登录但检测不到 Star 状态和天数——OAuth 回调深链接里服务端已算好 `star_check`/`star_days`，APP 却只取 sat 丢弃它们，靠二次查 Worker 显示，复查失败就没状态。改成原生收下快照+内置页优先显示、后台复核且不覆盖，jsdom 三场景验证；2824 项全绿，同证书重打包可覆盖安装。
 
 > 首屏加载遮罩是**设计行为、不是 bug**（见上一节），别照着「修」它。
