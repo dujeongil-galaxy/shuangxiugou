@@ -1,3 +1,10 @@
+### fix(notes)：申请上传字段对齐 APP，修复 issue 建不出与 approved 放权失效（2026-12-13 · 提交 `297ced6c`）
+
+- 站长用自己账号在 JJGO APK 申请授权：截图未进 Issues，账号却已授权可直接读正文，复测不到待审核流程。
+- 根因：① APP 发 `mbtiShots` 数组 + 观点勾选，Worker 只读单数 `mbtiShot`，必然回 `mbti-shot-required`；生成器仍是旧单图协议，与已发 APK 漂移。② 建 issue 的正文是 `- uid: 12345`，Webhook 正则 `uid:(\d+)` 不容忍冒号后空格，approved 标签回 `uid-not-found`，allow 键永远写不进。
+- 修法：Worker 双格式兼容，校验图片类型/≤5 张/≤2MiB，全部截图与观点选择写入 issue；uid 正则改为 `uid:\s*(\d{1,20})`；生成器同步多图 + 勾选；verify 新增 §81a/§81b 与故障注入，并修正两处过时 Star 天数静态断言（拒绝无约束快照抬档）。
+- 验证：Worker 单测 27→35 项全绿；全量 verify 2826 项全绿。Worker 源码需 `wrangler deploy` 才上线；本机无 CF 凭证不能代部署。测试账号 allow/pending KV 键需先清空。
+
 ### fix(notes)：登录页直接显示回调里的 Star 状态/天数，不再卡在二次复核（2026-12-12 · 提交 `edb654ba`）
 
 - 站长反馈：APP 能登录，但检测不到 Star 状态和天数。

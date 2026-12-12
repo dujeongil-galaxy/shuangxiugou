@@ -9,6 +9,14 @@
 
 ---
 
+### 近期 bug 根因（fix）：Notes 申请上传字段与 APP 不一致，issue 建不出且 approved 放权失效（2026-12-13 · 提交 `297ced6c` · 03:28:11 +0800）
+
+- **现象**：站长用自己账号在桌面 JJGO APK 里测试授权申请，截图没有进 GitHub Issues；账号此前又已经被判为授权通过，正文直接解开，拿不到待审核状态复测。
+- **根因**：两层协议漂移。① APP 内置页上报 `mbtiShots` 数组与观点勾选，Worker 的 `/notes/apply` 却只读单数 `mbtiShot`，校验必然回 `mbti-shot-required`，issue 从未创建；生成器里还是单图旧协议，与已发 APK 不一致。② 建 issue 时正文写的是 `- uid: 12345`（冒号后有空格），Webhook 的 `uidFromIssueBody` 用 `uid:(\d+)` 解析不到，打上 `approved` 标签也回 `uid-not-found`，KV 永远写不进 allow 键。
+- **修法**：Worker 同时兼容单数旧字段与复数数组，校验图片类型/张数(≤5)/体积(≤2MiB)，把每张截图与观点选择都写进 issue；uid 正则改为容忍冒号后空白；生成器同步成多图+勾选上传，避免下次打包回退。权限位仍只在服务端 KV，未授权不下发解密口令。
+- **验证**：`test-notes-auth-worker.cjs` 从 27 项扩到 35 项（真实 issue 正文带空格 uid、复数数组、多图入正文、观点勾选、超限与非法图判红）；`verify.mjs` 新增 §81a/§81b 及故障注入，另把两处过时的 Star 天数静态断言改成与新回退规则一致但拒绝无约束快照抬档。单测 35/0，全量 verify 2826 项全绿。
+- **待部署**：Worker 源码改动必须站长 `npx wrangler deploy` 才在线生效；本机无 Cloudflare 凭证，不能代部署。站长账号的授权位 `notes:allow:230189353`（及遗留 `notes:pending:230189353`）需在部署前用 `wrangler kv key delete` 清掉，否则仍走已授权短路，复测看不到 issue 创建流程。
+
 ### 近期 bug 根因（fix）：AI 页 Star 状态/天数被覆盖为 0，登录了模型仍锁第 0 档（2026-12-12 · 提交 `0a337cb1` · 17:30:01 +0800）
 
 - **现象**：站长反馈 AI 页（labor-ai.html）能完成 GitHub 登录，但 Star 状态和天数检测不到，模型档位锁在第 0 档，附件上传门禁不开。
