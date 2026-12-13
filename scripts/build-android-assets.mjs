@@ -1,6 +1,12 @@
 /* ==========================================================================
    Android APP 内置随笔构建脚本（2026-12-11 授权版）
    --------------------------------------------------------------------------
+   2026-12-13 交互调整（站长明确要求）：
+     - 第②步「MBTI 64 人格测试」加回 toolxq 链接（需配套 MainActivity 白名单）。
+     - 已申请（pending/issue）或已授权的用户重进 APP：probeApplied 隐藏第②步上传区，
+       无需重复上传；放权仍走第③步权威复核。
+     - 检测统一到第③步「检查授权状态」：通过后置绿底部按钮；底部按钮只做进入、不再检测。
+
    用途：从仓库唯一的密文源 notes.html 抽取 PAYLOAD，生成 APP 自包含 assets/notes.html。
    这样 git 里始终只有一份密文（notes.html），APP assets 产物不入库，
    避免「两份密文不同步」的老坑，也不扩大明文/密文泄露面。
@@ -116,6 +122,10 @@ const appPage = `<!doctype html>
   #article .chapter-mark{flex:0 0 auto}
   /* 全屏溯源水印：铺满可视区、低透明度、不吃触摸，肉眼可见但不挡阅读 */
   #sxg-wm{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9999;opacity:.17;background-repeat:repeat}
+  #scrollCue{position:fixed;left:50%;bottom:calc(1rem + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:10001;width:3.2rem;height:3.2rem;margin:0;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid #99d6cc;border-radius:50%;background:#ffffffed;color:#0f766e;box-shadow:0 4px 14px #134e4a33}
+  #scrollCue svg{width:1.8rem;height:1.8rem;animation:scroll-cue-bob 1s ease-in-out infinite alternate}
+  #scrollCue[hidden]{display:none}
+  @keyframes scroll-cue-bob{from{transform:translateY(-2px)}to{transform:translateY(4px)}}
 </style>
 </head>
 <body>
@@ -130,8 +140,9 @@ const appPage = `<!doctype html>
     <button type="button" id="loginBtn" onclick="window.SxgBridge && window.SxgBridge.openLogin()">用 GitHub 登录</button>
     <div class="state" id="loginState">等待登录…</div>
 
-    <h2>② Star 满 7 天 + MBTI 截图</h2>
-    <p>Star 需满 7 天；上传 MBTI 64 人格测试的<strong>全屏</strong>结果截图，裁剪的一律拒审。支持一次选择多张图片，最多 5 张，合计上传数据不超过 2 MiB。</p>
+    <h2 id="applyStep">② Star 满 7 天 + MBTI 截图</h2>
+    <div id="applyBody">
+    <p>Star 需满 7 天；上传 <a href="https://www.toolxq.com/psych/mbti64/index" target="_blank" rel="noopener noreferrer">MBTI 64 人格测试</a> 的<strong>全屏</strong>结果截图，裁剪的一律拒审。支持一次选择多张图片，最多 5 张，合计上传数据不超过 2 MiB。</p>
     <input type="file" id="shot" accept="image/*" multiple>
     <div class="small" id="shotState">尚未选择截图。</div>
 
@@ -145,8 +156,10 @@ const appPage = `<!doctype html>
     <p class="red-note">第④项是可选加分项，是否完成都不影响申请。如选择完成，请完成后返回第②项，点击“提交申请”上传。</p>
     <button type="button" id="applyBtn" disabled onclick="doApply()">提交申请</button>
     <div class="state" id="applyState">登录后可申请。</div>
+    </div><!-- /applyBody：已申请/已授权时整块隐藏，不必重复上传 -->
+    <div class="state" id="appliedNotice" hidden></div>
 
-    <h2>③ 等待放权</h2>
+    <h2 id="nextSection">③ 等待放权</h2>
     <p>提交后站长会在 GitHub issue 里审核；通过后本页自动显示正文。</p>
     <button type="button" id="checkBtn" onclick="checkStatus()">检查授权状态</button>
     <div class="state" id="statusState">尚未申请。</div>
@@ -157,12 +170,15 @@ const appPage = `<!doctype html>
   </div>
 
   <div id="enterBar">
-    <button type="button" id="enterBtn" onclick="onEnter()">检测授权 · 进入阅读</button>
-    <div class="state" id="enterState">未授权：按钮为灰色。点此向服务器检测授权，通过后才变绿并进入。</div>
+    <button type="button" id="enterBtn" onclick="onEnter()">进入阅读</button>
+    <div class="state" id="enterState">在第③步点「检查授权状态」，通过后本按钮变绿，再点即可进入。</div>
   </div>
 
   <div id="article" style="display:none"></div>
 </div>
+<button type="button" id="scrollCue" aria-label="向下滚动" onclick="continueScrolling()" hidden>
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 7 6 6 6-6M6 13l6 6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+</button>
 
 <script>
 var PAYLOAD = ${PAYLOAD_DECL};
@@ -197,9 +213,37 @@ function renderStarState(hasStar, days, username) {
   return true;
 }
 
+// 已申请过（pending 有 issue）或已授权的用户，重进 APP 不必再重新上传截图：
+// 隐藏第②步上传区，提示直接去第③步检查授权。这里只查状态、不存 key，
+// 放权仍由第③步 checkStatus 做权威复核，保持「每次重进重新检测」的安全规则。
+async function probeApplied() {
+  if (!sat) return;
+  try {
+    var r = await fetch(WORKER + '/notes/status', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({sat: sat})
+    });
+    var d = await r.json();
+    if (!d.approved && !d.issue) return;
+    var body = document.getElementById('applyBody');
+    var note = document.getElementById('appliedNotice');
+    if (body) body.hidden = true;
+    if (note) {
+      note.hidden = false;
+      note.className = 'state ok';
+      note.textContent = d.approved
+        ? '你已获授权，无需重复上传；直接点第③步「检查授权状态」后进入阅读。'
+        : '你已提交申请（issue #' + d.issue + '），无需重复上传；请点第③步「检查授权状态」查看进度。';
+    }
+  } catch (e) {
+    // 查不到不影响申请流程：上传区保持原样。
+  }
+}
+
 function onSxgAuth(token, info) {
   if (!token) return;
   sat = token;
+  probeApplied();
   var cached = null;
   try { cached = info ? JSON.parse(info) : null; } catch (e) { cached = null; }
   if (cached && cached.starCheck) {
@@ -297,7 +341,7 @@ async function doApply() {
     });
     var d = await r.json();
     if (d.status === 'approved') {
-      setState('applyState', '你已获授权，请点底部「检测授权 · 进入阅读」自行进入。', 'ok');
+      setState('applyState', '你已获授权，请点第③步「检查授权状态」，通过后点底部进入。', 'ok');
       return;
     }
     if (d.error === 'star-days-not-enough') {
@@ -338,42 +382,39 @@ async function checkStatus(silent) {
       if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
       setState('statusState', '授权通过，请点底部「进入阅读」。', 'ok');
       authorizedKey = d.key; authorizedUid = d.uid;
+      // 检测统一在第③步：这里通过就把底部按钮置绿；按钮本身只做进入、不再检测。
+      authChecked = true;
+      var enterBtn = document.getElementById('enterBtn');
+      if (enterBtn) enterBtn.classList.add('ready');
+      setState('enterState', '已通过检测，点此进入阅读。', 'ok');
       return true;
     }
-    authorizedKey = ''; authorizedUid = '';
+    authorizedKey = ''; authorizedUid = ''; authChecked = false;
+    var btnOff = document.getElementById('enterBtn');
+    if (btnOff) btnOff.classList.remove('ready');
     if (!silent) setState('statusState', '尚未放权，请耐心等待站长审核。', '');
   } catch (e) {
-    authorizedKey = ''; authorizedUid = '';
+    authorizedKey = ''; authorizedUid = ''; authChecked = false;
+    var btnErr = document.getElementById('enterBtn');
+    if (btnErr) btnErr.classList.remove('ready');
     if (!silent) setState('statusState', '检查失败：' + e.message, 'err');
   }
   return false;
 }
 
-// 底部进入按钮：每次点都重新向服务器检测（不信任内存里的旧授权），
-// 只有本次检测通过才置绿；绿色状态下再点才解密进入。
+// 底部按钮只做「进入」：检测统一在第③步「检查授权状态」完成。
+// 第③步通过后按钮才置绿、key 留在内存；这里不再向服务器检测，
+// 只凭本次会话已检测通过（authChecked + 内存 key）解密进入。
+// 重进 APP 内存清空、按钮回到灰色，必须先走第③步，安全规则不变。
 async function onEnter() {
-  var btn = document.getElementById('enterBtn');
   if (!sat) {
     setState('enterState', '请先点上方「用 GitHub 登录」。', 'err'); return;
   }
   if (authChecked && authorizedKey) {
-    // 本次会话已检测通过 → 点绿按钮才解密
     await decryptAndShow(authorizedKey, authorizedUid);
     return;
   }
-  btn.disabled = true;
-  setState('enterState', '正在向服务器检测授权…', '');
-  var ok = await checkStatus(true);
-  btn.disabled = false;
-  if (ok) {
-    authChecked = true;
-    btn.classList.add('ready');
-    setState('enterState', '检测通过。再点一次「进入阅读」解开正文。', 'ok');
-  } else {
-    authChecked = false;
-    btn.classList.remove('ready');
-    setState('enterState', '授权未通过或已失效（如取消 Star）。按钮仍为灰色。', 'err');
-  }
+  setState('enterState', '请先点第③步「检查授权状态」；通过后本按钮变绿再点进入。', 'err');
 }
 
 function b64ToBytes(b64) {
@@ -531,6 +572,19 @@ async function decryptAndShow(password, uid) {
     setState('enterState', '正文解开失败：' + e.message, 'err');
   }
 }
+
+function updateScrollCue() {
+  var cue = document.getElementById('scrollCue');
+  var next = document.getElementById('nextSection');
+  if (!cue || !next) return;
+  cue.hidden = next.getBoundingClientRect().top <= window.innerHeight * 0.78;
+}
+function continueScrolling() {
+  window.scrollBy({top: Math.round(window.innerHeight * 0.72), behavior: 'smooth'});
+}
+window.addEventListener('scroll', updateScrollCue, {passive: true});
+window.addEventListener('resize', updateScrollCue);
+updateScrollCue();
 <\/script>
 </body>
 </html>`;
@@ -545,7 +599,9 @@ if (/sxg-notes-|3udvELY/i.test(appPage)) die('APP assets 疑似混入明文口�
 // 白名单新增 dujeongil-galaxy.github.io：申请页「加分项（可选）」里的自测页链接。
 // 这是一个纯展示外链（不做也能申请），只放行这一个精确 host，不放宽其余。
 const OPTIONAL_LINK_HOST = 'dujeongil-galaxy.github.io';
-const allowedHosts = [WORKER_ORIGIN.replace(/^https?:\/\//, ''), OPTIONAL_LINK_HOST];
+// MBTI 64 人格测试：第②步「上传 MBTI 截图」的测试入口，纯展示外链，只放行精确 host。
+const MBTI_LINK_HOST = 'www.toolxq.com';
+const allowedHosts = [WORKER_ORIGIN.replace(/^https?:\/\//, ''), OPTIONAL_LINK_HOST, MBTI_LINK_HOST];
 const urls = appPage.match(/https?:\/\/[^\s"'<>]+/g) || [];
 for (const u of urls) {
   const host = u.replace(/^https?:\/\//, '').split(/[\/?"'<>]/)[0];

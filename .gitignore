@@ -94,3 +94,6 @@ android-app/build/
 android-app/app/build/
 android-app/local.properties
 android-app/*.iml
+
+# wrangler 本地调试缓存（miniflare KV/sqlite），不入库；正本统一放 D:/WorkBuddy-Cache/
+ai-worker/.wrangler/

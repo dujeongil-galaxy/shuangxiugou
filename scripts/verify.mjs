@@ -2579,42 +2579,69 @@ if (exists('notes.html')) {
     check(badLabel !== mani && !/android:label="JJGO"/.test(badLabel),
       'APP 更名故障注入：label 改回旧名后断言判红',
       '故障注入失效 → 应用名守护没建起来');
-    // ⑦d-2b（2026-12-12 申请页可选项）：加分项提示 + 唯一外链放行 + 系统浏览器打开。
+    // ⑦d-2b（2026-12-12 申请页可选项 + 2026-12-13 MBTI 入口）：
+    // 加分项提示 + 两个精确外链放行（自测页、MBTI 64 测试）+ 系统浏览器打开。
     // 这是纯提示，不改 Star≥7 天硬门槛：文案必须写「可选」「不做也能申请」。
     check(/加分项（可选，不做也能申请）/.test(build)
       && /dujeongil-galaxy\.github\.io\/internet-addiction-camps\/am-i-a-good-parent\//.test(build)
       && /可以增加你的账号被我通过的概率，仅此而已/.test(build)
       && /Star 满 24 小时/.test(build)
       && /除了双休购/.test(build)
-      && /OPTIONAL_LINK_HOST = 'dujeongil-galaxy\.github\.io'/.test(build),
-      'APP 申请页可选项：自测页链接 + 概率提示 + 其他仓库 Star 满 24 小时提醒，白名单只放行该 host',
-      '删文案/链接/白名单 → 加分项链接失效或生成器中止；写成强制门槛 → 违反「可选」口径');
+      && /OPTIONAL_LINK_HOST = 'dujeongil-galaxy\.github\.io'/.test(build)
+      && /https:\/\/www\.toolxq\.com\/psych\/mbti64\/index/.test(build)
+      && /MBTI_LINK_HOST = 'www\.toolxq\.com'/.test(build),
+      'APP 申请页可选项：自测页 + MBTI 64 测试入口（第②步）+ 概率提示 + 24 小时提醒，白名单只放行这两个精确 host',
+      '删文案/链接/白名单 → 加分项或 MBTI 链接失效或生成器中止；写成强制门槛 → 违反「可选」口径');
     check(/OPTIONAL_LINK =/.test(act)
-      && /url\.startsWith\(OPTIONAL_LINK\)/.test(act)
+      && /MBTI_LINK =/.test(act)
+      && /url\.startsWith\(OPTIONAL_LINK\) \|\| url\.startsWith\(MBTI_LINK\)/.test(act)
       && /new Intent\(Intent\.ACTION_VIEW, Uri\.parse\(url\)\)/.test(act),
-      'APP 加分项外链可在系统浏览器打开（只放行该精确前缀，其余外链仍拦）',
-      '缺外链跳转 → 加分项链接点了没反应；放行全部外链 → 扩大攻击面');
+      'APP 外链可在系统浏览器打开（自测页 + MBTI 测试两个精确前缀，其余外链仍拦）',
+      '缺外链跳转 → 链接点了没反应；放行全部外链 → 扩大攻击面');
     const badOptBuild = build.replace(
       /OPTIONAL_LINK_HOST = 'dujeongil-galaxy\.github\.io'/, 'OPTIONAL_LINK_HOST = \'\'');
     check(badOptBuild !== build && !/OPTIONAL_LINK_HOST = 'dujeongil-galaxy\.github\.io'/.test(badOptBuild),
       'APP 加分项故障注入：撤掉白名单 host 后断言判红',
       '故障注入失效 → 外链白名单守护没建起来');
-    // ⑦d-2c（2026-12-12 阅读器）：底部进入按钮 + 目录树 + 看过勾选 + 章节更新自动取消。
-    // 安全要点：不缓存授权、每次重进点按钮重新向服务器检测，防取消 Star 后被放行。
+    const badMbtiBuild = build.replace(/MBTI_LINK_HOST = 'www\.toolxq\.com'/, 'MBTI_LINK_HOST = \'\'');
+    check(badMbtiBuild !== build && !/MBTI_LINK_HOST = 'www\.toolxq\.com'/.test(badMbtiBuild),
+      'APP MBTI 入口故障注入：撤掉 toolxq 白名单 host 后断言判红',
+      '故障注入失效 → MBTI 外链白名单守护没建起来');
+    // ⑦d-2c（2026-12-12 阅读器 + 2026-12-13 检测入口统一到第③步）：
+    // 检测只在第③步「检查授权状态」完成，通过后置绿底部按钮；底部按钮只做进入、不再检测。
+    // 安全要点：key 只内存不落盘、每次重进必须重新走第③步检测，防取消 Star 后被放行。
     check(/id="enterBtn"[^>]*onclick="onEnter\(\)"/.test(build)
       && /#enterBtn\{[^}]*background:#9ca3af/.test(build)
       && /#enterBtn\.ready\{background:#0f766e\}/.test(build)
       && /async function onEnter\(\)/.test(build)
-      && /btn\.classList\.add\('ready'\)/.test(build)
+      && /enterBtn\.classList\.add\('ready'\)/.test(build)
       && /authorizedKey = ''; authorizedUid = ''/.test(build)
       && !/localStorage\.setItem\([^)]*authorizedKey/.test(build),
-      'APP 阅读器进入按钮：未授权灰 → 点按钮向服务器检测 → 通过才绿 → 再点才解密；key 只内存不落盘',
+      'APP 阅读器进入按钮：未授权灰 → 第③步检测通过才置绿 → 点绿按钮才解密；key 只内存不落盘',
       '缓存授权/自动放行 → 取消 Star 后仍能读；按钮无灰绿态 → 检测流程不可见');
+    // 底部按钮只做进入：onEnter 里不得再调 checkStatus / 向服务器检测。
+    const onEnterBody = build.match(/async function onEnter\(\)\s*\{[\s\S]*?\n\}/);
+    check(!!onEnterBody
+      && !/checkStatus/.test(onEnterBody[0])
+      && !/fetch\(/.test(onEnterBody[0])
+      && /authChecked && authorizedKey/.test(onEnterBody[0])
+      && /decryptAndShow\(authorizedKey, authorizedUid\)/.test(onEnterBody[0]),
+      'APP 底部按钮只做进入：不再向服务器检测，检测统一到第③步 checkStatus',
+      'onEnter 里仍有 checkStatus/fetch → 站长要求的「检测只在第③步」没落实');
     check(/checkStatus\(true\)/.test(build)
-      && /await checkStatus\(true\)/.test(build)
+      && /if \(d\.approved && d\.key\)/.test(build)
       && !/if \(d\.approved && d\.key\)[\s\S]{0,200}decryptAndShow/.test(build),
-      'APP 阅读器不自动解密：checkStatus 只把 key 留内存，解密只由底部绿按钮触发',
+      'APP 阅读器不自动解密：checkStatus 只把 key 留内存并置绿按钮，解密只由底部绿按钮触发',
       'checkStatus 里自动 decrypt → 重进 APP 不点按钮就放行，与「每次自己检测」要求冲突');
+    // 2026-12-13：已申请/已授权重进跳过第②步上传（probeApplied 查 status，隐藏上传区）。
+    check(/async function probeApplied\(\)/.test(build)
+      && /id="applyBody"/.test(build)
+      && /id="appliedNotice"/.test(build)
+      && /probeApplied\(\)/.test(build)
+      && /if \(!d\.approved && !d\.issue\) return/.test(build)
+      && /body\.hidden = true/.test(build),
+      'APP 已申请跳过上传：登录后 probeApplied 查 status，有 issue/approved 就隐藏第②步上传区',
+      '缺 probeApplied 或未隐藏上传区 → 已申请用户重进仍被要求重复上传截图');
     check(/scope = art\.querySelector\('\.wrap'\) \|\| art/.test(build)
       && /scope\.querySelectorAll\('h2'\)/.test(build)
       && /reader-toc__list/.test(build)
