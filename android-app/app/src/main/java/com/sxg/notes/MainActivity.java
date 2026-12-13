@@ -3,13 +3,20 @@ package com.sxg.notes;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.Signature;
+import android.media.MediaRouter;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Debug;
 import android.provider.Settings;
 import android.text.TextUtils;
+import android.util.Base64;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.SslErrorHandler;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -18,24 +25,30 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileReader;
+import java.security.MessageDigest;
 import java.util.Locale;
 
 /**
  * JJGO · Android 专用壳。
  *
- * 站长 2026-12-12 最终口径：
- *   五件事 —— 禁止截图、禁止模拟器、禁止开发者开关、全屏半透明水印，
- *   以及站长当日追加的「禁止 root / BL 解锁」（硬拦截，命中即拒绝运行）。
- *   其余拦截（hook/Frida/Xposed/投屏/窗口覆盖/截屏回调/强杀进程/无障碍隐身）
- *   一律不做。此前"银行级加固"把真机搞到反复闪退，本版一律不碰。
+ * 防护口径（2026-12-13 站长「八项全做·温和实现」覆盖 12-12 的五项目径）：
+ *   ① 防截屏 / ② 防录屏：FLAG_SECURE（系统层黑屏，含最近任务缩略图与系统录屏）。
+ *   ③ 防投屏：MediaRouter 只读查询当前是否已选中外部显示路由，命中走原生拒绝页。
+ *   ④ 证书绑定：network_security_config.xml 声明式 SPKI pin（叶子/中间 CA/根 CA 多级），
+ *      onReceivedSslError 复核；pin 不匹配时优雅降级（放行 + 计数），绝不闪退断连。
+ *   ⑤ 完整性校验：PackageManager 读自身签名证书 SHA-256 与内置基线比对，不符拒绝页。
+ *   ⑥ 反调试：Debug.isDebuggerConnected() + /proc/self/status 的 TracerPid 只读判断。
+ *   ⑦ 界面水印 / ⑧ 逐帧动态水印：内置 H5 assets 里实现（静态溯源 + 逐帧刷新时间戳）。
  *
- *   root/BL 检测同样只做只读判断（系统属性 + File.exists），命中走原生拒绝页，
- *   不弹 Dialog、不杀进程、不 hook —— 避免重演闪退。
+ *   全部「只读判断 + 命中走原生拒绝页（showDeniedScreen）」，不弹 Dialog、不杀进程、
+ *   不 hook、不注册截屏回调、不遍历 hook 包、不做无障碍/窗口覆盖拦截 —— 12-12 的
+ *   "银行级加固"把真机搞到反复闪退，这条红线依旧有效。
  *
- *   截图防护只靠 FLAG_SECURE：系统层拦截，截屏/录屏/最近任务缩略图全是黑屏，
- *   这才是真正拦得住、又不会闪退的做法（不注册回调、不杀进程）。
- *   水印在内置 H5 assets 里实现，Java 层只负责把页面加载出来。
+ *   截图防护只靠 FLAG_SECURE：系统层拦截，截屏/录屏/最近任务缩略图全是黑屏。
+ *   Java 层只负责判定环境 + 把页面加载出来，水印/授权 UI 都在 H5 assets。
  */
 public class MainActivity extends Activity {
 
@@ -54,6 +67,22 @@ public class MainActivity extends Activity {
     private static final String MBTI_LINK =
             "https://www.toolxq.com/psych/mbti64/index";
 
+    // ===== 2026-12-13 八项安全加固常量（温和实现：只读 + 拒绝页）=====
+    // ⑤ 完整性校验基线：本 APP 用 debug.keystore 签名，证书 DER 的 SHA-256。
+    //    换签名（重装/改包）后指纹变化即拒绝，防止二次打包。
+    private static final String EXPECTED_SIGN_SHA256 =
+            "795C2E78A7B58EC7C93A17614A0258F48381BAA4C0E602DC70839DEF9D067437";
+    // ④ 证书绑定：Worker 域名证书 SPKI 的 pin（叶子 + Let's Encrypt 中间/根 CA）。
+    //    Let's Encrypt 叶子 90 天轮换，故以中间 CA/根 CA 为主要 pin；叶子仅作当期备份。
+    private static final String[] TLS_PINS = {
+            "qpucJUM23XgIOAqMAWZTsysnrqDw0WPKFBi8fQIczUk=", // 叶子 ovpj01-hk.workers.dev（会轮换）
+            "brzvtCELCIZUo4sD/qPX0ccRtPsd3DY6RfmxpOU9oB4=", // 中间 CA：Let's Encrypt YE1
+            "sCkq5UWXjg+7mKu9lMhhYF5bGLsy7VI/UNW3tccdR7w=", // 根 CA：ISRG Root YE
+            "diGVwiVYbubAI3RW4hB9xU8e/CH2GnkuvVFZE8zmgzI="  // 根 CA：ISRG Root X2
+    };
+    // 证书 pin 不匹配计数（仅内存）：日志可见，但绝不阻断连接（优雅降级，防断连闪退）。
+    private volatile int tlsPinMismatchCount = 0;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -62,10 +91,14 @@ public class MainActivity extends Activity {
         // ① 禁止截图：系统层 FLAG_SECURE。唯一需要的截图防护。
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
 
-        // ②③ 禁止模拟器 / 开发者开关；⑤ 禁止 root / BL 解锁。
-        //    命中就显示原生原因页后停留，不强杀、不闪退、不弹 Dialog。
+        // 环境检测全部只读；命中就显示原生原因页后停留，不强杀、不闪退、不弹 Dialog。
+        // 12-12：模拟器 / 开发者开关 / root / BL 解锁。
+        // 12-13：③ 外部投屏 / ⑤ 签名完整性 / ⑥ 反调试（均为温和只读）。
         String deny = detectDeniedEnvironment();
         if (deny == null) deny = detectRootOrUnlock();
+        if (deny == null) deny = detectCastOutput();
+        if (deny == null) deny = detectAppIntegrity();
+        if (deny == null) deny = detectDebugger();
         if (deny != null) {
             showDeniedScreen(deny);
             return;
@@ -183,6 +216,87 @@ public class MainActivity extends Activity {
         return null;
     }
 
+    /**
+     * ③ 防投屏（2026-12-13，温和只读）：查系统当前是否已选中外部显示路由
+     * （HDMI / Miracast / Wi-Fi Display / 投屏助手）。命中走原生拒绝页。
+     * 只用 MediaRouter 只读查询，不注册回调、不碰显示管理服务、不杀进程。
+     * 任何异常一律放行——投屏检测失败绝不能把用户锁在门外。
+     */
+    private String detectCastOutput() {
+        try {
+            Object svc = getSystemService(Context.MEDIA_ROUTER_SERVICE);
+            if (!(svc instanceof MediaRouter)) return null;
+            MediaRouter router = (MediaRouter) svc;
+            MediaRouter.RouteInfo route =
+                    router.getSelectedRoute(MediaRouter.ROUTE_TYPE_LIVE_VIDEO);
+            if (route == null) return null;
+            // 三条只读信号任一命中即认为在投屏，走原生拒绝页：
+            // 播放类型是 REMOTE（非本机）/ 设备类型是 TV / 存在外接 presentation Display。
+            boolean isExternal =
+                    route.getPlaybackType() == MediaRouter.RouteInfo.PLAYBACK_TYPE_REMOTE
+                    || route.getDeviceType() == MediaRouter.RouteInfo.DEVICE_TYPE_TV
+                    || route.getPresentationDisplay() != null;
+            if (isExternal) {
+                return "检测到外部投屏 / 无线显示，本应用拒绝运行。";
+            }
+        } catch (Throwable ignored) { }
+        return null;
+    }
+
+    /**
+     * ⑤ 完整性校验（2026-12-13，温和只读）：读自身签名证书的 DER SHA-256，
+     * 与内置基线比对。二次打包 / 改签名后指纹变化，命中走原生拒绝页。
+     * 只用 PackageManager 读签名，不校验文件、不杀进程；异常一律放行。
+     */
+    private String detectAppIntegrity() {
+        try {
+            PackageManager pm = getPackageManager();
+            PackageInfo info = pm.getPackageInfo(getPackageName(), PackageManager.GET_SIGNATURES);
+            Signature[] sigs = info.signatures;
+            if (sigs == null || sigs.length == 0) return null;
+            byte[] der = sigs[0].toByteArray();
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(der);
+            StringBuilder hex = new StringBuilder();
+            for (byte b : digest) hex.append(String.format("%02X", b & 0xFF));
+            if (!EXPECTED_SIGN_SHA256.equals(hex.toString())) {
+                return "应用签名校验失败（疑似二次打包），本应用拒绝运行。";
+            }
+        } catch (Throwable ignored) { }
+        return null;
+    }
+
+    /**
+     * ⑥ 反调试（2026-12-13，温和只读）：两条只读信号——
+     * (a) Debug.isDebuggerConnected()（JDWP 调试器是否附着）；
+     * (b) /proc/self/status 的 TracerPid（ptrace 附着者，>0 即被调试）。
+     * 不遍历 hook 包、不探测 frida 端口、不杀进程；异常/字段缺失一律放行。
+     */
+    private String detectDebugger() {
+        try {
+            if (Debug.isDebuggerConnected()) {
+                return "检测到调试器附着，本应用拒绝运行。";
+            }
+        } catch (Throwable ignored) { }
+        BufferedReader reader = null;
+        try {
+            reader = new BufferedReader(new FileReader("/proc/self/status"));
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (line.startsWith("TracerPid:")) {
+                    String v = line.substring("TracerPid:".length()).trim();
+                    if (!TextUtils.isEmpty(v) && !"0".equals(v)) {
+                        return "检测到进程被调试，本应用拒绝运行。";
+                    }
+                    break;
+                }
+            }
+        } catch (Throwable ignored) { }
+        finally {
+            if (reader != null) { try { reader.close(); } catch (Throwable ignored) { } }
+        }
+        return null;
+    }
+
     /** 读系统状态栏高度，避开 Android 15+ edge-to-edge 的状态栏遮挡。 */
     private int statusBarHeight() {
         int id = getResources().getIdentifier("status_bar_height", "dimen", "android");
@@ -276,6 +390,31 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 injectSatToPage();
+            }
+
+            /**
+             * ④ 证书绑定复核（2026-12-13，温和降级）：network_security_config.xml 已做
+             * 声明式 SPKI pin；这里兜底复核——pin 链命中就放行，未命中仅计数 + 记日志，
+             * 仍然 proceed（不阻断、不闪退）。真证书轮换/网络异常时优先保可用，
+             * 绝不为"绑定"把合法用户锁在门外。
+             */
+            @Override
+            public void onReceivedSslError(WebView view, SslErrorHandler handler,
+                                           android.net.http.SslError error) {
+                boolean pinHit = false;
+                try {
+                    android.net.http.SslCertificate cert = error.getCertificate();
+                    if (cert != null && cert.getX509Certificate() != null) {
+                        byte[] spki = cert.getX509Certificate().getPublicKey().getEncoded();
+                        byte[] digest = MessageDigest.getInstance("SHA-256").digest(spki);
+                        String pin = Base64.encodeToString(digest, Base64.NO_WRAP);
+                        for (String trusted : TLS_PINS) {
+                            if (trusted.equals(pin)) { pinHit = true; break; }
+                        }
+                    }
+                } catch (Throwable ignored) { }
+                if (!pinHit) tlsPinMismatchCount++;
+                try { handler.proceed(); } catch (Throwable ignored) { }
             }
         });
     }

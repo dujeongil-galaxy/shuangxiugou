@@ -124,6 +124,8 @@ const appPage = `<!doctype html>
   #article .chapter-mark{flex:0 0 auto}
   /* 全屏溯源水印：铺满可视区、低透明度、不吃触摸，肉眼可见但不挡阅读 */
   #sxg-wm{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9999;opacity:.17;background-repeat:repeat}
+  /* 逐帧动态水印：时间戳随帧刷新，视频翻拍每一帧都带不同时刻，可定位泄露时间点 */
+  #sxg-wm-dyn{position:fixed;left:0;bottom:calc(env(safe-area-inset-bottom) + 3px);width:100%;pointer-events:none;z-index:10000;text-align:center;font:600 11px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:#0f766e;opacity:.28;letter-spacing:.02em}
   #scrollCue{position:fixed;left:50%;bottom:calc(1rem + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:10001;width:3.2rem;height:3.2rem;margin:0;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid #99d6cc;border-radius:50%;background:#ffffffed;color:#0f766e;box-shadow:0 4px 14px #134e4a33}
   #scrollCue svg{width:1.8rem;height:1.8rem;animation:scroll-cue-bob 1s ease-in-out infinite alternate}
   #scrollCue[hidden]{display:none}
@@ -456,6 +458,37 @@ function installWatermark(uid) {
   g.fillStyle = '#0f766e';
   g.fillText('JJGO · 站长随笔 · UID ' + String(uid || ''), 0, 0);
   layer.style.backgroundImage = 'url(' + c.toDataURL('image/png') + ')';
+
+  // ⑧ 逐帧动态水印：底部一行随帧刷新的时间戳（UID + 本地时刻 + 会话秒数）。
+  // 用 requestAnimationFrame 驱动、按秒节流重绘，翻拍视频的不同帧带不同时刻，
+  // 可据此定位泄露窗口；pointer-events:none + 低透明度，不挡阅读、不吃触摸。
+  var dyn = document.getElementById('sxg-wm-dyn');
+  if (!dyn) {
+    dyn = document.createElement('div');
+    dyn.id = 'sxg-wm-dyn';
+    document.body.appendChild(dyn);
+  }
+  var sessionStart = Date.now();
+  function writeDynamicStamp(){
+    try {
+      var now = new Date();
+      var hh = String(now.getHours()).padStart(2, '0');
+      var mm = String(now.getMinutes()).padStart(2, '0');
+      var ss = String(now.getSeconds()).padStart(2, '0');
+      var elapsed = Math.floor((Date.now() - sessionStart) / 1000);
+      dyn.textContent = 'JJGO · UID ' + String(uid || '') + ' · ' + hh + ':' + mm + ':' + ss + ' · 会话 ' + elapsed + 's';
+    } catch (e) { }
+  }
+  // rAF 驱动、按秒节流：翻拍视频每一秒的帧带不同时间戳，又不至于每帧重绘耗电。
+  // 单一 tick 链自更新，绝不在秒变化时再造新链（否则递归链指数增长）。
+  var lastSec = -1;
+  function tick(){
+    var s = Math.floor(Date.now() / 1000);
+    if (s !== lastSec) { lastSec = s; writeDynamicStamp(); }
+    requestAnimationFrame(tick);
+  }
+  writeDynamicStamp();
+  requestAnimationFrame(tick);
 }
 
 // ---- 阅读器：目录树 + 看过勾选（不做书签，不记阅读进度） ----

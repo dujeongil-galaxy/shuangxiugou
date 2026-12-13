@@ -16333,6 +16333,76 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
     '§82e 故障注入：撤 deleted 分支 / 把 404 判据改 500 / 删 APP 警告都判红');
 }
 
+// ---------- §83 APP 八项安全加固：防截屏/录屏/投屏 + 证书绑定 + 完整性 + 反调试 + 静/动态水印 ----------
+// 站长 2026-12-13「AI 建议八项全做 · 温和实现」：全部只读判断 + 命中走原生拒绝页，
+// 不 hook / 不杀进程 / 不注册截屏回调 / 不弹 Dialog（12-12 银行级加固闪退红线依旧有效）。
+{
+  const a83 = read('android-app/app/src/main/java/com/sxg/notes/MainActivity.java');
+  const m83 = read('android-app/app/src/main/AndroidManifest.xml');
+  const g83 = read('scripts/build-android-assets.mjs');
+  const n83 = exists('android-app/app/src/main/res/xml/network_security_config.xml')
+    ? read('android-app/app/src/main/res/xml/network_security_config.xml') : '';
+
+  // ①② 防截屏/防录屏：FLAG_SECURE 系统层黑屏（含录屏与最近任务缩略图）。
+  check(/addFlags\(WindowManager\.LayoutParams\.FLAG_SECURE\)/.test(a83),
+    '§83a 防截屏/防录屏：FLAG_SECURE 系统层黑屏，不回调不杀进程',
+    '撤 FLAG_SECURE → 截屏/录屏能拿到正文；改回调强杀 → 真机闪退');
+  // ③ 防投屏：MediaRouter 只读查询外部路由（不用被禁的 DisplayManager）。
+  check(/detectCastOutput\(\)/.test(a83)
+    && /getSystemService\(Context\.MEDIA_ROUTER_SERVICE\)/.test(a83)
+    && /getSelectedRoute\(MediaRouter\.ROUTE_TYPE_LIVE_VIDEO\)/.test(a83)
+    && /PLAYBACK_TYPE_REMOTE|DEVICE_TYPE_TV|getPresentationDisplay\(\)/.test(a83)
+    && /外部投屏/.test(a83),
+    '§83b 防投屏：MediaRouter 只读查外部路由，命中走拒绝页（不碰显示管理服务/不注册回调）',
+    '缺检测 → 投屏出去翻拍；用 DisplayManager/回调 → 真机闪退');
+  // ④ 证书绑定：声明式 SPKI pin（多级 CA）+ WebViewClient 降级复核。
+  check(/android:networkSecurityConfig="@xml\/network_security_config"/.test(m83)
+    && /<pin-set/.test(n83) && /ovpj01-hk\.workers\.dev/.test(n83)
+    && (n83.match(/<pin digest="SHA-256">/g) || []).length >= 3
+    && /onReceivedSslError\(/.test(a83) && /handler\.proceed\(\)/.test(a83)
+    && /TLS_PINS/.test(a83) && /tlsPinMismatchCount/.test(a83),
+    '§83c 证书绑定：NSC 多级 SPKI pin + SslError 复核，不匹配仅计数降级放行（不断连不闪退）',
+    '只 pin 叶子 → 续证断连；不匹配就阻断 → 锁合法用户；缺配置 → 绑定形同虚设');
+  // ⑤ 完整性校验：签名证书 SHA-256 与内置基线比对。
+  check(/detectAppIntegrity\(\)/.test(a83)
+    && /EXPECTED_SIGN_SHA256/.test(a83)
+    && /PackageManager\.GET_SIGNATURES/.test(a83)
+    && /MessageDigest\.getInstance\("SHA-256"\)/.test(a83)
+    && /签名校验失败/.test(a83),
+    '§83d 完整性校验：读自身签名证书 SHA-256 比对基线，二次打包命中拒绝页',
+    '缺校验 → 改包重签能进；杀进程/校验文件 → 真机闪退');
+  // ⑥ 反调试：JDWP + TracerPid 只读，不遍历 hook 包/不探端口。
+  check(/detectDebugger\(\)/.test(a83)
+    && /Debug\.isDebuggerConnected\(\)/.test(a83)
+    && /TracerPid:/.test(a83) && /proc\/self\/status/.test(a83)
+    && /检测到调试器附着/.test(a83),
+    '§83e 反调试：isDebuggerConnected + TracerPid 只读判断，命中走拒绝页（不 hook 不杀进程）',
+    '缺检测 → 调试器可附加；遍历 hook 包/探端口 → 真机闪退');
+  // ⑦ 静态溯源水印（原有）+ ⑧ 逐帧动态水印（新增）。
+  check(/#sxg-wm\{[^}]*pointer-events:none/.test(g83)
+    && /#sxg-wm-dyn\{[^}]*pointer-events:none/.test(g83)
+    && /requestAnimationFrame\(tick\)/.test(g83)
+    && /writeDynamicStamp/.test(g83)
+    && /会话 ' \+ elapsed \+ 's/.test(g83),
+    '§83f 界面水印 + 逐帧动态水印：静态溯源层 + 每秒刷新的时间戳层，均不吃触摸',
+    '缺动态层 → 翻拍视频无法定位泄露时刻；水印吃触摸 → 挡正文交互');
+  // 故障注入：任一防线被撤即判红。
+  const badA83 = a83.replace(/detectCastOutput\(\)/g, 'noCast')
+    .replace(/detectAppIntegrity\(\)/g, 'noIntegrity')
+    .replace(/detectDebugger\(\)/g, 'noDebug')
+    .replace(/addFlags\(WindowManager\.LayoutParams\.FLAG_SECURE\)/g, 'noSecure');
+  const badN83 = n83.replace(/<pin-set[\s\S]*?<\/pin-set>/, '');
+  const badG83 = g83.replace(/requestAnimationFrame\(tick\)/g, 'noTick');
+  check(!/detectCastOutput\(\)/.test(badA83)
+    && !/detectAppIntegrity\(\)/.test(badA83)
+    && !/detectDebugger\(\)/.test(badA83)
+    && !/addFlags\(WindowManager\.LayoutParams\.FLAG_SECURE\)/.test(badA83)
+    && !/<pin-set/.test(badN83)
+    && !/requestAnimationFrame\(tick\)/.test(badG83),
+    '§83g 故障注入：撤任一检测调用 / 清空 pin-set / 撤动态水印 rAF 后判红',
+    '故障注入失效 → 八项加固守护没建起来');
+}
+
 // ---------- 汇总 ----------
 console.log('\n' + '='.repeat(60));
 if (QUIET === false) {

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ④ 证书绑定（2026-12-13）：对 Worker 域名做声明式 SPKI pin。
+  pin 的是证书公钥（SPKI SHA-256），不是叶子证书本身——Let's Encrypt 叶子
+  90 天轮换，用叶子做唯一 pin 会在续证后把 APP 锁死。这里 pin 叶子 + 两级
+  中间/根 CA：任一命中即通过，覆盖正常续证；全不命中才由 WebViewClient 的
+  onReceivedSslError 兜底降级放行（优先保可用，绝不闪退断连）。
+  base-config 保持系统默认 CA（外链浏览器打开不受影响），只对 Worker 域名加 pin。
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">ovpj01-hk.workers.dev</domain>
+        <pin-set expiration="2028-12-31">
+            <pin digest="SHA-256">qpucJUM23XgIOAqMAWZTsysnrqDw0WPKFBi8fQIczUk=</pin>
+            <pin digest="SHA-256">brzvtCELCIZUo4sD/qPX0ccRtPsd3DY6RfmxpOU9oB4=</pin>
+            <pin digest="SHA-256">sCkq5UWXjg+7mKu9lMhhYF5bGLsy7VI/UNW3tccdR7w=</pin>
+            <pin digest="SHA-256">diGVwiVYbubAI3RW4hB9xU8e/CH2GnkuvVFZE8zmgzI=</pin>
+        </pin-set>
+    </domain-config>
+</network-security-config>
