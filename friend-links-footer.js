@@ -120,6 +120,11 @@
       desc: '暴力年检现场处置、证据固定、投诉渠道与索赔流程',
     },
     {
+      href: 'https://dujeongil-galaxy.github.io/phone-stolen-emergency-guide/',
+      text: '手机被盗应急指南',
+      desc: '手机丢失后的挂失、冻结与止损全流程',
+    },
+    {
       href: 'https://github.com/dujeongil-galaxy/visa-mastercard-balance-ledger',
       text: 'Visa / Mastercard 多币种余额账本',
       desc: '手动余额与记账，支持 CNY，不绑卡不联网',
