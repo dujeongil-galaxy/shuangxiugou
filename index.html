@@ -160,7 +160,12 @@
     var paint=function(){if(btn)btn.textContent=a.paused?'\uD83D\uDD07':'\uD83C\uDFB5';};
     var toggle=function(){
       if(a.paused){a.play().then(function(){started=true;paint()}).catch(function(){})}
-      else{a.pause();paint()}
+      else{
+        a.pause();
+        var els=document.querySelectorAll('audio,video');
+        for(var i=0;i<els.length;i++){try{if(els[i]!==a)els[i].pause()}catch(e){}}
+        paint();
+      }
     };
     var kick=function(e){
       if(e&&e.target&&e.target.id==='sxg-bgm-btn')return;
@@ -186,6 +191,7 @@
       btn.addEventListener('click',function(e){e.stopPropagation();toggle();},true);
       document.body.appendChild(btn);
     };
+    window.addEventListener('pagehide',function(){try{a.pause()}catch(e){}});
     if(document.body){mount()}
     else{document.addEventListener('DOMContentLoaded',mount);window.addEventListener('load',mount)}
     a.addEventListener('play',paint);a.addEventListener('pause',paint);
