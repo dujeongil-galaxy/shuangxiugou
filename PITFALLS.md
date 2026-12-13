@@ -1,3 +1,9 @@
+## 零之前之二十一、「单测建过 issue」不等于线上 issues 打通（2026-12-13）
+
+`test-notes-auth-worker.cjs` 用桩 `fetch` 捕获 POST `/issues` 的 body，能证明代码会拼出正确 issue 正文，但**不能证明线上真的建出了 issue**。核对方式：用 GitHub 连接器列出仓库 issue，按标题 `[Notes 授权申请]` 或正文 `uid:` 过滤；本次结果只有 1 条历史倡议 issue，零条申请 issue，说明端到端尚未验证。结论要分开写：代码链路已测、线上建单未验证，不要把桩测试说成「issues 打通了」。
+
+Worker 源码改动还要 `wrangler deploy` 才上线。本机历史 Cloudflare API token 已失效：`wrangler whoami` 先报 `Authentication error [10000]`，重试后变成 `Too many authentication failures [10502]`，再试又因代理出现 `fetch failed`；这些都不是「凭证有效」的信号。需要站长重新提供具备 Workers Scripts 编辑权限的 token，部署后再让真实 Star≥7 天账号提交一次申请，才能确认新留言字段真的进了 issue。
+
 ## 零之前之二十、安全加固追加时先看旧红线，别把已拆除的闪退源请回来（2026-12-13）
 
 新一批安全需求（防截屏/录屏/投屏、证书绑定、完整性、反调试、静/动态水印）与 12-12 定下的「只做四项、禁暴力拦截」直接冲突。处理原则不是二选一，而是给每项找温和实现：全部只读查询或声明式配置，命中走已验证不闪退的原生拒绝页，绝不恢复截屏回调、强杀进程、Dialog、hook 扫描、端口探测这些曾导致真机闪退的机制。经验：需求加码时先读旧 PITFALLS，把「禁止清单」当成边界条件，而不是当作旧需求已作废。
