@@ -12,6 +12,8 @@
      ⑧ /notes/apply 成功路径：桩 fetch 建 issue，写 pending，返回 pending
      ⑨ /notes/apply 兼容 APP 的 mbtiShots 数组 + 观点勾选，并把多图/勾选写进 issue
      ⑩ 图数超限、混入非法图片 → 413/400，绝不静默丢图
+     ⑪ issues deleted → 撤销 allow + 清 pending（删 issue = 失去授权，写死硬规则）
+     ⑫ /notes/status 复核 issue：404=被删则撤销并回 issueDeleted；网络故障不撤销
    ========================================================================== */
 'use strict';
 
@@ -198,6 +200,45 @@ async function main() {
     check('非 issues 事件 → ignored', data.status === 'ignored' && data.event === 'push', data);
   }
 
+  // ---- deleted：删 issue = 失去授权（写死硬规则）----
+  {
+    // deleted 事件没有 label，必须在 label 检查之前撤销，否则会被 ignored 留着授权
+    const env = makeEnv();
+    const kv = env.STAR_RECORD;
+    kv.store.set('notes:allow:12345', '1');
+    kv.store.set('notes:pending:12345', '42');
+    kv.store.set('star:first:12345', '2026-01-01T00:00:00.000Z');
+    const raw = issuePayload('deleted', '', '- uid: 12345\n- GitHub: @tester');
+    const res = await worker.fetch(webhookReq(raw, sign(SECRET, raw), 'issues'), env);
+    const data = await res.json();
+    check('webhook deleted（无 label）→ 200 revoked reason=issue-deleted',
+      res.status === 200 && data.status === 'revoked' && data.reason === 'issue-deleted' && data.uid === '12345',
+      { status: res.status, data });
+    check('webhook deleted → 撤销 allow + 清 pending（彻底回未授权）',
+      !kv.store.has('notes:allow:12345') && !kv.store.has('notes:pending:12345'), kv.store);
+    check('webhook deleted → 保留 star:first 基线（按 uid 记，不误删）',
+      kv.store.has('star:first:12345'), kv.store);
+  }
+  {
+    // 签名错的 deleted 不能撤销，否则攻击者可伪造删 issue 事件剥夺他人授权
+    const env = makeEnv();
+    const kv = env.STAR_RECORD;
+    kv.store.set('notes:allow:12345', '1');
+    const raw = issuePayload('deleted', '', '- uid: 12345');
+    const res = await worker.fetch(webhookReq(raw, sign('wrong-secret', raw), 'issues'), env);
+    check('webhook deleted 签名错 → 401 且不撤销', res.status === 401 && kv.store.get('notes:allow:12345') === '1',
+      { status: res.status, kv: kv.store });
+  }
+  {
+    // 无关的 issue 被删（正文无 uid）→ ignored，不误伤别人
+    const env = makeEnv();
+    const raw = issuePayload('deleted', '', 'just a random issue, no uid here');
+    const res = await worker.fetch(webhookReq(raw, sign(SECRET, raw), 'issues'), env);
+    const data = await res.json();
+    check('webhook deleted 无 uid → ignored，不误伤', data.status === 'ignored' && env.STAR_RECORD.store.size === 0,
+      { data, kv: env.STAR_RECORD.store });
+  }
+
   // ---- status（2026-12-12 起含 Star 基线复核，必须桩 fetch）----
   // 桩：可控 Star 状态与 starred_at；stargazers_count 让 fetchStarredAt 走列表页命中
   const statusStarStub = (starred, daysAgo) => {
@@ -286,6 +327,70 @@ async function main() {
     check('/notes/status GitHub 故障 → 不撤销授权（降级放行已有授权）',
       data.approved === true && env.STAR_RECORD.store.get('star:revoked:55555') !== '1',
       { data, kv: env.STAR_RECORD.store });
+  });
+
+  // ---- status 复核 issue 存在性：删 issue = 失去授权（写死硬规则）----
+  // 桩：Star 恒正常，单独控制 GET /issues/<n> 的返回（200=在 / 404=删 / throw=网络故障）
+  const statusIssueStub = (issueMode) => async (url) => {
+    const u = String(url);
+    if (u.includes('/user/starred/')) return { status: 204, ok: true, json: async () => ({}) };
+    if (u === 'https://api.github.com/user') return { status: 200, ok: true, json: async () => ({ login: 'tester' }) };
+    if (u.includes('/repos/') && u.includes('/issues/')) {
+      if (issueMode === 'throw') throw new Error('network down');
+      return issueMode === 'gone'
+        ? { status: 404, ok: false, json: async () => ({}) }
+        : { status: 200, ok: true, json: async () => ({ number: 42 }) };
+    }
+    if (u.includes('/repos/') && u.includes('/stargazers')) {
+      return { status: 200, ok: true, json: async () => ({ stargazers_count: 17 }) };
+    }
+    if (u.includes('/repos/') && !u.includes('/issues')) {
+      return { status: 200, ok: true, json: async () => ({ stargazers_count: 17 }) };
+    }
+    return { status: 404, ok: false, json: async () => ({}) };
+  };
+  // 已授权 + issue 404（被删）→ 当场撤销、回 issueDeleted、不发 key
+  await withFetchStub(statusIssueStub('gone'), async () => {
+    const sat = await makeSat('66666', 'tester', 'gh-token');
+    const env = makeEnv();
+    env.STAR_RECORD.store.set('notes:allow:66666', '1');
+    env.STAR_RECORD.store.set('notes:pending:66666', '42');
+    env.STAR_RECORD.store.set('star:first:66666', new Date(Date.now() - 9 * 86400000).toISOString());
+    env.NOTES_KEY = 'test-notes-password';
+    const res = await worker.fetch(jsonReq('/notes/status', { sat }), env);
+    const data = await res.json();
+    check('/notes/status issue 被删(404) → approved:false + issueDeleted:true + 无 key',
+      data.approved === false && data.issueDeleted === true && typeof data.key === 'undefined', data);
+    check('/notes/status issue 被删 → 撤销 allow + 清 pending',
+      !env.STAR_RECORD.store.has('notes:allow:66666') && !env.STAR_RECORD.store.has('notes:pending:66666'),
+      env.STAR_RECORD.store);
+  });
+  // 已授权 + issue 还在（200）→ 保持授权、无 issueDeleted
+  await withFetchStub(statusIssueStub('alive'), async () => {
+    const sat = await makeSat('77777', 'tester', 'gh-token');
+    const env = makeEnv();
+    env.STAR_RECORD.store.set('notes:allow:77777', '1');
+    env.STAR_RECORD.store.set('notes:pending:77777', '42');
+    env.STAR_RECORD.store.set('star:first:77777', new Date(Date.now() - 9 * 86400000).toISOString());
+    env.NOTES_KEY = 'test-notes-password';
+    const res = await worker.fetch(jsonReq('/notes/status', { sat }), env);
+    const data = await res.json();
+    check('/notes/status issue 还在(200) → approved:true + 无 issueDeleted + 下发 key',
+      data.approved === true && !data.issueDeleted && data.key === 'test-notes-password', data);
+  });
+  // 已授权 + issue 查询网络故障（throw）→ 不撤销（红线：故障不冤枉合法用户）
+  await withFetchStub(statusIssueStub('throw'), async () => {
+    const sat = await makeSat('88888', 'tester', 'gh-token');
+    const env = makeEnv();
+    env.STAR_RECORD.store.set('notes:allow:88888', '1');
+    env.STAR_RECORD.store.set('notes:pending:88888', '42');
+    env.STAR_RECORD.store.set('star:first:88888', new Date(Date.now() - 9 * 86400000).toISOString());
+    env.NOTES_KEY = 'test-notes-password';
+    const res = await worker.fetch(jsonReq('/notes/status', { sat }), env);
+    const data = await res.json();
+    check('/notes/status issue 查询网络故障 → 不撤销（放行已有授权、无 issueDeleted）',
+      data.approved === true && !data.issueDeleted && data.key === 'test-notes-password'
+      && env.STAR_RECORD.store.get('notes:allow:88888') === '1', data);
   });
 
   // ---- apply ----

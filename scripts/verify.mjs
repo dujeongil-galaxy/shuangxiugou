@@ -16281,6 +16281,58 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
     '§81b 故障注入：Worker 不收复数数组 / uid 正则回退 / 生成器退回单数字段都判红');
 }
 
+// ---------- §82 删 GitHub 授权 issue = 失去授权（写死硬规则，站长 2026-12-13 定） ----------
+// 三层：① Webhook deleted 实时撤销 ② status 按 pending issue 号复核 404 撤销 ③ APP 警告。
+{
+  const w82 = read('ai-worker/src/worker.js');
+  const gen82 = read('scripts/build-android-assets.mjs');
+  const test82 = read('scripts/test-notes-auth-worker.cjs');
+
+  // ① Webhook deleted：必须在 label 判断之前处理，撤销 allow + 清 pending
+  const deletedBlock = (w82.match(/if \(action === 'deleted'\)[\s\S]*?\n  \}/) || [''])[0];
+  check(w82.includes("if (action === 'deleted')")
+    && deletedBlock.includes('delete(NOTES_ALLOW_PREFIX + uid)')
+    && deletedBlock.includes('delete(NOTES_PENDING_PREFIX + uid)')
+    && deletedBlock.includes("reason: 'issue-deleted'")
+    && w82.indexOf("if (action === 'deleted')") < w82.indexOf("if (action !== 'labeled' && action !== 'unlabeled')"),
+    '§82a Webhook 处理 issues.deleted：先于 label 判断、撤销 allow + 清 pending、回传 issue-deleted',
+    '漏处理 deleted → 删 issue 授权不失效（原漏洞）；放在 label 判断后 → deleted 无 label 被 ignored');
+
+  // ② status 复核：查 /issues/<no>、404 撤销、issueDeleted 返回、故障不撤销
+  const status82 = (w82.match(/async function handleNotesStatus[\s\S]*?\n\}/) || [''])[0];
+  check(status82.includes('/issues/${issueNo}')
+    && status82.includes('ir.status === 404')
+    && status82.includes('issueDeleted = true')
+    && status82.includes('if (issueDeleted) out.issueDeleted = true')
+    && status82.includes('let ir = null;'),
+    '§82b status 复核 issue：404 撤销 + 清 pending + 回 issueDeleted，网络故障(ir=null)不撤销',
+    '删除复核 → Webhook 漏送时删 issue 仍放行；把非404当删除 → 故障时误伤合法用户');
+
+  // ③ APP：第③步静态警告 + checkStatus 读 issueDeleted 动态提示并停轮询
+  const genBlock82 = gen82.slice(gen82.indexOf('<h2 id="nextSection">'), gen82.indexOf('④ 加分项'));
+  check(gen82.includes('请勿删除 GitHub 上的授权 issue')
+    && gen82.includes('d.issueDeleted')
+    && gen82.includes('授权已失效：你删除了')
+    && genBlock82.includes('请勿删除 GitHub 上的授权 issue'),
+    '§82c APP 第③步静态警告 + checkStatus 读 issueDeleted 显示失效提示（删 issue 即失去授权）',
+    '删警告 → 用户不知删 issue 后果；不读 issueDeleted → 服务端撤销了 APP 仍显示待审核');
+
+  // 单测覆盖：deleted 撤销、issue 404 撤销、网络故障不撤销
+  check(test82.includes('webhook deleted → 撤销 allow + 清 pending')
+    && test82.includes('issue 被删(404) → approved:false + issueDeleted:true')
+    && test82.includes('issue 查询网络故障 → 不撤销'),
+    '§82d 单测覆盖删 issue 全链路：deleted 撤销 / status 404 撤销 / 故障不误伤');
+
+  // 故障注入
+  const badW82 = w82.replace("if (action === 'deleted')", "if (action === 'never-deleted')")
+    .replace('ir.status === 404', 'ir.status === 500');
+  const badGen82 = gen82.replace('请勿删除 GitHub 上的授权 issue', '');
+  check(/if \(action === 'deleted'\)/.test(w82) && !/if \(action === 'deleted'\)/.test(badW82)
+    && !/ir\.status === 404/.test(badW82)
+    && !badGen82.includes('请勿删除 GitHub 上的授权 issue'),
+    '§82e 故障注入：撤 deleted 分支 / 把 404 判据改 500 / 删 APP 警告都判红');
+}
+
 // ---------- 汇总 ----------
 console.log('\n' + '='.repeat(60));
 if (QUIET === false) {

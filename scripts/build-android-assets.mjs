@@ -6,6 +6,8 @@
      - 已申请（pending/issue）或已授权的用户重进 APP：probeApplied 隐藏第②步上传区，
        无需重复上传；放权仍走第③步权威复核。
      - 检测统一到第③步「检查授权状态」：通过后置绿底部按钮；底部按钮只做进入、不再检测。
+     - 删 GitHub 授权 issue = 失去授权（写死）：第③步静态警告 + checkStatus 读 issueDeleted
+       显示「授权已失效、须重新申请」。服务端 Webhook deleted + status 复核双保险。
 
    用途：从仓库唯一的密文源 notes.html 抽取 PAYLOAD，生成 APP 自包含 assets/notes.html。
    这样 git 里始终只有一份密文（notes.html），APP assets 产物不入库，
@@ -161,6 +163,7 @@ const appPage = `<!doctype html>
 
     <h2 id="nextSection">③ 等待放权</h2>
     <p>提交后站长会在 GitHub issue 里审核；通过后本页自动显示正文。</p>
+    <p class="red-note"><strong>⚠ 请勿删除 GitHub 上的授权 issue：</strong>授权与那条 issue 绑定，一旦删除，授权会立即失效（Webhook 会当场撤销），即使此前已通过也要重新申请。取消了 Star 同样会失去授权。</p>
     <button type="button" id="checkBtn" onclick="checkStatus()">检查授权状态</button>
     <div class="state" id="statusState">尚未申请。</div>
 
@@ -392,6 +395,12 @@ async function checkStatus(silent) {
     authorizedKey = ''; authorizedUid = ''; authChecked = false;
     var btnOff = document.getElementById('enterBtn');
     if (btnOff) btnOff.classList.remove('ready');
+    // 授权 issue 被删 → 服务端已撤销授权。给出明确警告，并停止轮询（不会再放权）。
+    if (d.issueDeleted) {
+      if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+      setState('statusState', '授权已失效：你删除了 GitHub 上的授权 issue。本授权与 issue 绑定，删除即撤销；请重新走第②步提交申请，切勿删除新的 issue。', 'err');
+      return false;
+    }
     if (!silent) setState('statusState', '尚未放权，请耐心等待站长审核。', '');
   } catch (e) {
     authorizedKey = ''; authorizedUid = ''; authChecked = false;

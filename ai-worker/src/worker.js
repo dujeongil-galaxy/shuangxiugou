@@ -636,6 +636,30 @@ async function handleNotesStatus(request, env) {
     }
   }
 
+  // ③ issue 存在性复核（写死硬规则，站长 2026-12-13 定）：删了 GitHub 上的授权 issue
+  // 就失去授权。Webhook deleted 事件是主路径，这里是兜底——防 webhook 漏送/被拦/没配。
+  // 只在「仍显示已授权」且有 pending issue 号时才查；404 = issue 被删 = 当场撤销；
+  // 网络故障/401/500 一律不撤销（与 Star 复核同一红线：故障不冤枉合法用户、也不发新权限）。
+  let issueDeleted = false;
+  if (env.STAR_RECORD && allowed && session.t) {
+    let issueNo = '';
+    try { issueNo = await env.STAR_RECORD.get(NOTES_PENDING_PREFIX + uid) || ''; } catch (e) {}
+    if (/^\d+$/.test(String(issueNo))) {
+      let ir = null;
+      try {
+        ir = await fetch(`https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/issues/${issueNo}`, {
+          headers: { 'Authorization': `token ${session.t}`, 'User-Agent': 'shuangxiugou-ai-worker' },
+        });
+      } catch (e) { ir = null; }
+      if (ir && ir.status === 404) {
+        issueDeleted = true;
+        allowed = false;
+        try { await env.STAR_RECORD.delete(NOTES_ALLOW_PREFIX + uid); } catch (e) {}
+        try { await env.STAR_RECORD.delete(NOTES_PENDING_PREFIX + uid); } catch (e) {}
+      }
+    }
+  }
+
   // 授权通过才下发随笔解密口令：口令只在 Worker secret（NOTES_KEY），不进 APP 包、
   // 不进公开仓库。ROOT 反编译拿不到；未授权者拿到响应也没有 key。
   const out = {
@@ -644,11 +668,14 @@ async function handleNotesStatus(request, env) {
     issue: env.STAR_RECORD ? await env.STAR_RECORD.get(NOTES_PENDING_PREFIX + uid) : null,
   };
   if (revokedNow) out.starRevoked = true;
+  if (issueDeleted) out.issueDeleted = true;
   if (allowed && env.NOTES_KEY) out.key = String(env.NOTES_KEY);
   return json(out, 200, cors);
 }
 
-// GitHub Webhook：只处理 issues labeled/unlabeled 事件，HMAC-SHA256 验签后写/删 allow 键。
+// GitHub Webhook：处理 issues labeled/unlabeled/deleted 事件，HMAC-SHA256 验签后写/删 allow 键。
+// deleted（删 issue）= 失去授权，是写死的硬规则：任何带 uid 的申请 issue 被删，
+// 都当场撤销 allow 并清 pending，让该用户回到未授权、须重新申请的状态。
 async function handleNotesWebhook(request, env) {
   if (request.method !== 'POST') return json({ error: 'method-not-allowed' }, 405);
   if (!env.GITHUB_WEBHOOK_SECRET) return json({ error: 'webhook-secret-unset' }, 503);
@@ -664,11 +691,24 @@ async function handleNotesWebhook(request, env) {
   try { payload = JSON.parse(raw); } catch (e) { return json({ error: 'invalid-json' }, 400); }
 
   const action = payload.action || '';
+  const uid = uidFromIssueBody(payload.issue && payload.issue.body);
+
+  // ① 删除 issue = 失去授权（写死硬规则，站长 2026-12-13 定）。
+  // deleted 事件没有 label，必须先于 label 判断处理；否则会被 ignored，
+  // 导致 issue 删了 KV allow 还在、授权不失效。撤销范围：allow + pending，
+  // 让该 uid 彻底回到未授权；其 star:first 基线保留（本就是按 uid 记的）。
+  if (action === 'deleted') {
+    if (!uid) return json({ status: 'ignored', action, reason: 'uid-not-found' }, 200);
+    if (!env.STAR_RECORD) return json({ error: 'kv-unavailable' }, 503);
+    await env.STAR_RECORD.delete(NOTES_ALLOW_PREFIX + uid);
+    await env.STAR_RECORD.delete(NOTES_PENDING_PREFIX + uid);
+    return json({ status: 'revoked', reason: 'issue-deleted', uid }, 200);
+  }
+
   if (action !== 'labeled' && action !== 'unlabeled') return json({ status: 'ignored', action }, 200);
   const label = (payload.label && payload.label.name || '').toLowerCase();
   if (label !== NOTES_APPROVE_LABEL) return json({ status: 'ignored-label', label }, 200);
 
-  const uid = uidFromIssueBody(payload.issue && payload.issue.body);
   if (!uid) return json({ error: 'uid-not-found' }, 422);
   if (!env.STAR_RECORD) return json({ error: 'kv-unavailable' }, 503);
 
