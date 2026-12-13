@@ -1,3 +1,11 @@
+### feat(notes-app)：预留 APP 启动更新公告——日后强制升级只改服务端、不重装（2026-12-13 · 提交 `3eaa6d3`）
+
+- 站长需求：现在拿不到授权没关系，但要提前预留一段代码，方便之后在 APP 端直接弹更新提示；且以后再要锁旧版时，不必再挨个重装用户手机上的包。
+- 服务端 `ai-worker/src/worker.js`：新增 `NOTES_APP_UPDATE`（`enabled:false`、`minVersion:'2.0.1'`、title/body 文案），`/api/capabilities` 下发 `appUpdate` 字段。默认关闭，当前线上行为不变。日后强制升级只改这里一处 + `wrangler deploy`，已装新包的 APP 就会在打开时收到公告。
+- 生成器 `build-android-assets.mjs`：新增 `cmpVer()` 语义版本比对、`showForceUpdate()` 不可关闭全屏遮罩（z-index 20000 盖过水印）、`checkAppUpdate()` 启动异步探测。本地版本低于 `minVersion` 且 `enabled` 时弹窗并禁用 login/apply/check/enter 四类按钮；网络失败 / 字段缺失 / 解析异常一律静默降级，不误锁正常用户。遮罩 DOM + CSS 同步进 assets 产物。
+- 验证：`verify.mjs` 新增 §87a–§87e（服务端下发、生成器检测、遮罩禁用+降级、assets 同步、故障注入），全量 **2860 项全绿**；generator/worker `node --check` 通过，assets 已重生成含检测逻辑。
+- 注意：旧包无检测逻辑，读不到 `appUpdate`，仍靠 `notes/*` 的 426 门槛拦截；本公告只作用于已带检测逻辑的新包，用于未来下一次强制升级。
+
 ### fix(notes-app)：状态提示分类化 + 版本徽标（2026-12-13 · 提交 `749fad52`）
 
 - 站长反馈：真机只登录 GitHub、不做第②步时底部显示「授权未通过或已失效」，做了第②步第③步仍失败且提示相同，无法分辨是「无法授权」还是「旧版本被禁用」。排查确认那句提示只存在于旧版 APP 底部按钮逻辑，v2.0.1 早已删除——真机装的仍是旧包；旧包不带版本头，线上刚部署的 426 门槛把它挡下，旧 JS 不认识 426，把所有失败都笼统报成「授权未通过」。

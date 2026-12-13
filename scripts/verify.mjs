@@ -16540,6 +16540,41 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
   check(!/【版本问题·旧包已被禁用】/.test(badGen86),
     '§86c 故障注入：抹掉版本分类标签后断言判红',
     '故障注入失效 → 分类提示守护没建起来');
+
+  // §87 APP 启动更新公告（站长 2026-12-13 预留）：日后强制升级只改服务端、不重装 APP。
+  // 服务端 capabilities 必须下发 appUpdate；APP 启动必须比对版本、弹不可关闭遮罩、禁用入口；
+  // 且必须静默降级（网络失败不弹），否则会把正常用户误锁死。
+  const w87 = exists('ai-worker/src/worker.js') ? read('ai-worker/src/worker.js') : '';
+  check(/const NOTES_APP_UPDATE\s*=/.test(w87)
+    && /enabled:\s*false/.test(w87)
+    && /minVersion:\s*'2\.0\.1'/.test(w87)
+    && /appUpdate:\s*NOTES_APP_UPDATE/.test(w87),
+    '§87a 服务端预留更新公告：NOTES_APP_UPDATE 默认关闭 + capabilities 下发',
+    '服务端没下发公告 → 日后无法在不重装 APP 的情况下强制升级');
+  check(/function checkAppUpdate\(/.test(gen85)
+    && /function cmpVer\(/.test(gen85)
+    && /function showForceUpdate\(/.test(gen85)
+    && /d\.appUpdate/.test(gen85)
+    && /cmpVer\(APP_VERSION,\s*u\.minVersion\)\s*<\s*0/.test(gen85)
+    && /gate\.classList\.add\('on'\)/.test(gen85)
+    && /forceUpdate/.test(gen85),
+    '§87b APP 生成器预留启动检测：版本比对 + 不可关闭遮罩',
+    'APP 没检测逻辑 → 服务端公告下发了也不会弹');
+  check(/loginBtn.*applyBtn.*checkBtn.*enterBtn|\['loginBtn', 'applyBtn', 'checkBtn', 'enterBtn'\]/.test(gen85.replace(/\n/g, ''))
+    && /b\.disabled\s*=\s*true/.test(gen85)
+    && /if \(!r\.ok\) return/.test(gen85)
+    && /catch \(e\)/.test(gen85),
+    '§87c 公告遮罩禁用四类入口 + 网络故障静默降级（不误锁正常用户）',
+    '缺兜底 → 弹窗被绕过仍能授权，或网络抖动误锁死用户');
+  check(/id="forceUpdate"/.test(assets86)
+    && /function checkAppUpdate\(/.test(assets86)
+    && /appUpdate/.test(assets86),
+    '§87d APP assets 产物同步生成公告遮罩与检测逻辑',
+    'assets 未重生成 → 真机不带预留代码，日后服务端公告无效');
+  const badGen87 = gen85.replace('cmpVer(APP_VERSION, u.minVersion) < 0', 'false');
+  check(!/cmpVer\(APP_VERSION,\s*u\.minVersion\)\s*<\s*0/.test(badGen87),
+    '§87e 故障注入：撤掉版本比对后断言判红',
+    '故障注入失效 → 启动更新检测守护没建起来');
 }
 
 // ---------- 汇总 ----------

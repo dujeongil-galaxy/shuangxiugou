@@ -141,9 +141,24 @@ const appPage = `<!doctype html>
   #scrollCue svg{width:1.8rem;height:1.8rem;animation:scroll-cue-bob 1s ease-in-out infinite alternate}
   #scrollCue[hidden]{display:none}
   @keyframes scroll-cue-bob{from{transform:translateY(-2px)}to{transform:translateY(4px)}}
+  /* 启动更新遮罩（服务端公告触发）：盖住一切（含水印 z-index 10000），无关闭入口 */
+  #forceUpdate{position:fixed;inset:0;z-index:20000;display:none;align-items:center;justify-content:center;padding:1.6rem;background:#0b1f1cf2;color:#e8fff9}
+  #forceUpdate.on{display:flex}
+  #forceUpdate .fu-card{max-width:26rem;width:100%;background:#fff;color:#134e4a;border-radius:14px;padding:1.6rem 1.4rem;box-shadow:0 12px 40px #0008}
+  #forceUpdate h2{margin:0 0 .7rem;font-size:1.25rem}
+  #forceUpdate p{line-height:1.7;margin:.5rem 0;font-size:.96rem}
+  #forceUpdate .fu-ver{font:600 .82rem/1.6 ui-monospace,Menlo,monospace;color:#0f766e;background:#f0fdf9;border-radius:8px;padding:.5rem .7rem;word-break:break-all}
 </style>
 </head>
 <body>
+<!-- 启动更新遮罩：服务端 capabilities 下发 appUpdate 且本地版本低于门槛时显示，无任何关闭入口 -->
+<div id="forceUpdate" role="alertdialog" aria-modal="true" aria-labelledby="fuTitle">
+  <div class="fu-card">
+    <h2 id="fuTitle">请更新 APP</h2>
+    <p id="fuBody">当前 APP 版本已停止服务，请卸载后向站长索取最新版安装包。</p>
+    <p class="fu-ver" id="fuVer"></p>
+  </div>
+</div>
 <div class="wrap">
   <span class="badge">ANDROID · FLAG_SECURE</span>
   <span class="badge" id="verBadge" style="margin-left:.4rem"></span>
@@ -226,6 +241,53 @@ function setState(id, msg, cls) {
   if (badge) badge.textContent = 'APP v' + APP_VERSION;
   if (hint) hint.textContent = '当前 APP 版本 v' + APP_VERSION
     + '；服务端最低要求 v2.0.1。若看到「版本过低」，说明你装的是旧包，请卸载后向站长索取新版。';
+})();
+
+// 启动更新公告（站长 2026-12-13 预留）：
+// 服务端 capabilities 下发 appUpdate {enabled,minVersion,title,body}。
+// 本地版本低于 minVersion 且 enabled 时，弹不可关闭遮罩 + 禁用所有交互入口；
+// 网络失败 / 字段缺失 / 解析异常一律静默降级（不弹、不阻断），避免误锁死用户。
+// 日后要强制升级：只改服务端 NOTES_APP_UPDATE 并重新 deploy 即可，不必重装 APP。
+function cmpVer(a, b) {
+  var pa = String(a).split('.').map(function (n) { return parseInt(n, 10) || 0; });
+  var pb = String(b).split('.').map(function (n) { return parseInt(n, 10) || 0; });
+  for (var i = 0; i < 3; i++) {
+    var d = (pa[i] || 0) - (pb[i] || 0);
+    if (d !== 0) return d;
+  }
+  return 0;
+}
+
+function showForceUpdate(notice) {
+  var gate = document.getElementById('forceUpdate');
+  if (!gate) return;
+  var title = document.getElementById('fuTitle');
+  var body = document.getElementById('fuBody');
+  var ver = document.getElementById('fuVer');
+  if (title && notice.title) title.textContent = notice.title;
+  if (body && notice.body) body.textContent = notice.body;
+  if (ver) ver.textContent = '本机 APP v' + APP_VERSION + '；要求最低 v'
+    + notice.minVersion + '。此提示由服务端下发，无法在本机关闭。';
+  gate.classList.add('on');
+  // 兜底：禁用登录 / 申请 / 检查 / 进入四类按钮，即使遮罩被绕过也不能走授权链路
+  ['loginBtn', 'applyBtn', 'checkBtn', 'enterBtn'].forEach(function (id) {
+    var b = document.getElementById(id);
+    if (b) { b.disabled = true; b.setAttribute('aria-disabled', 'true'); }
+  });
+}
+
+(async function checkAppUpdate() {
+  try {
+    var r = await fetch(WORKER + '/api/capabilities', { cache: 'no-store' });
+    if (!r.ok) return;
+    var d = await r.json();
+    var u = d && d.appUpdate;
+    if (!u || u.enabled !== true) return;
+    if (typeof u.minVersion !== 'string' || !/^\d+\.\d+\.\d+$/.test(u.minVersion)) return;
+    if (cmpVer(APP_VERSION, u.minVersion) < 0) showForceUpdate(u);
+  } catch (e) {
+    // 网络不可用 / 服务端故障时静默跳过，不弹窗、不阻断正常授权流程
+  }
 })();
 
 // 统一的状态提示：把服务端错误码翻译成能分清原因的话，杜绝「笼统一句授权未通过」。

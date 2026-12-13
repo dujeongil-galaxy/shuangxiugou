@@ -200,6 +200,9 @@ export default {
         stream: true, // 2026-11-22：新版支持 /api/stream 逐字输出；老 Worker 无此字段 → 前端降级回非流式
         maxParts: 8,
         maxImageBase64: 7 * 1024 * 1024,
+        // 2026-12-13：APP 启动更新公告（预留）。老包读不到此字段、不弹窗；
+        // 带检测逻辑的新包启动时比对本地版本，低于 minVersion 且 enabled 时弹更新提示。
+        appUpdate: NOTES_APP_UPDATE,
       }, 200, corsHeaders);
     }
 
@@ -449,6 +452,24 @@ const NOTES_PENDING_PREFIX = 'notes:pending:';
 // 防旧包残留在用户手机上继续走授权链路。缺版本号 / 解析失败一律按旧版拒绝。
 // 必须与 build-android-assets.mjs 的 APP_VERSION、build.gradle 的 versionName 一致（verify §85 守护）。
 const NOTES_MIN_APP_VERSION = '2.0.1';
+
+// ---------- APP 启动更新公告（2026-12-13 站长预留）----------
+// 需求：日后要强制旧包更新时，不必再重装 APP——服务端改这里一处、重新 deploy
+// 即可让所有已装新包的 APP 在「打开时」弹不可关闭的更新提示，并禁用登录/申请。
+// 机制：capabilities 下发本对象；APP 启动比对本地 APP_VERSION 与 minVersion，
+//       低于门槛则弹窗。enabled=false 时完全不弹（当前默认，保持现状）。
+// 字段说明：
+//   enabled   : 总开关。只有当 true 且本地版本 < minVersion 才弹。
+//   minVersion: 允许的最低版本；高于等于它则放行。
+//   title/body: 弹窗文案。日后要提示「请更新到 x.x.x」直接改 body。
+// 注意：旧包（无本检测逻辑）读不到这段，仍靠 notes/* 的 426 门槛拦截——本公告
+//       只作用于「已带检测逻辑的新包」，用于未来的下一次强制升级，无需重装。
+const NOTES_APP_UPDATE = {
+  enabled: false,
+  minVersion: '2.0.1',
+  title: '请更新 APP',
+  body: '当前 APP 版本已停止服务，请卸载后向站长索取最新版安装包。',
+};
 
 // 比较 x.y.z 语义版本，a < b 返回负数。非数字段按 0 处理。
 function compareVersion(a, b) {
