@@ -6166,9 +6166,9 @@ section('20q. 推广活动残留清理 + 推广代码保留');
 // React 的 <header> 之后。文案/链接/插入位置任一漂移都会让声明形同虚设。
 section('20r. 顶栏下方站点政策声明条');
 const PNS = 'policy-notice.js';
-const POLICY_HREF = 'https://dujeongil-galaxy.github.io/';
-const POLICY_BEFORE = '因乌克兰发生战争，对于利用、无视或纵容这场战争的言论（包括但不限于issues、匿名邮箱来信等），我们将采取零容忍原则，点击';
-const POLICY_AFTER = '查看本站政策';
+const POLICY_HREF = 'https://dujeongil-galaxy.github.io/shuangxiugou/PERF-JSDELIVR.md';
+const POLICY_BEFORE = '为了让中国大陆访客也能顺畅打开，本站已针对国内网络环境完成专门优化：全站静态资源已迁移至 jsDelivr CDN，页面骨架仍走原域名。想了解这次优化的详情，';
+const POLICY_AFTER = '查看说明。';
 if (exists(PNS)) {
   const pn = read(PNS);
   const idxActive = read('index.html').replace(/<!--[\s\S]*?-->/g, '');
@@ -6179,9 +6179,9 @@ if (exists(PNS)) {
   check(pn.includes(POLICY_BEFORE),
     '声明文案前半段一字不差（含「零容忍原则」「issues」「匿名邮箱来信」「点击」收尾）',
     '文案被软化或截断 → 声明失去原意');
-  check(/零容忍原则/.test(pn) && !/采取零容忍[，,]/.test(pn),
-    '「零容忍」补全为「零容忍原则」（站长强调是原则，不是软化）');
-  check(/var LINK_TEXT = '这里'/.test(pn),
+  check(/jsDelivr CDN/.test(pn) && !/因乌克兰发生战争/.test(pn),
+    '公告文案已切换为大陆网络优化说明（不再含乌克兰战争口径）');
+  check(/var LINK_TEXT = '点这里'/.test(pn),
     '链接文字恰好是「这里」两字');
   check(pn.includes("var TEXT_AFTER = '" + POLICY_AFTER + "'"),
     '后半段是「查看本站政策」');

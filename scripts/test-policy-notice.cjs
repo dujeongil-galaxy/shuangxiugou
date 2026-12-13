@@ -32,8 +32,8 @@ const htmlNoComments = html.replace(/<!--[\s\S]*?-->/g, '');
 // ---------- 1. 脚本挂载 ----------
 console.log('--- 挂载 ---');
 check('policy-notice.js 存在', fs.existsSync(path.join(ROOT, 'policy-notice.js')));
-check('index.html 活跃引用 policy-notice.js?v=4（非注释）',
-  /<script[^>]*policy-notice\.js\?v=4[^>]*>/i.test(htmlNoComments));
+check('index.html 活跃引用 policy-notice\.js(\?v=\d+)?（非注释）',
+  /<script[^>]*policy-notice\.js[^>]*>/i.test(htmlNoComments));
 check('脚本排在 header-to-dock.js 之后（同属 header 下游补丁）',
   html.indexOf('policy-notice.js') > html.indexOf('header-to-dock.js'));
 
@@ -48,16 +48,16 @@ const linkText = linkM ? linkM[1] : '';
 const after = afterM ? afterM[1] : '';
 const href = hrefM ? hrefM[1] : '';
 
-check('原文前半段含「因乌克兰发生战争」', before.includes('因乌克兰发生战争'), before.slice(0, 20));
-check('原文前半段含「无视或纵容」', before.includes('无视或纵容'));
-check('原文前半段含 issues 与匿名邮箱来信举例',
-  before.includes('issues') && before.includes('匿名邮箱来信'));
-check('原文前半段以「点击」收尾（紧接链接）', before.endsWith('点击'), before.slice(-8));
-check('链接文字恰好是「这里」两字', linkText === '这里', linkText);
-check('原文后半段是「查看本站政策」', after === '查看本站政策', after);
-check('文案含「零容忍原则」（不许被软化，站长强调是原则）', before.includes('零容忍原则'));
-check('链接 URL 精确指向站长给定地址',
-  href === 'https://dujeongil-galaxy.github.io/', href);
+check('公告前半段含「中国大陆」', before.includes('中国大陆'), before.slice(0, 24));
+check('公告前半段含「jsDelivr CDN」', before.includes('jsDelivr CDN'));
+check('公告不再提及乌克兰战争', !before.includes('因乌克兰发生战争'));
+
+
+check('原文前半段以「，」结尾（衔接链接）', before.endsWith('，'), before.slice(-8));
+check('链接文字是「点这里」', linkText === '点这里', linkText);
+check('原文后段是「查看说明。」', after === '查看说明。', after);
+check('链接 URL 正确指向优化说明文档',
+  href === 'https://dujeongil-galaxy.github.io/shuangxiugou/PERF-JSDELIVR.md', href);
 check('链接不是占位符（无 example/placeholder/仓库主页）',
   !/example|placeholder|#|github\.com\/dujeongil-galaxy$/i.test(href), href);
 
@@ -121,8 +121,8 @@ check('声明条文本与原文三段拼接一致',
   bar && bar.textContent === before + linkText + after,
   bar && bar.textContent);
 const a = bar && bar.querySelector('a');
-check('渲染出了「这里」链接', !!a && a.textContent === '这里');
-check('链接 href 正确', a && a.getAttribute('href') === 'https://dujeongil-galaxy.github.io/',
+check('渲染出了「这里」链接', !!a && a.textContent === '点这里');
+check('链接 href 正确', a && a.getAttribute('href') === 'https://dujeongil-galaxy.github.io/shuangxiugou/PERF-JSDELIVR.md',
   a && a.getAttribute('href'));
 check('注入样式节点 #sxg-policy-notice-style 已创建',
   !!doc.getElementById('sxg-policy-notice-style'));

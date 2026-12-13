@@ -27,12 +27,12 @@
 
   var BAR_ID = 'sxg-policy-notice';
   var STYLE_ID = 'sxg-policy-notice-style';
-  var LINK_HREF = 'https://dujeongil-galaxy.github.io/';
+  var LINK_HREF = 'https://dujeongil-galaxy.github.io/shuangxiugou/PERF-JSDELIVR.md';
 
   /* 站长给定原文，按「这里」切成三段；两段纯文本 + 中间一个真 <a>。 */
-  var TEXT_BEFORE = '因乌克兰发生战争，对于利用、无视或纵容这场战争的言论（包括但不限于issues、匿名邮箱来信等），我们将采取零容忍原则，点击';
-  var LINK_TEXT = '这里';
-  var TEXT_AFTER = '查看本站政策';
+  var TEXT_BEFORE = '为了让中国大陆访客也能顺畅打开，本站已针对国内网络环境完成专门优化：全站静态资源已迁移至 jsDelivr CDN，页面骨架仍走原域名。想了解这次优化的详情，';
+  var LINK_TEXT = '点这里';
+  var TEXT_AFTER = '查看说明。';
 
   /* 2026-11-19 站长最终口径：乌克兰公告**无条件显示**（不做任何浏览器白名单
      过滤——上一版「仅白名单 4 浏览器显示」已撤销）。分层互斥展示由 ua-guard.js
