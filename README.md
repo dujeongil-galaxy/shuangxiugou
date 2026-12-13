@@ -66,7 +66,7 @@ GitHub 上搜「双休购」会出来十几个仓库，但其中**只有一半�
 
 ## ☕ 赞助本项目
 
-本站基于 [ZhiqingHeyi/shuangxiugou](https://github.com/ZhiqingHeyi/shuangxiugou) 开源项目（MIT License）**二次开发**搭建，原作者的版权声明与署名完整保留。
+本站基于 [ZhiqingHeyi/shuangxiugou](https://github.com/ZhiqingHeyi/shuangxiugou) 开源项目（MIT License）**二次开发**搭建——原仓库 2026-12 已被原作者删除，但 MIT 声明与署名在本仓库永久保留，出处可溯。原作者的版权声明与署名完整保留。
 
 目前的二次开发、数据核实与日常维护由 **[dujeongil-galaxy](https://github.com/dujeongil-galaxy)** 负责。如果你认可这个项目，欢迎赞助支持：**[`sponsor.html`](https://dujeongil-galaxy.github.io/shuangxiugou/sponsor.html)**
 
