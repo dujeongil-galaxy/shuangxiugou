@@ -14,6 +14,7 @@
      ⑩ 图数超限、混入非法图片 → 413/400，绝不静默丢图
      ⑪ issues deleted → 撤销 allow + 清 pending（删 issue = 失去授权，写死硬规则）
      ⑫ /notes/status 复核 issue：404=被删则撤销并回 issueDeleted；网络故障不撤销
+     ⑬ APP 版本门槛：/notes/* 缺头/旧版(<2.0.1)/非法串 → 426 拒绝；新版放行
    ========================================================================== */
 'use strict';
 
@@ -109,10 +110,13 @@ async function makeSat(uid, username, accessToken) {
   return Buffer.from(s, 'binary').toString('base64url');
 }
 
-function jsonReq(path, body) {
+function jsonReq(path, body, appVersion) {
+  const headers = { 'Content-Type': 'application/json', 'Origin': 'null' };
+  // 默认按当前 APP 版本 2.0.1 发；传 null 模拟旧版 APP 缺版本头。
+  if (appVersion !== null) headers['X-Notes-App-Version'] = appVersion || '2.0.1';
   return new Request('https://ai.example.workers.dev' + path, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Origin': 'null' },
+    headers,
     body: JSON.stringify(body),
   });
 }
@@ -516,6 +520,36 @@ async function main() {
     const data = await res.json();
     check('/notes/apply 混入非法图片 → 400 mbti-shot-required（不静默丢图）', data.error === 'mbti-shot-required', data);
   });
+
+  // ---- APP 版本门槛（旧 APK 一律拒绝授权，防旧包残留）----
+  {
+    const sat = await makeSat('12345', 'tester', 'gh-token');
+    const env = makeEnv();
+    const res = await worker.fetch(jsonReq('/notes/status', { sat }, null), env);
+    const data = await res.json();
+    check('/notes/status 旧版 APP 缺版本头 → 426 app-version-too-old', res.status === 426 && data.error === 'app-version-too-old' && data.need === '2.0.1', { status: res.status, data });
+  }
+  {
+    const sat = await makeSat('12345', 'tester', 'gh-token');
+    const env = makeEnv();
+    const res = await worker.fetch(jsonReq('/notes/status', { sat }, '1.0.0'), env);
+    const data = await res.json();
+    check('/notes/status 版本 1.0.0 < 2.0.1 → 426 拒绝', res.status === 426 && data.error === 'app-version-too-old', { status: res.status, data });
+  }
+  {
+    const sat = await makeSat('12345', 'tester', 'gh-token');
+    const env = makeEnv();
+    const res = await worker.fetch(jsonReq('/notes/apply', { sat, mbtiShots: [PNG] }, '3.0.0'), env);
+    // 版本够 → 不再被 426 拦（后面走到 mbti/Star 校验，这里只确认不是 426）
+    const data = await res.json();
+    check('/notes/apply 新版 3.0.0 ≥ 2.0.1 → 不被版本门槛拦', res.status !== 426 && data.error !== 'app-version-too-old', { status: res.status, data });
+  }
+  {
+    const env = makeEnv();
+    const res = await worker.fetch(jsonReq('/notes/status', { sat: 'x' }, 'bad-version'), env);
+    const data = await res.json();
+    check('/notes/status 非法版本串 → 426 拒绝（不按新版放行）', res.status === 426 && data.error === 'app-version-too-old', { status: res.status, data });
+  }
 
   console.log('\n========== 结果：' + passed + ' 项通过，' + failed + ' 项失败 ==========');
   process.exit(failed ? 1 : 0);

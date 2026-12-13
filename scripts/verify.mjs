@@ -2390,8 +2390,9 @@ if (exists('notes.html')) {
       'notes 防截图文件已删除：notes-shield.css / notes-shield.js 不再存在',
       'shield 文件残留 → 防截图代码没清干净');
   }
-  // ⑦c（2026-12-11 口径升级）：网页版整页改「下载 APP」引导，所有访问一律拦，
+  // ⑦c（2026-12-13 口径再升级）：网页版整页改「APP 专用、不公开下载」提示，所有访问一律拦，
   //     只有两种放行：APP 内置标记 __SXG_NATIVE_APP__、站长隐藏入口 ?owner=<key>。
+  //     站长铁律：未经当次明确同意，任何 AI 不得自主上传 .apk / 公开下载入口。
   {
     const mg = exists('notes-mobile-guard.js') ? read('notes-mobile-guard.js') : '';
     check(nt.includes('<script src="./notes-mobile-guard.js?v=3"></script>')
@@ -2401,21 +2402,23 @@ if (exists('notes.html')) {
     check(/params\.get\('owner'\)/.test(mg)
       && /SXG-OWNER-[0-9A-F]{12}/.test(mg)
       && /data-sxg-app-gate/.test(mg)
-      && /下载 Android APP/.test(mg)
-      && /shuangxiugou-notes\.apk/.test(mg)
+      && /APP 专用/.test(mg)
       && /appendChild\(box\)/.test(mg),
-      'notes 总闸：隐藏 owner 参数放行、其余整页下载引导（含 APK 链接）',
-      '缺 owner 判据 → 站长进不去；缺下载引导 → 访客看到空页');
+      'notes 总闸：隐藏 owner 参数放行、其余整页 APP 专用提示',
+      '缺 owner 判据 → 站长进不去；缺 APP 专用提示 → 访客看到空页');
+    check(!/下载 Android APP/.test(mg) && !/shuangxiugou-notes\.apk/.test(mg) && !/\.href\s*=/.test(mg),
+      'notes 总闸：不再公开提供 APK 下载（无下载按钮、无 .apk 链接）',
+      '出现下载按钮或 .apk 链接 → 未经同意公开了安装包，违反站长铁律');
     check(!/data-sxg-mobile-deny/.test(mg) && !/Android\|iPhone/.test(mg),
-      'notes 总闸已升级：不再按 UA 放行 PC，PC 也一律看下载引导',
+      'notes 总闸：不再按 UA 放行 PC，PC 也一律看 APP 专用提示',
       'PC 仍放行 → 网页端还能被截图，违背 APP 专用');
     const badMg = ng => ng.replace('window.__SXG_NATIVE_APP__ === true', 'false');
     check(badMg(mg) !== mg && !/window\.__SXG_NATIVE_APP__ === true/.test(badMg(mg)),
       'notes 总闸故障注入：撤掉 APP 标记放行后断言判红',
       '故障注入失效 → APP 豁免回归防线没建起来');
-    check(exists('shuangxiugou-notes.apk'),
-      '站点 APK 存在：下载引导页指向的 shuangxiugou-notes.apk 已随站点部署',
-      'APK 缺失 → 引导页下载按钮 404');
+    check(!exists('shuangxiugou-notes.apk'),
+      '站点根目录无 APK：shuangxiugou-notes.apk 不随站点部署',
+      '站点出现 APK → 未经同意公开了安装包，违反站长铁律');
   }
   // ⑦d（2026-12-11 Android APP 工程）：壳源码 + 构建脚本必须齐全，
   //     FLAG_SECURE / 模拟器 / 开发者开关 / 离线内置都要在源码里可查。
@@ -16439,6 +16442,73 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
     && !badW84.includes(issueLine84),
   '§84c 故障注入：删输入框 / 不上报 / Worker 不清洗或不写 issue 都判红',
     '故障注入失效 → 留言链路守护没建起来');
+}
+
+// ---------- §85 版本门槛 + APK 发布铁律（站长 2026-12-13 定）----------
+// APP 低于 2.0.1 一律拿不到授权；站点不公开 APK，未经当次明确同意不得上传 .apk。
+{
+  const gen85 = read('scripts/build-android-assets.mjs');
+  const w85 = read('ai-worker/src/worker.js');
+  const t85 = read('scripts/test-notes-auth-worker.cjs');
+  const gradle85 = read('android-app/app/build.gradle');
+  const mg85 = exists('notes-mobile-guard.js') ? read('notes-mobile-guard.js') : '';
+  const readme85 = read('README.md');
+  const readmeEn85 = read('README.en.md');
+  const readmeJa85 = read('README.ja.md');
+  const readmeKo85 = read('README.ko.md');
+
+  // 版本三处一致：build.gradle / 生成器 / Worker 门槛
+  const gradleVer85 = (gradle85.match(/versionName\s+'([^']+)'/) || [])[1] || '';
+  const genVer85 = (gen85.match(/const APP_VERSION = '([^']+)'/) || [])[1] || '';
+  const workerMin85 = (w85.match(/const NOTES_MIN_APP_VERSION = '([^']+)'/) || [])[1] || '';
+  check(gradleVer85 === '2.0.1' && genVer85 === '2.0.1' && workerMin85 === '2.0.1',
+    '§85a v2.0.1：build.gradle / 生成器 APP_VERSION / Worker 门槛三处版本一致',
+    '三处版本不一致 → 旧包可能被误放行或新版被自家门槛拦');
+
+  // 生成器：四处请求都带版本头，进程内版本常量注入内置页
+  const fetchHeaders85 = (gen85.match(/'X-Notes-App-Version': APP_VERSION/g) || []).length;
+  check(genVer85 && gen85.includes('var APP_VERSION = ${JSON.stringify(APP_VERSION)};')
+    && fetchHeaders85 >= 4
+    && gen85.includes("d.error === 'app-version-too-old'"),
+    '§85b 生成器注入 APP_VERSION + 四处 /notes* 请求带 X-Notes-App-Version + 426 提示',
+    '漏带版本头 → 新版被自家 426 门槛拦死');
+
+  // Worker：apply / status 都校验版本头，缺头/旧版 426
+  const versionChecks85 = (w85.match(/if \(!appVersionAllowed\(request\)\)/g) || []).length;
+  check(w85.includes('function compareVersion')
+    && w85.includes('function appVersionAllowed')
+    && w85.includes("request.headers.get('X-Notes-App-Version')")
+    && versionChecks85 >= 2
+    && /json\(\{ error: 'app-version-too-old', need: NOTES_MIN_APP_VERSION \}, 426, cors\)/.test(w85),
+    '§85c Worker /notes/apply 与 /notes/status 双入口校验版本，旧版回 426',
+    '缺任一入口 → 旧包还能走其中一条授权链路');
+  check(t85.includes('缺版本头 → 426 app-version-too-old')
+    && t85.includes('版本 1.0.0 < 2.0.1 → 426')
+    && t85.includes('非法版本串 → 426'),
+    '§85d 单测覆盖缺头/旧版/非法串被拒、新版放行',
+    '单测缺用例 → 版本门槛回归无守护');
+
+  // APK 发布铁律：站点无下载按钮、无站点 APK；四语 README 写死「未经同意不得上传 .apk」
+  check(!/下载 Android APP/.test(mg85) && !/shuangxiugou-notes\.apk/.test(mg85)
+    && !/\.href\s*=/.test(mg85) && !exists('shuangxiugou-notes.apk'),
+    '§85e 站点无 APK 下载入口、站点根目录无 shuangxiugou-notes.apk',
+    '出现下载入口或站点 APK → 未经同意公开了安装包，违反站长铁律');
+  const ironRuleZh = /不得自主上传|\bAI\b[^\n]{0,40}\.apk/.test(readme85) && /\.apk/.test(readme85);
+  const ironRuleOthers = /未经|明确同意|不得自主上传|\.apk/.test(readmeEn85 + readmeJa85 + readmeKo85)
+    && /\.apk/.test(readmeEn85) && /\.apk/.test(readmeJa85) && /\.apk/.test(readmeKo85);
+  check(ironRuleZh && ironRuleOthers
+    && /明确同意/.test(readme85),
+    '§85f 四语 README 写死铁律：除非站长明确同意，任何 AI 不得自主上传 .apk',
+    'README 缺铁律 → 后续 AI 又擅自公开/上传 APK');
+
+  // 故障注入：撤版本头 / 降门槛常量后断言判红
+  const badGen85 = gen85.replace(/'X-Notes-App-Version': APP_VERSION/g, "'Content-Type': 'application/json'");
+  const badGenHeaders85 = (badGen85.match(/'X-Notes-App-Version': APP_VERSION/g) || []).length;
+  const badW85 = w85.replace("const NOTES_MIN_APP_VERSION = '2.0.1'", "const NOTES_MIN_APP_VERSION = '0.0.0'");
+  check(badGenHeaders85 === 0
+    && !/const NOTES_MIN_APP_VERSION = '2.0.1'/.test(badW85),
+    '§85g 故障注入：撤版本头 / 降门槛常量后断言判红',
+    '故障注入失效 → 版本门槛守护没建起来');
 }
 
 // ---------- 汇总 ----------

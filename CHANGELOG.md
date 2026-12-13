@@ -1,3 +1,11 @@
+### feat(notes)：v2.0.1 版本门槛 + 移除站点 APK + APK 发布铁律（2026-12-13 · 提交 `bd05b4f3`）
+
+- 站长明确：站点 `notes.html` 未经允许挂了「下载 Android APP」按钮并在站点根目录放 APK，属擅自公开；要求禁掉既往 APP、发 v2.0.1，并把「除非当次明确同意，任何 AI 不得自主上传 .apk」写死进 README。经确认落点=**仅桌面本地**、旧版处理=**移除公开下载入口 + 服务端拒绝旧版**。
+- 站点：`notes-mobile-guard.js` 去掉下载按钮与 `.apk` 链接，改「APP 专用、向站长索取」提示；`git rm shuangxiugou-notes.apk`，站点根目录不再有 APK；`.gitignore` 加 `*.apk` 兜底，防二进制再次被提交。
+- 版本门槛：`build.gradle` 升 versionCode 2 / versionName 2.0.1；生成器注入 `APP_VERSION=2.0.1`，四处请求带 `X-Notes-App-Version`；Worker `/notes/apply`、`/notes/status` 双入口校验，缺头/旧版(<2.0.1)/非法串一律 426 `app-version-too-old`，旧 APK 残留也拿不到授权。三处版本由 verify §85a 守护一致。
+- 验证：Worker 单测 46→50 项全绿（新增缺头/1.0.0/非法串被拒、3.0.0 放行）；`verify.mjs` 新增 §85a–§85g 含故障注入、§⑦c 改为「无下载入口/无站点 APK」，全量 2852 项全绿。APK 编译 + 原证书重签，签名指纹 `795c2e78…` 不变，SHA-256 前缀 `236282ae…`，**只替换桌面包**，仓库根无 APK；内置页抽出确认 `var APP_VERSION = "2.0.1"` + 版本头 ×4。
+- 说明：Worker 版本门槛源码已改，需 `wrangler deploy` 才线上生效；本机 Cloudflare token 已失效，待有效 token 部署后旧版才会真正被线上拒绝（此前旧版仍可走线上授权）。
+
 ### feat(notes)：观点选择补充留言写入 issue（2026-12-13 · 提交 `a5e36e2`）
 
 - 站长要求在 APP「观点选择（可选）」最后一项后加一个可选输入框，用灰色占位提示用户说明同意/不同意的理由以及对站长或审核的补充留言；提交申请时随截图、观点选择一并进入 GitHub issue。占位文案保持中性，不复述敏感表述。

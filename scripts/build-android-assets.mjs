@@ -10,6 +10,10 @@
        显示「授权已失效、须重新申请」。服务端 Webhook deleted + status 复核双保险。
      - 观点选择最后一项后加「补充留言（可选）」输入框：灰色占位提示用户说明同意/不同意的
        理由以及对站长或审核的话，随申请提交并写入 GitHub Issue。
+     - 版本门槛（2026-12-13 站长定，v2.0.1）：所有 /notes/* 请求带 X-Notes-App-Version；
+       Worker 拒 <2.0.1 的旧 APK（426 app-version-too-old），旧包残留也拿不到授权。
+     - 站点不再公开 APK：notes-mobile-guard.js 只提示「APP 专用、向站长索取」，
+       仓库根不再放APK；发布/上传 .apk 需站长当次明确同意（README 写死铁律）。
 
    用途：从仓库唯一的密文源 notes.html 抽取 PAYLOAD，生成 APP 自包含 assets/notes.html。
    这样 git 里始终只有一份密文（notes.html），APP assets 产物不入库，
@@ -40,6 +44,9 @@ const ROOT = path.resolve(__dirname, '..');
 const SRC = path.join(ROOT, 'notes.html');
 const OUT = path.join(ROOT, 'android-app', 'app', 'src', 'main', 'assets', 'notes.html');
 const WORKER_ORIGIN = 'https://shuangxiugou-ai-worker.ovpj01-hk.workers.dev';
+// APP 版本门槛：必须与 android-app/app/build.gradle 的 versionName 一致（verify §85 守护）。
+// 每次 notes/* 请求带 X-Notes-App-Version，Worker 拒旧版，防止旧 APK 残留授权。
+const APP_VERSION = '2.0.1';
 
 function die(msg) {
   console.error('[build-android-assets] ' + msg);
@@ -195,6 +202,7 @@ const appPage = `<!doctype html>
 var PAYLOAD = ${PAYLOAD_DECL};
 var KDF_ITER = ${KDF_ITER};
 var WORKER = ${JSON.stringify(WORKER_ORIGIN)};
+var APP_VERSION = ${JSON.stringify(APP_VERSION)};
 var sat = '';
 // 授权 key 只存内存，不落盘；每次重进 APP 必须重新点「检测授权」向服务器复核，
 // 防止取消 Star 后被本地缓存放行。解锁口令绝不写 localStorage。
@@ -231,10 +239,14 @@ async function probeApplied() {
   if (!sat) return;
   try {
     var r = await fetch(WORKER + '/notes/status', {
-      method: 'POST', headers: {'Content-Type': 'application/json'},
+      method: 'POST', headers: {'Content-Type': 'application/json', 'X-Notes-App-Version': APP_VERSION},
       body: JSON.stringify({sat: sat})
     });
     var d = await r.json();
+    if (d.error === 'app-version-too-old') {
+      setState('applyState', '当前 APP 版本过低，请卸载后向站长索取新版（需 ' + (d.need || '2.0.1') + ' 及以上）。', 'err');
+      return;
+    }
     if (!d.approved && !d.issue) return;
     var body = document.getElementById('applyBody');
     var note = document.getElementById('appliedNotice');
@@ -283,7 +295,7 @@ window.onSxgAuth = onSxgAuth;
 async function fetchSatInfo(silent) {
   try {
     var r = await fetch(WORKER + '/api/check-star', {
-      method: 'POST', headers: {'Content-Type': 'application/json'},
+      method: 'POST', headers: {'Content-Type': 'application/json', 'X-Notes-App-Version': APP_VERSION},
       body: JSON.stringify({sat: sat})
     });
     var d = await r.json();
@@ -348,10 +360,14 @@ async function doApply() {
     var agreed = !!document.getElementById('retaliationOpinionAgreement').checked;
     var reviewMessage = (document.getElementById('reviewMessage').value || '').trim().slice(0, 500);
     var r = await fetch(WORKER + '/notes/apply', {
-      method: 'POST', headers: {'Content-Type': 'application/json'},
+      method: 'POST', headers: {'Content-Type': 'application/json', 'X-Notes-App-Version': APP_VERSION},
       body: JSON.stringify({sat: sat, mbtiShots: shots, mbtiType: '', retaliationOpinionAgreement: agreed, reviewMessage: reviewMessage})
     });
     var d = await r.json();
+    if (d.error === 'app-version-too-old') {
+      setState('applyState', '当前 APP 版本过低，请卸载后向站长索取新版（需 ' + (d.need || '2.0.1') + ' 及以上）。', 'err');
+      return;
+    }
     if (d.status === 'approved') {
       setState('applyState', '你已获授权，请点第③步「检查授权状态」，通过后点底部进入。', 'ok');
       return;
@@ -386,7 +402,7 @@ async function checkStatus(silent) {
   if (!sat) { setState('statusState', '请先登录 GitHub。', 'err'); return false; }
   try {
     var r = await fetch(WORKER + '/notes/status', {
-      method: 'POST', headers: {'Content-Type': 'application/json'},
+      method: 'POST', headers: {'Content-Type': 'application/json', 'X-Notes-App-Version': APP_VERSION},
       body: JSON.stringify({sat: sat})
     });
     var d = await r.json();
@@ -404,6 +420,11 @@ async function checkStatus(silent) {
     authorizedKey = ''; authorizedUid = ''; authChecked = false;
     var btnOff = document.getElementById('enterBtn');
     if (btnOff) btnOff.classList.remove('ready');
+    if (d.error === 'app-version-too-old') {
+      if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+      setState('statusState', '当前 APP 版本过低，请卸载后向站长索取新版（需 ' + (d.need || '2.0.1') + ' 及以上）。', 'err');
+      return false;
+    }
     // 授权 issue 被删 → 服务端已撤销授权。给出明确警告，并停止轮询（不会再放权）。
     if (d.issueDeleted) {
       if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }

@@ -445,6 +445,28 @@ const NOTES_MIN_STAR_DAYS = 7;
 const NOTES_APPROVE_LABEL = 'approved';
 const NOTES_ALLOW_PREFIX = 'notes:allow:';
 const NOTES_PENDING_PREFIX = 'notes:pending:';
+// APP 最低版本门槛（站长 2026-12-13 定）：低于 2.0.1 的旧 APK 一律拒绝授权，
+// 防旧包残留在用户手机上继续走授权链路。缺版本号 / 解析失败一律按旧版拒绝。
+// 必须与 build-android-assets.mjs 的 APP_VERSION、build.gradle 的 versionName 一致（verify §85 守护）。
+const NOTES_MIN_APP_VERSION = '2.0.1';
+
+// 比较 x.y.z 语义版本，a < b 返回负数。非数字段按 0 处理。
+function compareVersion(a, b) {
+  const pa = String(a).split('.').map((n) => parseInt(n, 10) || 0);
+  const pb = String(b).split('.').map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < 3; i++) {
+    const d = (pa[i] || 0) - (pb[i] || 0);
+    if (d !== 0) return d;
+  }
+  return 0;
+}
+
+// 校验请求带的最低 APP 版本头；旧版 / 缺头返回 false，调用方回 426。
+function appVersionAllowed(request) {
+  const v = (request.headers.get('X-Notes-App-Version') || '').trim();
+  if (!/^\d+\.\d+\.\d+$/.test(v)) return false;
+  return compareVersion(v, NOTES_MIN_APP_VERSION) >= 0;
+}
 
 // HMAC-SHA256 签名（Web Crypto），返回 hex。用于 GitHub webhook 验签。
 async function hmacHex(secret, message) {
@@ -484,10 +506,13 @@ async function handleNotesApply(request, env) {
   const cors = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Headers': 'Content-Type, X-Notes-App-Version',
   };
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
   if (request.method !== 'POST') return json({ error: 'method-not-allowed' }, 405, cors);
+  if (!appVersionAllowed(request)) {
+    return json({ error: 'app-version-too-old', need: NOTES_MIN_APP_VERSION }, 426, cors);
+  }
   if (!env.STAR_SESSION_SECRET) return json({ error: 'session-unavailable' }, 503, cors);
 
   let body;
@@ -609,10 +634,13 @@ async function handleNotesStatus(request, env) {
   const cors = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Headers': 'Content-Type, X-Notes-App-Version',
   };
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
   if (request.method !== 'POST') return json({ error: 'method-not-allowed' }, 405, cors);
+  if (!appVersionAllowed(request)) {
+    return json({ error: 'app-version-too-old', need: NOTES_MIN_APP_VERSION }, 426, cors);
+  }
   if (!env.STAR_SESSION_SECRET) return json({ error: 'session-unavailable' }, 503, cors);
   let body;
   try { body = await request.json(); } catch (e) { return json({ error: 'invalid-json' }, 400, cors); }

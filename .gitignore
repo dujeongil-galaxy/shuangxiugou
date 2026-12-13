@@ -89,6 +89,9 @@ _enc-map.json
 # assets/notes.html 由 scripts/build-android-assets.mjs 从唯一密文源 notes.html 生成，
 # 里面含 AES 密文；再入库一份等于密文双份，且体积 1.2MB/每次加密都变。
 android-app/app/src/main/assets/notes.html
+# APK 二进制一律不入库（站长 2026-12-13 铁律：未经当次明确同意，任何 AI 不得自主上传/公开 .apk）。
+# v2.0.1 仅桌面本地交付，不进仓库、不上站点、不发 Release。
+*.apk
 android-app/.gradle/
 android-app/build/
 android-app/app/build/

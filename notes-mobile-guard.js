@@ -1,7 +1,8 @@
 /* notes-mobile-guard.js — 随笔网页版总闸（2026-12-11 站长口径）
  *
  * 新规：网页端拦不住系统级截图，随笔正文改为 Android APP 专用。
- * 网页版不再提供密码框与正文，整页只显示「下载 APP」引导。
+ * 网页版不再提供密码框与正文，整页只显示「APP 专用、不公开下载」提示；
+ * 绝不提供 APK 下载按钮或链接（站长铁律：未经当次明确同意不得公开 .apk）。
  *
  * 放行例外（只有两种）：
  *   ① APP 内置版：build-android-assets.mjs 注入 window.__SXG_NATIVE_APP__=true，
@@ -61,13 +62,11 @@
         + 'APP 使用系统级防护（FLAG_SECURE）禁止截屏与录屏。';
       p1.style.cssText = 'margin:.3rem 0 1rem;font-size:.95rem;color:#4b5563';
       var p2 = document.createElement('p');
-      p2.textContent = '下载安装后，用 GitHub 登录并在 APP 内申请授权：Star 满 7 天 + MBTI 全屏截图，审核通过即可阅读。';
-      p2.style.cssText = 'margin:.3rem 0 1.4rem;font-size:.9rem;color:#6b7280';
-      var dl = document.createElement('a');
-      dl.textContent = '下载 Android APP';
-      dl.href = './shuangxiugou-notes.apk';
-      dl.style.cssText = 'display:inline-block;background:#0f766e;color:#fff;text-decoration:none;'
-        + 'font-size:1rem;padding:.7rem 1.6rem;border-radius:999px';
+      p2.textContent = '本页为 Android APP 专用，不提供网页正文，也不公开提供安装包。';
+      p2.style.cssText = 'margin:.3rem 0 .6rem;font-size:.9rem;color:#6b7280';
+      var p3 = document.createElement('p');
+      p3.textContent = '如需阅读，请向站长索取 APP；在 APP 内用 GitHub 登录并申请授权：Star 满 7 天 + MBTI 全屏截图，审核通过即可阅读。';
+      p3.style.cssText = 'margin:.3rem 0 1.4rem;font-size:.9rem;color:#6b7280';
       var note = document.createElement('p');
       note.textContent = '仅支持 Android；iOS / 鸿蒙 / 模拟器不提供。';
       note.style.cssText = 'margin:1.2rem 0 0;font-size:.8rem;color:#9ca3af';
@@ -75,7 +74,7 @@
       card.appendChild(h);
       card.appendChild(p1);
       card.appendChild(p2);
-      card.appendChild(dl);
+      card.appendChild(p3);
       card.appendChild(note);
       box.appendChild(card);
       (document.body || root).appendChild(box);
