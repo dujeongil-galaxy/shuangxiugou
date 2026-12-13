@@ -1,3 +1,11 @@
+## 零之前之二十、安全加固追加时先看旧红线，别把已拆除的闪退源请回来（2026-12-13）
+
+新一批安全需求（防截屏/录屏/投屏、证书绑定、完整性、反调试、静/动态水印）与 12-12 定下的「只做四项、禁暴力拦截」直接冲突。处理原则不是二选一，而是给每项找温和实现：全部只读查询或声明式配置，命中走已验证不闪退的原生拒绝页，绝不恢复截屏回调、强杀进程、Dialog、hook 扫描、端口探测这些曾导致真机闪退的机制。经验：需求加码时先读旧 PITFALLS，把「禁止清单」当成边界条件，而不是当作旧需求已作废。
+
+具体坑三处：① `MediaRouter` 没有 `getInstance()/isRemote()/getDeviceTypes()`，要用 `getSystemService(Context.MEDIA_ROUTER_SERVICE)` + `getSelectedRoute(ROUTE_TYPE_LIVE_VIDEO)`，再看 `getPlaybackType()/getDeviceType()/getPresentationDisplay()`；② `SslCertificate` 的正确包名是 `android.net.http.SslCertificate`，写错直接编译失败；③ 证书绑定只 pin 叶子证书会在 CA 续签时把合法用户锁门外，应配多级 CA SPKI（本仓 ≥3 个 pin）并在 `onReceivedSslError()` 里只计数、优雅 `proceed()`。
+
+校验也要跟着升级口径：`FLAG_SECURE` 故障注入若直接搜字面量，会命中注释而不是 `addFlags(...)` 调用，必须限定调用形式；注释里出现被禁词（如显示管理服务名）也会被旧「零残留」断言抓住，注释要改写。生成器改完必须重跑 `build-android-assets.mjs` 再打包，`assets/notes.html` 被 gitignore，直接从旧 APK 打新包会静默丢功能。本次 §83 七项断言均做故障注入，2841 项全绿后才提交。
+
 ## 零之前之十九、全站总数被多处硬编码时，改一处不算改完：CI 静默爆红（2026-12-13）
 
 `index.html` 的 `data-ev-total` 是「被多处引用的全站数字」：`verify.mjs` 里有三处断言、`test-chabupu-note.cjs` 里还有一处。提交 `96a77c67` 把 581 改成 580，只同步了 `verify.mjs`，漏了茶瀑布测试——本地 verify 全绿、推上去 CI 的 pinyin job 却红，而且红的是「公示区总数」这种看起来无关紧要的断言，容易误判成测试写错。经验：① 改这类共享数字先 `grep -rn "旧数字" scripts/ index.html` 列出全部引用点，逐个改；② CI 红了先看具体失败步骤（GitHub Actions 页面 step 级结论 + 本地逐条跑 workflow 里的测试命令），别凭印象猜；③ 本地全量 verify 绿 ≠ CI 绿——CI 还跑一批 verify 之外的 `test-*.cjs`，这些也要本地过一遍才能推。本次修法：`test-chabupu-note.cjs` 的 581→580，茶瀑布测试 27 项、verify 2834 项全绿后提交。

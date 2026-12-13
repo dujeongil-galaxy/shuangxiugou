@@ -389,7 +389,7 @@ U 级 = 证据缺失级：必须附「证据缺失说明」、不得自相矛盾
 
 ## 📱 随笔 APP（JJGO）
 
-全站是静态网页；**加密随笔**另有 Android 专用 APP「JJGO」，不再用网页套壳。它用系统级 `FLAG_SECURE` 禁截屏/录屏，叠加截屏即销毁、root/模拟器/鸿蒙拦截，纯授权解锁（GitHub 登录 + Star 满 7 天 + MBTI 全屏截图审核）。APK 在站点根目录 `shuangxiugou-notes.apk`，源码 `android-app/`，图标由 `scripts/make-app-icon.py` 生成。iOS / 鸿蒙 / 模拟器不支持。
+全站是静态网页；**加密随笔**另有 Android 专用 APP「JJGO」，不再用网页套壳。系统级 `FLAG_SECURE` 禁截屏/录屏，叠加只读投屏检测、多级 SPKI 证书绑定、签名完整性校验、反调试、静态 + 逐帧动态水印；模拟器、开发者开关、root/BL 解锁命中走原生拒绝页。纯授权解锁（GitHub 登录 + Star 满 7 天 + MBTI 全屏截图审核）。APK 在站点根目录 `shuangxiugou-notes.apk`，源码 `android-app/`，图标由 `scripts/make-app-icon.py` 生成。iOS / 鸿蒙 / 模拟器不支持。
 
 ## 🚀 本地预览与校验
 

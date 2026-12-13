@@ -1,3 +1,10 @@
+### feat(notes-app)：八项安全加固温和实现（2026-12-13 · 提交 `9c7c14b9`）
+
+- 站长要求把防截屏、防录屏、防投屏、证书绑定、完整性校验、反调试、界面水印、逐帧动态水印八项全做；与 12-12「只做四项、禁暴力拦截」旧口径冲突，按新决定落地为温和版：只读判断 + 声明式配置，命中走原生拒绝页，不 hook、不杀进程、不注册截屏回调、不弹 Dialog。
+- `MainActivity.java`：`FLAG_SECURE` 系统层挡截屏/录屏；`MediaRouter` 只读查外部路由判投屏；`onReceivedSslError()` 只计数不阻断；签名证书 SHA-256 与基线比对；`Debug.isDebuggerConnected()` + `TracerPid` 只读反调试。新增 `network_security_config.xml`，对 Worker 域名配置多级 Let’s Encrypt CA SPKI pin（≥3 个），避免只 pin 叶子证书后续期断连。
+- `scripts/build-android-assets.mjs`：保留静态溯源水印，新增 `#sxg-wm-dyn` 逐帧时间戳层（UID / 时间 / 会话秒数），`pointer-events:none` 不吃触摸；`scripts/verify.mjs` 新增 §83a–§83g 含七条故障注入。
+- 验证：Gradle `assembleRelease` 编译成功；全量 verify 2841 项全绿，Notes 授权单测 44 项、茶瀑布 CI 测试 27 项全绿。APK 用原 debug.keystore 同证书重签（签名指纹 `795c2e78…` 不变），SHA-256 前缀 `1c3c5ce2…`，仓库根、构建缓存与桌面三处一致。
+
 ### test(ci)：茶瀑布测试证据总数 581 同步为 580，修绿 CI（2026-12-13 · 提交 `e9d4856`）
 
 - CI「站点一致性校验」的 pinyin job 从 12-12 起红：`96a77c67`（byd 改动）把 `index.html` 的 `data-ev-total` 从 581 改为 580，`verify.mjs` 三处断言都跟了，唯独漏改 `scripts/test-chabupu-note.cjs` 第 94–95 行的 581。

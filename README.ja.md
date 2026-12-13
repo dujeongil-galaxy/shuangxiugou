@@ -389,7 +389,7 @@ U 級 = 証拠欠落級：「証拠欠落の説明」を必ず添付し、自己
 
 ## 📱 随笔 APP（JJGO）
 
-サイト全体は静的。**暗号化随笔**には専用の Android APP「JJGO」があり、Web ラッパーは廃止。システム級 `FLAG_SECURE` でスクリーンショット/録画を禁止し、撮影時即時消去、root/エミュレータ/HarmonyOS を遮断、認証のみで解除（GitHub ログイン + Star 7 日 + MBTI 全画面スクリーンショット審査）。APK はサイトルートの `shuangxiugou-notes.apk`、ソースは `android-app/`、アイコンは `scripts/make-app-icon.py` が生成。iOS / HarmonyOS / エミュレータは非対応。
+サイト全体は静的。**暗号化随笔**には専用の Android APP「JJGO」があり、Web ラッパーは廃止。システム級 `FLAG_SECURE` でスクリーンショット/録画を禁止し、外部出力の読み取り専用検出、多段 SPKI 証明書ピン留め、署名完全性チェック、アンチデバッグ、静的＋毎フレーム動的ウォーターマークを追加。エミュレータ／開発者オプション／root・ブートロック解除を検出するとネイティブの拒否画面を表示。認証のみで解除（GitHub ログイン + Star 7 日 + MBTI 全画面スクリーンショット審査）。APK はサイトルートの `shuangxiugou-notes.apk`、ソースは `android-app/`、アイコンは `scripts/make-app-icon.py` が生成。iOS / HarmonyOS / エミュレータは非対応。
 
 ## 🚀 ローカルプレビューと検証
 

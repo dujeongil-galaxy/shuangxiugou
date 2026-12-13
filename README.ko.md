@@ -390,7 +390,7 @@ U등급 = 증거 누락 등급: 「증거 누락 설명」을 반드시 첨부�
 
 ## 📱 수기 APP (JJGO)
 
-사이트 전체는 정적입니다. **암호화된 수기**에는 전용 Android APP 「JJGO」가 있으며 웹 껍데기는 폐지했습니다. 시스템 수준 `FLAG_SECURE`로 스크린샷/녹화를 차단하고, 캡처 시 즉시 소멸, root/에뮬레이터/HarmonyOS를 차단하며, 인증만으로 해제합니다(GitHub 로그인 + Star 7일 + MBTI 전체 화면 스크린샷 심사). APK는 사이트 루트의 `shuangxiugou-notes.apk`, 소스는 `android-app/`, 아이콘은 `scripts/make-app-icon.py`가 생성합니다. iOS / HarmonyOS / 에뮬레이터는 미지원입니다.
+사이트 전체는 정적입니다. **암호화된 수기**에는 전용 Android APP 「JJGO」가 있으며 웹 껍데기는 폐지했습니다. 시스템 수준 `FLAG_SECURE`로 스크린샷/녹화를 차단하고, 외부 출력 읽기 전용 감지, 다단계 SPKI 인증서 핀닝, 서명 무결성 검사, 안티 디버깅, 정적＋매 프레임 동적 워터마크를 추가했습니다. 에뮬레이터／개발자 옵션／root·부트로더 잠금 해제가 감지되면 네이티브 거부 화면을 표시합니다. 인증 후에만 해제됩니다(GitHub 로그인 + Star 7일 + MBTI 전체 화면 스크린샷 심사). APK는 사이트 루트의 `shuangxiugou-notes.apk`, 소스는 `android-app/`, 아이콘은 `scripts/make-app-icon.py`가 생성합니다. iOS / HarmonyOS / 에뮬레이터는 미지원입니다.
 
 ## 🚀 로컬 미리보기 및 검증
 
