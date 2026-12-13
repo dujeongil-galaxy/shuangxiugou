@@ -1,3 +1,9 @@
+### test(ci)：茶瀑布测试证据总数 581 同步为 580，修绿 CI（2026-12-13 · 提交 `e9d4856`）
+
+- CI「站点一致性校验」的 pinyin job 从 12-12 起红：`96a77c67`（byd 改动）把 `index.html` 的 `data-ev-total` 从 581 改为 580，`verify.mjs` 三处断言都跟了，唯独漏改 `scripts/test-chabupu-note.cjs` 第 94–95 行的 581。
+- 本地 `node scripts/test-chabupu-note.cjs` 27 项复现失败 1 项；改为 580 后 27 项全绿，全量 verify 2834 项全绿。
+- 教训：改「全站总数」这种被多处引用的数字，要把 `verify.mjs` 和所有 `test-*.cjs` 一起 grep 同步，别只改校验脚本。
+
 ### fix(notes)：删 GitHub 授权 issue 即失去授权（2026-12-13 · 提交 `7dd5a9f`）
 
 - 站长定规：授权 issue 不能删，删了就失去授权，写死到代码并给 APP 警告。

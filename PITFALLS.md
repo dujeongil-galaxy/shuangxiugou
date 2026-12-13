@@ -1,3 +1,7 @@
+## 零之前之十九、全站总数被多处硬编码时，改一处不算改完：CI 静默爆红（2026-12-13）
+
+`index.html` 的 `data-ev-total` 是「被多处引用的全站数字」：`verify.mjs` 里有三处断言、`test-chabupu-note.cjs` 里还有一处。提交 `96a77c67` 把 581 改成 580，只同步了 `verify.mjs`，漏了茶瀑布测试——本地 verify 全绿、推上去 CI 的 pinyin job 却红，而且红的是「公示区总数」这种看起来无关紧要的断言，容易误判成测试写错。经验：① 改这类共享数字先 `grep -rn "旧数字" scripts/ index.html` 列出全部引用点，逐个改；② CI 红了先看具体失败步骤（GitHub Actions 页面 step 级结论 + 本地逐条跑 workflow 里的测试命令），别凭印象猜；③ 本地全量 verify 绿 ≠ CI 绿——CI 还跑一批 verify 之外的 `test-*.cjs`，这些也要本地过一遍才能推。本次修法：`test-chabupu-note.cjs` 的 581→580，茶瀑布测试 27 项、verify 2834 项全绿后提交。
+
 ## 零之前之十八、授权挂在 GitHub issue 上时，别忘了处理 deleted：删了 issue 授权还留着（2026-12-13）
 
 把「放权/撤权」完全交给 GitHub Webhook 时，容易只盯 `labeled`/`unlabeled` 这对开关，漏掉 `deleted`。本次 `handleNotesWebhook` 就只认打标签/去标签，`action === 'deleted'` 直接 ignored——结果站长把授权 issue 删了，KV 里 `notes:allow:<uid>=1` 原封不动，APP 照旧能解密。经验：① 只要「某个外部对象是授权的载体」，就要问「这个对象被删了怎么办」，把 create/update/delete 三类事件都过一遍；② `deleted` 事件**没有 label 字段**，撤销逻辑必须放在 label 判断之前，否则会被 `ignored-label` 挡掉，写了也白写；③ 光靠 Webhook 不够，服务端状态接口要再兜一道——按存下的对象号实时查存在性，404 才撤销，网络故障/401/500 一律不撤（否则 GitHub 抖一下就把合法用户锁门外）；④ 前端要有显式规则提示，写死「删对象=失授权」，否则用户不知情。测试要覆盖：撤销生效、无 uid 的无关对象被删不误伤、签名错不撤销、404 撤销、200 保持、网络故障不撤销六个面。本次 Worker 单测 35→44、verify §82a–§82e、部署+同证书重签 APK 一条龙。
