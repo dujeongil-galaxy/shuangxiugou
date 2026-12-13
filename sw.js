@@ -27,7 +27,7 @@
  *     让新 SW 尽快接管；页面侧监听 controllerchange 自动刷新一次以用上新版本。
  */
 
-const NAV_CACHE = 'sxg-nav-v2';
+const NAV_CACHE = 'sxg-nav-v3';
 const STATIC_CACHE = 'sxg-static-v2';
 
 self.addEventListener('install', function () {

@@ -11178,7 +11178,7 @@
       // 测试与正常浏览（sessionStorage 仍防更新场景下的刷新死循环）。
       var hadController = !!navigator.serviceWorker.controller;
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('./sw.js?v=2').catch(function (e) {
+        navigator.serviceWorker.register('./sw.js?v=3').catch(function (e) {
           console.warn('[sw] 注册失败（不影响站点正常访问）：', e);
         });
       });
