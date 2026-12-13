@@ -11218,11 +11218,17 @@
   try{
     var a=new Audio('assets/kinrou-bgm.mp3');
     a.loop=true;a.volume=0.6;a.preload='auto';
-    var kick=function(){a.play().catch(function(){})};
-    a.play().catch(function(){
-      ['pointerdown','touchstart','keydown'].forEach(function(ev){
-        document.addEventListener(ev,kick,{once:true,passive:true});
-      });
+    var started=false;
+    var kick=function(){
+      if(started)return; started=true;
+      a.play().catch(function(){});
+    };
+    a.play().then(function(){started=true}).catch(function(){
+      var evs=['pointerdown','mousedown','touchstart','keydown','click'];
+      for(var i=0;i<evs.length;i++){
+        document.addEventListener(evs[i],kick,{capture:true,passive:true});
+        window.addEventListener(evs[i],kick,{capture:true,passive:true});
+      }
     });
   }catch(e){}
 })();
