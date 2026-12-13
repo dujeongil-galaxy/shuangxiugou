@@ -1,4 +1,4 @@
-### feat(notes-app)：八项安全加固温和实现（2026-12-13 · 提交 `9c7c14b9`）
+### feat(notes-app)：八项安全加固温和实现（2026-12-13 · 提交 `c39f1a6e`）
 
 - 站长要求把防截屏、防录屏、防投屏、证书绑定、完整性校验、反调试、界面水印、逐帧动态水印八项全做；与 12-12「只做四项、禁暴力拦截」旧口径冲突，按新决定落地为温和版：只读判断 + 声明式配置，命中走原生拒绝页，不 hook、不杀进程、不注册截屏回调、不弹 Dialog。
 - `MainActivity.java`：`FLAG_SECURE` 系统层挡截屏/录屏；`MediaRouter` 只读查外部路由判投屏；`onReceivedSslError()` 只计数不阻断；签名证书 SHA-256 与基线比对；`Debug.isDebuggerConnected()` + `TracerPid` 只读反调试。新增 `network_security_config.xml`，对 Worker 域名配置多级 Let’s Encrypt CA SPKI pin（≥3 个），避免只 pin 叶子证书后续期断连。
