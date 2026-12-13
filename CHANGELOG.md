@@ -1,4 +1,4 @@
-### feat(notes-app)：预留 APP 启动更新公告——日后强制升级只改服务端、不重装（2026-12-13 · 提交 `3eaa6d3`）
+### feat(notes-app)：预留 APP 启动更新公告——日后强制升级只改服务端、不重装（2026-12-13 · 提交 `f8c6efe`）
 
 - 站长需求：现在拿不到授权没关系，但要提前预留一段代码，方便之后在 APP 端直接弹更新提示；且以后再要锁旧版时，不必再挨个重装用户手机上的包。
 - 服务端 `ai-worker/src/worker.js`：新增 `NOTES_APP_UPDATE`（`enabled:false`、`minVersion:'2.0.1'`、title/body 文案），`/api/capabilities` 下发 `appUpdate` 字段。默认关闭，当前线上行为不变。日后强制升级只改这里一处 + `wrangler deploy`，已装新包的 APP 就会在打开时收到公告。
