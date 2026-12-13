@@ -11223,7 +11223,7 @@
 (function(){
   try{
     if(window.__sxgBgm&&!window.__sxgBgm.src)return;
-    var isMobile=true;
+    var isMobile=window.matchMedia('(max-width: 768px)').matches||/Mobi|Android|iPhone/i.test(navigator.userAgent);
     if(!window.__sxgBgm){
       var a=new Audio('assets/kinrou-bgm.mp3');
       a.loop=true;a.volume=0.6;a.preload='auto';
