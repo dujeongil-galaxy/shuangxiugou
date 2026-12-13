@@ -73,6 +73,10 @@
       card.appendChild(badge);
       card.appendChild(h);
       card.appendChild(p1);
+      var upd = document.createElement('p');
+      upd.textContent = '进度说明：随笔正在收尾打磨，接下来休整一周，12 月 22 日起恢复开发，年内一定开放。';
+      upd.style.cssText = 'margin:.2rem 0 .8rem;font-size:.88rem;color:#0f766e;font-weight:600';
+      card.appendChild(upd);
       card.appendChild(p2);
       card.appendChild(p3);
       card.appendChild(note);

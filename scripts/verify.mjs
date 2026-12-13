@@ -2398,7 +2398,7 @@ if (exists('notes.html')) {
   //     站长铁律：未经当次明确同意，任何 AI 不得自主上传 .apk / 公开下载入口。
   {
     const mg = exists('notes-mobile-guard.js') ? read('notes-mobile-guard.js') : '';
-    check(nt.includes('<script src="./notes-mobile-guard.js?v=3"></script>')
+    check(nt.includes('<script src="./notes-mobile-guard.js?v=4"></script>')
       && mg.includes('window.__SXG_NATIVE_APP__ === true') && mg.includes('return'),
       'notes 总闸：notes.html 挂 notes-mobile-guard.js?v=3，脚本认 APP 标记放行',
       '未挂脚本或版本没升 → 访客吃旧缓存 / APP 内也打不开');
