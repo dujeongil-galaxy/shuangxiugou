@@ -1,3 +1,7 @@
+## 零之前之十七、APP 内置页别从生成器旧模板重打包：功能会倒退（2026-12-13）
+
+站长桌面已装的 APK 内置页比仓库生成器模板新：APK 有"滚动提示"（scrollCue），生成器旧模板没有；两页密文 PAYLOAD 的 SHA 一致，但周边 UI 已漂移。若直接改生成器重新打包、又不把 APK 较新的功能补回，用户会感觉"更新后功能反而少了"。本次先把 scrollCue 样式/按钮/JS 补回生成器，再叠加三处新改动，产物与 APK 基准对齐。经验：生成物（assets/notes.html）被 gitignore、不在仓库里，就成了"看不见的基准"——改生成器前必须先从真机 APK 抽出 assets 逐行 diff，确认没有生成器缺失的新功能。另一个坑：APK 原包用 Android 默认 debug.keystore 签名（C=US/O=Android/CN=Android Debug，指纹 79:5C:2E:78:...），gradle 打出的 app-release-unsigned.apk 装不上，必须 zipalign 后用同一 debug keystore 重签才能覆盖安装；签名不一致会 INSTALL_FAILED_UPDATE_INCOMPATIBLE。第三处：APP 内 WebView 外链 fail-closed 白名单，加新外链要同时改生成器 allowedHosts、MainActivity 精确前缀、verify 断言三处，漏一处要么打包中止、要么链接点了没反应。
+
 ## 零之前之十六、前后端字段 plural/singular 漂移：静态测试全绿也会漏（2026-12-13）
 
 Notes 授权申请的 APP 端上报 `mbtiShots` 数组与观点勾选，Worker 却只读 `mbtiShot` 单数字段，结果 issue 永远建不出来；因为单测只按旧字段构造请求，27 项全绿也照样漏。同类第二处：建 issue 的正文写 `- uid: 12345`（冒号后有空格），Webhook 正则 `uid:(\d+)` 不容忍空白，approved 标签点了也没用。经验：凡前后端分离且 APP 资产是生成物，必须让测试同时覆盖「真实产物实际发出的字段形状」而不是只用服务端期望的形状造桩；正则解析自家生成的文本要做往返测试（生成 → 解析 → 同一 uid）。本次把生成器、Worker、单测、verify 的 §81 断言一起改，并做故障注入（回退单数字段/旧正则即判红）。另一个坑：已授权账号会命中 `/notes/apply` 的 approved 短路，不建 issue 也不走截图校验，所以复测前必须先清服务端 allow KV，否则会误判为「修复没生效」。

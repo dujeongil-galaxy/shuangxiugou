@@ -1,3 +1,11 @@
+### feat(notes-app)：第②步 MBTI 链接 + 已申请跳过上传 + 检测统一到第③步（2026-12-13 · 提交 `7b1da37`）
+
+- 站长真机复测后提三点：① 已申请/已授权的用户每次进来仍被要求重传截图；② 底部又出现一个灰按钮做检测，和第③步「检查授权状态」重复；③ 第②步「MBTI 64 人格测试」超链接没了。
+- 改法：① 登录拿到 sat 后 `probeApplied()` 查 `/notes/status`，有 issue/approved 就隐藏第②步上传区、提示直接去第③步；② 检测统一到第③步 `checkStatus()`，通过后才把底部按钮置绿，`onEnter()` 只凭内存 key 解密、不再自己检测（重进内存清空仍必须重测，防取消 Star 放行）；③ 第②步加回 toolxq MBTI 链接，配套 MainActivity 白名单放行该精确前缀（fail-closed 保留，其余外链仍拦）。
+- 顺带把 APK 内置页较新的「滚动提示」补回生成器（APK 有、生成器旧模板缺），避免重打包功能倒退。
+- 验证：全量 verify 2829 项全绿（新增 MBTI 白名单故障注入、onEnter 不检测、已申请跳过上传三处守护）；产物脚本 `node --check` 通过；release APK 用原 debug.keystore 同证书重签（可覆盖安装），桌面包已替换。密文正文三处 SHA 一致，未倒退。
+- 交付：`C:/Users/dujeo/Desktop/shuangxiugou-notes.apk`（旧包备份 `D:/WorkBuddy-Cache/tmp/shuangxiugou-notes-BEFORE-20261213.apk`）；需真机卸载/覆盖后复测。
+
 ### fix(notes)：申请上传字段对齐 APP，修复 issue 建不出与 approved 放权失效（2026-12-13 · 提交 `297ced6c`）
 
 - 站长用自己账号在 JJGO APK 申请授权：截图未进 Issues，账号却已授权可直接读正文，复测不到待审核流程。
