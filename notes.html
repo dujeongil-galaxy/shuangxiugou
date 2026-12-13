@@ -298,10 +298,10 @@
 </style>
 <!-- 微信 / QQ / QQ 浏览器 UA 硬拦截：全站无例外，notes.html 自 2026-11-19 起同样纳入。
      同步引入（无 defer/async），命中 UA 时先于正文解析隐藏页面内容。 -->
-<script src="./ua-guard.js?v=23"></script>
+<script src="https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/ua-guard.js"></script>
 <!-- 移动端 / 鸿蒙硬拦截（2026-12-11）：随笔改 Android APP 专用，网页仅 PC 可看。
      APP 内置版注入 __SXG_NATIVE_APP__ 标记后自动放行。 -->
-<script src="./notes-mobile-guard.js?v=3"></script>
+<script src="https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/notes-mobile-guard.js"></script>
 </head>
 <body>
 <div class="box">
@@ -382,7 +382,7 @@
 
 <!-- 返回顶部：本页解锁后正文很长，滚到底需要一键回顶。
      随笔页没有首页那条吸底广告，data-bottom="28" 覆盖掉 96px 的避让高度。 -->
-<script src="./top-button.js?v=2" data-bottom="28"></script>
+<script src="https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/top-button.js" data-bottom="28"></script>
 
 <script>
   // 正文是密文，密码不进 URL、不进 localStorage，仅在内存里解开一次。
@@ -485,7 +485,7 @@
   })();
 </script>
 
-<script defer src="./ai-link.js?v=4"></script>
+<script defer src="https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/ai-link.js"></script>
 <!-- 2026-12-11：网页端防搬运锁已全部移除。系统级截图/OCR 网页拦不住，
      随笔改为 Android APP 专用（FLAG_SECURE 真禁截屏），网页版只留隐藏入口供站长自查。 -->
 <!-- SRC-BTN:START -->
