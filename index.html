@@ -11253,6 +11253,7 @@
     }
     document.addEventListener('visibilitychange',function(){if(started)kick()},{capture:true});
     var mount=function(){
+      if(!isMobile)return;
       if(document.getElementById('sxg-bgm-btn'))return;
       btn=document.createElement('button');
       btn.id='sxg-bgm-btn';
