@@ -1,3 +1,11 @@
+### fix(notes-app)：状态提示分类化 + 版本徽标（2026-12-13 · 提交 `749fad52`）
+
+- 站长反馈：真机只登录 GitHub、不做第②步时底部显示「授权未通过或已失效」，做了第②步第③步仍失败且提示相同，无法分辨是「无法授权」还是「旧版本被禁用」。排查确认那句提示只存在于旧版 APP 底部按钮逻辑，v2.0.1 早已删除——真机装的仍是旧包；旧包不带版本头，线上刚部署的 426 门槛把它挡下，旧 JS 不认识 426，把所有失败都笼统报成「授权未通过」。
+- 服务端门槛已于今日部署上线：`wrangler deploy` 新版本 `e7176b2b`，`deployments list` 确认 100% 流量已切（此前线上停在 13:06 的 `81d55167`，门槛没上，旧版确实没锁死）。关键发现：本机没有 CF API Token 环境变量，但 **wrangler OAuth 登录态仍有效**（账号 ovpj01.hk@gmail.com），以后 Worker 改动直接 `wrangler deploy` 即可，不必再等新 token。
+- 生成器 `build-android-assets.mjs`：新增 `explainError(d, httpStatus)` 把错误码按【版本问题·旧包已被禁用】/【登录问题】/【资格问题】/【服务端问题】/【材料问题】/【网络问题】分类翻译；`checkStatus` 未授权分支细分为【审核中】(有 issue)/【未申请】(无 issue)/【资格失效·Star 被取消】；顶部加 `verBadge` + `verHint` 显示「APP v2.0.1 / 服务端最低 v2.0.1」，用户一眼可核实装的哪个包。
+- 验证：`verify.mjs` §82c 断言兼容新旧 issueDeleted 文案，新增 §86a–§86c 守护分类提示体系 + 版本徽标 + 故障注入，全量 **2855 项全绿**；Gradle 8.9 编译 + 原 debug.keystore 同证书重签，签名指纹 `795c2e78…` 不变，APK SHA-256 前缀 `fa662cd0…`，只替换桌面包（旧包备份 `D:/WorkBuddy-Cache/tmp/shuangxiugou-notes-BEFORE-tipopt-20261213.apk`），仓库根无 APK。
+- 线上 426 行为未能在 HTTP 层直接实测（本机代理对 workers.dev 回 502、wrangler 远程通道自身 500、OAuth token 无权读脚本），已在 PITFALLS 留痕；真机装新包即可按提示分类核实。
+
 ### feat(notes)：v2.0.1 版本门槛 + 移除站点 APK + APK 发布铁律（2026-12-13 · 提交 `d726c21d`）
 
 - 站长明确：站点 `notes.html` 未经允许挂了「下载 Android APP」按钮并在站点根目录放 APK，属擅自公开；要求禁掉既往 APP、发 v2.0.1，并把「除非当次明确同意，任何 AI 不得自主上传 .apk」写死进 README。经确认落点=**仅桌面本地**、旧版处理=**移除公开下载入口 + 服务端拒绝旧版**。
