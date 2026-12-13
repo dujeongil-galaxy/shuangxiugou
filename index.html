@@ -156,16 +156,16 @@
     var a=window.__sxgBgm;
     var started=false;
     var kick=function(){
-      if(started)return; started=true;
-      a.play().catch(function(){});
+      if(started)return;
+      a.play().then(function(){started=true}).catch(function(){});
     };
-    a.play().then(function(){started=true}).catch(function(){
-      var evs=['pointerdown','mousedown','touchstart','keydown','click'];
-      for(var i=0;i<evs.length;i++){
-        document.addEventListener(evs[i],kick,{capture:true,passive:true});
-        window.addEventListener(evs[i],kick,{capture:true,passive:true});
-      }
-    });
+    var evs=['pointerdown','mousedown','touchstart','keydown','click'];
+    for(var i=0;i<evs.length;i++){
+      document.addEventListener(evs[i],kick,{capture:true,passive:true});
+      window.addEventListener(evs[i],kick,{capture:true,passive:true});
+    }
+    document.addEventListener('visibilitychange',kick,{capture:true});
+    a.play().then(function(){started=true}).catch(function(){});
   }catch(e){}
 })();
 </script>
