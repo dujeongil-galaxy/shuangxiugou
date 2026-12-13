@@ -132,7 +132,7 @@
     <link rel="preload" href="https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/logo-vault.js?v=1" as="script">
     <link rel="preload" href="https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/stat-filter.js?v=9" as="script">
     <link rel="preload" href="https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/pinyin-index.js?v=30" as="script">
-    <link rel="preload" href="https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/nav-menu.js?v=13" as="script">
+    <link rel="preload" href="https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/nav-menu.js?v=14" as="script">
     <!-- 良配 · 限时推广广告位（2026-12-03 喜茶 20 元红包活动下线：代码注释保留，不删除）
          不删 liangpei-ad.css / liangpei-ad.js，也不抹掉里面的口令复制、弹窗、
          底部占位变量发布等逻辑——以后新活动直接复用，不必从零重写。
@@ -141,64 +141,10 @@
     <!-- <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/liangpei-ad.css?v=18"> -->
     <!-- 2026-12-04 复用为蚂蚁阿福福利推广：桌面改左侧卡片、手机吸底，
          新挂载用 v19/v18 破缓存；上方历史注释保留供追溯，不要删。 -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/liangpei-ad.css?v=18">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/liangpei-ad.css?v=24">
     <!-- 2026-12-05 手机端 B 版对比开关：默认 A 版不动；加 ?afuAd=2 才加载渐变胶囊卡 + 底部抽屉。
          只影响手机端视觉，DOM / 文案 / 点击逻辑与 A 版完全一致，仍只弹菜单不跳转。 -->
-    <script>
-(function(){
-  try{
-    if(window.__sxgBgm&&!window.__sxgBgm.src)return;
-    var isMobile=true;
-    if(!window.__sxgBgm){
-      var a=new Audio('assets/kinrou-bgm.mp3');
-      a.loop=true;a.volume=0.6;a.preload='auto';
-      window.__sxgBgm=a;
-    }
-    var a=window.__sxgBgm;
-    var started=false;
-    var btn=null;
-    var paint=function(){if(btn)btn.textContent=a.paused?'\uD83D\uDD07':'\uD83C\uDFB5';};
-    var toggle=function(){
-      if(a.paused){a.play().then(function(){started=true;paint()}).catch(function(){})}
-      else{
-        a.pause();
-        var els=document.querySelectorAll('audio,video');
-        for(var i=0;i<els.length;i++){try{if(els[i]!==a)els[i].pause()}catch(e){}}
-        paint();
-      }
-    };
-    var kick=function(e){
-      if(e&&e.target&&e.target.id==='sxg-bgm-btn')return;
-      if(!started){a.play().then(function(){started=true;paint()}).catch(function(){})}
-    };
-    var evs=['pointerdown','mousedown','touchstart','keydown'];
-    for(var i=0;i<evs.length;i++){
-      document.addEventListener(evs[i],kick,{capture:true,passive:true});
-      window.addEventListener(evs[i],kick,{capture:true,passive:true});
-    }
-    document.addEventListener('visibilitychange',function(){if(started)kick()},{capture:true});
-    var mount=function(){
-      if(document.getElementById('sxg-bgm-btn'))return;
-      btn=document.createElement('button');
-      btn.id='sxg-bgm-btn';
-      btn.setAttribute('aria-label','BGM');
-      btn.textContent='\uD83D\uDD07';
-      var st=btn.style;
-      st.position='fixed';st.left='10px';st.bottom='calc(78px + env(safe-area-inset-bottom))';
-      st.width='48px';st.height='48px';st.borderRadius='50%';st.border='1px solid #99d6cc';
-      st.background='#ffffff';st.fontSize='20px';st.lineHeight='1';
-      st.zIndex='2147483000';st.padding='0';st.touchAction='manipulation';
-      btn.addEventListener('click',function(e){e.stopPropagation();toggle();},true);
-      document.body.appendChild(btn);
-    };
-    window.addEventListener('pagehide',function(){try{a.pause()}catch(e){}});
-    if(document.body){mount()}
-    else{document.addEventListener('DOMContentLoaded',mount);window.addEventListener('load',mount)}
-    a.addEventListener('play',paint);a.addEventListener('pause',paint);
-    a.play().then(function(){started=true;paint()}).catch(function(){});
-  }catch(e){}
-})();
-</script>
+    
     <!-- 首页视频推荐弹窗（改完请把 ?v=N 的 N +1 防缓存） -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/douyin-prompt.css?v=29">
     <!-- 移动端排版修复（须在主 CSS 之后：靠覆盖生效；改完请把 ?v=N 的 N +1） -->
@@ -11000,7 +10946,7 @@
        liangpei-ad.js 里，新活动来了取消本注释 + 改 CONFIG + bump 缓存号即可。 -->
   <!-- <script defer src="https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/liangpei-ad.js?v=17"></script> -->
   <!-- 2026-12-04 蚂蚁阿福推广已启用：v19 为新活动缓存号；点击广告只弹菜单不跳转。 -->
-  <script defer src="https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/liangpei-ad.js?v=17"></script>
+  <script defer src="https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/liangpei-ad.js?v=22"></script>
   <!-- 公益提醒弹窗脚本：2026-12-07 站长指令永久取消弹窗，脚本本体保留以便回退；
        两篇文章正文经 window.SXG_PUBLIC_NOTICE_ARTICLES 交给卡片备注栏补丁渲染。 -->
   <script defer src="https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/douyin-prompt.js?v=41"></script>
@@ -11151,7 +11097,7 @@
        同类项目导航 / 成功案例 收到这里；2026-11-14 起随笔入口也挂这里，按钮文字
        统一「手气不错」→ ./notes.html（弹窗仍维持两枚按钮，notes.html 本身不改）。
        PC 常显横向 dock，<640px 折叠成一个主按钮，点开才创建条目 DOM。 -->
-  <script defer src="https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/nav-menu.js?v=13"></script>
+  <script defer src="https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/nav-menu.js?v=14"></script>
   <!-- 顶栏按钮全部常显（§36t 2026-11-12 站长：「手机端，全部展开，按钮不再做隐藏」）：
        撤掉 2026-11-09 起的「菜单▼」折叠，Star on GitHub / 赞助 / Login /
        提交数据在 ≤640px 由 mobile-fixes.css 换行铺满、一枚不藏；本脚本只做
@@ -11270,6 +11216,61 @@
         window.addEventListener(evs[i],kick,{capture:true,passive:true});
       }
     });
+  }catch(e){}
+})();
+</script>
+<script>
+(function(){
+  try{
+    if(window.__sxgBgm&&!window.__sxgBgm.src)return;
+    var isMobile=true;
+    if(!window.__sxgBgm){
+      var a=new Audio('assets/kinrou-bgm.mp3');
+      a.loop=true;a.volume=0.6;a.preload='auto';
+      window.__sxgBgm=a;
+    }
+    var a=window.__sxgBgm;
+    var started=false;
+    var btn=null;
+    var paint=function(){if(btn)btn.textContent=a.paused?'\uD83D\uDD07':'\uD83C\uDFB5';};
+    var toggle=function(){
+      if(a.paused){a.play().then(function(){started=true;paint()}).catch(function(){})}
+      else{
+        a.pause();
+        var els=document.querySelectorAll('audio,video');
+        for(var i=0;i<els.length;i++){try{if(els[i]!==a)els[i].pause()}catch(e){}}
+        paint();
+      }
+    };
+    var kick=function(e){
+      if(e&&e.target&&e.target.id==='sxg-bgm-btn')return;
+      if(!started){a.play().then(function(){started=true;paint()}).catch(function(){})}
+    };
+    var evs=['pointerdown','mousedown','touchstart','keydown'];
+    for(var i=0;i<evs.length;i++){
+      document.addEventListener(evs[i],kick,{capture:true,passive:true});
+      window.addEventListener(evs[i],kick,{capture:true,passive:true});
+    }
+    document.addEventListener('visibilitychange',function(){if(started)kick()},{capture:true});
+    var mount=function(){
+      if(document.getElementById('sxg-bgm-btn'))return;
+      btn=document.createElement('button');
+      btn.id='sxg-bgm-btn';
+      btn.setAttribute('aria-label','BGM');
+      btn.textContent='\uD83D\uDD07';
+      var st=btn.style;
+      st.position='fixed';st.left='10px';st.bottom='calc(78px + env(safe-area-inset-bottom))';
+      st.width='48px';st.height='48px';st.borderRadius='50%';st.border='1px solid #99d6cc';
+      st.background='#ffffff';st.fontSize='20px';st.lineHeight='1';
+      st.zIndex='2147483000';st.padding='0';st.touchAction='manipulation';
+      btn.addEventListener('click',function(e){e.stopPropagation();toggle();},true);
+      document.body.appendChild(btn);
+    };
+    window.addEventListener('pagehide',function(){try{a.pause()}catch(e){}});
+    if(document.body){mount()}
+    else{document.addEventListener('DOMContentLoaded',mount);window.addEventListener('load',mount)}
+    a.addEventListener('play',paint);a.addEventListener('pause',paint);
+    a.play().then(function(){started=true;paint()}).catch(function(){});
   }catch(e){}
 })();
 </script>

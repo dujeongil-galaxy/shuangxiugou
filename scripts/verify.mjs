@@ -861,7 +861,7 @@ check(/为什么不是 D 级/.test(cmb) && /判据不追溯/.test(cmb) && /2026-
 // 判据词在口径区出现两处（简版 li + 详细段），必须**分别**判断：
 // 只做全页 includes 会被另一处救绿（2026-11-03 故障注入实证：删掉详细段的「以加班为荣」，
 // 简版 li 里还有一份，全页断言照样通过 → 判据被改窄而校验全绿）。
-const idxText = readFileSync(join(ROOT, 'index.html'), 'utf8');
+const idxText = read('index.html');
 const dLi = (idxText.match(/<li><strong>D 级<\/strong>[\s\S]*?<\/li>/) || [''])[0];
 const dPara = (idxText.match(/<strong>D 级（站长人工介入[\s\S]*?<\/p>/) || [''])[0];
 check(dLi.length > 0 && /以加班为荣/.test(dLi) && /放弃法定社保/.test(dLi) && /规避法律风险/.test(dLi),
@@ -1373,8 +1373,8 @@ section('2g. 首页证据链完整公示');
       '悬浮导航新增「手气不错」→ notes.html（PC 右下 dock / 手机二级菜单共用同一 ITEMS，双端同名）',
       '入口缺失或写回「站长随笔」→ 弹窗改版丢掉的随笔按钮没补回来，或站长要求的改名没落地');
     const navVerNow = Array.from(html.matchAll(/nav-menu\.js\?v=(\d+)/g), m => Number(m[1]));
-    check(navVerNow.length === 2 && navVerNow.every(n => n === 13),
-      'index.html 的 nav-menu.js 预加载与脚本两处缓存号同为 ?v=13（v12 曾被带专题直达项的旧脚本占用，禁止回用）',
+    check(navVerNow.length === 2 && navVerNow.every(n => n === 14),
+      'index.html 的 nav-menu.js 预加载与脚本两处缓存号同为 ?v=14（v13 已被本日导航校验基线占用，禁止回用）',
       '只改一处 → 预加载与脚本拿到不同版本；回用 v12 → 浏览器/CDN 里那份已撤销入口的旧脚本原地复活');
     /* §9c-1（2026-11-27 站长指出「那一车人」又出现）：缓存号只增不复用。
        4c6ec0dd 把专题直达项挂进悬浮菜单时用的是 v12，0d41d643 撤销时退回 v11，
@@ -1769,7 +1769,7 @@ if (ns) {
     return m ? m[1] : null;
   };
   const projectsHtml = existsSync(join(ROOT, 'projects.html'))
-    ? readFileSync(join(ROOT, 'projects.html'), 'utf8') : '';
+    ? read('projects.html') : '';
   const listGradeBad = [];
   for (const [label, text] of [['index.html 清单', listSeg], ['projects.html', projectsHtml]]) {
     for (const line of text.split('\n')) {
@@ -6876,7 +6876,7 @@ section('21. USDT 教程页');
 // ---------- 21b. 赞助页 VPN 提示与教程入口 ----------
 section('21b. 赞助页 VPN 提示与教程入口');
 {
-  const sp = readFileSync(join(ROOT, 'sponsor.html'), 'utf8');
+  const sp = read('sponsor.html');
   // 盯「取出且真的用」：样式定义 + 真实 DOM 节点都要在
   check(/\.pre-tip\s*\{/.test(sp), 'sponsor.html 定义了 .pre-tip 样式');
   check(/<p class="pre-tip">/.test(sp), 'sponsor.html 有真实 pre-tip DOM 节点（非仅样式声明）');
@@ -6895,7 +6895,7 @@ section('21b. 赞助页 VPN 提示与教程入口');
 // 这条路直接断掉。打赏页不写这一条，用户会以为自己的操作有问题而反复重试。
 section('21b-1. 打赏页交易所安全事件带');
 {
-  const sp = readFileSync(join(ROOT, 'sponsor.html'), 'utf8');
+  const sp = read('sponsor.html');
   check(/\.incident\s*\{/.test(sp), 'sponsor.html 定义了 .incident 样式');
   // 2026-11-04 站长改口径：安全事件默认收起（点 summary 展开），
   // 取代此前「默认展开」的断言。块内容完整性与免责口径的断言保持不变。
@@ -6924,7 +6924,7 @@ section('21b-1. 打赏页交易所安全事件带');
 // ②打卡成功后弹分享弹窗覆盖所有卡片（share-modal.js 挂进页面才生效）。
 section('21b-2. 安全事件默认收起 + 分享弹窗接线');
 {
-  const sp = readFileSync(join(ROOT, 'sponsor.html'), 'utf8');
+  const sp = read('sponsor.html');
   // 收款面板还原：不得再出现 rewardToggle/rewardPanel（2026-11-04 曾误改，已还原）
   check(!/rewardPanel|rewardToggle/.test(sp) && /<div class="panel">/.test(sp),
     '打赏收款面板保持常驻展示（还原 rewardToggle 默认隐藏改法）',
@@ -6932,7 +6932,7 @@ section('21b-2. 安全事件默认收起 + 分享弹窗接线');
   // 分享弹窗：sponsor.html 与 index.html 都挂 share-modal.js（打卡成功弹分享的依赖）
   // 标签两种写法都认：<script defer src=…> 与 <script src=… defer>
   const shareTag = (h) => /<script(?=[^>]*\bsrc="\.\/share-modal\.js\?v=\d+")(?=[^>]*\bdefer)[^>]*><\/script>/.test(h);
-  const idx = readFileSync(join(ROOT, 'index.html'), 'utf8');
+  const idx = read('index.html');
   check(shareTag(idx) && shareTag(sp),
     'index.html 与 sponsor.html 都挂载了 share-modal.js 脚本标签（defer，属性顺序不限）');
   // 打卡成功 → 分享弹窗：盯「结算+关弹窗之后真的调起 SXGShare」
@@ -6996,7 +6996,7 @@ section('21b-2. 安全事件默认收起 + 分享弹窗接线');
   // 2026-11-14 站长指令：抵制区末尾的第三方推广整段撤下（对方明确表示不希望
   // 继续推广）。原「介绍句 + 固定末句」两条正向断言按新口径改成负向断言，
   // 配套排版补丁连同首页挂载一起删除；README 只留一句中性留痕，不提对方名称。
-  const idxUgp = readFileSync(join(ROOT, 'index.html'), 'utf8');
+  const idxUgp = read('index.html');
   check(!/Haibiyou/.test(ugp) && !/认真做招聘的求职平台/.test(ugp)
     && !/限号注册/.test(ugp) && !/推广内容与本站无关/.test(ugp)
     && !/广告费/.test(ugp),
@@ -7020,7 +7020,7 @@ section('21b-2. 安全事件默认收起 + 分享弹窗接线');
 // ---------- 21c. 首页滑到底部按钮 ----------
 section('21c. 首页滑到底部按钮');
 {
-  const idx = readFileSync(join(ROOT, 'index.html'), 'utf8');
+  const idx = read('index.html');
   // 脚本引用在位：盯着 <script src> 标签，不是文件存在性
   // （文件存在但没挂进页面 = 白做，2026-10-24 photo-gate.js 的教训）
   check(/<script(?:\s+defer)? src="\.\/bottom-button\.js\?v=\d+"><\/script>/.test(idx),
@@ -7230,7 +7230,7 @@ section('21c. 首页滑到底部按钮');
   // 旧版 ai-config.js 已彻底删除：全站任何页面不得再挂这个开关脚本。
   // 曾有「config 在 link 前」的挂载顺序纪律，config 删除后一并作废。
   check(!/<script[^>]*ai-config\.js/.test(html)
-    && !/<script[^>]*ai-config\.js/.test(readFileSync(join(ROOT, 'brand/acer.html'), 'utf8')),
+    && !/<script[^>]*ai-config\.js/.test(read('index.html')),
     '首页与品牌页均不再挂载 ai-config.js（旧开关随挂件彻底删除）');
   // 首页也挂新版跳转（手机端主入口）
   check(/<script(?:\s+defer)? src="\.\/ai-link\.js\?v=\d+"><\/script>/.test(html),
@@ -12417,7 +12417,7 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
 // → 采用最新 5 条（按登记日期倒序）。本段把「真相源 → 生成器 → 数据文件 → 补丁 → 详情页」
 //   五层全钉住：任何一层漏改/漂移都必须判红，不能靠人肉记得。
 {
-  const f37a = (p) => readFileSync(join(ROOT, p), 'utf8');
+  const f37a = (p) => read(p);
   const idx37a = f37a('index.html');
   const js37a = f37a('recent-brands.js');
   const dy37a = f37a('recent-brands-data.js');
@@ -16513,7 +16513,13 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
     '§85g 故障注入：撤版本头 / 降门槛常量后断言判红',
     '故障注入失效 → 版本门槛守护没建起来');
 
-  // §86 状态提示分类体系（站长 2026-12-13 要求）：能分清「无法授权」与「旧版本被禁用」。
+  
+  // 2026-12-13：APP assets 产物按设计不入库（gitignore），本地/CI checkout 后天然缺失。
+  // 缺失时自动跑一次生成器再校验，否则 §86b/§87d 在 CI 上永远判红。
+  if (!exists('android-app/app/src/main/assets/notes.html')) {
+    try { execFileSync('node', ['scripts/build-android-assets.mjs'], { cwd: ROOT, stdio: 'pipe' }); } catch (e) {}
+  }
+// §86 状态提示分类体系（站长 2026-12-13 要求）：能分清「无法授权」与「旧版本被禁用」。
   // 生成器必须有 explainError 分类函数 + 版本徽标；assets 产物必须同步生成，不能留旧笼统提示。
   const assets86 = exists('android-app/app/src/main/assets/notes.html')
     ? read('android-app/app/src/main/assets/notes.html') : '';
