@@ -16403,6 +16403,44 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
     '故障注入失效 → 八项加固守护没建起来');
 }
 
+// ---------- §84 观点选择后的补充留言：APP → Worker → Issue 闭环 ----------
+{
+  const gen84 = read('scripts/build-android-assets.mjs');
+  const w84 = read('ai-worker/src/worker.js');
+  const t84 = read('scripts/test-notes-auth-worker.cjs');
+
+  const genOk84 = gen84.includes('id="reviewMessage"')
+    && /placeholder="为什么选择同意或不同意上述观点？[^"]*对站长或审核/.test(gen84)
+    && gen84.includes("document.getElementById('reviewMessage').value")
+    && gen84.includes('reviewMessage: reviewMessage');
+  check(genOk84,
+    '§84a APP 观点选择最后一项后加灰色占位补充留言框，提交时上报 reviewMessage',
+    '删输入框或不上报 → 用户对审核想说的话到不了 issue');
+
+  const issueLine84 = "`- 补充留言: ${reviewMessage || '（未填）'}`";
+  const wOk84 = w84.includes('function cleanReviewMessage')
+    && w84.includes('cleanReviewMessage(body.reviewMessage)')
+    && w84.includes(issueLine84)
+    && w84.includes('.replace(/\\s+/g, \' \')')
+    && w84.includes('.slice(0, 500)');
+  check(wOk84
+    && t84.includes('补充留言写进 issue 正文并压成单行')
+    && t84.includes('500 字截断，不伪造额外 uid 行'),
+  '§84b Worker 清洗留言（单行/500 字）并写入 issue，单测覆盖不伪造 uid',
+    '缺清洗 → 换行可伪造 uid 干扰 Webhook；缺写入 → 留言收不到');
+
+  const badGen84 = gen84.replace('id="reviewMessage"', 'id="reviewGone"')
+    .replace('reviewMessage: reviewMessage', 'reviewMessage: undefined');
+  const badW84 = w84.replace('cleanReviewMessage(body.reviewMessage)', 'cleanReviewMessage(undefined)')
+    .replace(issueLine84, '');
+  check(!badGen84.includes('id="reviewMessage"')
+    && !badGen84.includes('reviewMessage: reviewMessage')
+    && !badW84.includes('cleanReviewMessage(body.reviewMessage)')
+    && !badW84.includes(issueLine84),
+  '§84c 故障注入：删输入框 / 不上报 / Worker 不清洗或不写 issue 都判红',
+    '故障注入失效 → 留言链路守护没建起来');
+}
+
 // ---------- 汇总 ----------
 console.log('\n' + '='.repeat(60));
 if (QUIET === false) {

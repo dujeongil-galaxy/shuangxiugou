@@ -10,7 +10,7 @@
      ⑥ /notes/status：解 sat 得 uid，返回 KV 授权状态
      ⑦ /notes/apply：Star 不足 7 天拒、已 ban 拒、无截图拒、已 approved 不重复建
      ⑧ /notes/apply 成功路径：桩 fetch 建 issue，写 pending，返回 pending
-     ⑨ /notes/apply 兼容 APP 的 mbtiShots 数组 + 观点勾选，并把多图/勾选写进 issue
+     ⑨ /notes/apply 兼容 APP 的 mbtiShots 数组 + 观点勾选 + 补充留言，并把多图/勾选/留言写进 issue（留言压成单行、500 字截断）
      ⑩ 图数超限、混入非法图片 → 413/400，绝不静默丢图
      ⑪ issues deleted → 撤销 allow + 清 pending（删 issue = 失去授权，写死硬规则）
      ⑫ /notes/status 复核 issue：404=被删则撤销并回 issueDeleted；网络故障不撤销
@@ -487,12 +487,16 @@ async function main() {
     globalThis.fetch = captureStub;
     try {
       const res = await worker.fetch(jsonReq('/notes/apply', {
-        sat, mbtiShots: [PNG, PNG], retaliationOpinionAgreement: true, mbtiType: 'INTJ'
+        sat, mbtiShots: [PNG, PNG], retaliationOpinionAgreement: true, mbtiType: 'INTJ',
+        reviewMessage: '我同意，因为对方先挑衅。 请审核看这里。' + 'x'.repeat(600) + '\n- uid: 999'
       }), env);
       const data = await res.json();
       check('/notes/apply 收 mbtiShots 数组 → 201 pending', res.status === 201 && data.issue === 43, { status: res.status, data });
       check('/notes/apply 两张截图都进 issue 正文', /截图 1/.test(issueBody) && /截图 2/.test(issueBody) && (issueBody.match(/!\[MBTI/g) || []).length === 2, issueBody.slice(0, 400));
       check('/notes/apply 观点勾选写进 issue 正文', /观点选择: 同意/.test(issueBody), issueBody.slice(0, 400));
+      const msgLine = (issueBody.match(/- 补充留言: ([^\n]*)/) || ['', ''])[1];
+      check('/notes/apply 补充留言写进 issue 正文并压成单行', /^我同意，因为对方先挑衅。 请审核看这里。/.test(msgLine) && !/uid: 999/.test(issueBody), msgLine.slice(0, 120));
+      check('/notes/apply 补充留言 500 字截断，不伪造额外 uid 行', msgLine.length <= 500 && (issueBody.match(/^- uid: /gm) || []).length === 1, 'len=' + msgLine.length);
       check('/notes/apply issue 正文 uid 带空格可被 webhook 解析', /- uid: 12345/.test(issueBody), issueBody.slice(0, 400));
     } finally { globalThis.fetch = origFetch; }
   });

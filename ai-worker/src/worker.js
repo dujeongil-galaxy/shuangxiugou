@@ -435,7 +435,7 @@ function json(obj, status, cors) {
 /* ==========================================================================
    Notes APP 授权：申请建 issue + 站长点标签放权 + Webhook 回写 KV（2026-12-11）
    --------------------------------------------------------------------------
-   门槛：GitHub 登录（sat 令牌）+ Star 达到 NOTES_MIN_STAR_DAYS + 未永久撤销；MBTI 全屏截图随申请上传。
+   门槛：GitHub 登录（sat 令牌）+ Star 达到 NOTES_MIN_STAR_DAYS + 未永久撤销；MBTI 全屏截图、观点选择与可选的补充留言随申请写入 issue。
    放权：站长在 issue 上打 `approved` 标签 → GitHub webhook 推 /webhook/github →
          验 HMAC-SHA256 签名后写 KV notes:allow:<uid>=1；去掉标签则删除该键。
    权限位只存在服务端 KV（按 GitHub 数字 uid，不随改名漂移），APP 端一律查 /notes/status。
@@ -469,6 +469,14 @@ function uidFromIssueBody(body) {
   if (typeof body !== 'string') return '';
   const m = body.match(/uid:\s*(\d{1,20})/);
   return m ? m[1] : '';
+}
+
+// APP「观点选择」后的补充留言：公开写进 issue，先压成单行可控文本。
+// 不接受换行是为了不让用户内容伪造出新的 `- uid:` 行干扰 Webhook 解析；
+// 500 字上限与内置页 maxlength 一致，避免超长正文把申请刷成噪音。
+function cleanReviewMessage(value) {
+  if (typeof value !== 'string') return '';
+  return value.replace(/[\u0000-\u001F\u007F]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 500);
 }
 
 // APP 申请授权：解 sat → 权威校验 Star≥7 天且未 ban → 用用户 token 建 issue → 写 pending。
@@ -532,6 +540,7 @@ async function handleNotesApply(request, env) {
     return json({ error: 'mbti-shot-too-large' }, 413, cors);
   }
   const opinionAgreed = body.retaliationOpinionAgreement === true;
+  const reviewMessage = cleanReviewMessage(body.reviewMessage);
 
   // 重复申请节流：已有 pending issue 且未关就复用，不刷屏。
   if (env.STAR_RECORD) {
@@ -550,6 +559,7 @@ async function handleNotesApply(request, env) {
     `- Star 天数: ${ent.starDays} 天（门槛 ${NOTES_MIN_STAR_DAYS} 天）`,
     `- MBTI 自述: ${mbtiType || '（未填）'}`,
     `- 观点选择: ${opinionAgreed ? '同意' : '不同意'}`,
+    `- 补充留言: ${reviewMessage || '（未填）'}`,
     `- 申请时间: ${issuedAt}`,
     '',
     '### MBTI 全屏测试结果截图',

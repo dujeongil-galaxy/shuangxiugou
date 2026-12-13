@@ -8,6 +8,8 @@
      - 检测统一到第③步「检查授权状态」：通过后置绿底部按钮；底部按钮只做进入、不再检测。
      - 删 GitHub 授权 issue = 失去授权（写死）：第③步静态警告 + checkStatus 读 issueDeleted
        显示「授权已失效、须重新申请」。服务端 Webhook deleted + status 复核双保险。
+     - 观点选择最后一项后加「补充留言（可选）」输入框：灰色占位提示用户说明同意/不同意的
+       理由以及对站长或审核的话，随申请提交并写入 GitHub Issue。
 
    用途：从仓库唯一的密文源 notes.html 抽取 PAYLOAD，生成 APP 自包含 assets/notes.html。
    这样 git 里始终只有一份密文（notes.html），APP assets 产物不入库，
@@ -97,6 +99,8 @@ const appPage = `<!doctype html>
   .opinion-copy{font-size:.9rem;color:#134e4a;line-height:1.65}
   .opinion-subhead{font-size:.95rem;color:#0f766e;margin:1rem 0 .45rem}
   .opinion-highlight{color:#b91c1c;font-weight:700}
+  .review-message{display:block;width:100%;min-height:5.2rem;margin:.5rem 0;padding:.7rem .8rem;border:1px solid #c7e8e0;border-radius:10px;background:#fff;color:#134e4a;font:inherit;font-size:.9rem;resize:vertical}
+  .review-message::placeholder{color:#9ca3af}
   .red-note{color:#b91c1c;font-weight:400}
   #article{background:#fff;border:1px solid #c7e8e0;border-radius:14px;padding:1.4rem 1.2rem;margin-top:1rem;word-break:break-word}
   #article h2,#article h3{color:#0f766e}
@@ -156,6 +160,8 @@ const appPage = `<!doctype html>
       <span class="opinion-copy">我认为，面对<span class="opinion-highlight">某些</span>没有素质的中国人，使用“<span class="opinion-highlight">支那人</span>”这个词语进行还击是合理的、可以被原谅的，也是情有可原的；这不是针对所有中国人。</span>
     </label>
     <p>开启表示同意，关闭表示不同意。你的选择会随提交申请一并写入 GitHub Issue。</p>
+    <label class="small" for="reviewMessage">补充留言（可选）</label>
+    <textarea class="review-message" id="reviewMessage" maxlength="500" placeholder="为什么选择同意或不同意上述观点？你对站长或审核还有什么想说的，也可以写在这里。（最多 500 字，会随申请一起写入 GitHub Issue）"></textarea>
 
     <p class="red-note">第④项是可选加分项，是否完成都不影响申请。如选择完成，请完成后返回第②项，点击“提交申请”上传。</p>
     <button type="button" id="applyBtn" disabled onclick="doApply()">提交申请</button>
@@ -340,9 +346,10 @@ async function doApply() {
     var shots = [];
     for (var i = 0; i < files.length; i++) shots.push(await readFileAsDataURL(files[i]));
     var agreed = !!document.getElementById('retaliationOpinionAgreement').checked;
+    var reviewMessage = (document.getElementById('reviewMessage').value || '').trim().slice(0, 500);
     var r = await fetch(WORKER + '/notes/apply', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({sat: sat, mbtiShots: shots, mbtiType: '', retaliationOpinionAgreement: agreed})
+      body: JSON.stringify({sat: sat, mbtiShots: shots, mbtiType: '', retaliationOpinionAgreement: agreed, reviewMessage: reviewMessage})
     });
     var d = await r.json();
     if (d.status === 'approved') {
