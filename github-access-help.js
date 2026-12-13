@@ -97,9 +97,7 @@
     var pcRow = '💻 <b>电脑</b>：装 Watt Toolkit（原 Steam++，开源免费），在「网络加速」里'
       + '勾选 <b>GitHub</b> 后重试。官网：<a href="' + STEAMPP_URL + '" '
       + 'target="_blank" rel="noopener noreferrer">' + STEAMPP_URL + '</a>';
-    var mobRow = '📱 <b>手机 / 平板</b>：可沿用站点原有的网络访问入口（VPN）：'
-      + '<a href="' + MOBILE_ENTRY + '" target="_blank" rel="noopener noreferrer">'
-      + '；新用户 1 元 1G 试用，先体验后付费';
+    var mobRow = '📱 <b>手机 / 平板</b>：可沿用站点原有的网络访问入口（VPN）：<a href="' + MOBILE_ENTRY + '" target="_blank" rel="noopener noreferrer">新用户 1 元 1G 试用，先体验后付费</a>';
     var rec = '<span class="sxg-gh-help__rec">当前设备 · 推荐</span>';
     return '<div class="sxg-gh-help">'
       + '<div class="sxg-gh-help__hd">GitHub 访问帮助</div>'
