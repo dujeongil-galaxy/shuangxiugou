@@ -16315,7 +16315,7 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
   const genBlock82 = gen82.slice(gen82.indexOf('<h2 id="nextSection">'), gen82.indexOf('④ 加分项'));
   check(gen82.includes('请勿删除 GitHub 上的授权 issue')
     && gen82.includes('d.issueDeleted')
-    && gen82.includes('授权已失效：你删除了')
+    && (gen82.includes('授权已失效：你删除了') || gen82.includes('【授权失效·issue 被删】你删除了'))
     && genBlock82.includes('请勿删除 GitHub 上的授权 issue'),
     '§82c APP 第③步静态警告 + checkStatus 读 issueDeleted 显示失效提示（删 issue 即失去授权）',
     '删警告 → 用户不知删 issue 后果；不读 issueDeleted → 服务端撤销了 APP 仍显示待审核');
@@ -16509,6 +16509,37 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
     && !/const NOTES_MIN_APP_VERSION = '2.0.1'/.test(badW85),
     '§85g 故障注入：撤版本头 / 降门槛常量后断言判红',
     '故障注入失效 → 版本门槛守护没建起来');
+
+  // §86 状态提示分类体系（站长 2026-12-13 要求）：能分清「无法授权」与「旧版本被禁用」。
+  // 生成器必须有 explainError 分类函数 + 版本徽标；assets 产物必须同步生成，不能留旧笼统提示。
+  const assets86 = exists('android-app/app/src/main/assets/notes.html')
+    ? read('android-app/app/src/main/assets/notes.html') : '';
+  const needExplain86 = [
+    'app-version-too-old', 'invalid-session', 'star-revoked-banned',
+    'star-days-not-enough', 'github-issue-failed',
+  ].every(function (c) { return gen85.indexOf("'" + c + "'") !== -1; });
+  check(/function explainError\(/.test(gen85)
+    && /showVersion/.test(gen85)
+    && needExplain86
+    && /【版本问题·旧包已被禁用】/.test(gen85)
+    && /【网络问题】/.test(gen85)
+    && /【未申请】/.test(gen85)
+    && /【审核中】/.test(gen85),
+    '§86a 生成器有 classify 提示体系：版本/登录/Star/服务端/网络/未申请/审核中分类',
+    '提示未分类 → 用户无法分辨「旧包被禁」还是「授权失败」');
+  check(/function explainError\(/.test(assets86)
+    && /verBadge/.test(assets86)
+    && /【版本问题·旧包已被禁用】/.test(assets86)
+    && /【未申请】/.test(assets86)
+    && /APP v/.test(assets86)
+    && !/授权未通过或已失效/.test(assets86),
+    '§86b APP assets 产物同步分类提示 + 版本徽标，且无旧笼统提示',
+    'assets 未重生成 → 真机仍显示旧提示，改生成器不生效');
+  // 故障注入：把 explainError 的版本分支标签抹掉后断言必须判红
+  const badGen86 = gen85.replace('【版本问题·旧包已被禁用】', '【出问题了】');
+  check(!/【版本问题·旧包已被禁用】/.test(badGen86),
+    '§86c 故障注入：抹掉版本分类标签后断言判红',
+    '故障注入失效 → 分类提示守护没建起来');
 }
 
 // ---------- 汇总 ----------

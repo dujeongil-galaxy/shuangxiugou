@@ -146,8 +146,10 @@ const appPage = `<!doctype html>
 <body>
 <div class="wrap">
   <span class="badge">ANDROID · FLAG_SECURE</span>
+  <span class="badge" id="verBadge" style="margin-left:.4rem"></span>
   <h1>站长随笔</h1>
   <p class="small">本页系统级禁止截屏与录屏；授权通过后正文才在本机内存解开。</p>
+  <p class="small" id="verHint"></p>
 
   <div class="card" id="gate">
     <h2>① GitHub 登录</h2>
@@ -216,6 +218,47 @@ function setState(id, msg, cls) {
   el.className = 'state' + (cls ? ' ' + cls : '');
 }
 
+// 页面一进来就把本机 APP 版本与服务端门槛显示出来，便于核实「装的是新版还是旧包」。
+// 站长 2026-12-13 要求：提示必须能分清「无法授权」与「旧版本已被禁用」。
+(function showVersion() {
+  var badge = document.getElementById('verBadge');
+  var hint = document.getElementById('verHint');
+  if (badge) badge.textContent = 'APP v' + APP_VERSION;
+  if (hint) hint.textContent = '当前 APP 版本 v' + APP_VERSION
+    + '；服务端最低要求 v2.0.1。若看到「版本过低」，说明你装的是旧包，请卸载后向站长索取新版。';
+})();
+
+// 统一的状态提示：把服务端错误码翻译成能分清原因的话，杜绝「笼统一句授权未通过」。
+// prefix 明确标注问题类别，站长/用户一眼能判断是版本、登录、Star、审核还是网络问题。
+function explainError(d, httpStatus) {
+  var code = d && d.error ? d.error : '';
+  if (httpStatus === 426 || code === 'app-version-too-old') {
+    return '【版本问题·旧包已被禁用】你装的 APP 版本过低（服务端要求 v'
+      + ((d && d.need) || '2.0.1') + ' 及以上），本次请求已被拒绝。这不是授权失败，请卸载旧包、向站长索取 v2.0.1 新版重装。';
+  }
+  if (code === 'invalid-session' || code === 'session-unavailable') {
+    return '【登录问题】GitHub 登录态已失效或服务端会话不可用，请点第①步重新登录后重试。';
+  }
+  if (code === 'star-revoked-banned' || (d && d.starRevoked)) {
+    return '【资格问题】你曾取消过本仓库的 Star，已被永久记录，无法再申请。此为规则限制，非版本问题。';
+  }
+  if (code === 'star-required' || code === 'star-days-not-enough') {
+    return '【资格问题】Star 条件未满足：当前 ' + ((d && d.starDays) || 0)
+      + ' 天，需满 ' + ((d && d.need) || 7) + ' 天。请点 Star 并满 7 天后再申请。';
+  }
+  if (code === 'github-issue-failed') {
+    return '【服务端问题】申请 issue 创建失败（GitHub 返回 ' + ((d && d.status) || '')
+      + '）：' + ((d && d.detail) || '未知') + '。这不是版本或授权问题，请稍后重试或联系站长。';
+  }
+  if (code === 'mbti-shot-required' || code === 'mbti-shot-too-many' || code === 'mbti-shot-too-large') {
+    return '【材料问题】MBTI 截图不符合要求（' + code + '），请重新选择全屏截图。';
+  }
+  if (code === 'invalid-json' || code === 'method-not-allowed') {
+    return '【请求问题】请求格式错误（' + code + '），请重装最新版 APP。';
+  }
+  return '【其他问题】服务端返回：' + (code || ('HTTP ' + httpStatus)) + '（若无改善请联系站长）';
+}
+
 // 把服务端当场算好的 Star 结果显示出来（来自 OAuth 回调深链接，优先采用）。
 function renderStarState(hasStar, days, username) {
   var who = username ? '（' + username + '）' : '';
@@ -243,8 +286,8 @@ async function probeApplied() {
       body: JSON.stringify({sat: sat})
     });
     var d = await r.json();
-    if (d.error === 'app-version-too-old') {
-      setState('applyState', '当前 APP 版本过低，请卸载后向站长索取新版（需 ' + (d.need || '2.0.1') + ' 及以上）。', 'err');
+    if (r.status === 426 || d.error === 'app-version-too-old') {
+      setState('applyState', explainError(d, r.status), 'err');
       return;
     }
     if (!d.approved && !d.issue) return;
@@ -364,30 +407,24 @@ async function doApply() {
       body: JSON.stringify({sat: sat, mbtiShots: shots, mbtiType: '', retaliationOpinionAgreement: agreed, reviewMessage: reviewMessage})
     });
     var d = await r.json();
-    if (d.error === 'app-version-too-old') {
-      setState('applyState', '当前 APP 版本过低，请卸载后向站长索取新版（需 ' + (d.need || '2.0.1') + ' 及以上）。', 'err');
+    if (r.status === 426 || d.error === 'app-version-too-old') {
+      setState('applyState', explainError(d, r.status), 'err');
       return;
     }
+    // 服务端返回业务错误码时按分类说明，别再笼统「申请失败：xxx」。
+    if (d.error) { setState('applyState', explainError(d, r.status), 'err'); return; }
     if (d.status === 'approved') {
       setState('applyState', '你已获授权，请点第③步「检查授权状态」，通过后点底部进入。', 'ok');
       return;
     }
-    if (d.error === 'star-days-not-enough') {
-      setState('applyState', 'Star 仅 ' + d.starDays + ' 天，需满 ' + d.need + ' 天。', 'err'); return;
-    }
-    if (d.error === 'star-revoked-banned') {
-      setState('applyState', '你曾取消 Star，已被永久拉黑，无法申请。', 'err'); return;
-    }
-    if (d.error === 'mbti-shot-too-many') { setState('applyState', '最多 5 张截图，请重新选择。', 'err'); return; }
-    if (d.error === 'mbti-shot-too-large') { setState('applyState', '截图合计超过 2 MiB，请压缩后再传。', 'err'); return; }
     if (d.status === 'pending') {
       setState('applyState', '已提交（issue #' + d.issue + '），等站长放权。', 'ok');
       setState('statusState', '待审核，点“检查授权状态”或稍后重进 APP。', '');
       startPolling(); return;
     }
-    setState('applyState', '申请失败：' + (d.error || r.status), 'err');
+    setState('applyState', explainError(d, r.status), 'err');
   } catch (e) {
-    setState('applyState', '申请失败：' + e.message, 'err');
+    setState('applyState', '【网络问题】申请提交失败，无法连接服务器：' + e.message + '。请检查网络后重试。（非版本问题）', 'err');
   }
 }
 
@@ -420,23 +457,35 @@ async function checkStatus(silent) {
     authorizedKey = ''; authorizedUid = ''; authChecked = false;
     var btnOff = document.getElementById('enterBtn');
     if (btnOff) btnOff.classList.remove('ready');
-    if (d.error === 'app-version-too-old') {
+    // 版本门槛/登录失效/Star 等错误码：按分类说明，尤其把「旧包被禁用」讲清楚。
+    if (r.status === 426 || d.error) {
       if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
-      setState('statusState', '当前 APP 版本过低，请卸载后向站长索取新版（需 ' + (d.need || '2.0.1') + ' 及以上）。', 'err');
+      setState('statusState', explainError(d, r.status), 'err');
       return false;
     }
     // 授权 issue 被删 → 服务端已撤销授权。给出明确警告，并停止轮询（不会再放权）。
     if (d.issueDeleted) {
       if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
-      setState('statusState', '授权已失效：你删除了 GitHub 上的授权 issue。本授权与 issue 绑定，删除即撤销；请重新走第②步提交申请，切勿删除新的 issue。', 'err');
+      setState('statusState', '【授权失效·issue 被删】你删除了 GitHub 上的授权 issue，授权已当场撤销。请重新走第②步提交申请，勿删新的 issue。（非版本问题）', 'err');
       return false;
     }
-    if (!silent) setState('statusState', '尚未放权，请耐心等待站长审核。', '');
+    // Star 被取消导致放权撤销。
+    if (d.starRevoked) {
+      if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+      setState('statusState', '【资格失效·Star 被取消】你取消了本仓库 Star，授权已撤销且永久记录，无法再申请。（非版本问题）', 'err');
+      return false;
+    }
+    // 未授权细分：有 issue = 待审核；无 issue = 尚未申请。不再笼统一句「尚未放权」。
+    if (!silent) {
+      setState('statusState', d.issue
+        ? '【审核中】申请已提交（issue #' + d.issue + '），等站长在 GitHub 上放权；请勿删除该 issue。'
+        : '【未申请】尚未提交申请。请先完成第①步登录 + Star 满 7 天，再在第②步上传 MBTI 全屏截图并提交。（非版本问题）', '');
+    }
   } catch (e) {
     authorizedKey = ''; authorizedUid = ''; authChecked = false;
     var btnErr = document.getElementById('enterBtn');
     if (btnErr) btnErr.classList.remove('ready');
-    if (!silent) setState('statusState', '检查失败：' + e.message, 'err');
+    if (!silent) setState('statusState', '【网络问题】无法连接服务器检查授权：' + e.message + '。请检查网络后重试。（非版本问题）', 'err');
   }
   return false;
 }
@@ -453,7 +502,7 @@ async function onEnter() {
     await decryptAndShow(authorizedKey, authorizedUid);
     return;
   }
-  setState('enterState', '请先点第③步「检查授权状态」；通过后本按钮变绿再点进入。', 'err');
+  setState('enterState', '【未通过检测】请先点第③步「检查授权状态」：通过后本按钮变绿再点进入；未通过时请看清第③步提示里的【分类】（版本/登录/资格/审核/网络），按对应方法处理。', 'err');
 }
 
 function b64ToBytes(b64) {
