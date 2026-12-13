@@ -148,6 +148,7 @@
 (function(){
   try{
     if(window.__sxgBgm&&!window.__sxgBgm.src)return;
+    var isMobile=window.matchMedia('(max-width: 768px)').matches||/Mobi|Android|iPhone/i.test(navigator.userAgent);
     if(!window.__sxgBgm){
       var a=new Audio('assets/kinrou-bgm.mp3');
       a.loop=true;a.volume=0.6;a.preload='auto';
@@ -155,9 +156,14 @@
     }
     var a=window.__sxgBgm;
     var started=false;
+    var btn=null;
+    var paint=function(){if(btn)btn.textContent=a.paused?'\uD83D\uDD07':'\uD83C\uDFB5';};
+    var toggle=function(){
+      if(a.paused){a.play().then(function(){started=true;paint()}).catch(function(){})}
+      else{a.pause();paint()}
+    };
     var kick=function(){
-      if(started)return;
-      a.play().then(function(){started=true}).catch(function(){});
+      if(!started){a.play().then(function(){started=true;paint()}).catch(function(){})}
     };
     var evs=['pointerdown','mousedown','touchstart','keydown','click'];
     for(var i=0;i<evs.length;i++){
@@ -165,7 +171,22 @@
       window.addEventListener(evs[i],kick,{capture:true,passive:true});
     }
     document.addEventListener('visibilitychange',kick,{capture:true});
-    a.play().then(function(){started=true}).catch(function(){});
+    if(isMobile&&!document.getElementById('sxg-bgm-btn')){
+      btn=document.createElement('button');
+      btn.id='sxg-bgm-btn';
+      btn.setAttribute('aria-label','BGM');
+      btn.textContent='\uD83D\uDD07';
+      var st=btn.style;
+      st.position='fixed';st.left='10px';st.bottom='calc(12px + env(safe-area-inset-bottom))';
+      st.width='38px';st.height='38px';st.borderRadius='50%';st.border='1px solid #99d6cc';
+      st.background='rgba(255,255,255,.85)';st.fontSize='16px';st.lineHeight='1';
+      st.zIndex='2147483000';st.padding='0';st.opacity='0.85';st.touchAction='manipulation';
+      btn.addEventListener('click',function(e){e.stopPropagation();toggle()});
+      btn.addEventListener('touchstart',function(e){e.stopPropagation();toggle()},{passive:false});
+      document.body.appendChild(btn);
+    }
+    a.addEventListener('play',paint);a.addEventListener('pause',paint);
+    a.play().then(function(){started=true;paint()}).catch(function(){});
   }catch(e){}
 })();
 </script>
