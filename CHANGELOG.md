@@ -1,4 +1,4 @@
-### feat(notes)：v2.0.1 版本门槛 + 移除站点 APK + APK 发布铁律（2026-12-13 · 提交 `bd05b4f3`）
+### feat(notes)：v2.0.1 版本门槛 + 移除站点 APK + APK 发布铁律（2026-12-13 · 提交 `d726c21d`）
 
 - 站长明确：站点 `notes.html` 未经允许挂了「下载 Android APP」按钮并在站点根目录放 APK，属擅自公开；要求禁掉既往 APP、发 v2.0.1，并把「除非当次明确同意，任何 AI 不得自主上传 .apk」写死进 README。经确认落点=**仅桌面本地**、旧版处理=**移除公开下载入口 + 服务端拒绝旧版**。
 - 站点：`notes-mobile-guard.js` 去掉下载按钮与 `.apk` 链接，改「APP 专用、向站长索取」提示；`git rm shuangxiugou-notes.apk`，站点根目录不再有 APK；`.gitignore` 加 `*.apk` 兜底，防二进制再次被提交。
