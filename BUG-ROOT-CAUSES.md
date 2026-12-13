@@ -9,6 +9,14 @@
 
 ---
 
+### 近期 bug 根因（fix）：删 GitHub 授权 issue 后授权不失效（2026-12-13 · 提交 `7dd5a9f` · 13:07:53 +0800）
+
+- **现象**：站长提出——申请授权依赖 GitHub issue，但把那条 issue 删掉后，APP 依旧显示已授权、能解密读正文。授权与 issue 没有真正绑定。
+- **根因**：Webhook `handleNotesWebhook` 只处理 `issues` 事件的 `labeled`/`unlabeled`，`action === 'deleted'` 直接 `ignored`；所以删 issue 不会碰 KV 里的 `notes:allow:<uid>=1`。`/notes/status` 又只读 allow 键、不核实 issue 是否还在，缺第二道防线。APP 端也从未提示「删 issue 会失去授权」，用户不知道这条规则。
+- **修法**：三层写死。① Webhook 新增 `deleted` 分支（放在 label 判断之前，因为 deleted 事件没有 label），从 issue 正文解析 uid，当场删 allow + 清 pending，回 `reason: 'issue-deleted'`；无 uid 的无关 issue 被删只 ignored、不误伤，签名错不撤销。② `/notes/status` 在仍显示已授权且有 pending issue 号时，实时 `GET /repos/{owner}/{repo}/issues/<no>`，404=被删则撤销 allow + 清 pending + 回 `issueDeleted:true`；网络故障/401/500 一律不撤销（沿用 Star 复核红线，故障不冤枉合法用户、也不发新 key）。③ APP 生成器第③步加静态警告「请勿删除 GitHub 上的授权 issue，删除即失去授权」，checkStatus 读到 `issueDeleted` 显示失效提示并停轮询。
+- **验证**：`test-notes-auth-worker.cjs` 从 35 项扩到 44 项（deleted 撤销 allow+pending、删除不误伤、签名错不撤销；status 的 issue 404 撤销+回 issueDeleted、200 保持、网络故障不撤销）；`verify.mjs` 新增 §82a–§82e 及故障注入，全量 2833 项全绿；生成页脚本 `node --check` 通过；密文正文 SHA 三处一致未倒退。
+- **已部署/已交付**：Worker 已 `wrangler deploy`（版本 `81d55167`），线上 capabilities/status 正常；release APK 用原 debug.keystore 同证书重签（指纹 `795c2e78...` 一致，可覆盖安装），桌面 `shuangxiugou-notes.apk` 已替换。代码提交 `7dd5a9f`；CI 未确认转绿前不推送。
+
 ### 近期 bug 根因（fix）：Notes 申请上传字段与 APP 不一致，issue 建不出且 approved 放权失效（2026-12-13 · 提交 `297ced6c` · 03:28:11 +0800）
 
 - **现象**：站长用自己账号在桌面 JJGO APK 里测试授权申请，截图没有进 GitHub Issues；账号此前又已经被判为授权通过，正文直接解开，拿不到待审核状态复测。

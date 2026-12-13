@@ -1,3 +1,11 @@
+### fix(notes)：删 GitHub 授权 issue 即失去授权（2026-12-13 · 提交 `7dd5a9f`）
+
+- 站长定规：授权 issue 不能删，删了就失去授权，写死到代码并给 APP 警告。
+- Webhook `handleNotesWebhook` 新增 `deleted` 分支（放在 label 判断之前——deleted 事件没有 label）：从 issue 正文解析 uid，当场删 `notes:allow:<uid>` + 清 `notes:pending:<uid>`，回 `status:'revoked', reason:'issue-deleted'`；无 uid 的无关 issue 只 ignored、不误伤；签名错照旧 401 不撤销。
+- `/notes/status` 兜底复核：仍显示已授权且有 pending issue 号时，用 session token 实时 `GET /repos/{owner}/{repo}/issues/<no>`，404=被删则撤销 allow+清 pending 并回 `issueDeleted:true`；网络故障/401/500 一律不撤销（沿用 Star 复核红线）。
+- APP 生成器第③步加静态警告「请勿删除 GitHub 上的授权 issue，删除即失去授权」，checkStatus 读 `issueDeleted` 显示失效提示并停轮询；重新生成 assets、同证书重签 APK 替换桌面包。
+- 验证：`test-notes-auth-worker.cjs` 35→44 项全绿；`verify.mjs` 新增 §82a–§82e（含故障注入），全量 2833 项全绿。Worker 已 `wrangler deploy`（`81d55167`），线上正常。CI 未确认转绿前不推送。
+
 ### feat(notes-app)：第②步 MBTI 链接 + 已申请跳过上传 + 检测统一到第③步（2026-12-13 · 提交 `7b1da37`）
 
 - 站长真机复测后提三点：① 已申请/已授权的用户每次进来仍被要求重传截图；② 底部又出现一个灰按钮做检测，和第③步「检查授权状态」重复；③ 第②步「MBTI 64 人格测试」超链接没了。

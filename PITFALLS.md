@@ -1,3 +1,7 @@
+## 零之前之十八、授权挂在 GitHub issue 上时，别忘了处理 deleted：删了 issue 授权还留着（2026-12-13）
+
+把「放权/撤权」完全交给 GitHub Webhook 时，容易只盯 `labeled`/`unlabeled` 这对开关，漏掉 `deleted`。本次 `handleNotesWebhook` 就只认打标签/去标签，`action === 'deleted'` 直接 ignored——结果站长把授权 issue 删了，KV 里 `notes:allow:<uid>=1` 原封不动，APP 照旧能解密。经验：① 只要「某个外部对象是授权的载体」，就要问「这个对象被删了怎么办」，把 create/update/delete 三类事件都过一遍；② `deleted` 事件**没有 label 字段**，撤销逻辑必须放在 label 判断之前，否则会被 `ignored-label` 挡掉，写了也白写；③ 光靠 Webhook 不够，服务端状态接口要再兜一道——按存下的对象号实时查存在性，404 才撤销，网络故障/401/500 一律不撤（否则 GitHub 抖一下就把合法用户锁门外）；④ 前端要有显式规则提示，写死「删对象=失授权」，否则用户不知情。测试要覆盖：撤销生效、无 uid 的无关对象被删不误伤、签名错不撤销、404 撤销、200 保持、网络故障不撤销六个面。本次 Worker 单测 35→44、verify §82a–§82e、部署+同证书重签 APK 一条龙。
+
 ## 零之前之十七、APP 内置页别从生成器旧模板重打包：功能会倒退（2026-12-13）
 
 站长桌面已装的 APK 内置页比仓库生成器模板新：APK 有"滚动提示"（scrollCue），生成器旧模板没有；两页密文 PAYLOAD 的 SHA 一致，但周边 UI 已漂移。若直接改生成器重新打包、又不把 APK 较新的功能补回，用户会感觉"更新后功能反而少了"。本次先把 scrollCue 样式/按钮/JS 补回生成器，再叠加三处新改动，产物与 APK 基准对齐。经验：生成物（assets/notes.html）被 gitignore、不在仓库里，就成了"看不见的基准"——改生成器前必须先从真机 APK 抽出 assets 逐行 diff，确认没有生成器缺失的新功能。另一个坑：APK 原包用 Android 默认 debug.keystore 签名（C=US/O=Android/CN=Android Debug，指纹 79:5C:2E:78:...），gradle 打出的 app-release-unsigned.apk 装不上，必须 zipalign 后用同一 debug keystore 重签才能覆盖安装；签名不一致会 INSTALL_FAILED_UPDATE_INCOMPATIBLE。第三处：APP 内 WebView 外链 fail-closed 白名单，加新外链要同时改生成器 allowedHosts、MainActivity 精确前缀、verify 断言三处，漏一处要么打包中止、要么链接点了没反应。
