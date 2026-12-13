@@ -272,9 +272,9 @@ Star 只认第一次点亮。系统检测到取消后，即便重新点亮也不
 **60 条完整根因（现象 / 根因 / 修法 / 验证 / 真实提交哈希）见 [BUG-ROOT-CAUSES.md](./BUG-ROOT-CAUSES.md)**，按时间倒序；README 只留最近三条。
 
 **修 bug 三处留痕（§21n 机器反查）**：`README.md` 本节摘要、`BUG-ROOT-CAUSES.md` 新增章节、`最近更新.md` 顶部条目，都要带真实提交哈希与 commit 时间；verify 按 `git log` 最近一次 `fix:` 提交反查，缺一处判红。最近三条：
+- **2026-12-13 · `749fad52`**（fix）：真机显示「授权未通过或已失效」却分不清是旧包被禁还是授权失败——旧包不带版本头，线上 426 门槛挡下后旧 JS 把原因抹平。生成器新增 `explainError()` 按版本/登录/资格/服务端/网络/未申请/审核中分类提示，顶部加版本徽标可自查；Worker 门槛已 `wrangler deploy` 上线（100% 流量）。verify 新增 §86、全量 2855 全绿，APK 同证书重签只放桌面。
 - **2026-12-13 · `7dd5a9f`**（fix）：删 GitHub 授权 issue 后授权不失效——Webhook 原本忽略 `deleted`。改为先于 label 处理 `deleted`，撤销 allow + 清 pending；status 按 issue 号复核、404 即撤销（故障不撤销）；APP 第③步加「删 issue 即失授权」警告。单测 44、全量 2833 全绿，Worker 已部署、APK 已重签。
 - **2026-12-13 · `297ced6c`**（fix）：Notes APP 申请页上报的是 `mbtiShots` 数组和观点勾选，Worker 只认单数 `mbtiShot`，issue 根本建不出来；Webhook 解析正文 uid 的正则不容忍冒号后空格，approved 标签也放不了权。Worker 兼容复数数组与勾选、把每张截图写进 issue，生成器同步协议，uid 正则容错；单测 35 项、全量 2826 项全绿。
-- **2026-12-12 · `0a337cb1`**（fix）：AI 页（labor-ai.html）Star 状态/天数检测被覆盖为 0——verifyStarSession 把 Worker 返回的 0 天数写回 localStorage，把好快照覆盖掉。改为只有服务端返回有效 starredAtDate 时才更新日期/天数，Worker 抽风返回空日期时不动本地快照。站长在首页完成一次 GitHub 登录后，再打开 AI 页，状态即可正常显示；2824 项全绿不受影响。
 
 > 首屏加载遮罩是**设计行为、不是 bug**（见上一节），别照着「修」它。
 
