@@ -11283,13 +11283,13 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
 
   // ④ 脚本在 index.html 的 ?v 随内容变更 bump，否则浏览器缓存旧脚本（新友链看不到）
   check(/black-card-adslot\.js\?v=28/.test(idx36f)
-    && /friend-links-footer\.js\?v=30/.test(idx36f)
+    && /friend-links-footer\.js\?v=31/.test(idx36f)
     && /bottom-button\.js\?v=7/.test(idx36f),
-    '§36f friend-links-footer.js ?v 已 bump 到 30（友链清单新增手机被盗应急指南）、bottom-button.js 到 7（精准滚动）',
+    '§36f friend-links-footer.js ?v 已 bump 到 31（友链清单新增计算机网络入门教程）、bottom-button.js 到 7（精准滚动）',
     '?v 没 bump → 浏览器缓存旧脚本，精准定位与新友链不生效');
-  // 故障注入：缓存号退回 29 → 新友链被浏览器缓存挡住，bump 断言必须判红。
-  check(!/friend-links-footer\.js\?v=30/.test(idx36f.replace('friend-links-footer.js?v=30', 'friend-links-footer.js?v=29')),
-    '§36f 故障注入：缓存号退回 29 后 bump 断言判红');
+  // 故障注入：缓存号退回 30 → 新友链被浏览器缓存挡住，bump 断言必须判红。
+  check(!/friend-links-footer\.js\?v=31/.test(idx36f.replace('friend-links-footer.js?v=31', 'friend-links-footer.js?v=30')),
+    '§36f 故障注入：缓存号退回 30 后 bump 断言判红');
 }
 
 // ---------- 36f-2. 证据外链死链回潮（2026-12-05 全账号审计） ----------

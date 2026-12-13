@@ -100,6 +100,11 @@
       desc: '隧道大巴起火逃生决策模拟：90 秒硬死线，突发事件会改写主线；53 个节点、16 种结局，错一步就没有后悔的余地',
     },
     {
+      href: 'https://dujeongil-galaxy.github.io/computer-network-beginner-guide/',
+      text: '计算机网络入门教程',
+      desc: '从 localhost:3000 讲透 IP、端口、DNS、TCP/UDP、HTTP/HTTPS、网络分层与同源策略 CORS',
+    },
+    {
       href: 'https://dujeongil-galaxy.github.io/12321-complaint-guide/',
       text: '骚扰电话怎么投诉才管用',
       desc: '12321 举报全流程：拉黑只是让手机不响，投诉才会让运营商关停线路',
