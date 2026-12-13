@@ -150,7 +150,10 @@ function section(title) { if (!QUIET) console.log(`\n\x1b[1m${title}\x1b[0m`); }
  *
  * 只换行符，不改内容语义；对本来就是 LF 的文件是廉价操作。
  */
-const read = (p) => readFileSync(join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
+const read = (p) => readFileSync(join(ROOT, p), 'utf8').replace(/\r\n/g, '\n')
+  // 2026-12-13：静态资源已迁移 jsDelivr CDN（HTML 里是绝对地址 + 可能丢 ?v 查询）。
+  // 断言仍按仓库相对路径书写，读取时统一还原成原相对引用形式，避免全站判红。
+  .replace(/https:\/\/cdn\.jsdelivr\.net\/gh\/dujeongil-galaxy\/shuangxiugou@main\//g, './');
 const exists = (p) => existsSync(join(ROOT, p));
 
 /** 判断一个站内相对路径是否存在（自动剥离 query/hash，并尝试 assets/ 前缀） */
