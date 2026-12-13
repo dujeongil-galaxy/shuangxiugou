@@ -11213,7 +11213,22 @@
 <!-- SRC-BTN:START -->
 <a class="src-btn" href="https://github.com/dujeongil-galaxy/shuangxiugou" target="_blank" rel="noopener" data-src-btn="1" style="display:block;width:max-content;margin:18px auto;padding:7px 15px;border:1px solid #059669;border-radius:999px;background:#ecfdf5;color:#047857;font-size:12px;font-weight:600;text-decoration:none">查看源码 ↗</a>
 <!-- SRC-BTN:END -->
+<script>
+(function(){
+  try{
+    var a=new Audio('assets/kinrou-bgm.mp3');
+    a.loop=true;a.volume=0.6;a.preload='auto';
+    var kick=function(){a.play().catch(function(){})};
+    a.play().catch(function(){
+      ['pointerdown','touchstart','keydown'].forEach(function(ev){
+        document.addEventListener(ev,kick,{once:true,passive:true});
+      });
+    });
+  }catch(e){}
+})();
+</script>
 </body>
+
 </html>
 
 
