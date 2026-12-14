@@ -16628,6 +16628,41 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
         '不 bump → 访客命中 SW 旧缓存，本次修复完全看不到');
     }
 
+    // §89（2026-12-14 站长定）：让访客交出数字而不是形容词。
+    // 普通访客口述只会给「秒开」这种无法比较的答案；自动上报又依赖 workers.dev，
+    // 大陆根本发不出来。所以诊断面板全程本地计算 + 一键复制，不依赖任何上报通道。
+    {
+      const diag = exists('perf-diag.js') ? read('perf-diag.js') : '';
+      const gated = (t) => /q\.get\('diag'\) !== '1'\) return;/.test(t);
+      check(gated(diag),
+        '§89a 诊断面板只在 ?diag=1 时挂载，正常访客完全看不到',
+        '不做参数门 → 所有访客都会看到调试面板，等于把后台摆到台面上');
+      const ungated = diag.replace(/q\.get\('diag'\) !== '1'\) return;/, "q.get('diag') !== 'never') return;");
+      check(ungated !== diag && !gated(ungated),
+        '§89a 故障注入：拆掉 ?diag=1 参数门后断言判红',
+        '注入后仍全绿 → 断言失效，等于没校验');
+      check(/function copy\(\)/.test(diag) && /navigator\.clipboard/.test(diag)
+        && /document\.execCommand\('copy'\)/.test(diag),
+        '§89b 一键复制存在，且带 execCommand 兜底（旧浏览器 / 非安全上下文）',
+        '只写 clipboard API → 老浏览器点复制没反应，访客交不出数据');
+      check(/cdn\.jsdmirror\.com\/gh\//.test(diag) && /cdn\.jsdelivr\.net\/gh\//.test(diag)
+        && /PROBE_FILE/.test(diag),
+        '§89c 三条线路各拉同一个小文件（源站 / JSDMirror / jsDelivr），数字才可比',
+        '拿不同体积的文件比 → 快慢是文件大小造成的，测不出线路');
+      check((diag.match(/AbortController/g) || []).length >= 2
+        && /PROBE_TIMEOUT = 4000/.test(diag),
+        '§89d 探针都有 4 秒 AbortController 硬超时，慢线路不会让面板永远转圈',
+        '无超时 → 大陆访客点开后「线路」一直转，反而像站点坏了');
+      check(diag.includes("(function () {")
+        && diag.trim().endsWith('})();')
+        && diag.includes("} catch (e) { /* 诊断面板本身绝不能把页面带崩 */ }"),
+        '§89e 整段包在 try/catch 里，诊断代码自身出错也不能带崩页面',
+        '不兜异常 → 一个计时 API 缺失就让首页白屏，为诊断工具引入新故障');
+      check(/perf-diag\.js\?v=1/.test(read('index.html')),
+        '§89f index.html 已挂载 perf-diag.js?v=1（带 ?v= 的脚本随内容 bump）',
+        '不 bump → 改版后访客命中 SW 旧缓存，看到旧面板');
+    }
+
 // ---------- 汇总 ----------
 console.log('\n' + '='.repeat(60));
 if (QUIET === false) {
