@@ -125,9 +125,18 @@
       fetch(url, { method: 'GET', signal: ctl ? ctl.signal : undefined, credentials: 'omit', cache: 'no-store' })
         .then(function (r) {
           var ms = performance.now() - t0;
-          finish(r.ok ? name + ' ' + fmtMs(ms) : name + ' HTTP ' + r.status + ' ' + fmtMs(ms));
+          // 非 2xx 也要报出状态码：403 是 CDN 拒绝，503 是节点故障，
+          // 404 是路径写错——三者处方完全不同，只写「失败」等于没测。
+          finish(r.ok ? name + ' ' + fmtMs(ms)
+            : '<span style="color:#b91c1c">' + name + ' HTTP ' + r.status + '</span>');
         })
-        .catch(function () { finish('<span style="color:#b91c1c">' + name + ' 超时/失败</span>'); });
+        .catch(function (err) {
+          // AbortError = 我们主动掐的超时；TypeError = DNS / 连接 / TLS 层面根本没通
+          var why = err && err.name === 'AbortError'
+            ? '超时 ' + (PROBE_TIMEOUT / 1000) + 's'
+            : (err && err.name ? err.name : '网络错误');
+          finish('<span style="color:#b91c1c">' + name + ' ' + why + '</span>');
+        });
     }
     function readRoutes() {
       var base = location.pathname.replace(/\/[^\/]*$/, '/');

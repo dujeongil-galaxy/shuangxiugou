@@ -16658,7 +16658,7 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
         && diag.includes("} catch (e) { /* 诊断面板本身绝不能把页面带崩 */ }"),
         '§89e 整段包在 try/catch 里，诊断代码自身出错也不能带崩页面',
         '不兜异常 → 一个计时 API 缺失就让首页白屏，为诊断工具引入新故障');
-      check(/perf-diag\.js\?v=2/.test(read('index.html')),
+      check(/perf-diag\.js\?v=3/.test(read('index.html')),
         '§89f index.html 已挂载 perf-diag.js?v=1（带 ?v= 的脚本随内容 bump）',
         '不 bump → 改版后访客命中 SW 旧缓存，看到旧面板');
     }
@@ -16704,16 +16704,51 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
         '§91d 全局单例，重复注入只跑一份',
         '跑两份 → 重复 observe 与重复扫描，白耗主线程');
       const idx91 = read('index.html');
-      const lazyAt = idx91.indexOf('img-lazy.js?v=1');
+      const lazyAt = idx91.indexOf('img-lazy.js?v=2');
       // 主包的「执行标签」在 head 里（preload 链接不算），钩子必须抢在它之前装好
       const bundleRunAt = idx91.indexOf('assets/index-YthXZ9eP.js?v=57\"></script>');
       check(lazyAt > 0 && bundleRunAt > 0 && lazyAt < bundleRunAt,
-        '§91e img-lazy.js?v=1 挂在主包执行标签之前（晚于主包则运行时建的图全漏）',
+        '§91e img-lazy.js?v=2 挂在主包执行标签之前（晚于主包则运行时建的图全漏）',
         '晚于主包 → 122 张图在钩子装好前就发出去了，懒加载等于没加');
       const lzNoHook = lz.replace(/Object\.defineProperty\(proto, key,/, 'void(');
       check(lzNoHook !== lz && !(lzNoHook.includes('Object.defineProperty(proto, key,')),
         '§91 故障注入：拆掉属性钩子后 §91a 判红',
         '注入后仍全绿 → 断言失效，等于没校验');
+    }
+
+    // §92（2026-12-14 站长实测）：访客首访时 Service Worker 尚未接管，HTML 里写死的
+    // CDN 图片地址是「裸」的——jsDelivr 抖一下就直接白图，没有任何退路。站长连续三次诊断里
+    // 第二次线路报红、第三次正常，正是间歇不可用。所以补两件事：图片改源重试、面板细分失败原因。
+    {
+      // ⚠️ 必须直读：read() 会把 jsDelivr 绝对前缀归一化回 ./，
+      // 那样下面 §92b 要查的原始 CDN 地址就被抹掉，断言会假红/假绿。
+      const lz92 = readFileSync(join(ROOT, 'img-lazy.js'), 'utf8').replace(/\r\n/g, '\n');
+      check(lz92.includes("addEventListener('error'") && lz92.includes('MAX_RETRY = 2'),
+        '§92a 图片挂 error 监听并限制最多重试两次',
+        '不限制次数 → 真·404 的图片会无限自我重试，把控制台和带宽一起刷爆');
+      check(lz92.includes('cdn.jsdmirror.com/gh/dujeongil-galaxy/shuangxiugou@main/')
+        && lz92.includes('cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/')
+        && lz92.includes('ORIGIN_ROOT + path'),
+        '§92b 重试候选覆盖 JSDMirror / jsDelivr / 源站三条路',
+        '只备一个 → 两家 CDN 同时抖（实测会）就没退路了');
+      check(lz92.includes("cur.indexOf('blob:') === 0") && lz92.includes("cur.indexOf('data:') === 0"),
+        '§92c blob: / data: 一律跳过重试（LOGO 解密与相册用的是本地对象，换源必然失败）',
+        '对 blob 换源 → 解密出来的 LOGO 全变碎图，且每次失败都触发重试');
+      check(lz92.includes('if (!path) return;'),
+        '§92d 只接管本站仓库资源，第三方图（微信存档 res.wx.qq.com 等）不碰',
+        '乱接管 → 把别人的图往我们 CDN 上换，必然 404 还掩盖真实故障');
+      const diag92 = read('perf-diag.js');
+      check(diag92.includes("err.name === 'AbortError'") && diag92.includes('HTTP ')
+        && diag92.includes('超时 '),
+        '§92e 线路探针区分「超时 / HTTP 状态码 / 网络错误」，不再只报一个失败',
+        '只写「超时/失败」→ 403（CDN 拒绝）、503（节点故障）、DNS 不通三种病看不出区别，没法修');
+      const bad92 = lz92.replace("addEventListener('error'", "noErrorHook('");
+      check(bad92 !== lz92 && !bad92.includes("addEventListener('error'"),
+        '§92 故障注入：摘掉 error 监听后 §92a 判红',
+        '注入后仍全绿 → 断言失效，等于没校验');
+      check(/img-lazy\.js\?v=2/.test(read('index.html')),
+        '§92f img-lazy.js 已 bump 到 v=2（带 ?v= 的脚本必须随内容 bump）',
+        '不 bump → 访客命中 SW 旧缓存，重试逻辑根本不生效');
     }
 
 // ---------- 汇总 ----------
