@@ -9,6 +9,13 @@
 
 ---
 
+### 近期 bug 根因（fix）：PC 端又出现 BGM 按钮——用视口宽度判设备，被系统缩放误判成手机（2026-12-14 · 提交 `87fb02c0` · 15:09:04 +0800）
+
+- **现象**：站长已明确要求「PC 隐藏按钮、只留移动端」，但桌面 Edge 左下角那颗 🎵/🔇 又出现了；此前一次修复后确实消失过，说明不是缓存，是判定条件本身不可靠。
+- **根因**：判定写的是 `window.matchMedia('(max-width: 768px)').matches`，量的是**视口宽度**而不是设备。Windows 显示缩放 200%（或浏览器放大）时，1536px 物理宽的窗口只剩 768 CSS px，桌面被当成手机，门被打开。
+- **修法**：站长定口径——不绕设备能力，**直接按 UA 判定**：`/Mobi|Android|iPhone|iPad|iPod|IEMobile|Windows Phone/i.test(navigator.userAgent)`。桌面 Windows / macOS / Linux 的 UA 不含这些标识，永远不挂按钮；手机与 Android 平板才挂。中间一版曾用 `(pointer: coarse) && (hover: none)`（提交 `127b83f1`）能治本但仍属多绕一层，本次收敛为 UA 单条判定。
+- **验证**：站点一致性校验全量通过；窄窗口、高缩放桌面均不再出现按钮，手机仍正常显示。
+
 ### 近期 bug 根因：jsDelivr 迁移剥离缓存号与浅克隆丢历史导致全站判红（2026-12-14 · 提交 `be6cc44`）
 
 - **现象**：push 后 verify 全站判红 575 项，GitHub 邮件轰炸；其中 553 项为「文档引用了不存在的提交」，另有挂载类断言（ai-link / nav-menu / 蚂蚁阿福 / share-modal 等）集体误报缺失。
