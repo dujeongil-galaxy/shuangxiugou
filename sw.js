@@ -81,12 +81,19 @@ self.addEventListener('fetch', function (event) {
       const cache = await caches.open(STATIC_CACHE);
       const hit = await cache.match(req);
       if (hit) return hit;
-      const cdn = 'https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main'
-        + url.pathname.replace(/^\/shuangxiugou/, '');
-      try {
-        const r = await fetch(cdn, { cache: 'default' });
-        if (r && r.ok) { cache.put(req, r.clone()).catch(function () {}); return r; }
-      } catch (e) {}
+      // 主：JSDMirror（国内备案 CDN，大陆直连实测比官方快一倍）；
+      // 备：jsDelivr 官方（JSDMirror 限流/停服时接管）；底：源站。
+      const rel = url.pathname.replace(/^\/shuangxiugou/, '');
+      const hosts = [
+        'https://cdn.jsdmirror.com/gh/dujeongil-galaxy/shuangxiugou@main',
+        'https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main'
+      ];
+      for (let i = 0; i < hosts.length; i++) {
+        try {
+          const r = await fetch(hosts[i] + rel, { cache: 'default' });
+          if (r && r.ok) { cache.put(req, r.clone()).catch(function () {}); return r; }
+        } catch (e) {}
+      }
       return fetch(req);
     })());
     return;
