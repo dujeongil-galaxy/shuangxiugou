@@ -9,12 +9,15 @@
 
 ---
 
-### 近期 bug 根因（fix）：PC 端又出现 BGM 按钮——用视口宽度判设备，被系统缩放误判成手机（2026-12-14 · 提交 `ca178ccb` · 15:09:04 +0800）
+### 近期 bug 根因（fix）：BGM 按钮的设备判定既误开放大后的 PC，又漏掉 iPadOS（2026-12-14 · 提交 `e1fd13b5` · 15:24:16 +0800）
 
-- **现象**：站长已明确要求「PC 隐藏按钮、只留移动端」，但桌面 Edge 左下角那颗 🎵/🔇 又出现了；此前一次修复后确实消失过，说明不是缓存，是判定条件本身不可靠。
-- **根因**：判定写的是 `window.matchMedia('(max-width: 768px)').matches`，量的是**视口宽度**而不是设备。Windows 显示缩放 200%（或浏览器放大）时，1536px 物理宽的窗口只剩 768 CSS px，桌面被当成手机，门被打开。
-- **修法**：站长定口径——不绕设备能力，**直接按 UA 判定**：`/Mobi|Android|iPhone|iPad|iPod|IEMobile|Windows Phone/i.test(navigator.userAgent)`。桌面 Windows / macOS / Linux 的 UA 不含这些标识，永远不挂按钮；手机与 Android 平板才挂。中间一版曾用 `(pointer: coarse) && (hover: none)`（提交 `f430f7e0`）能治本但仍属多绕一层，本次收敛为 UA 单条判定。
-- **验证**：站点一致性校验全量通过；窄窗口、高缩放桌面均不再出现按钮，手机仍正常显示。
+- **现象**：站长要求「PC 隐藏按钮、只留移动端」，但桌面 Edge 左下角那颗 🎵/🔇 反复出现；同时 iPhone/iPad 侧存在漏判风险。
+- **根因（两层）**：
+  1. 原判定 `window.matchMedia('(max-width: 768px)').matches` 量的是**视口宽度**而非设备。Windows 显示缩放 200% 时，1536px 物理宽的窗口只剩 768 CSS px，桌面被当成手机。
+  2. 改成纯 UA 后仍有缺口：**iPadOS 13+ 默认发 macOS 桌面 UA**，iPhone Safari 开「请求桌面网站」同理，纯 UA 正则接不住，iOS 用户拿不到按钮。
+- **修法**：UA 正则之外补一条苹果桌面 UA 的可靠特征——`navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1`。真 Mac（含 Apple Silicon）无触摸屏，`maxTouchPoints` 为 0，因此不会把 PC 误判成移动设备。中间一版 `(pointer: coarse) && (hover: none)`（`ca178ccb` 之前）已收敛掉。
+- **范围口径（站长定）**：只覆盖 iOS 与安卓。**鸿蒙（HarmonyOS / OpenHarmony）不做适配，保持现状，以后也不会为它优化**，UA 判定里不加相关标识。
+- **验证**：站点一致性校验全量通过；窄窗口 / 高缩放桌面不出现按钮，安卓与 iOS（含 iPadOS 桌面 UA）正常显示。
 
 ### 近期 bug 根因：jsDelivr 迁移剥离缓存号与浅克隆丢历史导致全站判红（2026-12-14 · 提交 `be6cc44`）
 
