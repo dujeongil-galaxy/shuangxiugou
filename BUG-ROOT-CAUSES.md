@@ -9,7 +9,7 @@
 
 ---
 
-### 近期 bug 根因（fix）：图片改源重试断在第二跳——JSDMirror 域名被写成 .net（2026-12-14 · 提交 `ff83b8f4`）
+### 近期 bug 根因（fix）：图片改源重试断在第二跳——JSDMirror 域名被写成 .net（2026-12-14 · 提交 `58a86388`）
 
 - **现象**：上一版刚加的「JSDMirror → jsDelivr → 源站」三级改源重试，浏览器实测只走了一跳：jsDelivr 失败后换到 JSDMirror，再失败就**不再换源**，永远回不到源站。
 - **根因**：`repoPath()` 的识别正则写成 `cdn\.(?:jsdelivr|jsdmirror)\.net`，把两家域名的后缀共用了。实际是 **jsdelivr 是 `.net`、jsdmirror 是 `.com`**，所以一旦当前 src 落在 JSDMirror，`repoPath` 返回空串、`if (!path) return;` 直接放弃，重试链断在第二跳。
