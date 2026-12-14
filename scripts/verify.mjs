@@ -16663,6 +16663,27 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
         '不 bump → 改版后访客命中 SW 旧缓存，看到旧面板');
     }
 
+    // §90（2026-12-14 站长定）：页脚两个站长入口。ua-check 此前只在文档里被称作
+    // 「站长工具」，全站没有任何链接指向它，访客根本点不到；诊断面板同样只能手敲 URL。
+    {
+      const idx90 = read('index.html');
+      const foot90 = (idx90.match(/<footer class="sxg-legal"[\s\S]*?<\/footer>/) || [''])[0];
+      check(/ua-check\.html/.test(foot90) && /站长工具/.test(foot90)
+        && /\?diag=1/.test(foot90) && /网络诊断/.test(foot90),
+        '§90a 页脚同时挂「站长工具」(ua-check) 与「网络诊断」(?diag=1) 两个入口',
+        '不挂出来 → 两个工具只能靠手敲 URL，等于没有入口');
+      check(/href="\.\/\?diag=1" rel="nofollow"/.test(foot90),
+        '§90b 网络诊断链接带 rel="nofollow"，避免带参 URL 进站内链接图（首页 canonical 已指回无参数 /）',
+        '不带 nofollow → ?diag=1 被当作 / 的近重复页抓取，稀释首页权重');
+      const bad90 = foot90.replace(/ rel="nofollow"/, '');
+      check(bad90 !== foot90 && !/href="\.\/\?diag=1" rel="nofollow"/.test(bad90),
+        '§90b 故障注入：去掉 nofollow 后断言判红',
+        '注入后仍全绿 → 断言失效，等于没校验');
+      check(exists('ua-check.html'),
+        '§90c ua-check.html 在位（页脚链接不能指向不存在的页）',
+        '文件缺失 → 页脚「站长工具」变死链');
+    }
+
 // ---------- 汇总 ----------
 console.log('\n' + '='.repeat(60));
 if (QUIET === false) {
