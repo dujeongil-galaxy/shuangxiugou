@@ -1396,9 +1396,10 @@ section('2g. 首页证据链完整公示');
           return Array.from(oldHtml.matchAll(/nav-menu\.js\?v=(\d+)/g), m => Number(m[1]));
         } catch { return []; }
       };
-      if (navHist.length) {
+      while (navHist.length) {
         const newestVers = verOf(navHist[0]);
         if (newestVers.length && newestVers.every(n => navVerNow.includes(n))) navHist.shift();
+        else break;
       }
       for (const h of navHist) {
         for (const n of verOf(h)) maxHistNav = Math.max(maxHistNav, n);
