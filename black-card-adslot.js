@@ -505,8 +505,8 @@
          标题栏已有一句「排名不分先后」，这里在卡面下方再加一条独立备注行——
          轮播有 4 张卡（上架先后不同），把「顺序不代表评级高低」写明，免得读者
          以为排在前面就等于本站推荐它。 */
-      '<div class="sxg-adslot__ranknote">备注：以上广告位排名不分先后，上架顺序与本站给出的双休评级高低无关。</div>' +
-      '<div class="sxg-adslot__disclaimer">公益广告位图片由 AI 绘制；企业信息全部由站长人工核实——线上自营、线下门店，只要有一条产线做不到双休，就上不了这一栏。核实结论来自站长亲自查证，不是联网搜一句「是否双休」得出的。想让自家企业上首页，请到 <a class="sxg-adslot__issue" href="https://github.com/dujeongil-galaxy/shuangxiugou/issues/new" target="_blank" rel="noopener">issue</a> 递交实证材料。<span class="sxg-adslot__scope">适用范围只到中国大陆的品牌与门店：这一栏盯的是自家门口的用工状况，先把身边的事改好，比给远方打分要紧。</span><span class="sxg-adslot__date">本政策自 2026 年 11 月起实行。</span></div>';
+      '<div class="sxg-adslot__ranknote" data-nosnippet="">备注：以上广告位排名不分先后，上架顺序与本站给出的双休评级高低无关。</div>' +
+      '<div class="sxg-adslot__disclaimer" data-nosnippet="">公益广告位图片由 AI 绘制；企业信息全部由站长人工核实——线上自营、线下门店，只要有一条产线做不到双休，就上不了这一栏。核实结论来自站长亲自查证，不是联网搜一句「是否双休」得出的。想让自家企业上首页，请到 <a class="sxg-adslot__issue" href="https://github.com/dujeongil-galaxy/shuangxiugou/issues/new" target="_blank" rel="noopener">issue</a> 递交实证材料。<span class="sxg-adslot__scope">适用范围只到中国大陆的品牌与门店：这一栏盯的是自家门口的用工状况，先把身边的事改好，比给远方打分要紧。</span><span class="sxg-adslot__date">本政策自 2026 年 11 月起实行。</span></div>';
     initCarousel(root);
     // ⑬ 胖东来整图 + CTA 的「点击开居中弹窗」交互，只绑带 data-sxg-share 的两个 <a>
     bindShare(root);
