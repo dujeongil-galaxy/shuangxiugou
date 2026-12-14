@@ -473,7 +473,7 @@ MIT License © 2026 ZhiqingHeyi / dujeongil-galaxy
 - [Git 与 GitHub 中文教程](https://github.com/dujeongil-galaxy/git-github-tutorial)
 - [隧道火灾逃生模拟](https://dujeongil-galaxy.github.io/tunnel-fire-escape-sim/)
 - [戒网瘾学校之后](https://dujeongil-galaxy.github.io/internet-addiction-camps/)
-- [Switch 退货话题讨论](https://dujeongil-galaxy.github.io/switch-refund-parenting-debate/)
+- [家庭教育 · Switch 退货话题讨论](https://dujeongil-galaxy.github.io/parenting-switch-refund-debate/)
 - [隧道火灾逃生指南](https://dujeongil-galaxy.github.io/tunnel-fire-escape/)
 - [Q 宠游戏收藏](https://qpetlover.cn/QPetGamesWeb/)
 - [投资理财五个公式](https://github.com/dujeongil-galaxy/investment-formulas)
