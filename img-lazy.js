@@ -85,7 +85,7 @@
     return proto + '//' + h + '/';
   })();
   function repoPath(u) {
-    var m = /^https?:\/\/cdn\.(?:jsdelivr|jsdmirror)\.net\/gh\/dujeongil-galaxy\/shuangxiugou@main\/(.+)$/.exec(u);
+    var m = /^https?:\/\/(?:cdn\.jsdelivr\.net|cdn\.jsdmirror\.com)\/gh\/dujeongil-galaxy\/shuangxiugou@main\/(.+)$/.exec(u);
     if (m) return m[1];
     var o = /^https?:\/\/dujeongil-galaxy\.github\.io\/shuangxiugou\/(.+)$/.exec(u);
     if (o) return o[1];

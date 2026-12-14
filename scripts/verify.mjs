@@ -16709,11 +16709,11 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
         '§91d 全局单例，重复注入只跑一份',
         '跑两份 → 重复 observe 与重复扫描，白耗主线程');
       const idx91 = read('index.html');
-      const lazyAt = idx91.indexOf('img-lazy.js?v=2');
+      const lazyAt = idx91.indexOf('img-lazy.js?v=3');
       // 主包的「执行标签」在 head 里（preload 链接不算），钩子必须抢在它之前装好
       const bundleRunAt = idx91.indexOf('assets/index-YthXZ9eP.js?v=57\"></script>');
       check(lazyAt > 0 && bundleRunAt > 0 && lazyAt < bundleRunAt,
-        '§91e img-lazy.js?v=2 挂在主包执行标签之前（晚于主包则运行时建的图全漏）',
+        '§91e img-lazy.js?v=3 挂在主包执行标签之前（晚于主包则运行时建的图全漏）',
         '晚于主包 → 122 张图在钩子装好前就发出去了，懒加载等于没加');
       const lzNoHook = lz.replace(/Object\.defineProperty\(proto, key,/, 'void(');
       check(lzNoHook !== lz && !(lzNoHook.includes('Object.defineProperty(proto, key,')),
@@ -16751,8 +16751,15 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
       check(bad92 !== lz92 && !bad92.includes("addEventListener('error'"),
         '§92 故障注入：摘掉 error 监听后 §92a 判红',
         '注入后仍全绿 → 断言失效，等于没校验');
-      check(/img-lazy\.js\?v=2/.test(read('index.html')),
-        '§92f img-lazy.js 已 bump 到 v=2（带 ?v= 的脚本必须随内容 bump）',
+      // 血泪（2026-12-14 浏览器实测）：repoPath 起初写成
+      // cdn\.(?:jsdelivr|jsdmirror)\.net —— 但 JSDMirror 是 .com，导致换到
+      // JSDMirror 之后第二次失败识别不出路径，重试链直接断在第二跳。
+      check(lz92.includes('cdn.jsdelivr.net') && lz92.includes('cdn.jsdmirror.com')
+        && !/cdn\\.\(\?:jsdelivr\|jsdmirror\)\\.net/.test(lz92),
+        '§92g 路径识别按「jsdelivr.net / jsdmirror.com」分别匹配，不共用 .net',
+        '共用 .net → JSDMirror 的图失败后认不出路径，永远回不到源站，三级回退名存实亡');
+      check(/img-lazy\.js\?v=3/.test(read('index.html')),
+        '§92f img-lazy.js 已 bump 到 v=3（带 ?v= 的脚本必须随内容 bump）',
         '不 bump → 访客命中 SW 旧缓存，重试逻辑根本不生效');
     }
 
