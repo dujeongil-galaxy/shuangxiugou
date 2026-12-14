@@ -17,6 +17,9 @@ const { JSDOM } = require('jsdom');
 
 const ROOT = path.resolve(__dirname, '..');
 const HTML = fs.readFileSync(path.join(ROOT, 'notes.html'), 'utf8');
+// 2026-12-15 起密文外移到 notes.enc；jsdom 桩 fetch 返回容器（无 WebCrypto，
+// 解密仍会抛错，恰好落到「密码不对。」分支证明身份门禁已穿透）。
+const ENC = JSON.parse(fs.readFileSync(path.join(ROOT, 'notes.enc'), 'utf8'));
 
 let pass = 0, fail = 0;
 const failures = [];
@@ -52,6 +55,11 @@ function makeDom(html, owner) {
       Object.defineProperty(w, 'SXGNotesOwnerGate', {
         configurable: true,
         value: gateStub(owner)
+      });
+      w.fetch = async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ENC,
       });
     }
   });

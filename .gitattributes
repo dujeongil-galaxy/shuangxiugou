@@ -5,6 +5,7 @@
 *.js   -text
 *.css  -text
 *.svg  -text
+*.enc  -text
 *.png  binary
 *.jpg  binary
 *.jpeg binary

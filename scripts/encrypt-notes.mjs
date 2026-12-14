@@ -1,14 +1,15 @@
 /* ==========================================================================
-   notes.html 加密脚本
+   notes 随笔加密脚本
    --------------------------------------------------------------------------
-   用途：把 notes.html 的正文加密后写回 notes.html。仓库里只留密文，
-   访客在页面上输密码才能解开。密码不写进任何文件，也不进仓库。
+   用途：把 notes-plaintext.md 正文加密后写回 notes.enc（密文容器）。
+   仓库里只留密文，访客在页面上输密码才能解开。密码不写进任何文件，也不进仓库。
 
    用法：
      node scripts/encrypt-notes.mjs            # 交互输入密码
      node scripts/encrypt-notes.mjs --key=xxx  # 直接给密码（仅本机调试用）
 
    ⚠️ 明文原文请自行留存在本地，不要提交。仓库里只应该有密文。
+   ⚠️ 2026-12-15 起密文外移到 notes.enc，notes.html 只留轻量面板 + 按需 fetch。
    ========================================================================== */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -18,7 +19,8 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
-const TARGET = path.join(ROOT, 'notes.html');
+const PAGE = path.join(ROOT, 'notes.html');
+const ENC = path.join(ROOT, 'notes.enc');
 const SOURCE = path.join(ROOT, 'notes-plaintext.md');
 
 /* ---- 加密参数 ----
@@ -102,22 +104,18 @@ async function main() {
     data: ciphertext.toString('base64'),
   });
 
-  // ⚠️ 2026-10-19 起废弃内嵌模板重建整页的做法。
-  //    模板早已落后于手工打磨的 notes.html（卡片、徽标、格纹底、AI 习作、
-  //    写作进度面板都是后来直接改页面的），重跑一次就会把新样式整页冲掉
-  //    （2026-10-19 当天实际发生过，靠 git checkout 才救回来）。
-  //    现在只把 notes.html 里的 PAYLOAD 密文行原位替换，页面其余部分一字不动。
-  if (!fs.existsSync(TARGET)) {
-    console.error(`找不到目标页面：${TARGET}`);
+  // ⚠️ 2026-12-15 起密文外移：payload 直接写 notes.enc，不再内联回 notes.html。
+  //    notes.html 只保留轻量门禁面板与按需 fetch 逻辑，页面结构一字不动。
+  if (!fs.existsSync(PAGE)) {
+    console.error(`找不到目标页面：${PAGE}`);
     process.exit(1);
   }
-  const pageBefore = fs.readFileSync(TARGET, 'utf8');
-  const PAYLOAD_RE = /var PAYLOAD = \{[\s\S]*?\};/;
-  if (!PAYLOAD_RE.test(pageBefore)) {
-    console.error('自查失败：notes.html 里找不到 PAYLOAD 密文行，已中止。');
+  const pageBefore = fs.readFileSync(PAGE, 'utf8');
+  if (!/notes\.enc/.test(pageBefore)) {
+    console.error('自查失败：notes.html 未引用 notes.enc，密文外移链路断开，已中止。');
     process.exit(1);
   }
-  const html = pageBefore.replace(PAYLOAD_RE, `var PAYLOAD = ${payload};`);
+  // 页面本次不再改动，pageBefore 仅作「锁屏明文声明」泄露参照。
 
   // 门禁自查：payload 若含 </script>，页面会提前闭合导致泄露
   if (/<\/script/i.test(payload)) {
@@ -145,7 +143,7 @@ async function main() {
   for (const s of fragments) {
     // 锁屏上有意明文展示的内容（如声明副本）不算泄露 —— 以加密前的页面为准
     if (pageBefore.includes(s)) continue;
-    if (html.includes(s)) {
+    if (payload.includes(s)) {
       // 报错只给长度 + sha256，不打印片段本身（本地日志也不落正文）
       const fp = crypto.createHash('sha256').update(s, 'utf8').digest('hex').slice(0, 16);
       console.error(`自查失败：明文片段出现在产物中（长度 ${s.length}，sha256 ${fp}…），已中止。`);
@@ -159,16 +157,8 @@ async function main() {
     console.error('自查失败：密文含非 ASCII 字符 → 可能误把明文写进了 payload，已中止。');
     process.exit(1);
   }
-  // 门禁自查：替换只允许发生一次，且页面其余行数不得变化
-  const beforeCount = pageBefore.split('\n').length;
-  const afterCount = html.split('\n').length;
-  if (beforeCount !== afterCount) {
-    console.error(`自查失败：替换前后行数不一致（${beforeCount} → ${afterCount}），已中止。`);
-    process.exit(1);
-  }
-
-  fs.writeFileSync(TARGET, html, 'utf8');
-  console.log(`已加密写入 ${path.relative(ROOT, TARGET)}（仅替换 PAYLOAD 行，页面结构不动）`);
+  fs.writeFileSync(ENC, payload, 'utf8');
+  console.log(`已加密写入 ${path.relative(ROOT, ENC)}（密文容器，notes.html 面板不动）`);
   console.log(`明文长度 ${plaintext.length} 字符 → 密文 ${payload.length} 字符`);
 }
 

@@ -39,17 +39,24 @@ const QUIET = process.argv.includes('--quiet');
 function decryptNotes(html) {
   const key = process.env.NOTES_KEY;
   if (!key) return null;
-  const pm = html.indexOf('var PAYLOAD = ');
-  if (pm < 0) return null;
-  const po = html.indexOf('{', pm);
-  let depth = 0, pc = -1;
-  for (let i = po; i < html.length; i++) {
-    if (html[i] === '{') depth++;
-    else if (html[i] === '}') { depth--; if (depth === 0) { pc = i; break; } }
+  let P = null;
+  // 2026-12-15 起密文容器外移到 notes.enc；旧内联 `var PAYLOAD = ` 作为兜底解析。
+  const encPath = join(ROOT, 'notes.enc');
+  if (existsSync(encPath)) {
+    try { P = JSON.parse(readFileSync(encPath, 'utf8')); } catch { P = null; }
   }
-  if (pc < 0) return null;
-  let P;
-  try { P = JSON.parse(html.slice(po, pc + 1)); } catch { return null; }
+  if (!P) {
+    const pm = html.indexOf('var PAYLOAD = ');
+    if (pm < 0) return null;
+    const po = html.indexOf('{', pm);
+    let depth = 0, pc = -1;
+    for (let i = po; i < html.length; i++) {
+      if (html[i] === '{') depth++;
+      else if (html[i] === '}') { depth--; if (depth === 0) { pc = i; break; } }
+    }
+    if (pc < 0) return null;
+    try { P = JSON.parse(html.slice(po, pc + 1)); } catch { return null; }
+  }
   try {
     const k = crypto.pbkdf2Sync(
       key, Buffer.from(P.salt, 'base64'), P.iter, 32, 'sha256'
@@ -2123,30 +2130,24 @@ if (exists('notes.html')) {
   // ⚠️ notes.html 的正文从第 13 轮起改为 AES-256-GCM 密文。
   //    公开仓库里不存在「不点开也能读」的明文，所以下面几条查的是
   //    **密文结构**和**解锁路径**，而不是正文文字本身。
-  const isEncrypted = /var PAYLOAD\s*=/.test(nt) && /AES-GCM/.test(nt);
+  // ⚠️ 2026-12-15 起密文容器外移到 notes.enc，notes.html 只留轻量面板 + 按需 fetch。
+  const encRaw = existsSync(join(ROOT, 'notes.enc')) ? read('notes.enc') : '';
+  let P = null;
+  try { P = JSON.parse(encRaw); } catch (e) { /* 下面统一按缺失报 */ }
+  const isEncrypted = !!P && ['salt', 'iv', 'tag', 'data', 'iter'].every((k) => P[k])
+    && /AES-GCM/.test(nt) && /notes\.enc/.test(nt);
   check(isEncrypted,
-    'notes.html 正文已加密（仓库内无明文）',
+    'notes.html 正文已加密（密文容器 notes.enc，仓库内无明文）',
     '正文以明文提交 → raw.githubusercontent.com 可直接取到全文，门禁形同虚设');
-  if (isEncrypted) {
-    const pm = nt.indexOf('var PAYLOAD = ');
-    const po = nt.indexOf('{', pm);
-    let depth = 0, pc = -1;
-    for (let i = po; i < nt.length; i++) {
-      if (nt[i] === '{') depth++;
-      else if (nt[i] === '}') { depth--; if (depth === 0) { pc = i; break; } }
-    }
-    let P = null;
-    try { P = JSON.parse(nt.slice(po, pc + 1)); } catch (e) { /* 下面统一按缺失报 */ }
-    check(!!P && ['salt', 'iv', 'tag', 'data', 'iter'].every((k) => P && P[k]),
-      'notes.html 密文结构完整',
-      '密文缺字段 → 页面无法解密，正文永久丢失');
-    check(!!P && P.iter >= 100000,
-      'notes.html 的 PBKDF2 迭代次数 >= 100000',
-      '迭代过低 → 密码可被暴力破解，等于没锁');
-    check(!!P && Buffer.from(P.tag || '', 'base64').length === 16,
-      'notes.html 的 GCM 认证标签为 16 字节',
-      'tag 长度不对 → AES-GCM 解密必然失败');
-  }
+  check(!!P && ['salt', 'iv', 'tag', 'data', 'iter'].every((k) => P && P[k]),
+    'notes.enc 密文结构完整',
+    '密文缺字段 → 页面无法解密，正文永久丢失');
+  check(!!P && P.iter >= 100000,
+    'notes.enc 的 PBKDF2 迭代次数 >= 100000',
+    '迭代过低 → 密码可被暴力破解，等于没锁');
+  check(!!P && Buffer.from(P.tag || '', 'base64').length === 16,
+    'notes.enc 的 GCM 认证标签为 16 字节',
+    'tag 长度不对 → AES-GCM 解密必然失败');
 
   // ⑤ 正文关键内容不得以明文出现在文件里
   //
@@ -2156,9 +2157,11 @@ if (exists('notes.html')) {
   //    直接写进断言列表，等于把随笔正文明细摊在公开仓库里。
   //    现改为 sha256 探针（见文件顶部 PROBE.leak）—— 扫密文文件全本，
   //    不需要密码，CI 上同样生效；判据照旧判红，日志不打印片段内容。
+  // ⚠️ 2026-12-15 起密文在 notes.enc，探针同时扫 notes.html 与 notes.enc。
+  const leakText = nt + '\n' + encRaw;
   let leakProbe = -1;
   for (let pi = 0; pi < PROBE.leak.length && leakProbe < 0; pi++) {
-    if (probeIndex(nt, PROBE.leak[pi]) >= 0) leakProbe = pi;
+    if (probeIndex(leakText, PROBE.leak[pi]) >= 0) leakProbe = pi;
   }
   check(leakProbe < 0,
     'notes.html 未泄露正文明文（哈希探针）',
@@ -2460,8 +2463,8 @@ if (exists('notes.html')) {
       'Android APP Manifest：禁快照/分屏/备份 + 深链接 sxgnotes://auth 回调',
       '缺深链接 → OAuth 登录后 sat 带不回 APP');
     check(!/var PAYLOAD = var PAYLOAD =/.test(build)
-      && /const PAYLOAD_DECL = payloadMatch\[0\]\.replace\(/.test(build),
-      'Android 构建脚本：PAYLOAD 只取右值，杜绝 var PAYLOAD 双重赋值（整段 script 语法错误、授权后解不开）',
+      && /readFileSync\(ENC/.test(build) && /notes\.enc/.test(build),
+      'Android 构建脚本：PAYLOAD 来自 notes.enc，杜绝 var PAYLOAD 双重赋值（整段 script 语法错误、授权后解不开）',
       '双重赋值 → APP 内置页 script 全挂，登录/检测/解密全失效 yet 静态 HTML 看着正常');
     // 模板字符串转义坑：新增 JS 里的 \n / \s / \u0000 必须写双反斜杠，
     // 否则生成产物里变真换行 / 裸 s / 真 NUL，整段 script 语法错误。
@@ -2469,7 +2472,7 @@ if (exists('notes.html')) {
       && /encode\(title \+ '\\\\u0000' \+ text\)/.test(build),
       'Android 构建脚本：阅读器 JS 的换行/空白/NUL 转义在模板里写成双反斜杠',
       '单反斜杠 → 生成产物 script 语法错误，目录树/勾选整段不执行');
-    check(/var PAYLOAD = \\\{/.test(build)
+    check(/var PAYLOAD = \$\{PAYLOAD_DECL\}/.test(build)
       && /__SXG_NATIVE_APP__/.test(build)
       && /\/notes\/apply/.test(build)
       && /\/notes\/status/.test(build)
@@ -2827,10 +2830,10 @@ if (exists('notes.html')) {
   // 2026-11-17 站长指令：删掉「写作进度」中间页，输对密码直接读全文。
   // 旧机制：解密后先 renderPanel() 停在进度面板，点「读全文」才换页。
   // 新机制：解密后直接 document.write(decrypted) 进正文，面板整块删除。
-  const encRaw = exists('notes.html') ? read('notes.html') : '';
+  const encProgressRaw = exists('notes.html') ? read('notes.html') : '';
   // ⚠️ 剥掉注释再匹配 —— 说明文字里提到旧写法是正常的，
   //    全文匹配会把注释当成「旧机制还在」。
-  const encCode = encRaw
+  const encCode = encProgressRaw
     .replace(/<style[\s\S]*?<\/style>/g, '')
     .replace(/<!--[\s\S]*?-->/g, '')
     .replace(/\/\*[\s\S]*?\*\//g, '')
@@ -10972,8 +10975,8 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
 
   check(!/lock__agree-hint/.test(nt32) && /lock__launch-note/.test(nt32)
     && /年内一定|年内上线/.test(nt32) && /GitHub Star/.test(nt32) && /持有天数/.test(nt32)
-    && /var PAYLOAD = /.test(nt32),
-    '§32i 随笔红色提示语清零、统一年内上线公告（含 Star 持有天数），加密正文 PAYLOAD 未动');
+    && /notes\.enc/.test(nt32) && exists('notes.enc'),
+    '§32i 随笔红色提示语清零、统一年内上线公告（含 Star 持有天数），密文容器 notes.enc 未动');
 
   check(/test-news-incident\.cjs/.test(wf32) && exists('scripts/test-news-incident.cjs')
     && /test-search-clear-flash\.cjs/.test(wf32)

@@ -15,8 +15,8 @@
      - 站点不再公开 APK：notes-mobile-guard.js 只提示「APP 专用、向站长索取」，
        仓库根不再放APK；发布/上传 .apk 需站长当次明确同意（README 写死铁律）。
 
-   用途：从仓库唯一的密文源 notes.html 抽取 PAYLOAD，生成 APP 自包含 assets/notes.html。
-   这样 git 里始终只有一份密文（notes.html），APP assets 产物不入库，
+   用途：从仓库唯一的密文源 notes.enc 抽取 PAYLOAD，生成 APP 自包含 assets/notes.html。
+   这样 git 里始终只有一份密文（notes.enc），APP assets 产物不入库，
    避免「两份密文不同步」的老坑，也不扩大明文/密文泄露面。
 
    APP 版与网页版的区别（关键）：
@@ -55,26 +55,23 @@ function die(msg) {
 
 if (!fs.existsSync(SRC)) die('找不到 notes.html，无法生成 APP assets。');
 
-let html = fs.readFileSync(SRC, 'utf8');
-
-// ① 抽取唯一密文 PAYLOAD 原文（保持源码字面，不解析重建，避免精度丢失）
-const payloadMatch = html.match(/var PAYLOAD = \{[\s\S]*?\};/);
-if (!payloadMatch) die('notes.html 里找不到 PAYLOAD 密文，已中止。');
-if (/<[^>]*>|[\u4e00-\u9fa5]/.test(payloadMatch[0])) {
+// ① 抽取唯一密文 PAYLOAD（2026-12-15 起密文容器外移到 notes.enc；此前内联在 notes.html）
+const ENC = path.join(ROOT, 'notes.enc');
+if (!fs.existsSync(ENC)) die('找不到 notes.enc 密文容器，无法生成 APP assets。');
+const PAYLOAD_DECL = fs.readFileSync(ENC, 'utf8').trim();
+let PAYLOAD_OBJ;
+try { PAYLOAD_OBJ = JSON.parse(PAYLOAD_DECL); } catch { die('notes.enc 不是合法 JSON，已中止。'); }
+if (/<[^>]*>|[\u4e00-\u9fa5]/.test(PAYLOAD_DECL)) {
   die('PAYLOAD 含标签或中文，疑似明文混入，已中止。');
 }
-// payloadMatch[0] 形如 `var PAYLOAD = {...};`。模板里已写 `var PAYLOAD = `
-// 前缀，这里必须只取 {...}; 右值，否则拼成重复声明的赋值语句
-// ——整段 script 语法错误、授权后根本解密不了（2026-12-12 实测发现）。
-const PAYLOAD_DECL = payloadMatch[0].replace(/^var PAYLOAD = /, '');
 
 // ② 抽取 KDF 迭代次数（从 PAYLOAD 里读，避免写死漂移）
-const iterMatch = PAYLOAD_DECL.match(/"iter":(\d+)/);
+const iterMatch = PAYLOAD_DECL.match(/"iter":\s*(\d+)/);
 if (!iterMatch) die('PAYLOAD 缺 iter 字段，已中止。');
 const KDF_ITER = Number(iterMatch[1]);
 
 // ③ 生成 APP 专用自包含页面：完全不复用锁屏页 DOM，去掉 notes-mobile-guard 外链，
-//    由本脚本产出的授权 UI 取代。密文仍唯一来自 notes.html 的 PAYLOAD。
+//    由本脚本产出的授权 UI 取代。密文仍唯一来自 notes.enc 的 PAYLOAD。
 const appPage = `<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -794,4 +791,4 @@ for (const u of urls) {
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, appPage, 'utf8');
 console.log(`[build-android-assets] 已生成 ${path.relative(ROOT, OUT)}（${appPage.length} 字符）`);
-console.log('[build-android-assets] 密文源唯一：notes.html；assets 产物不入库；APP 纯授权解锁。');
+console.log('[build-android-assets] 密文源唯一：notes.enc；assets 产物不入库；APP 纯授权解锁。');
