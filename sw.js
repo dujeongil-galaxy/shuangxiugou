@@ -71,6 +71,27 @@ self.addEventListener('fetch', function (event) {
     return;
   }
 
+  // ★ 媒体资源统一改走 jsDelivr（2026-12-14 站长定）：主包运行时拼出来的
+  //   assets/*.png 这类相对路径，HTML 静态改写覆盖不到，只能在 SW 层重定向。
+  //   archive/ 存档页图片例外（verify §38d/§38e 按本地文件字节与 SHA-256 锁完整性）。
+  //   命中后写入 STATIC_CACHE，同 URL 二次访问零回源；CDN 失败自动回退源站。
+  if (/\.(?:png|jpe?g|webp|svg|gif|mp3|woff2?)(?:\?|$)/i.test(url.pathname)
+      && url.pathname.indexOf('/archive/') === -1) {
+    event.respondWith((async function () {
+      const cache = await caches.open(STATIC_CACHE);
+      const hit = await cache.match(req);
+      if (hit) return hit;
+      const cdn = 'https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main'
+        + url.pathname.replace(/^\/shuangxiugou/, '');
+      try {
+        const r = await fetch(cdn, { cache: 'default' });
+        if (r && r.ok) { cache.put(req, r.clone()).catch(function () {}); return r; }
+      } catch (e) {}
+      return fetch(req);
+    })());
+    return;
+  }
+
   // ★ 不可变资源：cache-first
   //   「不可变」只有两种来源，别放宽：
   //   ① URL 带 ?v=（全站补丁脚本/样式/设计图一律用它做缓存戳）

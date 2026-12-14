@@ -8913,13 +8913,20 @@ section('21c. 首页滑到底部按钮');
   const rwCount = (sw.match(/event\.respondWith/g) || []).length;
   const vBranchRaw = (sw.match(/if \(url\.searchParams\.has\('v'\)[\s\S]{0,200}?\{([\s\S]*?)\n  \}/) || [])[1] || '';
   const hasImmutableRule = sw.includes('[A-Za-z0-9_.-]+-[A-Za-z0-9_-]{8,}');
-  check(rwCount === 2
+    const hasMediaRule = sw.includes('(?:png|jpe?g|webp|svg|gif|mp3|woff2?)')
+    && sw.includes("indexOf('/archive/') === -1")
+    && sw.includes('cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main');
+  check(rwCount === 3
     && /if \(req\.mode === 'navigate'\)\s*\{[\s\S]*?event\.respondWith/.test(sw)
     && vBranchRaw.length > 100 && /event\.respondWith/.test(vBranchRaw)
     && hasImmutableRule
-    && !/\.enc/.test(vBranchRaw),
-    'sw.js 拦截点恰为两处：navigate（network-first）+ 不可变资源（仅 ?v= 或内容哈希文件名，cache-first），.enc 永不被接管',
-    `sw.js 拦截点 ${rwCount}（应恰为 2：navigate + 不可变资源分支，且该分支内不得出现 .enc）→ 可能误伤 notes.html 密文拉取`);
+    && !/\.enc/.test(vBranchRaw)
+    && hasMediaRule
+    && sw.includes('cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main')
+    && hasMediaRule
+    && !/\.enc/.test((sw.match(/\/\(\?:png[\s\S]{0,700}?(?=\n  \})/) || [''])[0]),
+    'sw.js 拦截点恰为三处：navigate（network-first）+ 媒体转 jsDelivr（archive/ 与 .enc 除外）+ 不可变资源（仅 ?v= 或内容哈希文件名，cache-first）',
+    `sw.js 拦截点 ${rwCount}（应为 3：navigate + 媒体 CDN 重定向 + 不可变资源分支，且两分支内均不得出现 .enc）→ 可能误伤 notes.html 密文拉取`);
   check(/\.enc/.test(sw),
     'sw.js 明确处理 notes.html 的 .enc 等非导航请求（注释 + 放行）', 'sw.js 没说明对 .enc 的处理 → 密文解锁链路有隐患');
 
