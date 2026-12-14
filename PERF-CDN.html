@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>大陆访问提速说明 · 双休购 ShuangxiuGo</title>
+<meta name="description" content="双休购 2026-12 大陆访问提速方案：页面直连源站、媒体 JSDMirror 与 jsDelivr 双 CDN 三级回退、补丁脚本回源保即时，含运维规则与实测数据。">
+<link rel="canonical" href="https://dujeongil-galaxy.github.io/shuangxiugou/PERF-CDN.html">
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:#eef7f2;color:#134e4a;font-family:system-ui,-apple-system,"PingFang SC",sans-serif;line-height:1.8}
+  .wrap{max-width:44rem;margin:0 auto;padding:2rem 1.2rem 3rem}
+  .badge{display:inline-block;font-size:.72rem;letter-spacing:.12em;color:#0f766e;border:1px solid #99d6cc;border-radius:999px;padding:.2rem .7rem}
+  h1{font-size:1.4rem;color:#0f766e;margin:.9rem 0 .4rem}
+  h2{font-size:1.1rem;color:#0f766e;margin:1.6rem 0 .5rem}
+  p{font-size:.94rem;color:#374151;margin:.5rem 0}
+  .card{background:#fff;border:1px solid #c7e8e0;border-radius:14px;padding:1.2rem;margin:1rem 0;overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:.88rem}
+  th,td{border:1px solid #c7e8e0;padding:.5rem .6rem;text-align:left;vertical-align:top}
+  th{background:#f0fdf9;color:#0f766e}
+  code{background:#f0fdf9;padding:.1rem .35rem;border-radius:5px;font-size:.85em;word-break:break-all}
+  .red{color:#b91c1c;font-weight:700}
+  .small{font-size:.82rem;color:#6b7280}
+  a{color:#0f766e}
+  ul{padding-left:1.2rem}
+</style>
+  <!-- SXG-AISEO:BEGIN -->
+<meta property="og:title" content="大陆访问提速说明 · 双休购 ShuangxiuGo" />
+<meta property="og:description" content="双休购 2026-12 大陆访问提速方案：页面直连源站、媒体 JSDMirror 与 jsDelivr 双 CDN 三级回退、补丁脚本回源保即时，含运维规则与实测数据。" />
+<meta property="og:url" content="https://dujeongil-galaxy.github.io/shuangxiugou/PERF-CDN.html" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="双休购 ShuangxiuGo" />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="大陆访问提速说明 · 双休购 ShuangxiuGo" />
+<meta name="twitter:description" content="双休购 2026-12 大陆访问提速方案：页面直连源站、媒体 JSDMirror 与 jsDelivr 双 CDN 三级回退、补丁脚本回源保即时，含运维规则与实测数据。" />
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://dujeongil-galaxy.github.io/shuangxiugou/#organization",
+      "name": "双休购 ShuangxiuGo",
+      "url": "https://dujeongil-galaxy.github.io/shuangxiugou/"
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://dujeongil-galaxy.github.io/shuangxiugou/#website",
+      "url": "https://dujeongil-galaxy.github.io/shuangxiugou/",
+      "name": "双休购 ShuangxiuGo",
+      "publisher": {
+        "@id": "https://dujeongil-galaxy.github.io/shuangxiugou/#organization"
+      },
+      "inLanguage": "zh-CN"
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://dujeongil-galaxy.github.io/shuangxiugou/PERF-CDN.html#webpage",
+      "url": "https://dujeongil-galaxy.github.io/shuangxiugou/PERF-CDN.html",
+      "name": "大陆访问提速说明 · 双休购 ShuangxiuGo",
+      "description": "双休购 2026-12 大陆访问提速方案：页面直连源站、媒体 JSDMirror 与 jsDelivr 双 CDN 三级回退、补丁脚本回源保即时，含运维规则与实测数据。",
+      "inLanguage": "zh-CN",
+      "isPartOf": {
+        "@id": "https://dujeongil-galaxy.github.io/shuangxiugou/#website"
+      }
+    }
+  ]
+}
+</script>
+<!-- SXG-AISEO:END -->
+</head>
+<body>
+<div class="wrap">
+  <span class="badge">PERF · 2026-12-14</span>
+  <h1>双休购 · 大陆访问提速说明</h1>
+  <p>本站面向中国大陆用户，但 GitHub Pages 在大陆没有节点。2026-12-13 起我们做了两轮 CDN 优化，最终收口为下面的架构。核心原则只有一条：<strong>要速度，但不能牺牲「站长改完立即生效」</strong>。</p>
+
+  <h2>资源加载路径</h2>
+  <div class="card">
+  <table>
+    <tr><th>资源类型</th><th>走哪里</th><th>为什么</th></tr>
+    <tr><td>HTML 页面</td><td>github.io 直连（network-first，失败回退缓存）</td><td>更新即时可见，绝不让访客吃到旧页面</td></tr>
+    <tr><td>图片 / 音频 / 字体</td><td><strong>JSDMirror → jsDelivr → 源站</strong> 三级回退，命中即写缓存</td><td>JSDMirror 挂国内备案节点，实测同文件 0.89s，比 jsDelivr（1.72s）快近一倍；双 CDN 互备防单点</td></tr>
+    <tr><td>页面里写死的 jsDelivr 引用（哈希主包等）</td><td>Service Worker 自动先改投 JSDMirror，失败回官方</td><td>品牌 logo 这类由主包运行时拼出的路径，静态改写覆盖不到，只能在 SW 层拦截</td></tr>
+    <tr><td>带 <code>?v=</code> 的补丁脚本 / 样式（123 处）</td><td class="red">一律回源 github.io，不走 CDN</td><td>两家 CDN 都按路径缓存、不认 <code>?v=</code> 参数，约 12 小时且刷新不保证全网秒清——走 CDN 等于「改完看不见」</td></tr>
+    <tr><td>微信存档图、随笔 <code>.enc</code> 密文</td><td class="red">永不接管</td><td>存档按文件字节 + SHA-256 锁完整性，密文拉取被接管会破坏防篡改语义；校验脚本有红线断言与故障注入</td></tr>
+  </table>
+  </div>
+
+  <h2>实现位置</h2>
+  <ul>
+    <li><code>sw.js</code>：新增「jsDelivr→JSDMirror 转发」与「媒体三级回退」两个拦截分支；拦截点总数被一致性校验锁死为 4 处，多写少写都会判红。</li>
+    <li>全部 HTML：媒体引用指向 CDN 绝对地址；校验侧统一把 CDN 前缀归一化回相对路径，历史断言不受迁移影响。</li>
+    <li>版本戳：<code>sw.js?v=6</code>、公告条脚本 <code>policy-notice.js?v=5</code>。</li>
+  </ul>
+
+  <h2>维护规则（以后改动的人看这里）</h2>
+  <ul>
+    <li><strong>改补丁脚本</strong>：改内容 + bump <code>?v=N</code>（只增不复用，机器强制），立即生效。</li>
+    <li><strong>改固定文件名的图片/音频</strong>：节点缓存约 12–24 小时；要立即生效可刷 <code>https://purge.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/文件路径</code>（JSDMirror 无公开刷新入口，只能等或换文件名）。</li>
+    <li><strong>冷节点属正常</strong>：某区域首次请求某文件会回源 GitHub，可能 1–5 秒，之后同节点秒出。</li>
+    <li><strong>回滚</strong>：SW 内各分支独立，删掉对应分支即回到纯源站，HTML 无需改动。</li>
+  </ul>
+
+  <h2>实测记录（2026-12-14）</h2>
+  <ul>
+    <li>同图对比：JSDMirror 0.89s / jsDelivr 1.72s。</li>
+    <li>手机录屏 66 秒：进入站点约 2 秒出头部与正文框架；品牌 logo 直接渲染，无占位蹦图。</li>
+    <li>站点一致性校验全量 2859 项通过。</li>
+  </ul>
+
+  <p class="small">本页是工程说明，不含任何企业数据；数据口径以首页与品牌详情页为准。返回 <a href="./index.html">双休购首页</a>。</p>
+</div>
+</body>
+</html>

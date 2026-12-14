@@ -48,8 +48,8 @@ const linkText = linkM ? linkM[1] : '';
 const after = afterM ? afterM[1] : '';
 const href = hrefM ? hrefM[1] : '';
 
-check('公告前半段含「中国大陆」', before.includes('中国大陆'), before.slice(0, 24));
-check('公告前半段含「jsDelivr CDN」', before.includes('jsDelivr CDN'));
+check('公告前半段含「大陆访问提速」', before.includes('大陆访问提速'), before.slice(0, 24));
+check('公告前半段含「JSDMirror」', before.includes('JSDMirror'));
 check('公告不再提及乌克兰战争', !before.includes('因乌克兰发生战争'));
 
 
@@ -57,7 +57,7 @@ check('原文前半段以「，」结尾（衔接链接）', before.endsWith('�
 check('链接文字是「点这里」', linkText === '点这里', linkText);
 check('原文后段是「查看说明。」', after === '查看说明。', after);
 check('链接 URL 正确指向优化说明文档',
-  href === 'https://dujeongil-galaxy.github.io/shuangxiugou/PERF-JSDELIVR.md', href);
+  href === 'https://dujeongil-galaxy.github.io/shuangxiugou/PERF-CDN.html', href);
 check('链接不是占位符（无 example/placeholder/仓库主页）',
   !/example|placeholder|#|github\.com\/dujeongil-galaxy$/i.test(href), href);
 
@@ -122,7 +122,7 @@ check('声明条文本与原文三段拼接一致',
   bar && bar.textContent);
 const a = bar && bar.querySelector('a');
 check('渲染出了「这里」链接', !!a && a.textContent === '点这里');
-check('链接 href 正确', a && a.getAttribute('href') === 'https://dujeongil-galaxy.github.io/shuangxiugou/PERF-JSDELIVR.md',
+check('链接 href 正确', a && a.getAttribute('href') === 'https://dujeongil-galaxy.github.io/shuangxiugou/PERF-CDN.html',
   a && a.getAttribute('href'));
 check('注入样式节点 #sxg-policy-notice-style 已创建',
   !!doc.getElementById('sxg-policy-notice-style'));

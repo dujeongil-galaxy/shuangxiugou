@@ -6170,21 +6170,21 @@ section('20q. 推广活动残留清理 + 推广代码保留');
 // React 的 <header> 之后。文案/链接/插入位置任一漂移都会让声明形同虚设。
 section('20r. 顶栏下方站点政策声明条');
 const PNS = 'policy-notice.js';
-const POLICY_HREF = 'https://dujeongil-galaxy.github.io/shuangxiugou/PERF-JSDELIVR.md';
-const POLICY_BEFORE = '为了让中国大陆访客也能顺畅打开，本站已针对国内网络环境完成专门优化：全站静态资源已迁移至 jsDelivr CDN，页面骨架仍走原域名。想了解这次优化的详情，';
+const POLICY_HREF = 'https://dujeongil-galaxy.github.io/shuangxiugou/PERF-CDN.html';
+const POLICY_BEFORE = '本站已完成大陆访问提速：页面本体直连源站，更新即时可见；图片、音频经 JSDMirror 与 jsDelivr 双 CDN 加速，任一失败自动回退，不影响打开。若仍看到过期内容，刷新一次即可。想了解这次做了什么，';
 const POLICY_AFTER = '查看说明。';
 if (exists(PNS)) {
   const pn = read(PNS);
   const idxActive = read('index.html').replace(/<!--[\s\S]*?-->/g, '');
-  check(/<script[^>]*policy-notice\.js\?v=4[^>]*>/.test(idxActive),
+  check(/<script[^>]*policy-notice\.js\?v=5[^>]*>/.test(idxActive),
     'index.html 活跃引用 policy-notice.js?v=4（非注释）');
   check(read('index.html').indexOf(PNS) > read('index.html').indexOf('header-to-dock.js'),
     '排在 header-to-dock.js 之后（同属 header 下游补丁）');
   check(pn.includes(POLICY_BEFORE),
     '声明文案前半段一字不差（含「零容忍原则」「issues」「匿名邮箱来信」「点击」收尾）',
     '文案被软化或截断 → 声明失去原意');
-  check(/jsDelivr CDN/.test(pn) && !/因乌克兰发生战争/.test(pn),
-    '公告文案已切换为大陆网络优化说明（不再含乌克兰战争口径）');
+  check(/JSDMirror/.test(pn) && !/因乌克兰发生战争/.test(pn),
+    '公告文案已切换为大陆访问提速说明（JSDMirror 口径，不再含乌克兰战争文案）');
   check(/var LINK_TEXT = '点这里'/.test(pn),
     '链接文字恰好是「这里」两字');
   check(pn.includes("var TEXT_AFTER = '" + POLICY_AFTER + "'"),

@@ -27,10 +27,10 @@
 
   var BAR_ID = 'sxg-policy-notice';
   var STYLE_ID = 'sxg-policy-notice-style';
-  var LINK_HREF = 'https://dujeongil-galaxy.github.io/shuangxiugou/PERF-JSDELIVR.md';
+  var LINK_HREF = 'https://dujeongil-galaxy.github.io/shuangxiugou/PERF-CDN.html';
 
   /* 站长给定原文，按「这里」切成三段；两段纯文本 + 中间一个真 <a>。 */
-  var TEXT_BEFORE = '为了让中国大陆访客也能顺畅打开，本站已针对国内网络环境完成专门优化：全站静态资源已迁移至 jsDelivr CDN，页面骨架仍走原域名。想了解这次优化的详情，';
+  var TEXT_BEFORE = '本站已完成大陆访问提速：页面本体直连源站，更新即时可见；图片、音频经 JSDMirror 与 jsDelivr 双 CDN 加速，任一失败自动回退，不影响打开。若仍看到过期内容，刷新一次即可。想了解这次做了什么，';
   var LINK_TEXT = '点这里';
   var TEXT_AFTER = '查看说明。';
 
