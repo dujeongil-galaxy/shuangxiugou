@@ -131,7 +131,7 @@
        所以这里间距压小，否则提示句会离密码框太远。 */
     margin: 0.4rem auto 0;
   }
-  /* 红字提示：放在「我同意 / 我不同意」正上方那条红线上。
+  /* 红字提示：锁屏警示句。
      用 --hl（暗色下自动提亮），加粗但不放大字号，避免盖过密码框主操作。 */
   .lock__warn {
     color: var(--hl);
@@ -142,54 +142,6 @@
     margin: 0.15rem auto 0;
   }
   .err { color: #b91c1c; min-height: 1.4em; margin: 0.8rem 0 0; font-size: 0.875rem; }
-  /* ---- 「我同意 / 我不同意」点击式勾选 ----
-     二选一：默认都不选；点中的一项在方框里显示 ✅/❌ 并高亮。
-     再点一次可取消（回到都不选）。用 aria-checked 供读屏软件识别。 */
-  .lock__agree {
-    display: flex;
-    gap: 0.6rem;
-    justify-content: center;
-    margin-top: 0.9rem;
-  }
-  .agree-opt {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    padding: 0.5rem 0.9rem;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: var(--bg);
-    color: var(--ink);
-    font-family: inherit;
-    font-size: 0.875rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: border-color 0.15s ease, background 0.15s ease;
-  }
-  .agree-opt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .agree-opt .agree-box {
-    width: 1.05em;
-    height: 1.05em;
-    border: 1.5px solid var(--ink-3);
-    border-radius: 4px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.9em;
-    line-height: 1;
-  }
-  .agree-opt.is-on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
-  .agree-opt.is-on .agree-box { border-color: transparent; }
-  .agree-opt.is-on .agree-box::after { content: '✅'; }
-  /* 选「我不同意」：红色系，暗色主题走 --hl / --hl-bg */
-  .agree-opt--no.is-on { border-color: var(--hl); background: var(--hl-bg); color: var(--hl); }
-  .agree-opt--no.is-on .agree-box::after { content: '❌'; }
-  /* 站长 2026-11-10：把「我同意」选中态也改成红色警示色（与「我不同意」一致），不再用青色。
-     此前锁屏整体去红，唯独此处站长点名要红，作为「我已读声明、自愿进入」的强提醒。 */
-  #agreeYes.is-on { border-color: var(--hl); background: var(--hl-bg); color: var(--hl); }
-  /* 2026-11-10 站长：锁屏上所有红色提示语一律删除，统一为一条「年内上线」公告。
-     改用中性墨色 + 青色左边框，不再用 --hl 红，免得把上线公告读成警告。
-     --hl 仍保留给「我不同意」选中态与 AI 习作高亮，不动那两处。 */
   .lock__launch-note {
     color: var(--ink-2);
     font-size: 0.8rem;
@@ -372,15 +324,6 @@
       <!-- 2026-12-11：网页版防截图代码已移除，随笔改为 Android APP 专用；
            此页仅站长隐藏入口可见，提示同步改为 APP 导向。 -->
       <p class="lock__warn">网页端不提供正文防护，请在 Android APP 内阅读；<br>引用请连上下文，勿断章取义。</p>
-      <!-- 「我同意 / 我不同意」二选一勾选 + 统一的「年内上线」公告（2026-11-10 起不再放红色提示语） -->
-      <div class="lock__agree" role="radiogroup" aria-label="声明确认">
-        <button type="button" class="agree-opt" id="agreeYes" role="radio" aria-checked="false">
-          <span class="agree-box" aria-hidden="true"></span>我同意
-        </button>
-        <button type="button" class="agree-opt agree-opt--no" id="agreeNo" role="radio" aria-checked="false">
-          <span class="agree-box" aria-hidden="true"></span>我不同意
-        </button>
-      </div>
       <p class="lock__launch-note">随笔还在收尾打磨：接下来休整一周，12 月 22 日起恢复开发，年内一定与大家见面——定稿即撤密公开，敬请稍候。<br>
       访问需在 Android APP 内申请：GitHub Star 持有天数满 7 天，并附 MBTI 全屏测试结果截图，审核通过后开放。</p>
       <p class="lock__desc">情绪自己留出空间，工具不让情绪干扰。首页负责“可信”，随笔负责“可感”，两者功能不同；如果混在同一页面，评级就会立刻从“数据”变成“站长的立场”，所有 A、B、C 都会被当作站长的个人评价看待。</p>
@@ -431,7 +374,7 @@
   // 正文是密文，密码不进 URL、不进 localStorage，仅在内存里解开一次。
   //
   // 2026-11-17 站长指令：删掉「写作进度」中间页，输对密码直接读全文。
-  // 密码 + 「我同意」校验通过后 document.write 换页进正文，不再停在面板。
+  // GitHub 本人身份 + 密码校验通过后 document.write 换页进正文，不再停在面板。
   (function () {
     // 站长 2026-11-10：进来默认从顶部开始，禁止浏览器滚动恢复把人带到文章中部
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -441,20 +384,6 @@
 
     var form = document.getElementById('f');
     var pw = document.getElementById('pw');
-    var agreeYes = document.getElementById('agreeYes');
-    var agreeNo = document.getElementById('agreeNo');
-    // 勾选状态：''（都没选）/ 'yes' / 'no'，二选一，再点一次可取消
-    var agreeState = '';
-    function setAgree(v) {
-      agreeState = (agreeState === v) ? '' : v;
-      agreeYes.classList.toggle('is-on', agreeState === 'yes');
-      agreeYes.setAttribute('aria-checked', agreeState === 'yes' ? 'true' : 'false');
-      agreeNo.classList.toggle('is-on', agreeState === 'no');
-      agreeNo.setAttribute('aria-checked', agreeState === 'no' ? 'true' : 'false');
-      err.textContent = '';
-    }
-    agreeYes.addEventListener('click', function () { setAgree('yes'); });
-    agreeNo.addEventListener('click', function () { setAgree('no'); });
     var err = document.getElementById('err');
     var decrypted = null;   // 解开的正文，先存内存，等用户点「读全文」再用
 
@@ -482,16 +411,6 @@
       err.textContent = '';
       var password = pw.value;
       if (!password) return;
-      // 先校验勾选：只有明确「我同意」才允许打开正文
-      if (agreeState === 'no') {
-        err.textContent = '你选择了「我不同意」，本页无法继续访问。';
-        return;
-      }
-      if (agreeState !== 'yes') {
-        err.textContent = '请先勾选「我同意」，再点打开。';
-        agreeYes.focus();
-        return;
-      }
 
       // 双因子第一关：GitHub 身份必须是站长本人（2026-12-14）。
       // 身份结论由 Worker 复核 sat 令牌后给出，前端快照不可信；不是本人/未登录/

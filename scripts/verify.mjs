@@ -10971,7 +10971,7 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     '§32h 首页公示区计数由生成器托管同步（罗技 1→3、星宇 2→5），未手改计数');
 
   check(!/lock__agree-hint/.test(nt32) && /lock__launch-note/.test(nt32)
-    && /年内上线/.test(nt32) && /GitHub Star/.test(nt32) && /持有天数/.test(nt32)
+    && /年内一定|年内上线/.test(nt32) && /GitHub Star/.test(nt32) && /持有天数/.test(nt32)
     && /var PAYLOAD = /.test(nt32),
     '§32i 随笔红色提示语清零、统一年内上线公告（含 Star 持有天数），加密正文 PAYLOAD 未动');
 

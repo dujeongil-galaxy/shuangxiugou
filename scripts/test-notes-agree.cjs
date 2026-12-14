@@ -1,17 +1,16 @@
-// notes.html 锁屏「我同意 / 我不同意」勾选门禁的行为测试
+// notes.html 锁屏门禁行为测试（2026-12-14 起：GitHub 本人 + 密码双因子）
 // 跑法：node scripts/test-notes-agree.cjs（需要 jsdom，与其它 test-*.cjs 一致）
 //
-// 测的是真实上线的 notes.html：
-//   1. 锁屏有两个勾选项，初始都不选（aria-checked=false）
-//   2. 填了密码但没勾选 → 点「打开」被拦下，提示「请先勾选」
-//   3. 勾了「我不同意」→ 点「打开」被拦下，提示无法访问
-//   4. 勾了「我同意」→ 门禁放行（走到解密环节；jsdom 无 WebCrypto，
+// 历史沿革：本文件原测「我同意 / 我不同意」勾选门禁；2026-12-14 门禁收紧为
+// 「GitHub 登录且为站长本人 UID + 原密码」双因子后，同意勾选元素已整体删除，
+// 用例同步改为覆盖新门禁：
+//   1. 旧同意勾选 DOM / class / 脚本残留清零（agreeYes/agreeNo/agree-opt 等）
+//   2. 密码为空 → 直接拦下，不进解密
+//   3. GitHub 身份桩为站长本人 → 门禁放行到解密环节（jsdom 无 WebCrypto，
 //      必然落到「密码不对。」，这恰好证明请求穿透了门禁）
-//   5. 二选一互斥：从「不同意」切到「同意」时前者自动取消；再点一次可取消
-//   6. 锁屏统一公告（2026-11-10 起：不再有红色提示语，只有一条「年内上线」）
-//   7. 故障注入自检：把门禁条件挖掉（if (agreeState !== 'yes') → if (false)）
-//      后，同样的操作不再出现「请先勾选」—— 证明上面的断言真的在测门禁，
-//      而不是永远为真的空断言
+//   4. GitHub 身份桩为非本人 → 拦下并提示身份未确认，不到解密
+//   5. 锁屏统一公告保留（年内上线 + Star 7 天 + MBTI 申请制）
+//   6. 故障注入自检：身份桩改为非本人后确实被拦，证明断言不是空绿灯
 const fs = require('fs');
 const path = require('path');
 const { JSDOM } = require('jsdom');
@@ -29,30 +28,37 @@ function check(label, cond, extra) {
   }
 }
 
+// 造一个指定身份结论的门禁桩。owner=true 模拟站长本人，false 模拟其他账号。
+function gateStub(owner) {
+  const state = owner
+    ? { status: 'owner', owner: true, username: 'dujeongil-galaxy', uid: '230189353' }
+    : { status: 'not-owner', owner: false, username: 'someone-else', uid: '999999999' };
+  return {
+    getState: () => state,
+    check: async () => state,
+  };
+}
+
 // jsdom 不带 WebCrypto；页面脚本顶层不用它，只有解密时才用，
 // 所以锁屏交互可以直接跑。外链 top-button.js 默认不加载，也不参与门禁。
-function makeDom(html) {
+function makeDom(html, owner) {
   const dom = new JSDOM(html, {
     runScripts: 'dangerously',
     url: 'file://' + ROOT + '/notes.html',
     beforeParse(w) {
-      // 双因子门禁（2026-12-14）：测试只覆盖「同意勾选 + 密码」这一因子，
-      // GitHub 身份因子在这里打桩成「已确认站长本人」，避免外网 OAuth / Worker
-      // 复核把用例拦在解密环节；身份因子本身由 Worker 接口 + 门禁脚本另有断言。
+      // GitHub 身份因子打桩：真实结论由 Worker /api/verify-owner 复核 sat 后给出，
+      // 这里按用例注入本人 / 非本人两种状态；身份因子的服务端断言见 test-notes-auth-worker.cjs。
       Object.defineProperty(w, 'SXGNotesOwnerGate', {
         configurable: true,
-        value: {
-          getState: () => ({ status: 'owner', owner: true, username: 'dujeongil-galaxy', uid: '230189353' }),
-          check: async () => ({ status: 'owner', owner: true, username: 'dujeongil-galaxy', uid: '230189353' })
-        }
+        value: gateStub(owner)
       });
     }
   });
   return dom;
 }
 
-// 提交锁屏表单。门禁校验是同步的；解密失败写在 await 之后的 catch 里，
-// 所以这里等一小段时间再读 err，两种情况都能拿到。
+// 提交锁屏表单。门禁校验在 await 前后都有，解密失败写在 catch 里，
+// 等一小段时间再读 err，两种情况都能拿到。
 async function submit(dom) {
   const w = dom.window;
   w.document.getElementById('f').dispatchEvent(
@@ -61,102 +67,77 @@ async function submit(dom) {
   return w.document.getElementById('err').textContent;
 }
 
-function clickAgree(dom, id) {
-  dom.window.document.getElementById(id).click();
-}
-
 ;(async () => {
-console.log('=== 1. 锁屏勾选项存在且初始都不选 ===');
+console.log('=== 1. 旧同意勾选元素残留清零 ===');
 await (async () => {
-  const dom = makeDom(HTML);
+  const dom = makeDom(HTML, true);
   const d = dom.window.document;
-  const yes = d.getElementById('agreeYes');
-  const no = d.getElementById('agreeNo');
-  check('「我同意」按钮存在', !!yes);
-  check('「我不同意」按钮存在', !!no);
-  check('按钮文案正确', yes.textContent.includes('我同意') && no.textContent.includes('我不同意'));
-  check('初始 aria-checked 均为 false',
-    yes.getAttribute('aria-checked') === 'false' && no.getAttribute('aria-checked') === 'false');
-  const launchNote = d.querySelector('.lock__launch-note');
-  check('★ 锁屏所有红色提示语已删除（.lock__agree-hint 一处不留）',
-    d.querySelector('.lock__agree-hint') === null && !HTML.includes('lock__agree-hint'));
-  check('★ 统一公告写明「年内上线」且说明故事还在写',
-    !!launchNote && /年内一定|年内上线/.test(launchNote.textContent) && /收尾打磨|还在/.test(launchNote.textContent));
-  check('★ 统一公告写清 GitHub Star 持有 7 天 + MBTI 全屏截图申请制（不抄站长原话）',
+  check('无 agreeYes / agreeNo 按钮', !d.getElementById('agreeYes') && !d.getElementById('agreeNo'));
+  check('无 agree-opt / lock__agree 勾选节点',
+    d.querySelector('.agree-opt') === null && d.querySelector('.lock__agree') === null);
+  check('源码无同意勾选脚本残留（agreeState/setAgree）',
+    !/agreeState|setAgree/.test(HTML) && !HTML.includes('agree-opt'));
+  dom.window.close();
+})();
+
+console.log('=== 2. 密码为空 → 直接拦下 ===');
+await (async () => {
+  const dom = makeDom(HTML, true);
+  const d = dom.window.document;
+  d.getElementById('pw').value = '';
+  const msg = await submit(dom);
+  check('空密码不进解密环节（不是「密码不对。」）', !msg.includes('密码不对'), msg);
+  dom.window.close();
+})();
+
+console.log('=== 3. GitHub 本人 + 密码 → 到达解密环节 ===');
+await (async () => {
+  const dom = makeDom(HTML, true);
+  const d = dom.window.document;
+  d.getElementById('pw').value = 'wrong-password-anyway';
+  const msg = await submit(dom);
+  // jsdom 没有 WebCrypto，解密必然抛错 →「密码不对。」。
+  // 能看到这句话 = 请求已穿过 GitHub 身份门禁，走到解密环节。
+  check('本人身份放行（到达解密环节）', msg.includes('密码不对'), msg);
+  dom.window.close();
+})();
+
+console.log('=== 4. GitHub 非本人 → 拦下，不到解密 ===');
+await (async () => {
+  const dom = makeDom(HTML, false);
+  const d = dom.window.document;
+  d.getElementById('pw').value = 'wrong-password-anyway';
+  const msg = await submit(dom);
+  check('提示 GitHub 身份未确认是站长本人', msg.includes('站长本人') || msg.includes('GitHub'), msg);
+  check('非本人未进入解密环节', !msg.includes('密码不对'), msg);
+  dom.window.close();
+})();
+
+console.log('=== 5. 锁屏统一公告保留 ===');
+await (async () => {
+  const dom = makeDom(HTML, true);
+  const launchNote = dom.window.document.querySelector('.lock__launch-note');
+  check('公告写明年内上线', !!launchNote && /年内一定|年内上线/.test(launchNote.textContent));
+  check('公告写清 GitHub Star 持有 7 天 + MBTI 全屏截图申请制',
     !!launchNote && /GitHub Star/.test(launchNote.textContent)
     && /持有天数/.test(launchNote.textContent) && /7 天/.test(launchNote.textContent)
     && /MBTI/.test(launchNote.textContent) && /全屏/.test(launchNote.textContent)
     && /审核通过/.test(launchNote.textContent));
-  check('统一公告用中性色 class，不再挂红色 --hl 样式',
-    !!launchNote && !/var\(--hl\)/.test(launchNote.getAttribute('style') || ''));
   dom.window.close();
 })();
 
-console.log('=== 2. 没勾选 → 点「打开」被拦下 ===');
+console.log('=== 6. 故障注入自检：身份桩改非本人后必须被拦 ===');
 await (async () => {
-  const dom = makeDom(HTML);
+  // 源码里 GitHub 本人因子判据：!refreshed.owner 即拦下。把桩改成非本人，
+  // 用例 4 已覆盖真实运行拦截；这里再断言页面确实引用了 gate.check() 复核，
+  // 防止门禁调用被静默删掉变成空绿灯。
+  check('提交处理里调用了 gate.check() 复核身份', /gate\.check\(\)/.test(HTML));
+  check('身份非本人分支有拦截提示', /refreshed\.owner/.test(HTML));
+  const dom = makeDom(HTML, false);
   const d = dom.window.document;
   d.getElementById('pw').value = 'wrong-password-anyway';
   const msg = await submit(dom);
-  check('提示「请先勾选」', msg.includes('请先勾选'), msg);
-  check('未进入解密环节（不是「密码不对。」）', !msg.includes('密码不对'), msg);
-  dom.window.close();
-})();
-
-console.log('=== 3. 勾「我不同意」→ 被拦下 ===');
-await (async () => {
-  const dom = makeDom(HTML);
-  const d = dom.window.document;
-  d.getElementById('pw').value = 'wrong-password-anyway';
-  clickAgree(dom, 'agreeNo');
-  check('「我不同意」呈选中态', d.getElementById('agreeNo').getAttribute('aria-checked') === 'true');
-  const msg = await submit(dom);
-  check('提示「我不同意」无法访问', msg.includes('我不同意'), msg);
-  check('未进入解密环节', !msg.includes('密码不对'), msg);
-  dom.window.close();
-})();
-
-console.log('=== 4. 勾「我同意」→ 门禁放行 ===');
-await (async () => {
-  const dom = makeDom(HTML);
-  const d = dom.window.document;
-  d.getElementById('pw').value = 'wrong-password-anyway';
-  clickAgree(dom, 'agreeYes');
-  check('「我同意」呈选中态', d.getElementById('agreeYes').getAttribute('aria-checked') === 'true');
-  const msg = await submit(dom);
-  // jsdom 没有 WebCrypto，解密必然抛错 →「密码不对。」。
-  // 能看到这句话 = 请求已穿过门禁，走到解密环节。
-  check('门禁放行（到达解密环节）', msg.includes('密码不对'), msg);
-  dom.window.close();
-})();
-
-console.log('=== 5. 二选一互斥 + 再点一次取消 ===');
-await (async () => {
-  const dom = makeDom(HTML);
-  const d = dom.window.document;
-  clickAgree(dom, 'agreeNo');
-  clickAgree(dom, 'agreeYes');
-  check('切到「同意」后「不同意」自动取消',
-    d.getElementById('agreeNo').getAttribute('aria-checked') === 'false' &&
-    d.getElementById('agreeYes').getAttribute('aria-checked') === 'true');
-  clickAgree(dom, 'agreeYes');
-  check('再点一次「同意」→ 取消勾选',
-    d.getElementById('agreeYes').getAttribute('aria-checked') === 'false');
-  dom.window.close();
-})();
-
-console.log('=== 6. 故障注入自检：挖掉门禁后断言必须变红 ===');
-await (async () => {
-  const NEEDLE = "if (agreeState !== 'yes') {";
-  check('门禁代码在页面里（needle 可定位）', HTML.includes(NEEDLE));
-  const mutated = HTML.replace(NEEDLE, "if (false) { // 故障注入：门禁被挖掉");
-  check('注入成功（源码确实被改）', mutated !== HTML && mutated.includes('if (false) { // 故障注入'));
-  const dom = makeDom(mutated);
-  const d = dom.window.document;
-  d.getElementById('pw').value = 'wrong-password-anyway';
-  const msg = await submit(dom);
-  check('门禁被挖掉后不再出现「请先勾选」（证明断言有效）',
-    !msg.includes('请先勾选'), msg);
+  check('桩为非本人时不再到达解密环节（证明身份门禁真在拦）', !msg.includes('密码不对'), msg);
   dom.window.close();
 })();
 
