@@ -11223,7 +11223,7 @@
 (function(){
   try{
     if(window.__sxgBgm&&!window.__sxgBgm.src)return;
-    var isMobile=/Mobi|Android|iPhone|iPad|iPod|IEMobile|Windows Phone/i.test(navigator.userAgent);
+    var isMobile=/Mobi|Android|iPhone|iPad|iPod|IEMobile|Windows Phone/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
     if(!window.__sxgBgm){
       var a=new Audio('assets/kinrou-bgm.mp3');
       a.loop=true;a.volume=0.6;a.preload='auto';
