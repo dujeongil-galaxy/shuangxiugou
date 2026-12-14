@@ -179,6 +179,47 @@ export default {
       return json({ error: 'origin-not-allowed', origin: origin }, 403, corsHeaders);
     }
 
+    // ---------- 大陆访问测速上报（2026-12-14，被动信标）----------
+    // 隐私红线：只接收数字耗时。本端点不读取、不记录 CF-Connecting-IP / User-Agent /
+    // Referer / 完整 URL；线路信息只取 CF 边缘的 colo 与 country（非个人标识）。
+    if (request.method === 'POST' && path === '/api/perf') {
+      let raw;
+      try { raw = await request.json(); } catch (e) { return json({ ok: false }, 400, corsHeaders); }
+      const num = (v, max) => (typeof v === 'number' && isFinite(v) && v >= 0 ? Math.min(Math.round(v), max) : 0);
+      const kind = (typeof raw.page === 'string' && /^(index|brand|other)$/.test(raw.page)) ? raw.page : 'other';
+      const cf = request.cf || {};
+      const rec = {
+        ev: 'perf',
+        ts: Date.now(),
+        colo: typeof cf.colo === 'string' ? cf.colo.slice(0, 8) : 'xx',
+        cc: typeof cf.country === 'string' ? cf.country.slice(0, 2) : 'xx',
+        page: kind,
+        ttfb: num(raw.ttfb, 60000),
+        dcl: num(raw.dcl, 120000),
+        load: num(raw.load, 120000),
+        lcp: num(raw.lcp, 120000),
+        imgN: num(raw.imgN, 500),
+        imgMed: num(raw.imgMed, 60000),
+        imgP95: num(raw.imgP95, 60000),
+        imgSlow: num(raw.imgSlow, 500),
+        cold: raw.cold === 1 ? 1 : 0,
+      };
+      // 路径一：结构化日志。Worker 已开 observability(head_sampling_rate=1)，
+      // 不加任何绑定也能在 CF 后台 Logs 里实时查到，命令：event:perf
+      console.log(JSON.stringify(rec));
+      // 路径二：绑定了 Analytics Engine 数据集(PERF)时自动入库，后台出图表 + 可写 SQL。
+      // 未加绑定就静默跳过——同一段代码，加绑定即升级，不用改前端。
+      if (env.PERF && typeof env.PERF.writeDataPoint === 'function') {
+        try {
+          env.PERF.writeDataPoint({
+            blobs: [rec.page, rec.colo, rec.cc],
+            doubles: [rec.ttfb, rec.dcl, rec.load, rec.lcp, rec.imgN, rec.imgMed, rec.imgP95, rec.imgSlow, rec.cold],
+          });
+        } catch (e) { /* 入库失败不影响响应，日志那份仍在 */ }
+      }
+      return json({ ok: true }, 200, corsHeaders);
+    }
+
     // ---------- 能力探测（2026-11-21 图片上传）----------
     // 前端带图提问前先 GET 这个端点：新版 Worker 部署后返回 vision:true，
     // 未部署新版的线上实例返回 404/旧逻辑 → 前端诚实降级，不静默吞图。

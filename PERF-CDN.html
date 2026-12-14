@@ -102,6 +102,21 @@
     <li><strong>回滚</strong>：SW 内各分支独立，删掉对应分支即回到纯源站，HTML 无需改动。</li>
   </ul>
 
+  <h2>客观数据：被动测速信标</h2>
+  <p>「快不快」不再靠访客口头描述。首页挂了 <code>perf-beacon.js</code>，页面加载完成后自动向 Worker 的
+     <code>/api/perf</code> 上报一组<strong>纯数字耗时</strong>：TTFB、DOMContentLoaded、load、LCP、
+     图片数量与中位/P95 耗时、慢图计数，以及一个 <code>cold</code> 标记（1 = 本次加载时 Service Worker 尚未接管，
+     即访客首次进站，天然偏慢，统计时须与热样本分开看）。</p>
+  <ul>
+    <li><strong>隐私边界</strong>：不采集 IP、User-Agent、完整 URL、Cookie、设备信息；页面标识只保留
+        <code>index / brand / other</code> 粗分类。线路归属由 Cloudflare 边缘自己给出 colo 与 country。</li>
+    <li><strong>怎么看（零配置）</strong>：Cloudflare 后台 → Workers &amp; Pages → 本 Worker → <strong>Logs</strong>，
+        过滤 <code>event:perf</code>，每条上报都带完整数字。</li>
+    <li><strong>怎么看（要图表）</strong>：后台给 Worker 加一个 Analytics Engine 绑定，命名 <code>PERF</code>；
+        同一段代码会自动改走入库，后台出现时序图并可直接写 SQL 查 P50/P90。加绑定前代码也不会报错。</li>
+    <li><strong>为什么不上 CDN</strong>：信标脚本带 <code>?v=</code>，按本站规则一律回源，保证改了立即生效。</li>
+  </ul>
+
   <h2>实测记录（2026-12-14）</h2>
   <ul>
     <li>同图对比：JSDMirror 0.89s / jsDelivr 1.72s。</li>

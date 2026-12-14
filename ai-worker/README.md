@@ -9,6 +9,15 @@
 在 Worker 环境里，key 永不出现在仓库、页面、请求头（详见
 `src/worker.js` 头注释）。
 
+
+## 大陆访问测速上报 /api/perf（2026-12-14）
+
+前端 `perf-beacon.js` 在页面 load 之后 POST 一组纯数字耗时（TTFB / DCL / load / LCP / 图片中位与 P95 / 慢图数 / SW 冷启动标记）。
+
+- **隐私**：本端点不读取也不记录 CF-Connecting-IP、User-Agent、Referer、完整 URL；只取 CF 边缘的 colo 与 country 作线路维度，页面标识仅 index/brand/other。
+- **零配置可看**：Worker 已开 observability（head_sampling_rate=1），上报以 `event:"perf"` 结构化日志输出，后台 Logs 直接过滤。
+- **要图表**：后台加 Analytics Engine 绑定，命名 `PERF`，代码自动 `writeDataPoint` 入库；未加绑定时静默跳过，不影响响应。
+- **Origin 白名单**：沿用现有 github.io 校验，非白名单来源不处理。
 ## 部署（两分钟，免费）
 
 前提：一个 Cloudflare 账号（免费）+ 本机 Node 18+。
