@@ -8639,10 +8639,15 @@ section('21c. 首页滑到底部按钮');
   const seen = new Set();
   const stale = [];
   let changed = 0;
+  // ⚠️ 必须与 read() 做同样的 CDN 前缀归一化：read() 会把
+  // https://cdn.jsdelivr.net/gh/.../ 还原成 ./，若这里不还原，凡是内容里含
+  // 该绝对地址的文件（如 img-lazy.js 的改源候选）都会被判定「内容已改」，
+  // 而 index.html 里的 ?v 其实已经跟着改了 → 21h 永远假红。
   const gitShow = (path) => {
     try {
       return execSync(`git show HEAD:${path}`, { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] })
-        .toString().replace(/\r\n/g, '\n');
+        .toString().replace(/\r\n/g, '\n')
+        .replace(/https:\/\/cdn\.jsdelivr\.net\/gh\/dujeongil-galaxy\/shuangxiugou@main\//g, './');
     } catch { return null; }
   };
   const headHtml = gitShow('index.html');
