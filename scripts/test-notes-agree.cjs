@@ -35,6 +35,7 @@ function gateStub(owner) {
     : { status: 'not-owner', owner: false, username: 'someone-else', uid: '999999999' };
   return {
     getState: () => state,
+    isBusy: () => false,
     check: async () => state,
   };
 }

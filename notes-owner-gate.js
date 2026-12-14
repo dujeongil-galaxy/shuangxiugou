@@ -11,17 +11,23 @@
  *   服务端解密后比对白名单 UID，只回 { owner, username, uid } 结论，前端改不出
  *   一个 owner=true。令牌缺失 / 无效 / 过期 / 不是本人 → owner=false。
  *
+ * 防「点了没反应」（2026-12-14 故障复盘）：
+ *   Worker 偶发不可达时，fetch 若一直挂起，提交处理器会永久 await，按钮看起来
+ *   像死了。这里每一次请求都带 8 秒 AbortController 超时；进行中的复核请求用
+ *   in-flight Promise 复用（focus / visibilitychange 重复触发不会叠加）；
+ *   超时 / 网络异常落 error 状态，面板给「重试」按钮，绝不把按钮卡死在等待态。
+ *
  * 流程（纯前端编排，密码校验仍在 notes.html 内联脚本里做，本脚本只管 GitHub 这一因子）：
  *   1. 页面加载：读 localStorage 里的 sat，有就先向 Worker 复核当前登录身份；
  *   2. 未登录 / 不是本人 → 面板上「GitHub 身份」一栏显示未确认，提供「用 GitHub 登录」
  *      按钮，跳转 Worker OAuth；回调回首页后再带 sat 落地，再回到本页复核；
- *   3. 已是本人 → 该栏显示「已确认站长本人」，密码 + 同意勾选通过后才解正文。
+ *   3. 已是本人 → 该栏显示「已确认站长本人」，密码通过后才解正文。
  *
  * 与 notes-mobile-guard.js 的关系：
  *   移动端/APP 门禁继续由它负责；本脚本只在 PC 网页解锁面板里加 GitHub 因子，
  *   不拦截、不重定向，不影响 APP 内置版与 owner 隐藏入口的既有放行路径。
  *
- * 暴露：window.SXGNotesOwnerGate = { status, check, loginUrl, refresh }
+ * 暴露：window.SXGNotesOwnerGate = { status, getState, check, isBusy, loginUrl, maybeReturnHome }
  */
 (function () {
   'use strict';
@@ -29,6 +35,7 @@
   var WORKER = 'https://shuangxiugou-ai-worker.ovpj01-hk.workers.dev';
   var SESSION_KEY = 'sxg_star_session';      // 与首页回调 / labor-ai 页一致
   var OWNER_LOGIN = 'dujeongil-galaxy';
+  var VERIFY_TIMEOUT_MS = 8000;             // 单次身份复核超时，避免永久挂起
   // 回跳地址：登录完成后回到随笔页，保留既有的 owner 隐藏入口参数（若有）。
   var NOTES_URL = new URL('./notes.html', window.location.href);
   var params = new URLSearchParams(window.location.search);
@@ -41,6 +48,10 @@
     owner: false
   };
 
+  // 进行中的复核请求 Promise：focus / visibilitychange / 提交处理器复用同一份，
+  // 不并发打多个 Worker 请求，也不会出现一个挂起把后续状态覆盖掉。
+  var inflight = null;
+
   function readSession() {
     try { return localStorage.getItem(SESSION_KEY) || ''; } catch (e) { return ''; }
   }
@@ -52,14 +63,36 @@
     return WORKER + '/auth/github';
   }
 
-  async function verify(sat) {
-    var resp = await fetch(WORKER + '/api/verify-owner', {
+  function verify(sat) {
+    var controller = new AbortController();
+    var timer = setTimeout(function () { controller.abort(); }, VERIFY_TIMEOUT_MS);
+    return fetch(WORKER + '/api/verify-owner', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sat: sat })
+      body: JSON.stringify({ sat: sat }),
+      signal: controller.signal
+    }).then(function (resp) {
+      clearTimeout(timer);
+      if (!resp.ok) throw new Error('verify-owner http ' + resp.status);
+      return resp.json();
+    }).catch(function (err) {
+      clearTimeout(timer);
+      throw err;
     });
-    if (!resp.ok) throw new Error('verify-owner http ' + resp.status);
-    return resp.json();
+  }
+
+  function settle(d) {
+    if (d && d.owner) {
+      state.status = 'owner';
+      state.owner = true;
+      state.username = d.username || '';
+      state.uid = d.uid || '';
+    } else {
+      state.status = 'not-owner';
+      state.owner = false;
+      state.username = (d && d.username) || '';
+      state.uid = (d && d.uid) || '';
+    }
   }
 
   async function check() {
@@ -70,27 +103,21 @@
       render();
       return state;
     }
+    // 已有进行中请求：复用，不叠加；等它落定后再回当前状态。
+    if (inflight) {
+      return inflight.then(function () { return state; });
+    }
     state.status = 'checking';
     render();
-    try {
-      var d = await verify(sat);
-      if (d && d.owner) {
-        state.status = 'owner';
-        state.owner = true;
-        state.username = d.username || '';
-        state.uid = d.uid || '';
-      } else {
-        state.status = d && d.status === 'invalid-session' ? 'not-owner' : 'not-owner';
-        state.owner = false;
-        state.username = (d && d.username) || '';
-        state.uid = (d && d.uid) || '';
-      }
-    } catch (e) {
+    inflight = verify(sat).then(function (d) {
+      settle(d);
+    }).catch(function () {
       state.status = 'error';
       state.owner = false;
-    }
-    render();
-    return state;
+    }).finally(function () {
+      inflight = null;
+    });
+    return inflight.then(function () { return state; });
   }
 
   /* ---------- 面板渲染 ---------- */
@@ -123,6 +150,15 @@
     els.hint = el('gh-hint');
 
     els.login.addEventListener('click', function () {
+      if (state.status === 'error') {
+        // 网络异常先在本地重试一次；仍失败再跳 OAuth 重新登录，避免直接跳走。
+        els.login.disabled = true;
+        check().then(function (st) {
+          els.login.disabled = false;
+          if (st.status === 'error') window.location.href = loginUrl();
+        });
+        return;
+      }
       window.location.href = loginUrl();
     });
     render();
@@ -144,10 +180,10 @@
       els.login.hidden = true;
       els.hint.hidden = true;
     } else if (s === 'error') {
-      els.status.textContent = '网络异常，身份未确认';
+      els.status.textContent = '网络异常，身份未确认（请重试）';
       els.status.className = 'gh-gate__status is-error';
       els.login.hidden = false;
-      els.login.textContent = '重试 GitHub 登录';
+      els.login.textContent = '重试身份校验';
       els.hint.hidden = false;
     } else {
       // no-session / not-owner：未登录或不是本人
@@ -188,6 +224,7 @@
 
   window.SXGNotesOwnerGate = {
     getState: function () { return state; },
+    isBusy: function () { return !!inflight; },
     check: check,
     loginUrl: loginUrl,
     maybeReturnHome: maybeReturnHome

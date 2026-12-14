@@ -296,7 +296,7 @@
      APP 内置版注入 __SXG_NATIVE_APP__ 标记后自动放行。 -->
 <script src="./notes-mobile-guard.js?v=4"></script>
 <!-- 站长本人 GitHub 身份门禁（2026-12-14）：GitHub 登录 + 密码双因子，只认站长本人 UID。 -->
-<script src="./notes-owner-gate.js?v=1"></script>
+<script src="./notes-owner-gate.js?v=2"></script>
 </head>
 <body>
 <div class="box">
@@ -412,6 +412,8 @@
       var password = pw.value;
       if (!password) return;
 
+      var submitBtn = form.querySelector('button[type="submit"]');
+
       // 双因子第一关：GitHub 身份必须是站长本人（2026-12-14）。
       // 身份结论由 Worker 复核 sat 令牌后给出，前端快照不可信；不是本人/未登录/
       // 网络异常都不放行，避免只凭密码进正文。
@@ -420,18 +422,30 @@
         err.textContent = '身份校验组件未加载，请刷新后重试。';
         return;
       }
-      var st = gate.getState();
-      if (st.status !== 'checking') {
-        // 状态已是终态但不是本人：直接拦下；checking 时先复核一次再判。
-        if (!st.owner) {
-          err.textContent = 'GitHub 身份未确认是站长本人，请先用本人 GitHub 账号登录。';
+
+      // 校验中禁用按钮并给反馈，避免连点造成「点了没反应」的错觉；
+      // gate.check() 自带 8 秒超时与 in-flight 复用，不会永久挂起。
+      var prevLabel = submitBtn ? submitBtn.textContent : '';
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = '校验中…'; }
+
+      try {
+        var st = gate.getState();
+        if (st.status !== 'checking' && !st.owner) {
+          // 终态且不是本人 / 未登录：直接拦下，不必再请求。
+          err.textContent = st.status === 'error'
+            ? '网络异常，身份未确认：请先点「重试身份校验」，或检查网络后刷新。'
+            : 'GitHub 身份未确认是站长本人，请先用本人 GitHub 账号登录。';
           return;
         }
-      }
-      var refreshed = await gate.check();
-      if (!refreshed.owner) {
-        err.textContent = 'GitHub 身份未确认是站长本人（其他账号不放行），请先用本人 GitHub 登录。';
-        return;
+        var refreshed = await gate.check();
+        if (!refreshed.owner) {
+          err.textContent = refreshed.status === 'error'
+            ? '网络异常，身份未确认：请重试，或稍后再进入。'
+            : 'GitHub 身份未确认是站长本人（其他账号不放行），请先用本人 GitHub 登录。';
+          return;
+        }
+      } finally {
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = prevLabel; }
       }
 
       try {
