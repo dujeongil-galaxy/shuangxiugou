@@ -257,6 +257,10 @@
 
     if (starCheck) {
       if (sat) localStorage.setItem('sxg_star_session', sat);
+      // 2026-12-14：若本次 OAuth 是从随笔门禁页跳过来的，令牌落地后跳回随笔页继续门禁。
+      if (window.SXGNotesOwnerGate && typeof window.SXGNotesOwnerGate.maybeReturnHome === 'function') {
+        window.SXGNotesOwnerGate.maybeReturnHome();
+      }
       let title = '';
       let message = '';
 

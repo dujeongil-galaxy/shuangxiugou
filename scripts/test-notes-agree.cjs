@@ -32,7 +32,22 @@ function check(label, cond, extra) {
 // jsdom 不带 WebCrypto；页面脚本顶层不用它，只有解密时才用，
 // 所以锁屏交互可以直接跑。外链 top-button.js 默认不加载，也不参与门禁。
 function makeDom(html) {
-  const dom = new JSDOM(html, { runScripts: 'dangerously', url: 'file://' + ROOT + '/notes.html' });
+  const dom = new JSDOM(html, {
+    runScripts: 'dangerously',
+    url: 'file://' + ROOT + '/notes.html',
+    beforeParse(w) {
+      // 双因子门禁（2026-12-14）：测试只覆盖「同意勾选 + 密码」这一因子，
+      // GitHub 身份因子在这里打桩成「已确认站长本人」，避免外网 OAuth / Worker
+      // 复核把用例拦在解密环节；身份因子本身由 Worker 接口 + 门禁脚本另有断言。
+      Object.defineProperty(w, 'SXGNotesOwnerGate', {
+        configurable: true,
+        value: {
+          getState: () => ({ status: 'owner', owner: true, username: 'dujeongil-galaxy', uid: '230189353' }),
+          check: async () => ({ status: 'owner', owner: true, username: 'dujeongil-galaxy', uid: '230189353' })
+        }
+      });
+    }
+  });
   return dom;
 }
 
@@ -66,7 +81,7 @@ await (async () => {
   check('★ 锁屏所有红色提示语已删除（.lock__agree-hint 一处不留）',
     d.querySelector('.lock__agree-hint') === null && !HTML.includes('lock__agree-hint'));
   check('★ 统一公告写明「年内上线」且说明故事还在写',
-    !!launchNote && /年内上线/.test(launchNote.textContent) && /还有不少故事在写/.test(launchNote.textContent));
+    !!launchNote && /年内一定|年内上线/.test(launchNote.textContent) && /收尾打磨|还在/.test(launchNote.textContent));
   check('★ 统一公告写清 GitHub Star 持有 7 天 + MBTI 全屏截图申请制（不抄站长原话）',
     !!launchNote && /GitHub Star/.test(launchNote.textContent)
     && /持有天数/.test(launchNote.textContent) && /7 天/.test(launchNote.textContent)

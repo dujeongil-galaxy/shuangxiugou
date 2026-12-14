@@ -206,6 +206,47 @@
      导致 JS 里 el.hidden = true 完全失效 —— 密码已输入、面板已显示，
      密码框却还杵在页面上。这里统一兜住。 */
   [hidden] { display: none !important; }
+
+  /* ---- GitHub 身份门禁（站长本人双因子） ---- */
+  .gh-gate {
+    margin: 0 0 0.9rem;
+    padding: 0.7rem 0.9rem;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--bg-soft);
+    text-align: left;
+  }
+  .gh-gate__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+  }
+  .gh-gate__label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+  .gh-gate__status { font-size: 0.85rem; font-weight: 600; }
+  .gh-gate__status.is-checking { color: var(--ink-3); }
+  .gh-gate__status.is-owner { color: var(--accent); }
+  .gh-gate__status.is-not-owner, .gh-gate__status.is-error { color: var(--hl); }
+  .gh-gate__btn {
+    margin-top: 0.6rem;
+    width: 100%;
+    padding: 0.6rem 1rem;
+    border: 1px solid var(--ink-3);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .gh-gate__btn:hover { opacity: 0.9; }
+  .gh-gate__hint { margin: 0.5rem 0 0; font-size: 0.75rem; color: var(--ink-3); line-height: 1.6; }
   @media (prefers-color-scheme: dark) {
     .err { color: #fca5a5; }
   }
@@ -302,6 +343,8 @@
 <!-- 移动端 / 鸿蒙硬拦截（2026-12-11）：随笔改 Android APP 专用，网页仅 PC 可看。
      APP 内置版注入 __SXG_NATIVE_APP__ 标记后自动放行。 -->
 <script src="./notes-mobile-guard.js?v=4"></script>
+<!-- 站长本人 GitHub 身份门禁（2026-12-14）：GitHub 登录 + 密码双因子，只认站长本人 UID。 -->
+<script src="./notes-owner-gate.js?v=1"></script>
 </head>
 <body>
 <div class="box">
@@ -447,6 +490,28 @@
       if (agreeState !== 'yes') {
         err.textContent = '请先勾选「我同意」，再点打开。';
         agreeYes.focus();
+        return;
+      }
+
+      // 双因子第一关：GitHub 身份必须是站长本人（2026-12-14）。
+      // 身份结论由 Worker 复核 sat 令牌后给出，前端快照不可信；不是本人/未登录/
+      // 网络异常都不放行，避免只凭密码进正文。
+      var gate = window.SXGNotesOwnerGate;
+      if (!gate) {
+        err.textContent = '身份校验组件未加载，请刷新后重试。';
+        return;
+      }
+      var st = gate.getState();
+      if (st.status !== 'checking') {
+        // 状态已是终态但不是本人：直接拦下；checking 时先复核一次再判。
+        if (!st.owner) {
+          err.textContent = 'GitHub 身份未确认是站长本人，请先用本人 GitHub 账号登录。';
+          return;
+        }
+      }
+      var refreshed = await gate.check();
+      if (!refreshed.owner) {
+        err.textContent = 'GitHub 身份未确认是站长本人（其他账号不放行），请先用本人 GitHub 登录。';
         return;
       }
 

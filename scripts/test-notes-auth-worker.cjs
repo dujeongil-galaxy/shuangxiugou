@@ -551,6 +551,31 @@ async function main() {
     check('/notes/status 非法版本串 → 426 拒绝（不按新版放行）', res.status === 426 && data.error === 'app-version-too-old', { status: res.status, data });
   }
 
+  // ---- /api/verify-owner：站长本人白名单（2026-12-14 网页双因子门禁）----
+  {
+    const OWNER_UID = '230189353';
+    // 站长本人令牌 → owner=true
+    const ownerSat = await makeSat(OWNER_UID, 'dujeongil-galaxy', 'gh-token-owner');
+    const ownerRes = await worker.fetch(jsonReq('/api/verify-owner', { sat: ownerSat }), makeEnv());
+    const ownerData = await ownerRes.json();
+    check('/api/verify-owner 站长本人 UID → owner=true', ownerData.owner === true && ownerData.status === 'owner', ownerData);
+
+    // 其他 GitHub 账号（不同 UID）→ owner=false，即使 login 写成站长名也不放行
+    const otherSat = await makeSat('999999999', 'dujeongil-galaxy', 'gh-token-other');
+    const otherRes = await worker.fetch(jsonReq('/api/verify-owner', { sat: otherSat }), makeEnv());
+    const otherData = await otherRes.json();
+    check('/api/verify-owner 其他 UID（冒名 login）→ owner=false', otherData.owner === false && otherData.status === 'not-owner', otherData);
+
+    // 无令牌 / 伪造令牌 → owner=false
+    const anonRes = await worker.fetch(jsonReq('/api/verify-owner', { sat: '' }), makeEnv());
+    const anonData = await anonRes.json();
+    check('/api/verify-owner 无令牌 → owner=false invalid-session', anonData.owner === false && anonData.status === 'invalid-session', anonData);
+
+    const fakeRes = await worker.fetch(jsonReq('/api/verify-owner', { sat: 'tampered' }), makeEnv());
+    const fakeData = await fakeRes.json();
+    check('/api/verify-owner 伪造令牌 → owner=false invalid-session', fakeData.owner === false && fakeData.status === 'invalid-session', fakeData);
+  }
+
   console.log('\n========== 结果：' + passed + ' 项通过，' + failed + ' 项失败 ==========');
   process.exit(failed ? 1 : 0);
 }

@@ -7356,7 +7356,7 @@ section('21c. 首页滑到底部按钮');
       && !/localStorage\.setItem\('sxg_ai_blacklisted'/.test(hmp),
       '旧前端硬拉黑机制（那两个 localStorage key）已彻底移除；AI 页告知按站长授权可直说「拉黑」，首页回调仍禁',
       '把 sxg_ai_blacklisted 等旧 key 写回 → 旧前端硬拉黑复活；首页回调说拉黑 → 撞对外口径');
-    check(/header-menu-patch\.js\?v=23/.test(read('index.html')),
+    check(/header-menu-patch\.js\?v=24/.test(read('index.html')),
       '首页脚本内容已变，缓存号 bump 到 v22');
     check(/ipNotice/.test(la) && /visitorIp/.test(la) && /个人敏感信息/.test(la)
       && /请求过于频繁将触发短时限流/.test(la) && /请间隔片刻再试/.test(la),
@@ -7388,7 +7388,7 @@ section('21c. 首页滑到底部按钮');
         && !/免费额度/.test(read('privacy.html')),
         '§21h-5 对外文案不写「免费」：按钮只留 Cloudflare，无「免费额度/免费开放」',
         '把「免费开放」括号或「免费额度」写回 → 截图里那两处又出现「免费」字样');
-      check(/header-menu-patch\.js\?v=23/.test(read('index.html'))
+      check(/header-menu-patch\.js\?v=24/.test(read('index.html'))
         && !/header-menu-patch\.js\?v=21/.test(read('index.html')),
         '§21h-5 首页补丁脚本内容已变，缓存号 bump 到 v22',
         '文案/逻辑改了但缓存号没 bump → 老访客浏览器仍读旧弹窗文案');
@@ -16628,7 +16628,7 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
         && /postMessage\(\{ type: 'sxg-login-done', loginBlocked: true \}/.test(hmp88),
         '§88 AI 页弹窗登录探测不通时回传 loginBlocked 并关窗，不停在错误页',
         '弹窗卡在错误页 → opener 永远等不到 postMessage，AI 页一直显示等待登录');
-      check(/header-menu-patch\.js\?v=23/.test(read('index.html')),
+      check(/header-menu-patch\.js\?v=24/.test(read('index.html')),
         '§88 index.html 已 bump header-menu-patch.js?v=23（带 ?v= 的脚本必须随内容 bump）',
         '不 bump → 访客命中 SW 旧缓存，本次修复完全看不到');
     }

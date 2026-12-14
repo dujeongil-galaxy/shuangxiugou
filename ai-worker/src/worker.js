@@ -142,6 +142,11 @@ export default {
     if (path === '/api/check-star') {
       return handleCheckStar(request, env, url);
     }
+    // 站长本人身份校验（notes 网页双因子门禁）：解 sat → 比对 GitHub 数字 UID，
+    // 只放行 OWNER_GITHUB_UID；其他账号、无效/过期令牌一律 owner=false。
+    if (path === '/api/verify-owner') {
+      return handleVerifyOwner(request, env, url);
+    }
 
     // ---------- Notes APP 授权路由（2026-12-11）----------
     // Webhook 来自 GitHub 服务器（无 Origin、自己验签），必须放在 CORS 之前。
@@ -993,6 +998,11 @@ const BRAND_DATA_SNIPPET = [
 // ---------- GitHub OAuth 相关 ----------
 const GITHUB_OWNER = 'dujeongil-galaxy';
 const GITHUB_REPO = 'shuangxiugou';
+// 站长本人身份白名单（2026-12-14）：notes 网页入口双因子门禁只认这一个 GitHub 账号。
+// 数字 UID 不随改名漂移（login 会变、id 不变），比对以 UID 为准，login 仅作展示。
+// 其他任何 GitHub 账号登录后都判 owner=false，前端不放行。
+const OWNER_GITHUB_UID = '230189353';
+const OWNER_GITHUB_LOGIN = 'dujeongil-galaxy';
 // 2026-11-21 站长改：国内线路 Star 即开（不再攒天数）；只有附件功能需要满 3 天，
 // 该门槛由前端按 star_days 判定，Worker 只负责如实回传 Star 状态与天数。
 const ATTACH_MIN_DAYS = 3;
@@ -1214,5 +1224,44 @@ async function handleCheckStar(request, env, url) {
     username: d.username,
     status: d.status,
     starRevoked: d.starRevoked,
+  }, 200, cors);
+}
+
+/* 站长本人校验（2026-12-14，notes 网页双因子门禁）
+   为什么必须服务端判：sat 是服务端用 secret 加密签发的，前端解不开也改不了；
+   这里解密后拿会话里的 GitHub 数字 UID 比对白名单，前端拿到的只是
+   { owner, username, uid } 结论，伪造 localStorage 改不出一个 owner=true。
+   判据只用 UID（不随改名变）；令牌缺失 / 解密失败 / 过期 / 不是本人 → owner=false。 */
+async function handleVerifyOwner(request, env, url) {
+  const cors = {
+    'Access-Control-Allow-Origin': request.headers.get('Origin') || '',
+    'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+  };
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+  if (!env.STAR_SESSION_SECRET) {
+    return json({ owner: false, status: 'session-unavailable' }, 200, cors);
+  }
+  let token = '';
+  if (request.method === 'POST') {
+    try { token = (await request.json()).sat || ''; } catch (e) { token = ''; }
+  } else {
+    token = url.searchParams.get('sat') || '';
+  }
+  if (!token) return json({ owner: false, status: 'invalid-session' }, 200, cors);
+
+  const session = await openSession(token, env.STAR_SESSION_SECRET);
+  if (!session) return json({ owner: false, status: 'invalid-session' }, 200, cors);
+
+  const uid = String(session.uid || '');
+  const login = String(session.u || '');
+  const isOwner = uid === OWNER_GITHUB_UID;
+  return json({
+    owner: isOwner,
+    uid: uid,
+    username: login,
+    // 额外回显白名单登录名，前端可在通过后提示「已确认是站长本人」
+    expectedLogin: OWNER_GITHUB_LOGIN,
+    status: isOwner ? 'owner' : 'not-owner',
   }, 200, cors);
 }
