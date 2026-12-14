@@ -95,6 +95,11 @@
       desc: '2016 肇东弑母案记录与时间线',
     },
     {
+      href: 'https://dujeongil-galaxy.github.io/teacher-student-conflict-cases/',
+      text: '师生冲突对比',
+      desc: '两类师生冲突事件（课堂互扇 / 成绩差别对待）的事实对比、责任定性与站长观点记录',
+    },
+    {
       href: 'https://dujeongil-galaxy.github.io/tunnel-fire-escape-sim/',
       text: '隧道 · 九十秒',
       desc: '隧道大巴起火逃生决策模拟：90 秒硬死线，突发事件会改写主线；53 个节点、16 种结局，错一步就没有后悔的余地',
