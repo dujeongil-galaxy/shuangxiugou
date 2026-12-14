@@ -275,7 +275,7 @@ Star 只认第一次点亮。系统检测到取消后，即便重新点亮也不
 **60 条完整根因（现象 / 根因 / 修法 / 验证 / 真实提交哈希）见 [BUG-ROOT-CAUSES.md](./BUG-ROOT-CAUSES.md)**，按时间倒序；README 只留最近三条。
 
 **修 bug 三处留痕（§21n 机器反查）**：`README.md` 本节摘要、`BUG-ROOT-CAUSES.md` 新增章节、`最近更新.md` 顶部条目，都要带真实提交哈希与 commit 时间；verify 按 `git log` 最近一次 `fix:` 提交反查，缺一处判红。最近三条：
-- **2026-12-14 · `e1fd13b5`**（fix）：BGM 按钮设备判定——原按 `max-width:768px` 量视口，缩放 200% 的桌面被误判；改 UA 判定并补 `MacIntel && maxTouchPoints>1` 接住 iPadOS 桌面 UA。鸿蒙不适配。
+- **2026-12-14 · `5d2347c5`**（fix）：BGM 按钮设备判定——原按 `max-width:768px` 量视口，缩放 200% 的桌面被误判；改 UA 判定并补 `MacIntel && maxTouchPoints>1` 接住 iPadOS 桌面 UA。鸿蒙不适配。
 - **2026-12-14 · `be6cc44`**：jsDelivr 迁移剥离缓存号 + 浅克隆丢历史致 verify 全站判红；已归一化 CDN 地址、回填缓存号并补全历史。
 - **2026-12-13 · 749fad52**（fix）：真机分不清「旧包被禁」与「授权失败」——旧包无版本头，426 挡下后旧 JS 抹平原因。生成器新增 explainError() 分类提示 + 版本徽标；Worker 门槛已上线。verify 新增 §86 全绿。
 
