@@ -131,6 +131,32 @@
     document.body.appendChild(overlay);
   }
 
+  /* 2026-12-14 站长定路线 A：大陆直连 workers.dev 常整段挂起。
+     点「仍然登录」若直接导航过去，用户会被丢在浏览器错误页、回不到站点，
+     所以跳转前先花最多 2.5 秒探一次 /api/capabilities：
+     通 → 正常跳 OAuth；不通 → 原地给中文提示并留「重新检测 / 仍然尝试」双出口。
+     结果缓存 60 秒，避免连点重复探测。 */
+  const LOGIN_PROBE_ENDPOINT = 'https://shuangxiugou-ai-worker.ovpj01-hk.workers.dev/api/capabilities';
+  var loginProbe = { at: 0, ok: null };
+  function probeLoginService(done) {
+    if (loginProbe.ok !== null && Date.now() - loginProbe.at < 60000) { done(loginProbe.ok); return; }
+    var settled = false;
+    var finish = function (ok) {
+      if (settled) return;
+      settled = true;
+      loginProbe = { at: Date.now(), ok: ok };
+      done(ok);
+    };
+    var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { ctl.abort(); }, 2500) : null;
+    try {
+      fetch(LOGIN_PROBE_ENDPOINT, { method: 'GET', signal: ctl ? ctl.signal : undefined, credentials: 'omit' })
+        .then(function (r) { finish(!!r && r.status === 200); })
+        .catch(function () { finish(false); })
+        .then(function () { if (timer) clearTimeout(timer); });
+    } catch (e) { finish(false); }
+  }
+
   // VPN 提示弹窗（点击 Login GitHub 时先弹这个）
   function showVpnWarningModal(loginUrl) {
     // 遮罩
@@ -161,10 +187,22 @@
     var continueBtn = document.createElement('button');
     continueBtn.style.cssText = 'flex:1;padding:12px;background:#0F766E;color:#fff;border:none;border-radius:12px;font-size:15px;font-weight:500;cursor:pointer;';
     continueBtn.textContent = '仍然登录';
-    continueBtn.onclick = function() {
-      document.body.removeChild(overlay);
-      window.location.href = loginUrl;
+    var doProbe = function () {
+      continueBtn.disabled = true;
+      continueBtn.textContent = '正在检测登录服务…';
+      probeLoginService(function (ok) {
+        continueBtn.disabled = false;
+        if (ok) { document.body.removeChild(overlay); window.location.href = loginUrl; return; }
+        // 探测失败不导航：原地换成可读提示，并保留「仍然尝试」硬跳出口，绝不把用户锁死。
+        h3.textContent = '⚠️ 连不上登录服务';
+        p.textContent = '刚才探测登录服务（Cloudflare）2.5 秒内没有响应，多半是当前网络到不了它。\n\n请先开启 VPN / 代理，再点「重新检测」；也可以点「仍然尝试」直接跳一次。';
+        continueBtn.textContent = '仍然尝试';
+        continueBtn.onclick = function () { window.location.href = loginUrl; };
+        cancelBtn.textContent = '重新检测';
+        cancelBtn.onclick = doProbe;
+      });
     };
+    continueBtn.onclick = doProbe;
     btnContainer.appendChild(continueBtn);
     
     // 取消按钮
@@ -198,7 +236,16 @@
     const urlParams = new URLSearchParams(window.location.search);
     // AI 页弹窗专用入口：只在本页确实是弹窗时转 OAuth，单独打开首页不受影响。
     if (urlParams.get('ai_login') === '1' && window.opener && window.opener !== window) {
-      window.location.replace(SXG_GITHUB_LOGIN);
+      /* 探测不通就别把弹窗导航走：否则它停在浏览器错误页，
+         opener 永远等不到 postMessage，AI 页一直显示「等待登录」。
+         改为回传 loginBlocked 并关窗，由 AI 页自己提示开代理。 */
+      probeLoginService(function (ok) {
+        if (ok) { window.location.replace(SXG_GITHUB_LOGIN); return; }
+        try {
+          window.opener.postMessage({ type: 'sxg-login-done', loginBlocked: true }, SXG_LOGIN_ORIGIN);
+        } catch (e) {}
+        setTimeout(function () { try { window.close(); } catch (e) {} }, 200);
+      });
       return;
     }
     const starCheck = urlParams.get('star_check');
@@ -314,7 +361,7 @@
     try { sat = localStorage.getItem('sxg_star_session') || ''; } catch (e) { return; }
     if (!sat) return; // 未登录/老访客：没有令牌，维持原行为
     var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    var timer = ctl ? setTimeout(function () { ctl.abort(); }, 6000) : null;
+    var timer = ctl ? setTimeout(function () { ctl.abort(); }, 2500) : null;
     fetch(STAR_CHECK_ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

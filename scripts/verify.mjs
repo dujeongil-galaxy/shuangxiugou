@@ -7356,7 +7356,7 @@ section('21c. 首页滑到底部按钮');
       && !/localStorage\.setItem\('sxg_ai_blacklisted'/.test(hmp),
       '旧前端硬拉黑机制（那两个 localStorage key）已彻底移除；AI 页告知按站长授权可直说「拉黑」，首页回调仍禁',
       '把 sxg_ai_blacklisted 等旧 key 写回 → 旧前端硬拉黑复活；首页回调说拉黑 → 撞对外口径');
-    check(/header-menu-patch\.js\?v=22/.test(read('index.html')),
+    check(/header-menu-patch\.js\?v=23/.test(read('index.html')),
       '首页脚本内容已变，缓存号 bump 到 v22');
     check(/ipNotice/.test(la) && /visitorIp/.test(la) && /个人敏感信息/.test(la)
       && /请求过于频繁将触发短时限流/.test(la) && /请间隔片刻再试/.test(la),
@@ -7388,7 +7388,7 @@ section('21c. 首页滑到底部按钮');
         && !/免费额度/.test(read('privacy.html')),
         '§21h-5 对外文案不写「免费」：按钮只留 Cloudflare，无「免费额度/免费开放」',
         '把「免费开放」括号或「免费额度」写回 → 截图里那两处又出现「免费」字样');
-      check(/header-menu-patch\.js\?v=22/.test(read('index.html'))
+      check(/header-menu-patch\.js\?v=23/.test(read('index.html'))
         && !/header-menu-patch\.js\?v=21/.test(read('index.html')),
         '§21h-5 首页补丁脚本内容已变，缓存号 bump 到 v22',
         '文案/逻辑改了但缓存号没 bump → 老访客浏览器仍读旧弹窗文案');
@@ -15983,7 +15983,7 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     '少了监听或回传 → 登录后弹窗关了但 AI 页仍锁；postMessage 不限 origin → 任意窗口可伪造登录');
 
   const badPopupLa = la76.replace("HOME_URL + '?ai_login=1'", "HOME_URL + '?login=1'");
-  const badPopupHmp = hmp76.replace("}, SXG_LOGIN_ORIGIN);", "}, '*');");
+  const badPopupHmp = hmp76.split('}, SXG_LOGIN_ORIGIN);').join("}, '*');");
   check(!popupOk(badPopupLa, hmp76) && !popupOk(la76, badPopupHmp),
     '§76e 故障注入：去掉 ai_login 标记 / postMessage 改 wildcard origin 后 §76d 判红');
 
@@ -16595,6 +16595,38 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
     '§87e 故障注入：撤掉版本比对后断言判红',
     '故障注入失效 → 启动更新检测守护没建起来');
 }
+
+    // §88（2026-12-14 站长定路线 A）：大陆直连 workers.dev 会整段挂起。
+    // 登录跳转前必须先探测，否则用户被丢在浏览器错误页回不到站点；探测不通要原地
+    // 给中文提示并保留「重新检测 / 仍然尝试」双出口，不能把网络问题说成用户问题。
+    {
+      const hmp88 = read('header-menu-patch.js');
+      const probeBody88 = (t) => (t.match(/function probeLoginService\(done\)\s*\{[\s\S]*?\n  \}/) || [''])[0];
+      const hasProbe88 = (t) => /LOGIN_PROBE_ENDPOINT/.test(t)
+        && /function probeLoginService\(done\)/.test(t)
+        && /ctl\.abort\(\); \}, 2500\)/.test(probeBody88(t));
+      check(hasProbe88(hmp88),
+        '§88 登录服务探测助手存在（2.5 秒 AbortController 超时 + 60 秒结果缓存）',
+        '没有探测 → 点登录直接导航 workers.dev，大陆用户卡在浏览器错误页回不来');
+      check(/continueBtn\.onclick = doProbe/.test(hmp88) && /仍然尝试/.test(hmp88)
+        && /重新检测/.test(hmp88) && /连不上登录服务/.test(hmp88),
+        '§88「仍然登录」先探测；不通则原地中文提示 + 重新检测 / 仍然尝试双出口',
+        '探测失败仍直接跳转 → 用户被送走；只留一个「知道了」→ 把用户锁死在死路上');
+      const tampered88 = hmp88.replace(/ctl\.abort\(\); \}, 2500\)/, 'ctl.abort(); }, 99999)');
+      check(tampered88 !== hmp88 && !hasProbe88(tampered88),
+        '§88 故障注入：改掉探测超时毫秒数后断言判红',
+        '篡改后仍全绿 → 断言失效，等于没校验');
+      check(/ctl\.abort\(\); \}, 2500\) : null;\s*\n\s*fetch\(STAR_CHECK_ENDPOINT/.test(hmp88),
+        '§88 check-star 复核超时收到 2.5 秒（原 6 秒偏长）',
+        '6 秒超时 → 挂起时长时间白占连接，拖慢首屏后续请求');
+      check(/loginBlocked/.test(hmp88)
+        && /postMessage\(\{ type: 'sxg-login-done', loginBlocked: true \}/.test(hmp88),
+        '§88 AI 页弹窗登录探测不通时回传 loginBlocked 并关窗，不停在错误页',
+        '弹窗卡在错误页 → opener 永远等不到 postMessage，AI 页一直显示等待登录');
+      check(/header-menu-patch\.js\?v=23/.test(read('index.html')),
+        '§88 index.html 已 bump header-menu-patch.js?v=23（带 ?v= 的脚本必须随内容 bump）',
+        '不 bump → 访客命中 SW 旧缓存，本次修复完全看不到');
+    }
 
 // ---------- 汇总 ----------
 console.log('\n' + '='.repeat(60));
