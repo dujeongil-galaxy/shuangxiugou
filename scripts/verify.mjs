@@ -16658,7 +16658,7 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
         && diag.includes("} catch (e) { /* 诊断面板本身绝不能把页面带崩 */ }"),
         '§89e 整段包在 try/catch 里，诊断代码自身出错也不能带崩页面',
         '不兜异常 → 一个计时 API 缺失就让首页白屏，为诊断工具引入新故障');
-      check(/perf-diag\.js\?v=1/.test(read('index.html')),
+      check(/perf-diag\.js\?v=2/.test(read('index.html')),
         '§89f index.html 已挂载 perf-diag.js?v=1（带 ?v= 的脚本随内容 bump）',
         '不 bump → 改版后访客命中 SW 旧缓存，看到旧面板');
     }
@@ -16682,6 +16682,38 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
       check(exists('ua-check.html'),
         '§90c ua-check.html 在位（页脚链接不能指向不存在的页）',
         '文件缺失 → 页脚「站长工具」变死链');
+    }
+
+    // §91（2026-12-14 站长定）：首页 122 个图片请求全部由主包运行时 createElement 生成
+    // （index.html 里零个静态 <img>），改不动创建点，只能在 <body> 之后、主包执行之前
+    // 用「属性钩子 + MutationObserver」全局打标。实测访客首访图片中位 4.84s、65 张慢图，
+    // 而三条线路探针都只要 0.4–0.9s，慢在一次并发拉 3–4MB，不在线路。
+    {
+      const lz = exists('img-lazy.js') ? read('img-lazy.js') : '';
+      check(lz.includes('Object.defineProperty(proto, key,') && lz.includes("['src', 'srcset']"),
+        '§91a 钩住 HTMLImageElement 的 src / srcset 写入（覆盖「先设 src 再插入」这条路径）',
+        '只靠 MutationObserver → 插入前就设好 src 的图片已经发请求，打标太晚');
+      check(lz.includes('new MutationObserver(') && lz.includes("childList: true, subtree: true"),
+        '§91b MutationObserver 兜住 innerHTML 字符串注入与 setAttribute 路径',
+        '只钩属性 → innerHTML 里写好的 <img src> 完全漏掉');
+      check(lz.includes("img.hasAttribute('loading')") && lz.includes("data-eager")
+        && lz.includes("getAttribute('fetchpriority') === 'high'"),
+        '§91c 三处逃生门齐备：已有 loading 属性 / data-eager / fetchpriority=high 都不打 lazy',
+        '没有逃生门 → 首屏 LCP 图被强行 lazy，反而拖慢最大内容绘制');
+      check(lz.includes('window.__sxgImgLazy'),
+        '§91d 全局单例，重复注入只跑一份',
+        '跑两份 → 重复 observe 与重复扫描，白耗主线程');
+      const idx91 = read('index.html');
+      const lazyAt = idx91.indexOf('img-lazy.js?v=1');
+      // 主包的「执行标签」在 head 里（preload 链接不算），钩子必须抢在它之前装好
+      const bundleRunAt = idx91.indexOf('assets/index-YthXZ9eP.js?v=57\"></script>');
+      check(lazyAt > 0 && bundleRunAt > 0 && lazyAt < bundleRunAt,
+        '§91e img-lazy.js?v=1 挂在主包执行标签之前（晚于主包则运行时建的图全漏）',
+        '晚于主包 → 122 张图在钩子装好前就发出去了，懒加载等于没加');
+      const lzNoHook = lz.replace(/Object\.defineProperty\(proto, key,/, 'void(');
+      check(lzNoHook !== lz && !(lzNoHook.includes('Object.defineProperty(proto, key,')),
+        '§91 故障注入：拆掉属性钩子后 §91a 判红',
+        '注入后仍全绿 → 断言失效，等于没校验');
     }
 
 // ---------- 汇总 ----------

@@ -55,9 +55,14 @@
       var ttfb = n.responseStart - n.startTime;
       var dcl = n.domContentLoadedEventEnd - n.startTime;
       var load = n.loadEventEnd - n.startTime;
-      set('文字', 'TTFB ' + fmtMs(ttfb) + ' · DCL ' + fmtMs(dcl) +
-        (load > 0 ? ' · load ' + fmtMs(load) : '') +
-        (window.__sxgDiagLcp ? ' · LCP ' + fmtMs(window.__sxgDiagLcp) : ''));
+      var parts = ['TTFB ' + fmtMs(ttfb)];
+      if (dcl > 0) parts.push('DCL ' + fmtMs(dcl));
+      if (load > 0) parts.push('load ' + fmtMs(load));
+      if (window.__sxgDiagLcp) parts.push('LCP ' + fmtMs(window.__sxgDiagLcp));
+      // 导航计时是「结算后」才完整：DCL/load 没落地时宁可整项不显示，
+      // 也不要显示成 0ms —— 上一版就是这么让访客报回「DCL 0ms」的。
+      if (dcl <= 0) parts.push('DCL 未结算（稍后自动重读）');
+      set('文字', parts.join(' · '));
     }
 
     /* ---------- ② 图片 ---------- */
@@ -136,7 +141,8 @@
       list.forEach(function (it) {
         probe(it[0], it[1], function (n, txt) {
           got.push(txt);
-          set('线路', got.join(' · ') + (got.length < list.length ? ' …' : ''));
+          set('线路', got.join(' · ') + (got.length < list.length
+          ? ' …' : ' <span style="color:#94a3b8">（单次探测，仅供参考）</span>'));
         });
       });
     }
@@ -216,6 +222,9 @@
       readNav(); readCache(); readVersion(); readImages(); readAudio(); readRoutes();
       // 图片是陆续加载完的，过一会儿再补一次，让数字稳定
       setTimeout(readImages, 3000);
+      // 导航计时与 LCP 都要等页面稳定才准，补读两次
+      window.addEventListener('load', function () { setTimeout(readNav, 300); });
+      setTimeout(readNav, 2500);
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
     else boot();
