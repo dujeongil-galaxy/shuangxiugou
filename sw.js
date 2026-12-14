@@ -71,6 +71,22 @@ self.addEventListener('fetch', function (event) {
     return;
   }
 
+  // ★ jsDelivr 官方域名请求统一先改投 JSDMirror（国内备案节点），失败回官方。
+  //   覆盖 HTML 里写死的哈希主包/图片引用；仅本仓库路径，不动别人的资源。
+  if (url.hostname === 'cdn.jsdelivr.net'
+      && url.pathname.indexOf('/gh/dujeongil-galaxy/shuangxiugou@main/') === 0) {
+    event.respondWith((async function () {
+      const cache = await caches.open(STATIC_CACHE);
+      const hit = await cache.match(req);
+      if (hit) return hit;
+      try {
+        const r = await fetch('https://cdn.jsdmirror.com' + url.pathname + url.search, { cache: 'default' });
+        if (r && r.ok) { cache.put(req, r.clone()).catch(function () {}); return r; }
+      } catch (e) {}
+      return fetch(req);
+    })());
+    return;
+  }
   // ★ 媒体资源统一改走 jsDelivr（2026-12-14 站长定）：主包运行时拼出来的
   //   assets/*.png 这类相对路径，HTML 静态改写覆盖不到，只能在 SW 层重定向。
   //   archive/ 存档页图片例外（verify §38d/§38e 按本地文件字节与 SHA-256 锁完整性）。
