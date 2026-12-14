@@ -97,30 +97,28 @@
     padding: 2.2rem 1.8rem 1.8rem;
     box-shadow: 0 12px 40px -18px rgba(15, 118, 110, 0.35);
   }
-  /* 顶部一枚小"墨水笔尖"徽标，让锁屏不那么干 */
-  .lock__badge {
-    width: 2.75rem;
-    height: 2.75rem;
-    margin: 0 auto 1.1rem;
-    border-radius: 50%;
-    background: var(--accent-soft);
-    display: flex;
-    align-items: center;
-    justify-content: center;
+  /* 图2 基底：APP ONLY 引导区块 */
+  .gate-badge {
+    display: inline-block;
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    border: 1px solid var(--accent-soft);
+    border-radius: 999px;
+    padding: 0.2rem 0.7rem;
+    margin: 0 auto 1rem;
   }
-  .lock__badge svg { width: 1.35rem; height: 1.35rem; stroke: var(--accent); }
-  .lock__title {
-    font-size: 1.4rem;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    margin: 0 0 0.5rem;
+  .gate-title {
+    margin: 0 0 0.9rem;
+    font-size: 1.3rem;
+    color: var(--accent);
+    font-weight: 600;
   }
-  .lock__sub {
-    font-size: 0.8125rem;
-    color: var(--ink-3);
-    letter-spacing: 0.22em;
-    margin: 0 0 1.4rem;
-  }
+  .gate-p1 { margin: 0.3rem 0 1rem; font-size: 0.95rem; color: var(--ink-2); line-height: 1.7; }
+  .gate-upd { margin: 0.2rem 0 0.8rem; font-size: 0.88rem; color: var(--accent); font-weight: 600; line-height: 1.7; }
+  .gate-p2 { margin: 0.3rem 0 0.6rem; font-size: 0.9rem; color: var(--ink-3); line-height: 1.7; }
+  .gate-p3 { margin: 0.3rem 0 1.4rem; font-size: 0.9rem; color: var(--ink-3); line-height: 1.7; }
+  .gate-note { margin: 1.2rem 0 0; font-size: 0.8rem; color: var(--ink-3); }
   /* 密码框不占满 42rem，否则按钮会被推到很远的右边 */
   .lock form { max-width: 100%; }
   .lock__desc {
@@ -294,28 +292,28 @@
 <script src="./ua-guard.js?v=23"></script>
 <!-- 移动端 / 鸿蒙硬拦截（2026-12-11）：随笔改 Android APP 专用，网页仅 PC 可看。
      APP 内置版注入 __SXG_NATIVE_APP__ 标记后自动放行。 -->
-<script src="./notes-mobile-guard.js?v=4"></script>
+<script src="./notes-mobile-guard.js?v=5"></script>
 <!-- 站长本人 GitHub 身份门禁（2026-12-14）：GitHub 登录 + 密码双因子，只认站长本人 UID。 -->
 <script src="./notes-owner-gate.js?v=2"></script>
 </head>
 <body>
 <div class="box">
 
-  <!-- 锁屏：标题 + 密码框 + 一句提示，整块水平垂直居中。
+  <!-- 合并卡片：图2 APP ONLY 引导文案在上，图1 GitHub 身份栏 + 密码框 + 打开按钮嵌在下方。
        「正在写」标签和「暂不提供预览」已按站长要求删除，不再出现。 -->
 
   <div class="lock" id="lock">
     <div class="lock__card">
-      <div class="lock__badge" aria-hidden="true">
-        <!-- 羽毛笔图标（描边风，与主站 lucide 图标一致） -->
-        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/>
-          <line x1="16" y1="8" x2="2" y2="22"/>
-          <line x1="17.5" y1="15" x2="9" y2="15"/>
-        </svg>
-      </div>
-      <h1 class="lock__title">站长随笔</h1>
-      <p class="lock__sub">NOTES · SHUANGXIUGO</p>
+      <!-- 图2 基底：Android APP ONLY 引导说明（整段保留） -->
+      <div class="gate-badge" aria-hidden="true">ANDROID APP ONLY</div>
+      <h1 class="gate-title">JJGO · 站长随笔阅读器</h1>
+      <p class="gate-p1">网页端无法真正禁止截图与 OCR，这份随笔已改为 Android APP 专用。APP 使用系统级防护（FLAG_SECURE）禁止截屏与录屏。</p>
+      <p class="gate-upd">进度说明：随笔正在收尾打磨，接下来休整一周，12 月 22 日起恢复开发，年内一定开放。</p>
+      <p class="gate-p2">本页为 Android APP 专用，不提供网页正文，也不公开提供安装包。</p>
+      <p class="gate-p3">如需阅读，请向站长索取 APP；在 APP 内用 GitHub 登录并申请授权：Star 满 7 天 + MBTI 全屏截图，审核通过即可阅读。</p>
+      <p class="gate-note">仅支持 Android；iOS / 鸿蒙 / 模拟器不提供。</p>
+
+      <!-- 图1 嵌入门禁：GitHub 身份栏 + 密码框 + 打开按钮（owner-gate 身份栏自动插到表单前） -->
       <form id="f" autocomplete="off">
         <input id="pw" type="password" placeholder="请输入访问密码" aria-label="访问密码" />
         <button type="submit">打开</button>

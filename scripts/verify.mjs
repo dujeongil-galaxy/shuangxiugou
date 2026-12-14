@@ -2397,31 +2397,33 @@ if (exists('notes.html')) {
       'notes 防截图文件已删除：notes-shield.css / notes-shield.js 不再存在',
       'shield 文件残留 → 防截图代码没清干净');
   }
-  // ⑦c（2026-12-13 口径再升级）：网页版整页改「APP 专用、不公开下载」提示，所有访问一律拦，
-  //     只有两种放行：APP 内置标记 __SXG_NATIVE_APP__、站长隐藏入口 ?owner=<key>。
+  // ⑦c（2026-12-15 口径调整）：图2 的 APP ONLY 引导文案并入 notes.html 门禁卡片，
+  //     与图1 的 GitHub 身份栏 + 密码框 + 打开按钮同框。mobile-guard 只保留 APP 内置
+  //     标记与 owner 隐藏入口两类短路，不再整页隐藏正文、不再单独拼引导卡片。
   //     站长铁律：未经当次明确同意，任何 AI 不得自主上传 .apk / 公开下载入口。
   {
     const mg = exists('notes-mobile-guard.js') ? read('notes-mobile-guard.js') : '';
-    check(nt.includes('<script src="./notes-mobile-guard.js?v=4"></script>')
+    check(nt.includes('<script src="./notes-mobile-guard.js?v=5"></script>')
       && mg.includes('window.__SXG_NATIVE_APP__ === true') && mg.includes('return'),
-      'notes 总闸：notes.html 挂 notes-mobile-guard.js?v=3，脚本认 APP 标记放行',
+      'notes 总闸：notes.html 挂 notes-mobile-guard.js，脚本认 APP 标记短路',
       '未挂脚本或版本没升 → 访客吃旧缓存 / APP 内也打不开');
     check(/params\.get\('owner'\)/.test(mg)
-      && /SXG-OWNER-[0-9A-F]{12}/.test(mg)
-      && /data-sxg-app-gate/.test(mg)
-      && /APP 专用/.test(mg)
-      && /appendChild\(box\)/.test(mg),
-      'notes 总闸：隐藏 owner 参数放行、其余整页 APP 专用提示',
-      '缺 owner 判据 → 站长进不去；缺 APP 专用提示 → 访客看到空页');
-    check(!/下载 Android APP/.test(mg) && !/shuangxiugou-notes\.apk/.test(mg) && !/\.href\s*=/.test(mg),
+      && /SXG-OWNER-[0-9A-F]{12}/.test(mg),
+      'notes 总闸：保留 owner 隐藏入口判据（兼容旧链接）',
+      '缺 owner 判据 → 站长旧入口失效');
+    // 图2 引导文案并入门禁卡片（徽章 / 标题 / 截屏说明 / 进度 / 申请流程 / 仅 Android）
+    check(/ANDROID APP ONLY/.test(nt) && /JJGO · 站长随笔阅读器/.test(nt)
+      && /FLAG_SECURE/.test(nt) && /12 月 22 日/.test(nt)
+      && /Star 满 7 天/.test(nt) && /仅支持 Android/.test(nt),
+      'notes 卡片：APP ONLY 引导文案并入门禁卡片（徽章/标题/截屏说明/进度/申请流程/仅 Android）',
+      '引导文案缺失 → 图2 基底没落地，访客看不到 APP 专用说明');
+    check(!/下载 Android APP/.test(mg) && !/shuangxiugou-notes\.apk/.test(mg)
+      && !/\.href\s*=/.test(mg) && !/shuangxiugou-notes\.apk/.test(nt),
       'notes 总闸：不再公开提供 APK 下载（无下载按钮、无 .apk 链接）',
       '出现下载按钮或 .apk 链接 → 未经同意公开了安装包，违反站长铁律');
-    check(!/data-sxg-mobile-deny/.test(mg) && !/Android\|iPhone/.test(mg),
-      'notes 总闸：不再按 UA 放行 PC，PC 也一律看 APP 专用提示',
-      'PC 仍放行 → 网页端还能被截图，违背 APP 专用');
     const badMg = ng => ng.replace('window.__SXG_NATIVE_APP__ === true', 'false');
     check(badMg(mg) !== mg && !/window\.__SXG_NATIVE_APP__ === true/.test(badMg(mg)),
-      'notes 总闸故障注入：撤掉 APP 标记放行后断言判红',
+      'notes 总闸故障注入：撤掉 APP 标记短路后断言判红',
       '故障注入失效 → APP 豁免回归防线没建起来');
     check(!exists('shuangxiugou-notes.apk'),
       '站点根目录无 APK：shuangxiugou-notes.apk 不随站点部署',
