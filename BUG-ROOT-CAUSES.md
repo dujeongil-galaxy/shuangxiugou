@@ -9,6 +9,14 @@
 
 ---
 
+### 近期 bug 根因（fix）：随笔登录确认本人后还弹密码框，与 Edge 自动填密重复（2026-12-15 · 提交 `67f38d7`）
+
+- **现象**：站长实测走完 GitHub 新标签页授权回到随笔页，密码框仍弹出，且 Edge 记住的密码被自动粘贴——本人场景下"GitHub 身份 + 密码"双因子完全重复。站长要求：删掉密码框，登录后检查是谁，不是本人报错、是本人直接放行。
+- **根因**：密码在旧实现里身兼两职——既是第二验证因子，又是解开 `notes.enc` 的 AES-GCM 密钥（PBKDF2 派生）。仓库纪律（AGENTS.md:172）写死"密码不要写进任何文件或提交信息"，所以不能靠"删框 + 把密码硬编码进前端"实现自动解锁，必须先把密钥来源迁到服务端。
+- **修法**：复用 APP 端"授权后下发 key"的成熟链路。① Worker `handleVerifyOwner` 在 `isOwner && env.NOTES_KEY` 时把口令作为 `key` 一并返回；非本人 / 无效令牌 / 密钥未配都不带，回显 Origin 不扩大越权面（sat 只在本站域 localStorage 可取）。② `notes-owner-gate.js` 的 `settle()` 把 key 存进内存 state、`getKey()` 仅 owner 态返回，no-session / 非本人 / error / unreachable 全清 key，绝不写任何 Storage。③ `notes.html` 删 `#pw`/`#f` 与提交监听，改为 boot 后判 `st.owner` → `gate.getKey()` → 自动 PBKDF2 + GCM 解密 `document.write`；非本人只报错、不拉密文；无 key 提示检查 Worker 的 NOTES_KEY、不猜密码。④ 门禁脚本缓存号 v5→v6。
+- **验证**：`test-notes-agree.cjs` 由 15 项密码框用例重写为 26 项自动解锁用例；`test-notes-auth-worker.cjs` 59 项含 5 条 key 上下发断言；verify 新增 §95a–k 含故障注入，全量 2916 项全绿；65 项 CI 测试全过；APP 构建脚本仍能从 notes.enc 正常生成内置页；Worker 已部署、线上 verify-owner 响应正常。
+- **纪律**：口令仍只在 Worker secret `NOTES_KEY`，未写进任何文件或提交信息；前端只在内存持有、用完即弃，不落 localStorage、不进 URL。
+
 ### 近期 bug 根因（fix）：CI 连续爆红——测试见 CDN 就跳过 bundle，React 从未在 jsdom 执行（2026-12-15 · 提交 `87a2a2b`）
 
 - **现象**：`站点一致性校验` 工作流的「拼音搜索测试」job 从 #947 起连续 FAILURE（#947–#950，最后一次 13:39 北京时间）；本地复现 15 项测试失败，报错形如「页面存在搜索输入框」「评级过滤条已注入 D/U 级按钮」「渲染出 ≥150 张卡」等依赖真实 DOM 的断言全挂，另有几项直接卡在等待渲染超时。

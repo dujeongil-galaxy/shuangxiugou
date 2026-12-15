@@ -1,3 +1,10 @@
+### fix(notes)：删密码框，登录确认站长本人后自动解锁（2026-12-15 · 提交 `67f38d7`）
+
+- 现象：站长实测 GitHub 登录后随笔页仍弹密码框、Edge 自动粘贴已存密码，本人场景双因子重复多余。要求删密码框、登录判身份即放行。
+- 根因：密码既是验证因子又是 `notes.enc` 的 AES-GCM 解密密钥，纪律禁止入库，不能删框后硬编码密码。
+- 修法：Worker `/api/verify-owner` 确认本人 UID 时下发 `env.NOTES_KEY`（非本人/无令牌/未配置都不带）；`notes-owner-gate.js` 内存存 key、`getKey()` 仅 owner 态返回、切换状态清空、绝不落 Storage；`notes.html` 删 `#pw`/`#f`，确认本人后自动派生解密进正文，非本人/无 key/网络错只报错不拉密文；门禁 v5→v6。Worker 已部署。
+- 验证：test-notes-agree 重写 26 项、test-notes-auth-worker 59 项（+5 条 key 断言）、verify 新增 §95a–k + 故障注入共 2916 项全绿、65 项 CI 测试全过、APP 构建脚本正常。
+
 ### fix(ci)：测试脚本适配 jsDelivr CDN 路径，修复 CI 连续爆红 + 恢复误删的 afuAd 开关（2026-12-15 · 提交 `87a2a2b`）
 
 - 现象：`站点一致性校验` 工作流「拼音搜索测试」job 从 #947 起连续判红，本地复现 15 项失败（搜索框 / D·U 评级按钮 / 自定义卡 / 说明框等真 DOM 断言全挂，另几项卡在渲染超时）。
