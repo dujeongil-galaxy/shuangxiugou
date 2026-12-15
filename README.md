@@ -252,12 +252,12 @@ Star 只认第一次点亮。系统检测到取消后，即便重新点亮也不
 
 ### 近期 bug 根因（摘要）
 
-**62 条完整根因（现象 / 根因 / 修法 / 验证 / 真实提交哈希）见 [BUG-ROOT-CAUSES.md](./BUG-ROOT-CAUSES.md)**，按时间倒序；README 只留最近三条。
+**63 条完整根因（现象 / 根因 / 修法 / 验证 / 真实提交哈希）见 [BUG-ROOT-CAUSES.md](./BUG-ROOT-CAUSES.md)**，按时间倒序；README 只留最近三条。
 
 **修 bug 三处留痕（§21n 机器反查）**：`README.md` 本节摘要、`BUG-ROOT-CAUSES.md` 新增章节、`最近更新.md` 顶部条目，都要带真实提交哈希与 commit 时间；verify 按 `git log` 最近一次 `fix:` 提交反查，缺一处判红。最近三条：
+- **2026-12-16 · `b1f43aae`**（fix）：首页页脚友链从纯文本长条改四分类卡片（左侧导航 + 右侧网格），24 条按原顺序归入 5/8/5/6 四组；源码入口独立按钮，Pages 自己不进友链。verify §99 钉死。
 - **2026-12-16 · `e2c3a112`**（fix）：AI 页模型档位原生下拉展开后遮住快捷问题按钮，改用内联档位按钮（未解锁虚线灰显 + Star 天数），点击仍写回档位并重画模型。verify 新增 §98 钉死。
 - **2026-12-15 · `5a67311`**（fix）：手机端 BGM 压住网易云底部横幅。旧 `bottom` 写死 78px，且横幅脚本首帧算 lift 时广告占位 `--sxg-bar-h` 还没写好；改由横幅按真实 `rect.top` 发布 `--sxg-vip-banner-lift`，BGM 取 `max(78px, lift)`，并用 MutationObserver 跟随广告占位变化、去重防自激。verify 新增 §97 钉死。
-- **2026-12-15 · `67f38d7`**（fix）：随笔删密码框，登录确认本人即自动解锁。密码本就是解密密钥、纪律禁止入库，改由 Worker `/api/verify-owner` 确认站长 UID 时下发 key（与 APP 同模式），前端只存内存不落盘；非本人/无 key/网络错只报错不拉密文。test-notes-agree 改测自动解锁、Worker 单测加 5 条 key 断言，verify 新增 §95 钉死。Worker 已部署。
 
 > 首屏加载遮罩是**设计行为、不是 bug**（见上一节），别照着「修」它。
 
