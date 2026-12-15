@@ -16954,6 +16954,65 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
         '注入后仍全绿 → 断言失效，等于没校验');
     }
 
+    // §96（2026-12-15 站长指令）：网易云音乐黑胶会员邀请底部居中横幅 + 1 月 1 日 0 点自动失效。
+    {
+      const nb96 = read('netease-vip-banner.js');
+      const idx96 = read('index.html');
+
+      // ① 独立脚本挂载且 bump 缓存号（不动公益广告位 / 蚂蚁阿福位）
+      check(/<script defer src="\.\/netease-vip-banner\.js\?v=1"><\/script>/.test(idx96),
+        '§96a 首页挂载网易云邀请横幅脚本 v1',
+        '不挂载 → 横幅根本不出现；不 bump → 老访客命中 SW 旧缓存');
+      check(/expireAt:\s*'2027-01-01T00:00:00\+08:00'/.test(nb96),
+        '§96b 截止时间为北京时间 2027-01-01 00:00（+0800，绝对时区）',
+        '写本地时间 → 海外访客时区不同，失效时刻漂移');
+
+      // ② 过期判定只认 Date.now，不依赖可伪造的 localStorage 缓存
+      check(/function isExpired\(\)\s*\{\s*return DEADLINE > 0 && Date\.now\(\) >= DEADLINE/.test(nb96),
+        '§96c 过期判定用绝对时间与 Date.now，无缓存旁路',
+        '靠 localStorage 标记 → 改一下就能永久显示过期链接');
+
+      // ③ 未过期态：真领取链接 + 复制口令按钮
+      check(/main\.href = CONFIG\.link/.test(nb96)
+        && /main\.target = '_blank'/.test(nb96)
+        && /main\.rel = 'noopener noreferrer'/.test(nb96),
+        '§96d 未过期态领取按钮是真 <a href target=_blank rel=noopener>',
+        '不是真链接 → 用户点不到领取页；缺 noopener → opener 安全问题');
+      check(/copy\.textContent = '复制口令'/.test(nb96)
+        && /copyText\(CONFIG\.copyText\)/.test(nb96),
+        '§96e 未过期态提供复制口令按钮',
+        '口令文案给了却不能复制 → 邀请路径断了');
+
+      // ④ 过期态核心：link 与 copyText 都不进 DOM（用户看不见链接）
+      const expiredBlock96 = (nb96.match(/if \(isExpired\(\)\) \{[\s\S]*?\n    \} else \{/) || [''])[0];
+      check(!/CONFIG\.link/.test(expiredBlock96)
+        && !/CONFIG\.copyText/.test(expiredBlock96)
+        && /CONFIG\.expiredTip/.test(expiredBlock96),
+        '§96f 过期态不写 link/copyText 到 DOM，只写过期提示',
+        '过期态仍渲染链接或口令 → 违反「看不见链接」，链接继续被传播');
+      check(/expiredTip:\s*'活动已过期，等待站长替换'/.test(nb96)
+        && /showToast\(CONFIG\.expiredTip\)/.test(expiredBlock96),
+        '§96g 过期按钮点击内联提示「活动已过期，等待站长替换」',
+        '点击无提示或静默 → 用户不知道要等站长换活动');
+
+      // ⑤ 页面开着跨零点也能撤下：周期检查 + 撤链接条件
+      check(/setInterval\(function \(\) \{[\s\S]{0,200}isExpired\(\)[\s\S]{0,200}\.nvb-btn--main[\s\S]{0,120}render\(\)/.test(nb96)
+        && /typeof checkTimer\.unref === 'function'/.test(nb96),
+        '§96h 常驻页面跨零点自动重渲染撤链，且定时器可 unref 不挂测试',
+        '只靠加载时判定 → 页面开着过零点链接仍在；不可 unref → 拖挂 CI 测试');
+
+      // ⑥ 口令/推广文本不被搜索引擎抓去当摘要
+      check(/root\.setAttribute\('data-nosnippet', ''\)/.test(nb96),
+        '§96i 横幅根节点带 data-nosnippet，防推广文本进搜索摘要',
+        '照搬公益广告位摘要被抓的老坑');
+
+      // ⑦ 故障注入：把截止时间改成已过，isExpired 的绝对时间判据必须还成立
+      const bad96 = nb96.replace('2027-01-01T00:00:00+08:00', '2020-01-01T00:00:00+08:00');
+      check(bad96 !== nb96 && /expireAt:\s*'2020-01-01T00:00:00\+08:00'/.test(bad96),
+        '§96 故障注入：把截止时间改到过去后 §96b 应判红',
+        '注入后仍全绿 → 断言失效，等于没校验');
+    }
+
 // ---------- 汇总 ----------
 console.log('\n' + '='.repeat(60));
 if (QUIET === false) {
