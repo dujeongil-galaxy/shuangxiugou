@@ -81,6 +81,29 @@
     });
   }
 
+  // 登录前探活：大陆直连 workers.dev 常被整段阻断（RST / 超时）。
+  // 点登录前先花最多 2.5 秒探一次 /api/capabilities，不通就原地提示并留重试出口，
+  // 不直接导航到打不开的 OAuth（否则会被丢在浏览器「连接已重置」错误页，回不到站点）。
+  // 结果缓存 60 秒，避免连点重复探测。
+  var PROBE_TIMEOUT_MS = 2500;
+  var probeCache = { at: 0, ok: null };
+  function probeWorker(done) {
+    if (probeCache.ok !== null && Date.now() - probeCache.at < 60000) { done(probeCache.ok); return; }
+    var settled = false;
+    var finish = function (ok) {
+      if (settled) return;
+      settled = true;
+      probeCache = { at: Date.now(), ok: ok };
+      done(ok);
+    };
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, PROBE_TIMEOUT_MS);
+    fetch(WORKER + '/api/capabilities', { method: 'GET', signal: ctl.signal, credentials: 'omit' })
+      .then(function (r) { finish(!!r && r.status === 200); })
+      .catch(function () { finish(false); })
+      .then(function () { clearTimeout(timer); });
+  }
+
   function settle(d) {
     if (d && d.owner) {
       state.status = 'owner';
@@ -150,16 +173,29 @@
     els.hint = el('gh-hint');
 
     els.login.addEventListener('click', function () {
-      if (state.status === 'error') {
-        // 网络异常先在本地重试一次；仍失败再跳 OAuth 重新登录，避免直接跳走。
-        els.login.disabled = true;
-        check().then(function (st) {
+      // 先探一次服务端是否可达；被阻断 / 超时则原地提示并留重试，不硬跳 OAuth。
+      els.login.disabled = true;
+      els.login.textContent = '正在检测登录服务…';
+      probeWorker(function (ok) {
+        if (!ok) {
           els.login.disabled = false;
-          if (st.status === 'error') window.location.href = loginUrl();
-        });
-        return;
-      }
-      window.location.href = loginUrl();
+          els.login.textContent = '重新检测';
+          els.hint.hidden = false;
+          els.hint.textContent = '连不上登录服务（Cloudflare）。请先开启代理 / 换个网络后点「重新检测」；仅站长本人 GitHub 账号可进入。';
+          return;
+        }
+        // 服务端可达：error 态先本地复核一次，仍失败就不跳走；其余态直接走 OAuth。
+        if (state.status === 'error') {
+          els.login.textContent = '校验中…';
+          check().then(function (st) {
+            els.login.disabled = false;
+            if (st.status === 'error') { els.login.textContent = '重新检测'; return; }
+            window.location.href = loginUrl();
+          });
+          return;
+        }
+        window.location.href = loginUrl();
+      });
     });
     render();
   }
