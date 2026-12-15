@@ -402,47 +402,55 @@ var RATE_REVOKED = 5;             // revoked：每小时 5 次
 var RATE_WINDOW_MS = 3600 * 1000; // full / revoked 滑窗 1 小时
 var GUEST_WINDOW_MS = 24 * 3600 * 1000; // guest 滑窗 24 小时
 var REPO_URL = "https://github.com/dujeongil-galaxy/shuangxiugou";
-/* 2026-12-05 站长指令：本页登录完全改走首页。
-   旧版 AUTH_URL 直连 Worker 的 /auth/github，那条链路已失效；现在登录链接只指向首页，
-   由首页的「Login GitHub」按钮完成 OAuth，回调在首页写服务端签发的 sxg_star_session。
-   本页只认首页那次登录留下的令牌，不再自建登录入口、不再直连 OAuth。 */
+/* 2026-12-16 站长指令：参考 notes.html 的登录逻辑——点登录即时开新标签页直达
+   Worker OAuth（真 <a target="_blank" rel="opener">），本页不导航、不探活。
+   旧链路（本页 window.open 首页 ?ai_login=1 → 首页 probeLoginService 探活）在大陆
+   workers.dev 被墙时探活失败，只回 loginBlocked 关窗、OAuth 根本没走成，
+   用户「永远登录不了」，正是这次截图的毛病；notes 用同一套已验收可用，照搬。
+   回调仍落首页 ?star_check=&sat=，写同源 localStorage 后本页靠三通道复核。 */
 var HOME_URL = "https://dujeongil-galaxy.github.io/shuangxiugou/";
-/* 只看首页登录是否已登录：判据只用首页 OAuth 回调写入的服务端会话令牌，
-   不用可手改的 sxg_github_logged_in 快照。取不到就按未登录处理，引导回首页登录。 */
+/* 与 notes-owner-gate.js 的 loginUrl() 完全一致：直达 Worker OAuth，回调固定回首页。 */
+var WORKER_URL = "https://shuangxiugou-ai-worker.ovpj01-hk.workers.dev";
+var AUTH_URL = WORKER_URL + "/auth/github";
+var LOGIN_MARKER = 'sxg_notes_login_inflight'; // 与 notes 共用：回调页认它做静默写 sat + postMessage + 自关
+/* 只看 OAuth 回调写入的服务端会话令牌（notes / 首页同源），不用可手改的快照。 */
 function hasHomeLogin(){
   try { return !!localStorage.getItem('sxg_star_session'); } catch (e) { return false; }
 }
 
-/* 2026-12-11：本页直接弹窗登录。
-   弹窗打开的是首页的 ai_login 入口，OAuth 仍走 Worker 那套；回调在首页写同一份
-   localStorage（同源），再由首页 postMessage 回来，这里只做监听与重渲染。
-   不自建第二套 OAuth，也不要求用户跳走首页再回来。 */
-var aiLoginPopup = null;
-function openAiLogin(){
-  var url = HOME_URL + '?ai_login=1';
-  try {
-    if (aiLoginPopup && !aiLoginPopup.closed){ aiLoginPopup.focus(); return; }
-    aiLoginPopup = window.open(url, 'sxgGithubLogin', 'width=520,height=680,scrollbars=yes');
-    if (!aiLoginPopup){ window.location.href = url; return; }
-    aiLoginPopup.focus();
-  } catch (e) {
-    window.location.href = url;
-  }
+/* 2026-12-16：登录入口改成真 <a target="_blank" rel="opener"> 直达 Worker OAuth，
+   与 notes.html 同一套。点击只打标记 + 给反馈，不探活、不 preventDefault、不导航本页；
+   网络通不通让新标签页自己呈现，绝不把「永远登录不了」的探活卡在主页点击前。 */
+var aiLoginTip = null;
+function markLogin(){
+  try { localStorage.setItem(LOGIN_MARKER, '1'); } catch (e) {}
+  if (aiLoginTip) aiLoginTip.textContent = '已在新标签页打开授权，完成后回到本页即自动解锁。';
 }
 function refreshAfterLogin(){
-  /* 先问服务端当前 Star / 撤销状态，再重画登录提示、模型档位与附件门禁。 */
-  Promise.resolve(verifyStarSession()).then(function(){ renderRoute(); });
+  /* 2026-12-16：先用回调页刚写进同源 localStorage 的快照即时重绘，再后台复核。
+     旧版是 await verifyStarSession() 之后才 renderRoute——大陆 workers.dev 被墙时
+     check-star 挂到 8 秒超时甚至更久，登录已成功却迟迟不解锁，正是「永远登录不了」。
+     复核内部若发现状态变化会自己再 renderRoute（见 verifyStarSession 的 changed 分支），
+     所以这里先画一次既即时又不丢复核结果，Worker 挂掉也不影响登录态生效。 */
+  renderRoute();
+  Promise.resolve(verifyStarSession()).catch(function(){});
 }
+/* 与 notes 页同款四通道复核：回调页 postMessage、同源 storage、本页重新获得焦点、
+   标签页从后台切回——任一到达就复核，新标签页关掉后自动认出刚登录的身份。 */
 window.addEventListener('message', function(e){
   if (!e || e.origin !== new URL(HOME_URL).origin) return;
   var d = e.data;
-  if (!d || d.type !== 'sxg-login-done') return;
-  aiLoginPopup = null;
+  if (!d || (d.type !== 'sxg-login-done' && d.type !== 'sxg-notes-login-done')) return;
   refreshAfterLogin();
 });
 window.addEventListener('storage', function(e){
   if (!e || !e.key) return;
-  if (/^sxg_(star_session|github_has_star|star_revoked|star_date|star_days)$/.test(e.key)) refreshAfterLogin();
+  if (/^sxg_(star_session|github_has_star|star_revoked|star_date|star_days)$/.test(e.key)
+      || e.key === LOGIN_MARKER) refreshAfterLogin();
+});
+window.addEventListener('focus', refreshAfterLogin);
+document.addEventListener('visibilitychange', function(){
+  if (!document.hidden) refreshAfterLogin();
 });
 
 /* 附件上限：单图 5MB / 单文档 10MB / 最多 3 个；base64 膨胀约 1.33 倍，防止请求体失控 */
@@ -638,19 +646,24 @@ function renderRoute(){
      光说「已识别登录」会让人误以为登录没生效；同时给本页弹窗登录入口。 */
   var stNow = starStatus();
   var stateLine;
-  if (!stNow.logged) stateLine = '未识别到首页登录，可以在本页弹窗登录，或前往首页登录。';
+  if (!stNow.logged) stateLine = '未识别到首页登录，可以在本页新标签页登录，或前往首页登录。';
   else if (stNow.revoked) stateLine = '登录状态已识别，但当前为限流档，模型档位锁在第 0 档。若你曾取消过 Star，相关权益不再恢复；换账号请重新登录。';
   else if (stNow.star) stateLine = '已识别登录与 Star（第 ' + stNow.days + ' 天），模型按点亮天数解锁。';
   else stateLine = '已识别登录，但还没给本仓库点亮 Star，模型仍锁在第 0 档。';
+  /* 2026-12-16：真 <a target="_blank" rel="opener"> 直达 Worker OAuth（notes 同款），
+     点击只打标记，不开窗、不本页跳转、不探活；留 rel=opener 供回调页 postMessage。 */
   routeTip.innerHTML = stateLine
-    + '<br><button type="button" class="ai-login-btn" id="aiLoginBtn">'
-    + (stNow.logged ? '在本页换账号登录' : '在本页弹窗登录')
-    + '</button><a href="' + HOME_URL
+    + '<br><a class="ai-login-btn" id="aiLoginBtn" href="' + AUTH_URL
+    + '" target="_blank" rel="opener">'
+    + (stNow.logged ? '在新标签页换账号登录' : '在新标签页登录')
+    + '</a><a href="' + HOME_URL
     + '" target="_blank" rel="noopener noreferrer">前往首页登录</a>'
+    + '<span class="ai-login-tip" id="aiLoginTip"></span>'
     + '，登录GitHub并Star可获取更多额度。'
     + '<br>具体额度规则请到 GitHub 仓库的 README 中阅读。';
   var aiLoginBtn = document.getElementById('aiLoginBtn');
-  if (aiLoginBtn) aiLoginBtn.addEventListener('click', openAiLogin);
+  if (aiLoginBtn) aiLoginBtn.addEventListener('click', markLogin);
+  aiLoginTip = document.getElementById('aiLoginTip');
   /* 模型公开（2026-11-26 去重）：此处显示当前档位的模型。
      Star 相关警告统一由上方 routeTip 承担，本行不再复述取消后果。 */
   modelLine.innerHTML = '当前模型：<b>' + currentModelLabel() + '</b>';

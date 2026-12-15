@@ -7645,15 +7645,16 @@ section('21c. 首页滑到底部按钮');
         && !/额度规则（公开）|未登录访客 24 小时内 5 次|首次 Star 每小时 20 次|取消每小时 5 次/.test(routeBody),
         '§21h-4 页面不公开三档数字、只提示读 README，且 Star 只认首次警示语已删（2026-11-29 指令，README 保留）',
         '把三档数字写回页面 → 站长「不在页面公开」口径失守；警示语回流到页面 → 与删除指令冲突');
-      // §21h-4（2026-12-05 站长改口径）：本页登录入口改回首页，由首页 Login GitHub 完成 OAuth。
-      // 旧版直接指向 Worker 的 /auth/github 链路已失效；这里钉住「登录链接=首页、判据=首页令牌」。
+      // §21h-4（2026-12-16 站长改口径：参考 notes 登录逻辑）：登录入口改回真链接直达
+      // Worker /auth/github（新标签页、不探活），并保留首页备用入口；判据仍是 OAuth 回调
+      // 写入的令牌。旧版「只指向首页 + window.open 探活」在大陆被墙时永远登录不上，已废弃。
       check(/var HOME_URL = "https:\/\/dujeongil-galaxy\.github\.io\/shuangxiugou\/"/.test(la)
+        && /var AUTH_URL = WORKER_URL \+ "\/auth\/github"/.test(la)
+        && /href="' \+ AUTH_URL/.test(routeBody)
         && /href="' \+ HOME_URL/.test(routeBody)
-        && !/href="' \+ REPO_URL/.test(routeBody)
-        && !/AUTH_URL/.test(stripComments(la))
-        && !/workers\.dev\/auth\/github/.test(stripComments(la)),
-        '§21h-4 登录链接只指向首页（首页 Login GitHub 完成 OAuth），本页不再直连失效的 Worker 登录端点',
-        '链接改回 Worker /auth/github → 又走已失效链路；改回纯仓库页 → 点 Star 无回调无令牌');
+        && !/href="' \+ REPO_URL/.test(routeBody),
+        '§21h-4 登录入口=新标签页直达 Worker OAuth + 首页备用入口（notes 同款，不探活）',
+        '抽掉 Worker 直达入口 → 又回到探活卡死链路；改回纯仓库页 → 点 Star 无回调无令牌');
       // 三档规则必须落在仓库 README：页面指向那里，那边就得读得到，不能是空指针。
       {
         const rdmQuota = read('README.md');
@@ -15966,43 +15967,53 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   const routeOk = (s) => /href="' \+ HOME_URL/.test(s)
     && /未识别到首页登录/.test(s) && /前往首页登录/.test(s)
     && /登录GitHub并Star可获取更多额度/.test(s)
-    && !/auth\/github/.test(s);
+    && /href="' \+ AUTH_URL/.test(s)   // 2026-12-16：新标签页直达 Worker OAuth（notes 同款）
+    && /target="_blank" rel="opener"/.test(s);
   check(homeCheckOk(homeFn76) && statusOk(statusFn76),
-    '§76a 登录判据只认首页 OAuth 回调写入的 sxg_star_session，不再信本地 logged 快照');
+    '§76a 登录判据只认 OAuth 回调写入的 sxg_star_session，不再信本地 logged 快照');
   check(routeOk(routeFn76),
-    '§76b 登录链接只回首页；未识别登录时直说「未识别到首页登录」并给出前往首页入口');
+    '§76b 登录入口=新标签页直达 Worker OAuth + 首页备用入口；未识别登录时直说「未识别到首页登录」');
   const badHome76 = homeFn76.replace("'sxg_star_session'", "'sxg_github_logged_in'");
   const badStatus76 = statusFn76.replace('var logged = hasHomeLogin();',
     "var logged = localStorage.getItem('sxg_github_logged_in') === '1';");
-  const badRoute76 = routeFn76.replace("href=\"' + HOME_URL", "href=\"' + AUTH_URL");
+  const badRoute76 = routeFn76.replace("href=\"' + AUTH_URL", "href=\"' + HOME_URL");
   check(!homeCheckOk(badHome76) && !statusOk(badStatus76) && !routeOk(badRoute76),
-    '§76c 故障注入：判据改回本地快照 / 链接改回失效端点后 §76a/§76b 判红');
+    '§76c 故障注入：判据改回本地快照 / 抽掉新标签页 OAuth 入口后 §76a/§76b 判红');
 
-  /* 2026-12-11：AI 页本页弹窗登录。AI 页只开窗 + 监听；OAuth 仍走首页那套，
-     回调在首页 postMessage 给 opener 并关窗。既不能另起一套 OAuth，
-     也不能把消息发给任意 origin（否则任何窗口都能伪造登录成功）。 */
+  /* 2026-12-16：站长「参考 notes.html 的登录逻辑，不然永远登录不了」。
+     旧链路 window.open → 首页 ?ai_login=1 → probeLoginService 探活，大陆 workers.dev
+     被墙时探活失败只回 loginBlocked 关窗、OAuth 根本没走成。新链路照搬 notes：
+     真 <a target="_blank" rel="opener"> 直达 Worker /auth/github，点击只打标记不探活，
+     回调页写 sat + postMessage + 自关，本页四通道复核。四段断言钉死这条链路的每个环节。 */
   const hmp76 = read('header-menu-patch.js');
-  const popupOk = (la, hmp) => /HOME_URL \+ '\?ai_login=1'/.test(la)
-    && /window\.open\(url, 'sxgGithubLogin'/.test(la)
+  const gateFn = (la) => (la.match(/function markLogin\(\)\{[\s\S]*?\n\}/) || [''])[0];
+  const popupOk = (la, hmp) => /var AUTH_URL = WORKER_URL \+ "\/auth\/github"/.test(la)
+    && /id="aiLoginBtn" href="' \+ AUTH_URL[\s\S]{0,60}target="_blank" rel="opener"/.test(la)
+    && !/probeLoginService|window\.open/.test(gateFn(la))
+    && /function markLogin\(\)/.test(la)
+    && /localStorage\.setItem\(LOGIN_MARKER, '1'\)/.test(la)
+    && !/window\.location\.href = url/.test(la)
     && /addEventListener\('message'/.test(la)
-    && /'sxg-login-done'/.test(la)
+    && /'sxg-login-done'/.test(la) && /'sxg-notes-login-done'/.test(la)
     && /new URL\(HOME_URL\)\.origin/.test(la)
     && /refreshAfterLogin\(\)/.test(la)
+    && /addEventListener\('focus', refreshAfterLogin\)/.test(la)
+    && /addEventListener\('visibilitychange'/.test(la)
     && /id="aiLoginBtn"/.test(la)
     && /模型档位锁在第 0 档/.test(la)
-    && /urlParams\.get\('ai_login'\) === '1'/.test(hmp)
-    && /window\.location\.replace\(SXG_GITHUB_LOGIN\)/.test(hmp)
-    && /postMessage\(\{/.test(hmp)
-    && /\},\s*SXG_LOGIN_ORIGIN\);/.test(hmp)
+    && /urlParams\.get\('star_check'\)/.test(hmp)
+    && /localStorage\.getItem\('sxg_notes_login_inflight'\) === '1'/.test(hmp)
+    && /postMessage\(\{ type: 'sxg-notes-login-done' \}, SXG_LOGIN_ORIGIN\)/.test(hmp)
     && /window\.close\(\)/.test(hmp);
   check(popupOk(la76, hmp76),
-    '§76d AI 页弹窗登录：本页开窗 + 同源消息监听；首页 ai_login 直转 OAuth、回调回传并关窗',
-    '少了监听或回传 → 登录后弹窗关了但 AI 页仍锁；postMessage 不限 origin → 任意窗口可伪造登录');
+    '§76d AI 页登录照搬 notes：真链接直达 Worker OAuth 不探活；点击打标记；回调页写 sat 回传并自关；本页四通道复核',
+    '少任一环 → 又是「永远登录不了」；postMessage 不限 origin → 任意窗口可伪造登录');
 
-  const badPopupLa = la76.replace("HOME_URL + '?ai_login=1'", "HOME_URL + '?login=1'");
+  const badPopupLa = la76.replace("'\" target=\"_blank\" rel=\"opener\">'", "'\" target=\"_self\" rel=\"opener\">'");
   const badPopupHmp = hmp76.split('}, SXG_LOGIN_ORIGIN);').join("}, '*');");
-  check(!popupOk(badPopupLa, hmp76) && !popupOk(la76, badPopupHmp),
-    '§76e 故障注入：去掉 ai_login 标记 / postMessage 改 wildcard origin 后 §76d 判红');
+  check(!popupOk(badPopupLa, hmp76) && !popupOk(la76, badPopupHmp)
+    && /markLogin\(\)/.test(la76) && !/window\.open\(/.test(gateFn(la76)),
+    '§76e 故障注入：链接改本页跳转 / postMessage 改 wildcard origin / 回到 window.open 弹窗后 §76d 判红');
 
   /* 第 0 档模型 2026-11-20 被 CF 下线（410/5028），Worker 统一转 502；
      guest / revoked 全压第 0 档，所以「一问就 502」是模型下线不是网络问题。 */
