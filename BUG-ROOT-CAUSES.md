@@ -9,6 +9,14 @@
 
 ---
 
+### 近期 bug 根因（fix）：CI 连续爆红——测试见 CDN 就跳过 bundle，React 从未在 jsdom 执行（2026-12-15 · 提交 `87a2a2b`）
+
+- **现象**：`站点一致性校验` 工作流的「拼音搜索测试」job 从 #947 起连续 FAILURE（#947–#950，最后一次 13:39 北京时间）；本地复现 15 项测试失败，报错形如「页面存在搜索输入框」「评级过滤条已注入 D/U 级按钮」「渲染出 ≥150 张卡」等依赖真实 DOM 的断言全挂，另有几项直接卡在等待渲染超时。
+- **根因**：12-13 的 `ccd1f99f` 把首页 bundle 与图片 preload 从 `./assets/...` 改成 `https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/assets/...`（`61aacb56` 又调整了一轮）。而一批「真渲染整页」的 jsdom 测试脚本加载资源时写的是 `const clean = src.split('?')[0]; if (clean.startsWith('http')) continue;`（或 `path.join(ROOT, clean)` 不存在即跳过）。CDN 绝对路径被当成外链跳过，React bundle 从未在这些测试里 eval，`#root` 只剩首屏占位——字符串断言全过、真 DOM 断言全挂，正是本站「静默失效」的典型形态。同一批改动 `6d146f00`（BGM 全局单例）还把 `?afuAd=2` 开关脚本块连同 BGM 一起替换掉（注释 / CSS / 测试都还在，属误删），令 test-ant-afu-ad 判红。
+- **修法**：受影响的真渲染测试脚本（render-page / alternatives / gf-search / apple-note / starbucks-note / stat-filter / empty-state-sync / molina-card / meituan-note / ctrip-note / luxiyi-alt / luxiyi-logo / block-numeric-search / employee-report / etc-fee-note）统一把本站 jsDelivr / JSDMirror 前缀剥回仓库相对路径再 eval；`test-render-page.cjs` 显式断言「bundle 已映射到本地并执行」；`test-adslot-mobile.cjs` 的 preload 断言同时接受本地相对路径与 CDN 绝对路径；index.html 恢复被误删的 `?afuAd=2` 开关块；black-card-adslot 缓存号过旧的静态断言同步到 v29。verify 新增 §94a–d + 一条故障注入钉死这类回归。
+- **验证**：按 CI 流程 `node scripts/sync-version.mjs HEAD~1` 后 `node scripts/verify.mjs` 2904 项全绿；65 项 CI 测试逐一复跑全部通过。gf-search / photo-vault 两次 rc 异常系本机并行争抢 CPU + 自设超时造成的假象，单跑分别 17 项 / 29 项全过。
+- **改动时间**：2026-12-15。
+
 ### 近期 bug 根因（fix）：随笔门禁登录按钮点不到、点下去本页跳走，不是新标签页授权（2026-12-15 · 提交 `0b8288e`）
 
 - **现象**：站长截图里「GitHub 身份」卡在「正在复核身份…」，密码框上面没有登录按钮；即使点到登录，也是在本页跳去 OAuth，且点击前先探活，完全不符合站长反复强调的「点击登录按钮，去新标签页授权」。

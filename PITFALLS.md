@@ -1,3 +1,7 @@
+## 零之前之二十六、资源改走 CDN 后，测试脚手架必须跟着把路径剥回本地（2026-12-15）
+
+站点把压缩 bundle / 图片从 `./assets/...` 改走 jsDelivr 绝对路径（本仓库 `ccd1f99f`），若 jsdom 测试脚本里写的是「见 `http` 就 `continue`」或「`path.join(ROOT, clean)` 找不到就跳过」，React bundle 就从未在这些测试里执行——`#root` 只剩首屏占位，所有依赖真实 DOM 的断言全挂，CI 连续爆红却查不出是哪个功能坏了。教训：① **测试脚手架加载资源不能见外链前缀就跳过**，本站自己的 CDN 路径要先剥掉 `https://cdn.<host>/gh/<owner>/<repo>@main/` 前缀再映射回仓库相对路径 eval；② 必须加一条「bundle 真的执行了」的显式断言（如 `evaluated.some(/assets\/index-/)`），否则静默跳过后测试全绿也没人知道它在空跑；③ 写死的静态断言（如 preload 的 `href="./assets/..."`、缓存号 `?v=28`）同样会被 CDN 改动击穿，断言要同时接受本地与 CDN 两种形态；④ 改 CDN / 资源路径的提交，要连带扫一遍所有 test-* 脚本的资源加载逻辑；⑤ 顺带：`git show` 某个无关功能提交（如 BGM 单例）时，注意它有没有把邻近的 `<script>` 块一起替换掉——本仓库 `6d146f00` 就误删了 `?afuAd=2` 开关，注释和 CSS 都在、脚本没了，纯靠测试判红才发现。
+
 ## 零之前之二十五、登录按钮的「可点」和「回得来」要一起做（2026-12-15）
 
 站长原话是「点登录按钮，去新标签页授权」，`notes-owner-gate.js` 却做成 `<button>` + 点击探活 + 本页 `location.href`，`checking` 态还把按钮 `hidden = true`，结果复核不结束用户连授权入口都看不到。教训：① 身份复核状态**不能抢登录按钮的点击权**，任何非本人态都必须露出入口；② 用户说「新标签页」就直接用真 `<a target="_blank">`，别用 JS 导航模拟；③ 回调回跳别依赖目标页加载你的脚本（`maybeReturnHome()` 挂在首页却只由随笔页加载，等于不存在），改用同源 localStorage 标记 + storage/focus/message 三通道；④ 需要回调页 `postMessage` 给原页并自关时，链接**不要**带 `noopener/noreferrer`（会切断 opener），这里目标只走自家 Worker → GitHub → 自家首页，保留 `rel="opener"` 并对 origin 做白名单校验。缓存号两处都要 bump，否则老访客仍跑旧脚本。

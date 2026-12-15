@@ -275,9 +275,9 @@ Star 只认第一次点亮。系统检测到取消后，即便重新点亮也不
 **60 条完整根因（现象 / 根因 / 修法 / 验证 / 真实提交哈希）见 [BUG-ROOT-CAUSES.md](./BUG-ROOT-CAUSES.md)**，按时间倒序；README 只留最近三条。
 
 **修 bug 三处留痕（§21n 机器反查）**：`README.md` 本节摘要、`BUG-ROOT-CAUSES.md` 新增章节、`最近更新.md` 顶部条目，都要带真实提交哈希与 commit 时间；verify 按 `git log` 最近一次 `fix:` 提交反查，缺一处判红。最近三条：
+- **2026-12-15 · `87a2a2b`**（fix）：修 CI 连续爆红。根因：12-13 首页 bundle 改走 jsDelivr CDN，真渲染测试见 `http` 就跳过 bundle，React 从未执行、DOM 断言全挂；逐脚本把 CDN 路径剥回本地再 eval，兼容手机 preload 的 CDN 绝对路径，并恢复被误删的 `?afuAd=2` 开关。verify 新增 §94 钉死。
 - **2026-12-15 · `0b8288e`**（fix）：随笔门禁登录改「点按钮 → 新标签页授权」；复核中按钮不再藏死，回调页写 sat 后自关，原页靠 storage/focus/message 复核。
 - **2026-12-15 · `a0f46e58`**（fix）：随笔页下方残留一篇 AI 虚构占位范文《双休购》及配套声明；整段移除并清掉配套 CSS，门禁卡片、GitHub 本人 + 密码双因子与说明段原样保留。
-- **2026-12-14 · `d2223fad`**（fix）：搜索摘要误抓广告位免责脚注（「AI 绘制 / 站长人工核实」）；disclaimer、ranknote 子节点自身直接补 `data-nosnippet` 双保险，不再只靠父节点继承。
 
 > 首屏加载遮罩是**设计行为、不是 bug**（见上一节），别照着「修」它。
 

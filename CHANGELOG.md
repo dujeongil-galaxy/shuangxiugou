@@ -1,3 +1,10 @@
+### fix(ci)：测试脚本适配 jsDelivr CDN 路径，修复 CI 连续爆红 + 恢复误删的 afuAd 开关（2026-12-15 · 提交 `87a2a2b`）
+
+- 现象：`站点一致性校验` 工作流「拼音搜索测试」job 从 #947 起连续判红，本地复现 15 项失败（搜索框 / D·U 评级按钮 / 自定义卡 / 说明框等真 DOM 断言全挂，另几项卡在渲染超时）。
+- 根因：12-13 `ccd1f99f` 把首页 bundle / preload 改走 jsDelivr CDN，而真渲染测试见 `http` 就跳过资源，React bundle 从未在 jsdom 执行，`#root` 只剩首屏占位；`6d146f00` 又误删了 `?afuAd=2` 开关块。
+- 修法：15 个真渲染测试脚本统一把本站 CDN 前缀（jsDelivr / JSDMirror）剥回本地相对路径再 eval；render-page 显式断言 bundle 已执行；adslot-mobile 的 preload 断言兼容 CDN 绝对路径；恢复 index.html 的 afuAd 开关；adslot-redesign 版本号 v28→v29。verify 新增 §94a–d + 故障注入。
+- 验证：按 CI 流程 sync-version HEAD~1 后 verify 2904 项全绿；65 项 CI 测试逐一复跑全部通过。
+
 ### feat(notes-app)：预留 APP 启动更新公告——日后强制升级只改服务端、不重装（2026-12-13 · 提交 `f8c6efe`）
 
 - 站长需求：现在拿不到授权没关系，但要提前预留一段代码，方便之后在 APP 端直接弹更新提示；且以后再要锁旧版时，不必再挨个重装用户手机上的包。
