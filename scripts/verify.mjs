@@ -6071,9 +6071,9 @@ section('20q. 推广活动残留清理 + 推广代码保留');
   check(!/<link[^>]*liangpei-ad\.css\?v=18[^>]*>/i.test(idxNoCmt)
     && !/<script[^>]*liangpei-ad\.js\?v=17[^>]*>/i.test(idxNoCmt),
     'index.html 无旧良配活动活跃挂载（旧版本仍只在注释里）');
-  check(/<link[^>]*liangpei-ad\.css\?v=24[^>]*>/i.test(idxNoCmt)
-    && /<script[^>]*liangpei-ad\.js\?v=22[^>]*>/i.test(idxNoCmt),
-    'index.html 已活跃挂载蚂蚁阿福推广（CSS v24 / JS v22 破缓存）');
+  check(/<link[^>]*liangpei-ad\.css\?v=25[^>]*>/i.test(idxNoCmt)
+    && /<script[^>]*liangpei-ad\.js\?v=23[^>]*>/i.test(idxNoCmt),
+    'index.html 已活跃挂载蚂蚁阿福推广（CSS v25 / JS v23 破缓存）');
   check(exists('liangpei-ad.css') && exists('liangpei-ad.js'),
     '原良配推广文件仍在仓库并复用（不彻底抹除）');
 
@@ -15544,13 +15544,20 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   const bar70 = (adCss70.match(/@media\s*\(max-width:\s*1439px\)\s*\{([\s\S]*?)\n\}/) || ['', ''])[1];
 
   // a) 挂载与位置
-  check(/<link[^>]*liangpei-ad\.css\?v=24[^>]*>/i.test(idxNoCmt70)
-    && /<script[^>]*liangpei-ad\.js\?v=22[^>]*>/i.test(idxNoCmt70),
-    '§70a 首页活跃挂载蚂蚁阿福推广（CSS v24 / JS v22）');
+  check(/<link[^>]*liangpei-ad\.css\?v=25[^>]*>/i.test(idxNoCmt70)
+    && /<script[^>]*liangpei-ad\.js\?v=23[^>]*>/i.test(idxNoCmt70),
+    '§70a 首页活跃挂载蚂蚁阿福推广（CSS v25 / JS v23）');
   check(/\.lp-ad\s*\{[^}]*left:\s*16px/.test(wide70)
     && /\.lp-ad\s*\{[^}]*right:\s*auto/.test(wide70)
     && !/\.lp-ad\s*\{[^}]*right:\s*16px/.test(wide70),
     '§70b 桌面 ≥1440px 广告在左侧（left:16px / right:auto，旧右侧回潮即判红）');
+  // 2026-12-15 站长截图「对齐」：卡片顶边按政策条真实 bottom 对齐，不再写死 148px。
+  check(/top:\s*var\(--sxg-afu-top,\s*161px\)/.test(wide70)
+      && /getElementById\('sxg-policy-notice'\)/.test(adJs70)
+      && /getBoundingClientRect\(\)\.bottom/.test(adJs70)
+      && /aside\.style\.top = Math\.max\(0, Math\.round\(bottom\)\) \+ 'px'/.test(adJs70),
+    '§70b-2 桌面卡片顶边动态对齐黄色政策条底边（CSS 仅留 161px 兜底，旧 top:148px 清零）',
+    '写死 top 会在政策条换行/窗口宽度变化时重新压住提示条');
   check(/\.lp-ad\s*\{[^}]*bottom:\s*0/.test(bar70)
     && /setProperty\('--sxg-bar-h', h \+ 'px'\)/.test(adJs70)
     && /var h = \(wide \|\| aside\.classList\.contains\('is-hidden'\)\) \? 0 : aside\.offsetHeight;/.test(adJs70),
@@ -16234,7 +16241,7 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
   const readmes80 = [read('README.md'), read('README.en.md'), read('README.ja.md'), read('README.ko.md')];
 
   check(/black-card-adslot\.js\?v=29/.test(idx80)
-      && /liangpei-ad\.css\?v=24/.test(idx80)
+      && /liangpei-ad\.css\?v=25/.test(idx80)
       && /float-stack-scale\.js\?v=10/.test(idx80),
     '§80a 三份改动脚本/样式全部升缓存号，手机旧缓存不会继续隐藏广告或沿用旧竖列顺序');
 
@@ -16278,12 +16285,12 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
     'var parent = document.body;');
   const badZh80 = readmes80[0].replace(/^> \*\*右侧悬浮列版本号规则[^\n]*\n/m, '');
   const badIdx80 = idx80.replace('black-card-adslot.js?v=29', 'black-card-adslot.js?v=27')
-    .replace('liangpei-ad.css?v=24', 'liangpei-ad.css?v=23')
+    .replace('liangpei-ad.css?v=25', 'liangpei-ad.css?v=23')
     .replace('float-stack-scale.js?v=10', 'float-stack-scale.js?v=9');
   check(!keepSkipOk(badKeep80) && !adCssOk(badCss80) && !order80(badIds80)
       && !moveOut80(badMove80) && !zhRule80(badZh80)
       && !/black-card-adslot\.js\?v=29/.test(badIdx80)
-      && !/liangpei-ad\.css\?v=24/.test(badIdx80)
+      && !/liangpei-ad\.css\?v=25/.test(badIdx80)
       && !/float-stack-scale\.js\?v=10/.test(badIdx80),
     '§80e 故障注入：撤避让排除/CSS 兜底、挪版本号、破坏窄屏还原、删 README 规则或回退缓存号后判红');
 }
@@ -16954,14 +16961,14 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
         '注入后仍全绿 → 断言失效，等于没校验');
     }
 
-    // §96（2026-12-15 站长指令）：网易云音乐黑胶会员邀请底部居中横幅 + 1 月 1 日 0 点自动失效。
+    // §96（2026-12-15 站长指令）：网易云音乐黑胶会员邀请底部通栏长条 + 1 月 1 日 0 点自动失效。
     {
       const nb96 = read('netease-vip-banner.js');
       const idx96 = read('index.html');
 
       // ① 独立脚本挂载且 bump 缓存号（不动公益广告位 / 蚂蚁阿福位）
-      check(/<script defer src="\.\/netease-vip-banner\.js\?v=1"><\/script>/.test(idx96),
-        '§96a 首页挂载网易云邀请横幅脚本 v1',
+      check(/<script defer src="\.\/netease-vip-banner\.js\?v=2"><\/script>/.test(idx96),
+        '§96a 首页挂载网易云邀请横幅脚本 v2（长条版）',
         '不挂载 → 横幅根本不出现；不 bump → 老访客命中 SW 旧缓存');
       check(/expireAt:\s*'2027-01-01T00:00:00\+08:00'/.test(nb96),
         '§96b 截止时间为北京时间 2027-01-01 00:00（+0800，绝对时区）',
@@ -17006,7 +17013,23 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
         '§96i 横幅根节点带 data-nosnippet，防推广文本进搜索摘要',
         '照搬公益广告位摘要被抓的老坑');
 
-      // ⑦ 故障注入：把截止时间改成已过，isExpired 的绝对时间判据必须还成立
+      // ⑦ 长条布局（2026-12-15 站长截图「这个做成长条不行吗？」）：
+      //    与政策条同宽 1100px，文字在左、按钮在右；旧 420px 小卡片写法必须清零。
+      const stripOk96 = function (s) {
+        return /width:min\(1100px,calc\(100vw - 32px\)\)/.test(s)
+          && /display:flex;align-items:center;gap:16px/.test(s)
+          && /nvb-copy/.test(s)
+          && /\.nvb-actions\{flex:0 0 auto/.test(s);
+      };
+      check(stripOk96(nb96)
+          && !stripOk96(nb96.replace('width:min(1100px,calc(100vw - 32px))', 'width:min(92vw,420px)')),
+        '§96j 横幅是底部通栏长条（1100px / 横向 flex / 文字左按钮右），旧 420px 卡片回潮即判红',
+        '退回 420px 小卡片 → 站长明确否掉的形态；文字按钮不改横向排布会重新骑住正文');
+      check(!/width:min\(92vw,420px\)/.test(nb96),
+        '§96k 旧 420px 小卡片宽度写法已清零',
+        '旧样式残留会与长条冲突，视觉回退到被否掉的小卡片');
+
+      // ⑧ 故障注入：把截止时间改成已过，isExpired 的绝对时间判据必须还成立
       const bad96 = nb96.replace('2027-01-01T00:00:00+08:00', '2020-01-01T00:00:00+08:00');
       check(bad96 !== nb96 && /expireAt:\s*'2020-01-01T00:00:00\+08:00'/.test(bad96),
         '§96 故障注入：把截止时间改到过去后 §96b 应判红',

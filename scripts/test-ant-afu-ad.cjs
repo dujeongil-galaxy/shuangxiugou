@@ -33,15 +33,22 @@ check('≥1440px 广告定位在左侧（left:16px / right:auto）',
   && /\.lp-ad\s*\{[^}]*right:\s*auto/.test(wideBlock));
 check('≥1440px 不再写 right:16px（旧右侧广告回潮）',
   !/\.lp-ad\s*\{[^}]*right:\s*16px/.test(wideBlock));
+check('≥1440px 卡片顶边对齐政策条底边（动态读 rect.bottom，非写死 top）',
+  /top:\s*var\(--sxg-afu-top,\s*161px\)/.test(wideBlock)
+  && /getElementById\('sxg-policy-notice'\)/.test(jsCode)
+  && /getBoundingClientRect\(\)\.bottom/.test(jsCode)
+  && /aside\.style\.top = Math\.max\(0, Math\.round\(bottom\)\) \+ 'px'/.test(jsCode));
+check('故障注入：写回 top:148px 后对齐断言判红',
+  !/top:\s*var\(--sxg-afu-top,\s*161px\)/.test(wideBlock.replace('top: var(--sxg-afu-top, 161px)', 'top: 148px')));
 check('窄屏广告仍吸底并发布 --sxg-bar-h',
   /@media\s*\(max-width:\s*1439px\)[\s\S]*?\.lp-ad\s*\{[^}]*bottom:\s*0/.test(css)
   && /setProperty\('--sxg-bar-h', h \+ 'px'\)/.test(js));
 check('桌面 / 隐藏态 --sxg-bar-h 写 0',
   /var h = \(wide \|\| aside\.classList\.contains\('is-hidden'\)\) \? 0 : aside\.offsetHeight;/.test(js));
 const htmlNoCmt = html.replace(/<!--[\s\S]*?-->/g, '');
-check('首页活跃挂载的是新版本（CSS v24 / JS v22）',
-  /<link[^>]*liangpei-ad\.css\?v=24[^>]*>/.test(htmlNoCmt)
-  && /<script[^>]*liangpei-ad\.js\?v=22[^>]*>/.test(htmlNoCmt));
+check('首页活跃挂载的是新版本（CSS v25 / JS v23）',
+  /<link[^>]*liangpei-ad\.css\?v=25[^>]*>/.test(htmlNoCmt)
+  && /<script[^>]*liangpei-ad\.js\?v=23[^>]*>/.test(htmlNoCmt));
 const ctaBase = (css.match(/\.lp-ad__cta\s*\{([\s\S]*?)\}/) || ['', ''])[1];
 const ctaBar = ((css.match(/@media\s*\(max-width:\s*1439px\)\s*\{([\s\S]*?)\n\}/) || ['', ''])[1]
   .match(/\.lp-ad__cta\s*\{([\s\S]*?)\}/) || ['', ''])[1];

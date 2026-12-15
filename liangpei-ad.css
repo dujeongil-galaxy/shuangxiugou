@@ -404,10 +404,12 @@
 @media (min-width: 1440px) {
   .lp-ad {
     position: fixed;
-    /* 2026-12-11 站长截图：「广告下来点，差不多在这个位置」。原 top:88px 正好压住
-       顶部导航条（sticky header 底 103px）与黄色提示条；下移到 148px，卡片顶部落在
-       导航条下方约 45px，不再遮挡顶部信息。仅桌面竖排卡受影响，手机吸底条不动。 */
-    top: 148px;
+    /* 2026-12-15 站长截图「对齐」：卡片顶边与黄色政策条底边齐平，不再压住提示条。
+       政策条由 policy-notice.js 在 React header 挂载后异步插入，宽度变化也会改行高，
+       所以真实 top 由 liangpei-ad.js 读 #sxg-policy-notice 的 bottom 写内联值；
+       这里 161px 是无脚本/未插入时的兜底（真机实测政策条底 161.09px）。
+       仅桌面竖排卡受影响，手机吸底条不动。 */
+    top: var(--sxg-afu-top, 161px);
     left: 16px;
     right: auto;
     z-index: 9990;

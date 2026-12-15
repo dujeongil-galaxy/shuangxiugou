@@ -277,12 +277,33 @@
     /* --sxg-bar-h 只表示「底部吸底条占位」：
        ≥1440px 广告已在左侧竖排卡片、不在底部，必须写 0；
        窄屏写真实 offsetHeight，手机悬浮球 / 展开菜单 / 上下代理钮统一上移避让。 */
+    /* 桌面竖排卡顶边对齐黄色政策条底边（2026-12-15 站长截图「对齐」）。
+       政策条是 policy-notice.js 等 React header 挂载后才异步插入的，
+       写死 top 会随文案换行/窗口宽度漂移；按真实 rect.bottom 对齐才稳。 */
+    function syncDesktopTop() {
+      var wide = !!(window.matchMedia && window.matchMedia('(min-width: 1440px)').matches);
+      if (!wide) { aside.style.top = ''; return; }   // 窄屏交回吸底条的 bottom:0
+      var bar = document.getElementById('sxg-policy-notice');
+      if (!bar || !bar.getBoundingClientRect) return;
+      var bottom = bar.getBoundingClientRect().bottom;
+      if (!bottom) return;
+      aside.style.top = Math.max(0, Math.round(bottom)) + 'px';
+    }
+
     function updateBarVar() {
       var wide = !!(window.matchMedia && window.matchMedia('(min-width: 1440px)').matches);
       var h = (wide || aside.classList.contains('is-hidden')) ? 0 : aside.offsetHeight;
       document.documentElement.style.setProperty('--sxg-bar-h', h + 'px');
+      syncDesktopTop();
     }
     updateBarVar();
+    // 政策条晚于本脚本插入：有限次数轮询到它出现就停；unref 防 jsdom 测试挂起。
+    var _lpTopTries = 0;
+    var _lpTopTimer = setInterval(function () {
+      syncDesktopTop();
+      if (++_lpTopTries >= 30 || aside.style.top) clearInterval(_lpTopTimer);
+    }, 200);
+    if (_lpTopTimer && typeof _lpTopTimer.unref === 'function') _lpTopTimer.unref();
     var _lpResizeTimer = null;
     window.addEventListener('resize', function () {
       clearTimeout(_lpResizeTimer);

@@ -1,4 +1,4 @@
-/* 网易云音乐黑胶会员邀请 · 底部居中横幅（2026-12-15 站长指令）
+/* 网易云音乐黑胶会员邀请 · 底部通栏长条（2026-12-15 站长截图「做成长条」后改版）
    --------------------------------------------------------------------------
    为什么独立成一个脚本、不塞进公益广告位 / 蚂蚁阿福位：
      · 公益广告位（black-card-adslot.js）定位是「真实双休标杆品牌免费展示」，
@@ -52,21 +52,33 @@
     var st = document.createElement('style');
     st.id = STYLE_ID;
     st.textContent =
+      /* 2026-12-15 站长截图「这个做成长条不行吗？」：由 420px 小卡片改为
+         与顶部政策条同宽（1100px）的底部通栏长条，文字在左、按钮在右。 */
       '#' + ROOT_ID + '{position:fixed;left:50%;transform:translateX(-50%);' +
-        'bottom:calc(var(--sxg-bar-h,0px) + 12px);z-index:99960;' +
-        'box-sizing:border-box;width:min(92vw,420px);' +
-        'background:linear-gradient(135deg,#1f2937,#111827);color:#fff;' +
-        'border:1px solid rgba(255,255,255,.12);border-radius:14px;' +
-        'box-shadow:0 10px 30px rgba(0,0,0,.28);padding:12px 44px 12px 16px;' +
+        'bottom:calc(var(--sxg-bar-h,0px) + 8px);z-index:99960;' +
+        'box-sizing:border-box;width:min(1100px,calc(100vw - 32px));' +
+        'display:flex;align-items:center;gap:16px;' +
+        'background:linear-gradient(90deg,#1f2937,#111827);color:#fff;' +
+        'border:1px solid rgba(255,255,255,.12);border-radius:12px;' +
+        'box-shadow:0 10px 30px rgba(0,0,0,.28);padding:10px 48px 10px 18px;' +
         'font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;' +
         'animation:nvb-in .3s ease}' +
       '@keyframes nvb-in{from{opacity:0;transform:translate(-50%,14px)}to{opacity:1;transform:translate(-50%,0)}}' +
-      '#' + ROOT_ID + ' .nvb-brand{display:inline-block;font-size:11px;font-weight:700;' +
+      '#' + ROOT_ID + ' .nvb-copy{flex:1 1 auto;min-width:0;display:flex;align-items:center;' +
+        'gap:10px;flex-wrap:wrap}' +
+      '#' + ROOT_ID + ' .nvb-brand{flex:0 0 auto;display:inline-block;font-size:11px;font-weight:700;' +
         'letter-spacing:.04em;color:#fca5a5;border:1px solid rgba(252,165,165,.4);' +
-        'border-radius:999px;padding:1px 8px;margin-bottom:6px}' +
-      '#' + ROOT_ID + ' .nvb-title{font-size:14px;font-weight:800;line-height:1.5}' +
-      '#' + ROOT_ID + ' .nvb-sub{font-size:12px;color:#cbd5e1;line-height:1.5;margin-top:2px}' +
-      '#' + ROOT_ID + ' .nvb-actions{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}' +
+        'border-radius:999px;padding:1px 8px}' +
+      '#' + ROOT_ID + ' .nvb-title{font-size:14px;font-weight:800;line-height:1.4}' +
+      '#' + ROOT_ID + ' .nvb-sub{font-size:12px;color:#cbd5e1;line-height:1.4}' +
+      '#' + ROOT_ID + ' .nvb-actions{flex:0 0 auto;display:flex;gap:8px;margin-top:0}' +
+      '@media (max-width:760px){' +
+        '#' + ROOT_ID + '{width:calc(100vw - 20px);bottom:calc(var(--sxg-bar-h,0px) + 6px);' +
+          'padding:9px 40px 9px 12px;gap:8px}' +
+        '#' + ROOT_ID + ' .nvb-copy{gap:4px}' +
+        '#' + ROOT_ID + ' .nvb-title{font-size:13px}' +
+        '#' + ROOT_ID + ' .nvb-btn{min-height:30px;padding:0 10px;font-size:11px}' +
+      '}' +
       '#' + ROOT_ID + ' .nvb-btn{box-sizing:border-box;display:inline-flex;align-items:center;' +
         'justify-content:center;min-height:32px;padding:0 13px;border-radius:8px;' +
         'font-size:12px;font-weight:700;text-decoration:none;cursor:pointer;border:0;' +
@@ -154,20 +166,25 @@
     });
     root.appendChild(close);
 
+    // 长条布局：文字三件套先装进左侧弹性区，按钮组再装进右侧固定区。
+    var copyWrap = document.createElement('div');
+    copyWrap.className = 'nvb-copy';
+    root.appendChild(copyWrap);
+
     var brand = document.createElement('div');
     brand.className = 'nvb-brand';
     brand.textContent = CONFIG.brand;
-    root.appendChild(brand);
+    copyWrap.appendChild(brand);
 
     var title = document.createElement('div');
     title.className = 'nvb-title';
     title.textContent = CONFIG.title;
-    root.appendChild(title);
+    copyWrap.appendChild(title);
 
     var sub = document.createElement('div');
     sub.className = 'nvb-sub';
     sub.textContent = CONFIG.subtitle;
-    root.appendChild(sub);
+    copyWrap.appendChild(sub);
 
     var actions = document.createElement('div');
     actions.className = 'nvb-actions';
