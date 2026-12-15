@@ -16,6 +16,10 @@
  *   像死了。这里每一次请求都带 8 秒 AbortController 超时；进行中的复核请求用
  *   in-flight Promise 复用（focus / visibilitychange 重复触发不会叠加）；
  *   超时 / 网络异常落 error 状态，面板给「重试」按钮，绝不把按钮卡死在等待态。
+ * 探活前置 + 三态清晰（2026-12-15）：
+ *   有旧会话令牌进站先探活 Worker（2.5 秒），不通直接落 unreachable「网络不可达」，
+ *   不再先发复核空挂 8 秒；面板分清未登录 / 网络不可达 / 已本人三态，网络问题
+ *   不被说成身份没通过。
  *
  * 流程（纯前端编排，密码校验仍在 notes.html 内联脚本里做，本脚本只管 GitHub 这一因子）：
  *   1. 页面加载：读 localStorage 里的 sat，有就先向 Worker 复核当前登录身份；
@@ -27,7 +31,7 @@
  *   移动端/APP 门禁继续由它负责；本脚本只在 PC 网页解锁面板里加 GitHub 因子，
  *   不拦截、不重定向，不影响 APP 内置版与 owner 隐藏入口的既有放行路径。
  *
- * 暴露：window.SXGNotesOwnerGate = { status, getState, check, isBusy, loginUrl, maybeReturnHome }
+ * 暴露：window.SXGNotesOwnerGate = { getState, isBusy, check, loginUrl, maybeReturnHome }
  */
 (function () {
   'use strict';
@@ -42,7 +46,9 @@
   if (params.get('owner')) NOTES_URL.searchParams.set('owner', params.get('owner'));
 
   var state = {
-    status: 'checking',   // checking | owner | not-owner | no-session | error
+    // checking 复核中 | owner 本人 | not-owner 非本人 | no-session 未登录 |
+    // error 复核请求失败 | unreachable 探活前置即判定服务端不可达（网络阻断）
+    status: 'checking',
     username: '',
     uid: '',
     owner: false
@@ -87,6 +93,7 @@
   // 结果缓存 60 秒，避免连点重复探测。
   var PROBE_TIMEOUT_MS = 2500;
   var probeCache = { at: 0, ok: null };
+  function clearProbe() { probeCache = { at: 0, ok: null }; }
   function probeWorker(done) {
     if (probeCache.ok !== null && Date.now() - probeCache.at < 60000) { done(probeCache.ok); return; }
     var settled = false;
@@ -122,6 +129,14 @@
     var sat = readSession();
     if (!sat) {
       state.status = 'no-session';
+      state.owner = false;
+      render();
+      return state;
+    }
+    // 探活前置已判定服务端不可达（缓存 60 秒内）：不再发复核请求空挂 8 秒，
+    // 直接落「网络不可达」态，把「连不上服务、需代理」这件事摆明给用户。
+    if (probeCache.ok === false && Date.now() - probeCache.at < 60000) {
+      state.status = 'unreachable';
       state.owner = false;
       render();
       return state;
@@ -174,22 +189,24 @@
 
     els.login.addEventListener('click', function () {
       // 先探一次服务端是否可达；被阻断 / 超时则原地提示并留重试，不硬跳 OAuth。
+      // 手动触发一律清掉 60 秒缓存强制重探，避免「重新检测」仍读到旧的不可达结论。
+      clearProbe();
       els.login.disabled = true;
       els.login.textContent = '正在检测登录服务…';
       probeWorker(function (ok) {
         if (!ok) {
+          state.status = 'unreachable';
+          state.owner = false;
+          render();
           els.login.disabled = false;
-          els.login.textContent = '重新检测';
-          els.hint.hidden = false;
-          els.hint.textContent = '连不上登录服务（Cloudflare）。请先开启代理 / 换个网络后点「重新检测」；仅站长本人 GitHub 账号可进入。';
           return;
         }
-        // 服务端可达：error 态先本地复核一次，仍失败就不跳走；其余态直接走 OAuth。
-        if (state.status === 'error') {
+        // 服务端可达：error / 不可达态先本地复核一次，仍失败就不跳走；其余态直接走 OAuth。
+        if (state.status === 'error' || state.status === 'unreachable') {
           els.login.textContent = '校验中…';
           check().then(function (st) {
             els.login.disabled = false;
-            if (st.status === 'error') { els.login.textContent = '重新检测'; return; }
+            if (st.status === 'error' || st.status === 'unreachable') { els.login.textContent = '重新检测'; return; }
             window.location.href = loginUrl();
           });
           return;
@@ -206,7 +223,7 @@
 
     var s = state.status;
     if (s === 'checking') {
-      els.status.textContent = '正在确认…';
+      els.status.textContent = '正在复核身份…';
       els.status.className = 'gh-gate__status is-checking';
       els.login.hidden = true;
       els.hint.hidden = true;
@@ -215,6 +232,14 @@
       els.status.className = 'gh-gate__status is-owner';
       els.login.hidden = true;
       els.hint.hidden = true;
+    } else if (s === 'unreachable') {
+      // 探活前置即判定服务端不可达：摆明是网络到不了登录服务，不是身份没通过。
+      els.status.textContent = '登录服务连不上（网络不可达）';
+      els.status.className = 'gh-gate__status is-error';
+      els.login.hidden = false;
+      els.login.textContent = '重新检测';
+      els.hint.hidden = false;
+      els.hint.textContent = '当前网络到不了登录服务（Cloudflare workers.dev）。请先开启代理 / 换个网络，再点「重新检测」；仅站长本人 GitHub 账号可进入。';
     } else if (s === 'error') {
       els.status.textContent = '网络异常，身份未确认（请重试）';
       els.status.className = 'gh-gate__status is-error';
@@ -244,7 +269,23 @@
 
   function init() {
     buildPanel();
-    check();
+    if (!readSession()) {
+      // 无会话令牌：未登录态，直接露登录按钮，不必先探活（点登录时再探服务端）。
+      state.status = 'no-session';
+      render();
+    } else {
+      // 有旧令牌：先花 2.5 秒探一次 Worker 是否可达。不通就不发身份复核、不空挂 8 秒，
+      // 直接落「网络不可达」，让用户一眼分清是网络到不了、还是身份没通过。
+      probeWorker(function (ok) {
+        if (!ok) {
+          state.status = 'unreachable';
+          state.owner = false;
+          render();
+          return;
+        }
+        check();
+      });
+    }
     window.addEventListener('focus', function () { check(); });
     // 首页回调落地后若被带回（本页作为 opener / 标签页恢复），复核一次身份。
     document.addEventListener('visibilitychange', function () {

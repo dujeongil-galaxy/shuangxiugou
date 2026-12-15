@@ -237,7 +237,7 @@
      APP 内置版注入 __SXG_NATIVE_APP__ 标记后自动放行。 -->
 <script src="./notes-mobile-guard.js?v=5"></script>
 <!-- 站长本人 GitHub 身份门禁（2026-12-14）：GitHub 登录 + 密码双因子，只认站长本人 UID。 -->
-<script src="./notes-owner-gate.js?v=3"></script>
+<script src="./notes-owner-gate.js?v=4"></script>
 </head>
 <body>
 <div class="box">
@@ -350,15 +350,17 @@
         var st = gate.getState();
         if (st.status !== 'checking' && !st.owner) {
           // 终态且不是本人 / 未登录：直接拦下，不必再请求。
-          err.textContent = st.status === 'error'
-            ? '网络异常，身份未确认：请先点「重试身份校验」，或检查网络后刷新。'
+          var netBlocked = st.status === 'error' || st.status === 'unreachable';
+          err.textContent = netBlocked
+            ? '登录服务连不上（网络不可达）：请先开启代理 / 换个网络，点「重新检测」后再试。'
             : 'GitHub 身份未确认是站长本人，请先用本人 GitHub 账号登录。';
           return;
         }
         var refreshed = await gate.check();
         if (!refreshed.owner) {
-          err.textContent = refreshed.status === 'error'
-            ? '网络异常，身份未确认：请重试，或稍后再进入。'
+          var netBlocked2 = refreshed.status === 'error' || refreshed.status === 'unreachable';
+          err.textContent = netBlocked2
+            ? '登录服务连不上（网络不可达）：请先开启代理 / 换个网络，点「重新检测」后再试。'
             : 'GitHub 身份未确认是站长本人（其他账号不放行），请先用本人 GitHub 登录。';
           return;
         }
