@@ -1,3 +1,11 @@
+### refactor(login)：labor-ai 登录架构重写——抽独立门禁脚本交 Worker 权威判档（2026-12-16 · 提交 `7dc94777`）
+
+- 现象：站长指出登录的历史遗留代码一点没改，要求彻底移除、重写架构层，像 notes 那样由 Worker `/auth/github` 托管，Star 天数由 Worker 判定。
+- 根因：此前只换登录入口，页面仍内嵌整套状态机——starStatus 读 6 个 localStorage 快照自算档位/天数、verifyStarSession 写回、starDaysFromDate 再算，四通道监听散在主逻辑；与 Worker 权威结论两套真相，取消 Star / 换账号后易漂移。
+- 改法：新建 `ai-login-gate.js`（notes 同款）——真 `<a target=_blank rel=opener>` 直达 Worker OAuth、点击只打标记不探活；check() 把 sat 交 `/api/check-star`，**Star 天数取 Worker 返回的 d.starDays**；状态只在内存，四通道复核 + 8s 超时 + inflight 复用。页面删光旧状态机与 5 个鉴权快照，改读门禁 state，sat 走 `GATE.getSession()`；模型档位偏好键保留。Worker 零改动。
+- 验证：verify §76 重写 + 三组故障注入，§56e / §21h-17a 等连带改口径，全量 2957 项全绿；行为测试 33 项全绿；浏览器拦截 Worker 响应实测 guest / full30 天 / revoked 三态解锁正确、无旧状态机、无脚本报错。
+- 文档：README（四语）+ BUG 专文 + 最近更新 + 本条同步记账；文案自行改写，不照抄站长原话。
+
 ### fix(adslot)：根治公益广告位「先大后小」闪烁（2026-12-16 · 提交 `de7a1cc3`）
 
 - 现象：关标签页重开首页，公益广告位先露出带大图海报 + 长免责声明的「大版」，随后才收成信息区小版。

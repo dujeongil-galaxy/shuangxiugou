@@ -9,6 +9,14 @@
 
 ---
 
+### 架构重构（refactor）：labor-ai 登录两套真相 → 交 Worker 单一权威（2026-12-16 · 提交 `7dc94777`）
+
+- **现象 / 站长指令**：站长看截图指出「登录的历史遗留代码一点没改」，要求彻底移除所有登录代码、重写架构层——像 notes 页面那样由 `Worker /auth/github` 托管，Star 天数由 Worker 判定。
+- **根因**：上周（2442d76e）只把登录**入口**换成 Worker 直链，但底下整套鉴权状态机原封不动：页面内嵌 `starStatus()` 读 `sxg_github_has_star` / `sxg_star_revoked` / `sxg_star_date` / `sxg_star_days` 等 6 个 localStorage 快照自己算档位与天数，`verifyStarSession()` 再调 Worker check-star 把结果写回快照，`starDaysFromDate()` 又从日期重算一遍天数，四通道监听散在主逻辑。快照可手改、天数两套算法，Worker 权威结论和页面本地结论并存——取消 Star / 换账号后极易漂移，正是「换了登录入口却还像没修」的病根。
+- **修法**：① 新建独立门禁脚本 `ai-login-gate.js`（与 notes-owner-gate.js 同款架构）：真 `<a target=_blank rel=opener href=Worker/auth/github>` 入口、点击只打标记不探活；`check()` 把 sat 交 Worker `/api/check-star`，**Star 天数直接采用Worker 返回的 d.starDays**；状态只在内存 `state`，四通道复核 + 8s 超时 + inflight 复用；暴露 `window.SXGAiLoginGate`。② labor-ai.html 删光 hasHomeLogin / starDaysFromDate / starStatus 旧实现 / verifyStarSession / refreshAfterLogin / 页面四通道监听与 5 个鉴权快照键，业务函数改读门禁 state；sat 经 `GATE.getSession()` 取，页面不再直接碰鉴权 localStorage；模型档位偏好键 `sxg_model_tier` 是纯 UI、保留。③ Worker 零改动——它本就权威判档，只是之前没被页面当唯一真相。
+- **验证**：verify §76 整段重写（旧状态机残留判红 / 页面只读门禁 / 真链接入口 / 门禁脚本契约 / 回调契约 / 三组故障注入），§56e、§21h-17a、§21h-3a、§21h-6、§21h-7、§21h-4、§21h-1 等连带改口径；`test-ai-cf-stream.cjs` 补 GATE 桩。全量 2957 项全绿，行为测试 33 项全绿。无头浏览器拦截 Worker 响应实测三态：guest→未登录/附件锁/1 档；full 且 Worker 回 30 天→门禁 full/30 天/6 档全解锁/附件开/提示「第 30 天」；revoked→锁第 0 档/附件仍开；三态无旧状态机函数、无脚本报错。
+- **文档**：README（四语最近更新 + bug 摘要）+ 本页 + 最近更新 + CHANGELOG 同步记账；文案自行改写，不照抄站长原话。
+
 ### 近期 bug 根因（fix）：公益广告位「先大后小」闪一下（2026-12-16 · 提交 `de7a1cc3`）
 
 - **现象**：站长关掉标签页重新打开首页，肉眼能看见公益广告位先是一张带大图海报 + 长免责声明的「大版」，随后才收成信息区小版。
