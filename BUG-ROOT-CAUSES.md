@@ -9,6 +9,13 @@
 
 ---
 
+### 近期 bug 根因（fix）：随笔门禁登录按钮点不到、点下去本页跳走，不是新标签页授权（2026-12-15 · 提交 `0b8288e`）
+
+- **现象**：站长截图里「GitHub 身份」卡在「正在复核身份…」，密码框上面没有登录按钮；即使点到登录，也是在本页跳去 OAuth，且点击前先探活，完全不符合站长反复强调的「点击登录按钮，去新标签页授权」。
+- **根因**：`notes-owner-gate.js` 的登录入口是 `<button>`，点击处理里先 `probeWorker()` 再 `window.location.href = loginUrl()` 本页导航；`render()` 的 `checking` 分支又把 `els.login.hidden` 设为 `true`，复核没结束按钮就一直不存在。旧回跳靠 `header-menu-patch.js` 调 `window.SXGNotesOwnerGate.maybeReturnHome()`，但首页没加载 `notes-owner-gate.js`，这段从来没真正跑过。
+- **修法**：入口改成 `<a id="gh-login" target="_blank" rel="opener">`，点击只写 `sxg_notes_login_inflight` 标记并给即时反馈，不探活、不 `preventDefault`、不导航本页；除本人态外一律露出按钮。回调页认标记 → 写 sat → 清标记 → `postMessage` 通知 opener → 自关；原页通过 storage / focus / message 任一通道重新 `check()`。两个脚本缓存号同步 bump（notes v5 / 首页 v25）。
+- **验证**：全量 `node scripts/verify.mjs` 2899 项全绿，新增 §93a–f 断言并做 `target=_self`、拆掉回调标记两处故障注入；jsdom 实测按钮 tag/target/rel/href 正确，点击后原页未跳转且标记写入。
+
 ### 近期 bug 根因（fix）：随笔页下方残留一篇 AI 虚构占位范文，站长要求整段移除（2026-12-15 · 提交 `a0f46e58`）
 
 - **现象**：锁屏卡片下方还挂着一篇 AI 随机生成的虚构范文《双休购》（周六下午和妈妈逛服装店那段），并配一段「本页下方附一篇由 AI 随机生成的文章…」的声明；该习作与站长真实随笔无关，是早期占位展示，站长要求不要了。
