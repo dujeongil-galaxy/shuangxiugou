@@ -1,3 +1,11 @@
+### fix(login)：labor-ai 照搬 notes 登录逻辑，去掉探活卡死（2026-12-16 · 提交 `2442d76e`）
+
+- 现象：站长截图反馈 `labor-ai.html` 模型档位永远锁在第 0 档，点「在本页弹窗登录」怎么也登录不上，提示「未识别到首页登录」。
+- 根因（两层）：① 登录入口是 `window.open` 弹窗到首页 `?ai_login=1`，首页 `probeLoginService` 先探活，大陆直连 workers.dev 被墙时探活失败只回 `loginBlocked` 关窗，OAuth 根本没走成；② 即便令牌写进 localStorage，`refreshAfterLogin` 也是 `await verifyStarSession()` 后才 `renderRoute`，check-star 挂到 8 秒超时期间登录态迟迟不重绘。
+- 改法：照搬 notes.html 已验收的登录链路——登录入口改真 `<a target="_blank" rel="opener" href="WORKER/auth/github">`，点击只打 `sxg_notes_login_inflight` 标记 + 反馈，不探活、不 preventDefault、不导航本页；回调页写 sat + postMessage + 自关；本页 message / storage / focus / visibilitychange 四通道复核。`refreshAfterLogin` 改为先用本地快照即时 `renderRoute()`、再后台 `verifyStarSession()`（内部 changed 分支会再画一次），Worker 挂掉也不挡登录生效。保留「前往首页登录」备用出口。
+- 踩坑：verify §76d 的 `target="_blank" rel="opener"` 若用全局正则，注释里同样字符串会让它恒真、故障注入失效；改成限定在 `href=AUTH_URL` 后 60 字符内。window.open 残留要按 `markLogin` 函数体判断，不能按整个文件（下载/分享功能也用 window.open）。
+- 验证：verify §21h-4 / §76b–e 改口径 + 故障注入，全量 2946 项全绿；render-page / ant-afu-ad 测试 14/53 项全过；无头 Edge 实测：GUEST 登录入口 `<a target=_blank rel=opener href=WORKER/auth/github>`、点击不 window.open 不跳页只打标记、回调写 sat + focus 后即时解锁（tier full / max 4 / 5 档可用），PAGEERRORS 空。
+
 ### fix(friend)：页脚友链改四分类卡片并排除本站（2026-12-16 · 提交 `b1f43aae`）
 
 - 现象：站长截图反馈双休购首页页脚「友情链接」还是 24 条纯文本长条，已统一的 17 个 Pages 站都是左侧分类导航 + 右侧卡片网格，这一站显得很乱。

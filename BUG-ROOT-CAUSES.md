@@ -9,6 +9,14 @@
 
 ---
 
+### 近期 bug 根因（fix）：labor-ai 模型档位永远锁第 0 档、登录永远不成功（2026-12-16 · 提交 `2442d76e`）
+
+- **现象**：站长截图反馈 `labor-ai.html` 模型档位卡在 Granite 4.0 H Mini（第 0 档），后面全灰显 `Star N 天解锁`；点「在本页弹窗登录」反复授权，页面始终显示「未识别到首页登录」，用户原话「不然永远（登不上）」。
+- **根因（两层叠加）**：① 登录入口是 `openAiLogin()` 的 `window.open(HOME_URL + '?ai_login=1', 'sxgGithubLogin', ...)` 弹窗，首页 `header-menu-patch.js` 对 `ai_login=1` 先跑 `probeLoginService()` 探活（2.5 秒超时）；大陆直连 workers.dev 常被整段阻断，探活失败只 `postMessage({type:'sxg-login-done', loginBlocked:true})` 关窗，OAuth 从来没走成，sat 永远写不进来。② 就算通过某种方式拿到 sat，`refreshAfterLogin()` 是 `Promise.resolve(verifyStarSession()).then(renderRoute)`——`verifyStarSession` 内部 check-star 要 8 秒超时，Worker 不通时这 8 秒内页面不重绘，用户以为登录无效；`verifyStarSession` 又只在 `changed` 时才 renderRoute，快照本来就在时也会漏画。对比 notes.html 2026-12-15 已修好的同一问题（真链接 + 即时重绘），labor-ai 掉队了。
+- **修法**：照搬 notes.html 的登录逻辑——登录入口从 `<button>` + window.open 改为真 `<a id="aiLoginBtn" href="WORKER/auth/github" target="_blank" rel="opener">`，点击只 `markLogin()` 打 `sxg_notes_login_inflight` 标记 + 反馈，不探活、不 preventDefault、不导航本页；回调页写 sat + `postMessage({type:'sxg-notes-login-done'})` + 自关；本页 message（两种 type 都收）/ storage / focus / visibilitychange 四通道复核。`refreshAfterLogin` 改为先 `renderRoute()` 用本地快照即时重绘、再后台 `verifyStarSession()`，复核内部 changed 分支会再画一次。保留「前往首页登录」备用出口。
+- **验证**：verify §21h-4 / §76b–e 改口径 + 故障注入（改成真链接判据、origin 白名单、markLogin 内无 window.open），全量 2946 项全绿；render-page / ant-afu-ad 14/53 项全过；无头 Edge 实测：GUEST 入口 `<a href=WORKER/auth/github target=_blank rel=opener>`、点击 `openCalled:false / marker:1 / href 不变`、回调写 sat + focus 后 `tier:full / max:4 / 5 档可用 / 文案「已识别登录与 Star（第 16 天）」`，PAGEERRORS 空。
+- **踩坑**：verify §76d 若用全局正则查 `target="_blank" rel="opener"`，三处注释里同样字符串会让它恒真、故障注入判红失败——改成限定在 `href=AUTH_URL` 后 60 字符内；window.open 残留要按 `markLogin` 函数体判断，不能按整个文件（下载/分享功能也用 window.open）。
+
 ### 近期 bug 根因（fix）：首页页脚友链纯文本长条与其他站分类版式不一致（2026-12-16 · 提交 `b1f43aae`）
 
 - **现象**：站长截图指出双休购首页页脚「友情链接」还是 24 条 `链接 —— 说明` 的纯文本长条；此前推广到 17 个 Pages 站的四分类卡片导航没有覆盖本站，扫读体验明显落后、显得很乱。
