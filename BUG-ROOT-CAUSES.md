@@ -9,6 +9,14 @@
 
 ---
 
+### 近期 bug 根因（fix）：公益广告位「先大后小」闪一下（2026-12-16 · 提交 `de7a1cc3`）
+
+- **现象**：站长关掉标签页重新打开首页，肉眼能看见公益广告位先是一张带大图海报 + 长免责声明的「大版」，随后才收成信息区小版。
+- **根因**：首页 React bundle 较大，静态外壳先画出来会 FOUC，所以用全屏遮罩 `#sxg-loading` 盖住、React 挂载后撤。撤遮罩的旧条件只有「`#root` 已挂载且不再是 `.sxg-boot` 占位」——而版式重设计补丁 `adslot-redesign.js` 是 `defer` 脚本，进来后还要用 250ms 轮询等 `[data-adslot-reserved].sxg-adslot` 出现才 `decorate()` 注入折叠样式（藏海报、把长脚注搬进 `<details>`）。两条时间线互不等待：遮罩一撤，补丁还没跑，于是「大版」裸露至少一帧，再被收小。10 秒超时兜底还会让慢网用户更明显看到这个过程。
+- **修法**：① `decorate()` 成功后打全局标记 `window.__sxgAdslotDecorated=true` 并派发 `sxg-adslot-decorated` 事件（双通道防监听错过）；② 遮罩撤除条件收紧为「React 挂载 **且** 装饰完成」，10 秒超时兜底保留防卡死；③ `index.html` 头部内联 `sxg-adslot-prehide` 样式，用 `[data-adslot-reserved]:not(.sxg-adslot-redesign)` 从第一帧就把大图海报与长脚注 `visibility:hidden`，补丁加 class 后 `:not()` 自动失效、正式样式无缝接管。全程不碰广告位的 DOM / 链接 / 弹窗 / 避让逻辑，仍在文档流。
+- **验证**：verify §71s / §71t / §71u 分别钉死完成信号、遮罩双条件、头部预隐藏样式，各配故障注入（抹标记 / 遮罩退回挂载即撤 / 删预隐藏样式均判红）；全量 2956 项全绿，广告位行为测试 25 项全绿。无头 Edge 逐帧采样：PC 1.5s、手机 1.7s 撤遮罩，撤除瞬间装饰已完成（`UNDECORATED_WHEN_OVERLAY_GONE=false`），遮罩期间大图海报可见帧为 0，最终态 `decorated/cls=true、artDisp=none、overlay=false`，双端无脚本报错。
+- **文档**：README（四语最近更新摘要 + bug 摘要）+ 本页 + 最近更新 + CHANGELOG 同步记账；文案自行改写，不照抄站长原话。
+
 ### 近期 bug 根因（fix）：中国大陆线路按钮点不动、附件上限提示单位含糊（2026-12-16 · 提交 `f19f510e`）
 
 - **现象**：站长截图指出 `labor-ai.html` 线路栏的「中国大陆」按钮仍是淡灰虚线装饰，但访客点它得不到任何解释；附件入口写「最多 3 个」，没讲清这是单次上传的上限还是累计上限。
