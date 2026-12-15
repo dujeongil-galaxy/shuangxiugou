@@ -15686,8 +15686,8 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   const patchCode = patch.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
 
   check(exists('adslot-redesign.js'), '§71a 公益广告位重设计补丁文件存在');
-  check(/<script[^>]+src="\.\/adslot-redesign\.js\?v=7"/.test(idx71),
-    '§71b 首页活跃挂载重设计补丁（?v=7 破缓存）');
+  check(/<script[^>]+src="\.\/adslot-redesign\.js\?v=8"/.test(idx71),
+    '§71b 首页活跃挂载重设计补丁（?v=8 破缓存）');
   check(/<script async src="\.\/black-card-adslot\.js\?v=29"/.test(idx71),
     '§71c 原 black-card-adslot.js 挂载为 v28 且 async（本次仅下架两卡，链接 / 避让逻辑零改）');
   check(!/z-index/.test(patchCode),
@@ -15741,12 +15741,42 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   check(!/function addJumpNotices\(slot\)/.test(badJump71),
     '§71r 故障注入：跳转说明注入函数改名后 §71p 判红');
 
-  const badIdx71 = idx71.replace('<script defer src="./adslot-redesign.js?v=7"></script>', '');
-  check(!/<script[^>]+src="\.\/adslot-redesign\.js\?v=7"/.test(badIdx71),
+  const badIdx71 = idx71.replace('<script defer src="./adslot-redesign.js?v=8"></script>', '');
+  check(!/<script[^>]+src="\.\/adslot-redesign\.js\?v=8"/.test(badIdx71),
     '§71i 故障注入：卸掉补丁挂载后 §71b 断言判红');
   const badPatch71 = patchCode + '\n.sxg-adslot{z-index:9995}';
   check(/z-index/.test(badPatch71),
     '§71j 故障注入：补回 z-index 后 §71d 断言判红');
+
+  /* 2026-12-16 站长：关标签页重开肉眼可见公益广告位「先大后小」。
+     根治两处：① 装饰脚本 decorate() 成功后发「完成信号」；② 首页遮罩等
+     「挂载 + 装饰完成」双条件才撤；③ 头部内联装饰前预隐藏海报/长脚注兜底慢网。 */
+  check(/window\.__sxgAdslotDecorated\s*=\s*true/.test(patchCode)
+    && /dispatchEvent\(new Event\(['"]sxg-adslot-decorated['"]\)\)/.test(patchCode),
+    '§71s 装饰脚本完成后打全局标记并派发事件（遮罩据此判定何时可撤）',
+    '装饰完成信号缺失 → 遮罩提前撤，先大后小闪烁回来');
+  check(/addEventListener\(['"]sxg-adslot-decorated['"]/.test(read('index.html'))
+    && /booted\s*&&\s*decorated/.test(read('index.html')),
+    '§71t 首页加载遮罩等「React 挂载 + 广告位装饰完成」双条件才撤（保留 10s 超时兜底）',
+    '遮罩退回挂载即撤 → 折叠过程裸露在用户眼前');
+  check(read('index.html').includes('id="sxg-adslot-prehide"')
+    && /sxg-adslot__art-wrap/.test(read('index.html'))
+    && /sxg-adslot__disclaimer/.test(read('index.html'))
+    && /:not\(\.sxg-adslot-redesign\)/.test(read('index.html'))
+    && read('index.html').indexOf('id="sxg-adslot-prehide"') < read('index.html').indexOf('</head>'),
+    '§71u 头部内联「装饰前先藏大图海报与长脚注」样式，:not() 保证装饰后自动失效',
+    '预隐藏样式缺失或挪出头部 → 慢网首帧闪出大版海报');
+
+  const badSignal71 = patchCode.replace('window.__sxgAdslotDecorated = true', '');
+  check(!/window\.__sxgAdslotDecorated\s*=\s*true/.test(badSignal71),
+    '§71s-故障注入：抹掉装饰完成标记后 §71s 判红');
+  const badGate71 = read('index.html').replace('(booted && decorated)', '(booted)');
+  check(!/booted\s*&&\s*decorated/.test(badGate71),
+    '§71t-故障注入：遮罩退回「挂载即撤」后 §71t 判红');
+  const badPrehide71 = read('index.html').replace(
+    /<style id="sxg-adslot-prehide">[\s\S]*?<\/style>/, '');
+  check(!badPrehide71.includes('id="sxg-adslot-prehide"'),
+    '§71u-故障注入：删掉头部预隐藏样式后 §71u 判红');
 }
 
 // ---------- 72. 手机菜单文案与 PC 端统一（2026-12-05 站长指令） ----------

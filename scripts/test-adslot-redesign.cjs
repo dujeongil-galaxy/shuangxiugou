@@ -24,8 +24,8 @@ function check(label, cond, extra) {
   const html = read('index.html').replace(/<!--[\s\S]*?-->/g, '');
 
   console.log('--- 静态口径 ---');
-  check('独立补丁已活跃挂载（?v=7）',
-    /<script[^>]+src="\.\/adslot-redesign\.js\?v=7"/.test(html));
+  check('独立补丁已活跃挂载（?v=8）',
+    /<script[^>]+src="\.\/adslot-redesign\.js\?v=8"/.test(html));
   check('补丁加载的 black-card-adslot.js 挂载版本为 v29',
     /<script async src="\.\/black-card-adslot\.js\?v=29"/.test(html));
   check('补丁不写 z-index，广告位仍留在文档流',
@@ -120,9 +120,9 @@ function check(label, cond, extra) {
   check('切到第 2 张后计数器同步为 02 / 02', counter.textContent === '02 / 02', counter.textContent);
 
   console.log('\n--- 故障注入 ---');
-  const badHtml = html.replace('<script defer src="./adslot-redesign.js?v=7"></script>', '');
+  const badHtml = html.replace('<script defer src="./adslot-redesign.js?v=8"></script>', '');
   check('故障注入：卸掉补丁挂载后挂载断言判红',
-    !/<script[^>]+src="\.\/adslot-redesign\.js\?v=7"/.test(badHtml));
+    !/<script[^>]+src="\.\/adslot-redesign\.js\?v=8"/.test(badHtml));
   const badJs = js.split('sxg-adslot__counter').join('sxg-adslot__counter-bad');
   check('故障注入：计数器类名被全部改写后行为断言判红',
     !/sxg-adslot__counter'/.test(badJs));
