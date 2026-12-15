@@ -8388,6 +8388,15 @@ section('21c. 首页滑到底部按钮');
       && /ATTACH_LIMIT\s*=\s*\{\s*max:\s*3/.test(la),
       '§21u 前端文件入口接受 JPG/PNG/WEBP/PDF/DOCX、最多 3 个（含大小上限常量）',
       '退回纯文本框 → 站长要的「支持图片或文件上传」直接丢失');
+    // 2026-12-16：三处上限提示统一讲清「单条消息最多同时上传 3 个附件」，
+    // 不再只写「最多 3 个」让人分不清是一次还是总量。
+    const hintOK = (s) => (s.match(/JPG\/PNG\/WEBP\/PDF\/DOCX · 单条消息最多同时上传 3 个附件/g) || []).length >= 4;
+    check(hintOK(la),
+      '§21u-3 四处附件提示均写明单条消息最多同时上传 3 个附件',
+      '提示退回含糊的「最多 3 个」→ 用户不确定是一次上限还是总量');
+    check(!hintOK(la.replace('JPG/PNG/WEBP/PDF/DOCX · 单条消息最多同时上传 3 个附件', 'JPG/PNG/WEBP/PDF/DOCX · 最多 3 个')),
+      '§21u-3 故障注入：任一处提示改回旧文案后断言判红',
+      '故障注入不红 → 提示口径没被真正钉住');
     check(/function ensurePdfjs/.test(la) && /function ensureMammoth/.test(la)
       && /cdn\.jsdelivr\.net/.test(la) && /unpkg\.com/.test(la)
       && /getTextContent\(\)/.test(la) && /extractRawText/.test(la),
@@ -14661,21 +14670,43 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   check(!/btnCN|国内直连<\/button>/.test(la56),
     '§56i AI 页无真实国内线路按钮（与推广条并存说明网络出路只剩 VPN）',
     '国内按钮回流 → 给用户指一条已撤的线路');
-  // §56j（2026-11-30 站长）：「中国大陆」按钮纯装饰（视觉对称），必须 disabled 且无事件绑定。
-  const decoBtn = (la56.match(/<button[^>]*id="btnMainlandDeco"[^>]*>[\s\S]*?<\/button>/) || [''])[0];
-  check(/btnMainlandDeco/.test(decoBtn)
-    && /\bdisabled\b/.test(decoBtn)
-    && /中国大陆<\/button>/.test(decoBtn)
-    && /route-btn-deco/.test(decoBtn)
-    && !/btnCF[\s\S]{0,40}btnMainlandDeco[\s\S]{0,80}addEventListener/.test(la56)
-    && !/btnMainlandDeco[\s\S]{0,60}addEventListener/.test(la56),
-    '§56j AI 页「中国大陆」是纯装饰按钮：disabled + 虚线弱化 + 无点击绑定（不可点击）',
-    '装饰按钮漏 disabled 或被绑上点击 → 用户点开一条已撤的国内线路');
-  // 故障注入：把 disabled 去掉，断言必须判红。
-  const strippedBtn = decoBtn.replace(/\bdisabled\b/, '').replace(/route-btn-deco/, 'route-btn-live');
-  check(!(/\bdisabled\b/.test(strippedBtn) && /route-btn-deco/.test(strippedBtn)),
-    '§56j 故障注入：去掉装饰按钮的 disabled 后「不可点击」断言判红',
-    '故障注入不红 → 装饰按钮的不可点击性根本没被守住');
+  // §56j（2026-12-16 站长改口）：「中国大陆」按钮保持原先虚线灰化外观，但改为可点击，
+  // 点击只在页面中央弹说明，不接任何线路逻辑；同一弹窗 PC / 手机通用。
+  const jOK = (s) => {
+    const b = (s.match(/<button[^>]*id="btnMainlandDeco"[^>]*>[\s\S]*?<\/button>/) || [''])[0];
+    const f = (s.match(/function sxgShowMainlandModal\(\)\{[\s\S]*?\n\}/) || [''])[0];
+    return /btnMainlandDeco/.test(b)
+      && !/\bdisabled\b/.test(b)
+      && /中国大陆<\/button>/.test(b)
+      && /route-btn-deco/.test(b)
+      && /route-btn\.route-btn-deco\{opacity:\.42;cursor:pointer;border-style:dashed\}/.test(s)
+      && /sxg-mainland-modal/.test(f)
+      && /position:fixed;inset:0/.test(f)
+      && /align-items:center;justify-content:center/.test(f)
+      && /aria-modal/.test(f)
+      && /免费.{0,6}额度/.test(f)
+      && /公益/.test(f)
+      && /(算力|成本|费用)/.test(f)
+      && /Cloudflare/.test(f)
+      && /(VPN|网络访问工具)/.test(f)
+      && /(关停|关掉|关闭).{0,8}节点|节点.{0,8}(关停|关掉|关闭)/.test(f)
+      && /getElementById\('btnMainlandDeco'\)[\s\S]{0,120}addEventListener\('click',\s*sxgShowMainlandModal\)/.test(s);
+  };
+  check(jOK(la56),
+    '§56j AI 页「中国大陆」按钮保留灰化外观、可点击并弹出居中说明（免费额度/公益/成本/关停节点/VPN+CF）',
+    '按钮退回 disabled、外观漂移或弹窗语义缺失 → 访客点不到说明或被误导去已停线路');
+  // 故障注入：撤掉点击绑定，断言必须判红。
+  check(!jOK(la56.replace("if (mainlandBtn) mainlandBtn.addEventListener('click', sxgShowMainlandModal);", '')),
+    '§56j 故障注入：去掉按钮的点击绑定后断言判红',
+    '故障注入不红 → 按钮可点击性根本没被守住');
+  // 故障注入：抹掉公益站承担不起成本的解释，断言必须判红。
+  check(!jOK(la56.replace('算力费用已超出这份公益项目能长期负担的范围', '费用可忽略')),
+    '§56j 故障注入：删掉关停原因中的成本说明后断言判红',
+    '故障注入不红 → 关停原因可以被静默删掉');
+  // 故障注入：把按钮改回 disabled，断言必须判红。
+  check(!jOK(la56.replace('id="btnMainlandDeco" type="button"', 'id="btnMainlandDeco" disabled type="button"')),
+    '§56j 故障注入：按钮重新 disabled 后断言判红',
+    '故障注入不红 → 按钮又变成点不动的纯装饰');
 }
 
 // ---------- 57. 苹果/富士康岗位边界补强（2026-12-03，纯文案，不动评级） ----------

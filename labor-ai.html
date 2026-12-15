@@ -119,9 +119,9 @@ footer{text-align:center;font-size:11px;color:#98a1b2;padding:10px 12px 16px;fle
 }
 .route-btn.active{background:var(--brand);color:#fff;border-color:var(--brand);font-weight:600}
 .route-btn.locked{opacity:.55;cursor:not-allowed}
-/* 装饰按钮「中国大陆」：2026-11-30 站长要求为视觉对称保留，disabled 原生拦截点击，
-   不接任何线路逻辑；虚线框 + 低透明度明确传达「不可用」，避免误导成真实线路。 */
-.route-btn.route-btn-deco{opacity:.42;cursor:not-allowed;border-style:dashed}
+/* 「中国大陆」按钮：仍保留原先虚线灰化的视觉外观（不再 disabled），点击只弹说明，
+   不接任何线路逻辑；低透明度继续表明该线路已停用，鼠标指针改为可点击。 */
+.route-btn.route-btn-deco{opacity:.42;cursor:pointer;border-style:dashed}
 .route-btn.route-btn-deco:hover{background:#fff;color:var(--sub);border-color:var(--line)}
 .route-tip{font-size:11px;color:var(--warn-ink);text-align:center;padding:0 16px 6px;flex:0 0 auto}
 .route-tip a{color:var(--brand);text-decoration:underline}
@@ -279,7 +279,7 @@ footer{text-align:center;font-size:11px;color:#98a1b2;padding:10px 12px 16px;fle
 <div class="route-bar" id="routeBar">
   <span class="rb-label">线路</span>
   <button class="route-btn active" id="btnCF">Cloudflare</button>
-  <button class="route-btn route-btn-deco" id="btnMainlandDeco" disabled title="中国大陆线路暂不可用">中国大陆</button>
+  <button class="route-btn route-btn-deco" id="btnMainlandDeco" type="button" title="查看大陆节点说明">中国大陆</button>
 </div>
 <div class="vpn-promo" id="vpnPromo">🌏 本站 AI 由 Cloudflare 提供，中国大陆网络可能无法直接访问。站长推荐的 VPN：<b>新用户可享 1 元 1G 流量，先试用，后付费</b>，不满意随时停。<a id="vpnPromoLink" href="https://47.112.97.173:8000/register?aff=v17mHNYv" target="_blank" rel="noopener noreferrer">前往试用 →</a></div>
 <div class="route-tip" id="routeTip"></div>
@@ -311,7 +311,7 @@ footer{text-align:center;font-size:11px;color:#98a1b2;padding:10px 12px 16px;fle
       <span class="left">
         <label class="file-btn" id="fileBtn" for="fileInput">＋ 附件</label>
         <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,application/pdf,.docx" multiple style="display:none">
-        <span class="hint" id="fileHint">JPG/PNG/WEBP/PDF/DOCX · 最多 3 个</span>
+        <span class="hint" id="fileHint">JPG/PNG/WEBP/PDF/DOCX · 单条消息最多同时上传 3 个附件</span>
       </span>
       <button id="send">发送</button>
     </div>
@@ -776,7 +776,7 @@ attachList.addEventListener('click', function(e){
   var b = e.target.closest('.a-del');
   if (!b) return;
   attachments = attachments.filter(function(a){ return a.id !== Number(b.dataset.id); });
-  renderAttachments(); setAttachHint('JPG/PNG/WEBP/PDF/DOCX · 最多 3 个');
+  renderAttachments(); setAttachHint('JPG/PNG/WEBP/PDF/DOCX · 单条消息最多同时上传 3 个附件');
 });
 
 function loadScript(urls, globalName){
@@ -1159,7 +1159,7 @@ async function doSend(){
     chatLog.push({role:"user", content: q});
     chatLog.push({role:"assistant", content: BOSS_FIXED_ANSWER});
     scrollBottom();
-    attachments = []; renderAttachments(); setAttachHint('JPG/PNG/WEBP/PDF/DOCX · 最多 3 个');
+    attachments = []; renderAttachments(); setAttachHint('JPG/PNG/WEBP/PDF/DOCX · 单条消息最多同时上传 3 个附件');
     inp.focus();
     return;
   }
@@ -1223,7 +1223,7 @@ async function doSend(){
     chatLog.pop();
   }finally{
     busy = false; send.disabled = false; send.textContent = "发送";
-    attachments = []; renderAttachments(); setAttachHint('JPG/PNG/WEBP/PDF/DOCX · 最多 3 个');
+    attachments = []; renderAttachments(); setAttachHint('JPG/PNG/WEBP/PDF/DOCX · 单条消息最多同时上传 3 个附件');
     inp.focus();
   }
 }
@@ -1419,6 +1419,54 @@ function sxgShowVpnModal(url) {
   overlay.onclick = function (e) { if (e.target === overlay) document.body.removeChild(overlay); };
   document.body.appendChild(overlay);
 }
+/* 2026-12-16：大陆节点已关停，「中国大陆」按钮保留视觉外观但改为点击说明。
+   只讲清三件事：上游取消免费额度、公益站扛不住推理成本、要继续使用请自备合规的
+   网络访问工具走 Cloudflare 节点。文案独立撰写，不照搬站长原话。 */
+function sxgShowMainlandModal(){
+  if (document.getElementById('sxg-mainland-modal')) return;
+  var overlay = document.createElement('div');
+  overlay.id = 'sxg-mainland-modal';
+  overlay.style.cssText = 'position:fixed;inset:0;z-index:10002;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;';
+  var box = document.createElement('div');
+  box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-modal', 'true');
+  box.style.cssText = 'background:#fff;border-radius:16px;max-width:460px;width:100%;max-height:calc(100vh - 40px);overflow:auto;padding:22px;box-shadow:0 20px 60px rgba(15,23,42,.3);color:#1e293b;font-size:14px;line-height:1.75;';
+  var h = document.createElement('div');
+  h.style.cssText = 'font-size:16px;font-weight:700;margin:0 0 10px;';
+  h.textContent = '大陆节点已停止服务';
+  box.appendChild(h);
+  var p = document.createElement('div');
+  p.innerHTML = '国内大模型服务陆续取消了面向个人和小站的免费调用额度，而本站一直坚持不收费、也不靠广告变现。'
+    + '持续推理产生的算力费用已超出这份公益项目能长期负担的范围，我们只能把中国大陆节点关掉。'
+    + '目前仅保留 Cloudflare 线路：如果你在国内网络环境下使用，请自行准备合规的网络访问工具，再经由 Cloudflare 节点访问本站。';
+  box.appendChild(p);
+  var row = document.createElement('div');
+  row.style.cssText = 'display:flex;gap:10px;margin-top:18px;flex-wrap:wrap;';
+  var ok = document.createElement('button');
+  ok.type = 'button';
+  ok.textContent = '我知道了';
+  ok.style.cssText = 'flex:1;min-width:120px;padding:11px;background:#0F766E;color:#fff;border:none;border-radius:10px;font-size:14px;cursor:pointer;';
+  var more = document.createElement('a');
+  more.textContent = '了解 VPN 试用 →';
+  more.href = SXG_VPN_ENTRY;
+  more.target = '_blank';
+  more.rel = 'noopener noreferrer';
+  more.style.cssText = 'flex:1;min-width:120px;padding:11px;text-align:center;background:#f1f5f9;color:#0F766E;border-radius:10px;font-size:14px;text-decoration:none;';
+  function closeModal(){
+    if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+    document.removeEventListener('keydown', onKey);
+  }
+  function onKey(e){ if (e.key === 'Escape') closeModal(); }
+  ok.onclick = closeModal;
+  overlay.onclick = function (e) { if (e.target === overlay) closeModal(); };
+  document.addEventListener('keydown', onKey);
+  row.appendChild(ok); row.appendChild(more);
+  box.appendChild(row);
+  overlay.appendChild(box);
+  document.body.appendChild(overlay);
+}
+var mainlandBtn = document.getElementById('btnMainlandDeco');
+if (mainlandBtn) mainlandBtn.addEventListener('click', sxgShowMainlandModal);
 document.addEventListener('click', function (ev) {
   var a = ev.target && ev.target.closest ? ev.target.closest('a[href*="github.com"]') : null;
   if (!a) return;
