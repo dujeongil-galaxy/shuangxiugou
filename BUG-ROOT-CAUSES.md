@@ -9,6 +9,13 @@
 
 ---
 
+### 近期 bug 根因（fix）：手机端 BGM 压住网易云底部通栏横幅（2026-12-15 · 提交 `5a67311`）
+
+- **现象**：站长真机截图（390×844）显示左下 BGM 悬浮球压在网易云底部横幅左半边；BGM 旧样式 `bottom:calc(78px + env(safe-area-inset-bottom))` 写死，长条横幅上线后必挡。
+- **根因**：两层时序。① 视觉层：BGM 是 fixed 定位且 z-index 极高，78px 只够躲开蚂蚁阿福吸底条，没算后来新增的横幅高度。② 计算层：横幅脚本首帧 `render()` 时 `liangpei-ad.js` 尚未写好 `--sxg-bar-h`，横幅随后被整条上移；只靠 render/load 时算一次会拿到旧位置——本机 CDP 第一次实测 lift 仅 104px，BGM 仍压在横幅上。
+- **修法**：横幅脚本新增 `syncLift()`，按 `getBoundingClientRect().top` 发布 `--sxg-vip-banner-lift = window.innerHeight - rect.top + 10px`；BGM bottom 改 `calc(max(78px, var(--sxg-vip-banner-lift, 0px)) + env(safe-area-inset-bottom))`。关闭横幅、过期重画、resize、load 均重算；再加 `MutationObserver` 监听根元素 style，跟随 `--sxg-bar-h` 变化，`lastLift` 去重防止观察者自激。缓存号 netease v2→v4。
+- **验证**：verify 新增 §97a–e + 故障注入，全量 2935 项全绿；广告相关 5 个测试 53/27/23/42/14 项全过；390×844 手机视口 CDP 实测 BGM 底边 633px、横幅顶边 643.33px（10px 间隙）；关闭横幅后 lift 归 0，BGM 回 78px 基准位。
+
 ### 近期 bug 根因（fix）：随笔登录确认本人后还弹密码框，与 Edge 自动填密重复（2026-12-15 · 提交 `67f38d7`）
 
 - **现象**：站长实测走完 GitHub 新标签页授权回到随笔页，密码框仍弹出，且 Edge 记住的密码被自动粘贴——本人场景下"GitHub 身份 + 密码"双因子完全重复。站长要求：删掉密码框，登录后检查是谁，不是本人报错、是本人直接放行。

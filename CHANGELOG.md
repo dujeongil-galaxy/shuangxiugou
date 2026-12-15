@@ -1,3 +1,10 @@
+### fix(ad)：手机端 BGM 按横幅真实顶边动态避让（2026-12-15 · 提交 `5a67311`）
+
+- 现象：站长真机截图显示左下 BGM 悬浮球压在网易云底部通栏横幅上；BGM `bottom` 写死 78px，长条横幅上线后必然重叠。
+- 根因：`netease-vip-banner.js` 首帧插入横幅时 `liangpei-ad.js` 尚未写好 `--sxg-bar-h`，横幅随后被整条上移；只按 render/load 时算一次会拿到旧位置（本机 CDP 实测第一次 lift 只有 104px，BGM 仍压住横幅）。
+- 改法：横幅脚本新增 `syncLift()`，按横幅 `getBoundingClientRect().top` 发布 `--sxg-vip-banner-lift = innerHeight - top + 10px`；BGM `bottom` 改 `calc(max(78px, var(--sxg-vip-banner-lift, 0px)) + env(safe-area-inset-bottom))`。关闭横幅、过期重画、resize、load 都会重算；另用 `MutationObserver` 监听根元素 style，跟随广告占位变化，`lastLift` 去重防自激。缓存号 netease v2→v4（v3 为中间态，未推）。
+- 验证：verify 新增 §97a–e + 故障注入，全量 2935 项全绿；广告相关 5 个测试 53/27/23/42/14 项全过；390×844 手机视口 CDP 实测 BGM 底边 633px、横幅顶边 643.33px，留 10px 间隙，关闭横幅后回 78px 基准位。
+
 ### style(ad)：广告位按截图对齐与长条化（2026-12-15 · 提交 `2e229f6`）
 
 - 现象：桌面蚂蚁阿福卡顶写死 `top:148px`，压住黄色政策条（真机实测政策条底边 161.09px）；网易云邀请横幅是 420px 小卡片，站长要求改成底部长条。
