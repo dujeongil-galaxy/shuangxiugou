@@ -1,15 +1,17 @@
 /* notes-owner-gate.js — 随笔网页版「站长本人」GitHub 身份门禁（2026-12-14）
  *
- * 双因子口径（站长指令）：GitHub 登录 + 原来的访问密码，缺一不可；
- *   并且 GitHub 只认站长本人那一个账号（数字 UID 230189353 / dujeongil-galaxy），
- *   其他 GitHub UID 登录一律不放行。
+ * 单因子口径（2026-12-15 站长指令）：只用 GitHub 本人身份，页面不再有密码框。
+ *   GitHub 只认站长本人那一个账号（数字 UID 230189353 / dujeongil-galaxy），
+ *   其他 GitHub UID 登录一律不放行。确认本人即自动解锁正文。
  *
  * 为什么身份判断必须回 Worker：
  *   本站是静态站，localStorage 里的登录快照（sxg_github_logged_in / username）
  *   改一下就能伪造；真正可信的判据是首页 OAuth 回调签发的加密会话令牌 sat
  *   （sxg_star_session）。本脚本把 sat 发给 Worker /api/verify-owner，
- *   服务端解密后比对白名单 UID，只回 { owner, username, uid } 结论，前端改不出
- *   一个 owner=true。令牌缺失 / 无效 / 过期 / 不是本人 → owner=false。
+ *   服务端解密后比对白名单 UID，回 { owner, username, uid } 结论；确认本人时
+ *   额外回带解密口令 key（Worker secret NOTES_KEY，仓库纪律禁止入库）。前端
+ *   把 key 只存内存、绝不写 localStorage，notes.html 解开正文后立即用不到。
+ *   令牌缺失 / 无效 / 过期 / 不是本人 → owner=false 且不带 key。
  *
  * 防「点了没反应」（2026-12-14 故障复盘）：
  *   Worker 偶发不可达时，fetch 若一直挂起，提交处理器会永久 await，按钮看起来
@@ -28,16 +30,16 @@
  * 探活只用于「进站已有旧令牌」的预览判断（2.5 秒），绝不插在登录点击之前；
  *   点击登录必须即时开新标签页，网络通不通让新标签页自己呈现。
  *
- * 流程（纯前端编排，密码校验仍在 notes.html 内联脚本里做，本脚本只管 GitHub 这一因子）：
+ * 流程（纯前端编排；确认本人后 notes.html 用 key 自动解密，不再有密码框）：
  *   1. 页面加载：读 localStorage 里的 sat，有就向 Worker 复核当前登录身份；
  *   2. 未登录 / 不是本人 / 复核中 → 登录按钮始终可见，点它在新标签页授权；
- *   3. 已是本人 → 该栏显示「已确认站长本人」，密码通过后才解正文。
+ *   3. 已是本人 → 该栏显示「已确认站长本人」，key 留在内存供 notes.html 自动解锁。
  *
  * 与 notes-mobile-guard.js 的关系：
  *   移动端/APP 门禁继续由它负责；本脚本只在 PC 网页解锁面板里加 GitHub 因子，
  *   不拦截、不重定向本页，不影响 APP 内置版与 owner 隐藏入口的既有放行路径。
  *
- * 暴露：window.SXGNotesOwnerGate = { getState, isBusy, check, loginUrl }
+ * 暴露：window.SXGNotesOwnerGate = { getState, isBusy, check, loginUrl, getKey }
  */
 (function () {
   'use strict';
@@ -55,7 +57,9 @@
     status: 'checking',
     username: '',
     uid: '',
-    owner: false
+    owner: false,
+    // 解密口令：仅确认本人时由 Worker 随结论下发，只存内存，绝不写 localStorage。
+    key: ''
   };
 
   // 进行中的复核请求 Promise：focus / visibilitychange / 提交处理器复用同一份，
@@ -124,11 +128,14 @@
       state.owner = true;
       state.username = d.username || '';
       state.uid = d.uid || '';
+      // 解密口令只在内存里供 notes.html 用一次；绝不写 localStorage / sessionStorage。
+      state.key = d.key || '';
     } else {
       state.status = 'not-owner';
       state.owner = false;
       state.username = (d && d.username) || '';
       state.uid = (d && d.uid) || '';
+      state.key = '';
     }
   }
 
@@ -137,6 +144,7 @@
     if (!sat) {
       state.status = 'no-session';
       state.owner = false;
+      state.key = '';
       render();
       return state;
     }
@@ -145,6 +153,7 @@
     if (probeCache.ok === false && Date.now() - probeCache.at < 60000) {
       state.status = 'unreachable';
       state.owner = false;
+      state.key = '';
       render();
       return state;
     }
@@ -159,6 +168,7 @@
     }).catch(function () {
       state.status = 'error';
       state.owner = false;
+      state.key = '';
     }).finally(function () {
       inflight = null;
     });
@@ -185,9 +195,9 @@
       '<a class="gh-gate__btn" id="gh-login" href="' + loginUrl() + '" target="_blank" rel="opener">点此在新标签页用 GitHub 登录</a>' +
       '<p class="gh-gate__hint" id="gh-hint" hidden>仅站长本人账号可进入，其他 GitHub 账号不放行。</p>';
 
-    // 插到密码表单之前
-    var form = document.getElementById('f');
-    card.insertBefore(wrap, form);
+    // 插到错误提示之前（2026-12-15：密码表单已删，改用 err 作锚点）
+    var anchor = document.getElementById('err') || card.querySelector('.lock__warn');
+    card.insertBefore(wrap, anchor);
 
     els.row = el('gh-row');
     els.status = el('gh-status');
@@ -265,6 +275,7 @@
         if (!ok) {
           state.status = 'unreachable';
           state.owner = false;
+          state.key = '';
           render();
           return;
         }
@@ -296,6 +307,8 @@
     getState: function () { return state; },
     isBusy: function () { return !!inflight; },
     check: check,
-    loginUrl: loginUrl
+    loginUrl: loginUrl,
+    // 解密口令只在内存：确认本人时由 Worker 下发，未确认/网络错一律空串。
+    getKey: function () { return state.owner ? (state.key || '') : ''; }
   };
 })();

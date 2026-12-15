@@ -16802,8 +16802,8 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
         && !hmp93.includes('maybeReturnHome'),
         '§93e 回调页认标记、写 sat、通知 opener 后自关，不再依赖首页可见的 maybeReturnHome',
         '首页没加载门禁脚本 → maybeReturnHome 永远不存在，回跳随笔页从来没发生过');
-      check(/notes-owner-gate\.js\?v=5/.test(notes93) && /header-menu-patch\.js\?v=25/.test(idx93),
-        '§93f notes 门禁 v5 / 首页补丁 v25 两个缓存号都 bump',
+      check(/notes-owner-gate\.js\?v=6/.test(notes93) && /header-menu-patch\.js\?v=25/.test(idx93),
+        '§93f notes 门禁 v6 / 首页补丁 v25 两个缓存号都 bump',
         '不 bump → 老访客命中 SW 旧脚本，修了等于没修');
 
       const badTarget93 = gate93.replace(
@@ -16880,6 +16880,78 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
         && /liangpei-ad-v2\.css\?v=2/.test(idx94),
         '§94d 首页 ?afuAd=2 B 版开关块仍在（12-13 误删已恢复）',
         '再被覆盖删除 → 手机 B 版开关失效，test-ant-afu-ad 判红');
+    }
+
+    // §95（2026-12-15 站长指令）：随笔去掉密码框，登录确认本人后自动解锁。
+    // 口令即解密 key，仓库纪律禁止入库（AGENTS.md）——只能由 Worker 在确认
+    // 站长本人 UID 时随 verify-owner 结论下发，前端只存内存，不写 localStorage。
+    {
+      const notes95 = read('notes.html');
+      const gate95 = read('notes-owner-gate.js');
+      const worker95 = read('ai-worker/src/worker.js');
+
+      // ① 密码框 / 提交表单已删，错误提示容器保留
+      check(!/id="pw"/.test(notes95) && !/id="f"/.test(notes95)
+        && !/type="password"/.test(notes95) && /id="err"/.test(notes95),
+        '§95a 随笔密码框与提交表单已删除，只留错误提示容器',
+        '密码框还在 → 站长明确要的「登录即自动解锁」没落地，仍要手输密码');
+      check(!/form\.addEventListener\('submit'/.test(notes95)
+        && !/pw\.value/.test(notes95),
+        '§95b 旧的表单提交 / 读密码输入逻辑清零',
+        '残留提交监听 → 无表单时可抛错，或仍依赖不存在的密码输入');
+
+      // ② 门禁脚本：暴露 getKey，key 只在内存、绝不落盘
+      check(/getKey:\s*function\s*\(\)\s*\{\s*return\s*state\.owner\s*\?/.test(gate95),
+        '§95c 门禁暴露 getKey 且仅本人态返回 key',
+        'getKey 缺失 → 前端拿不到 key；不限 owner 态 → 非本人也可能读到 key');
+      check(!/localStorage\.setItem\([^)]*key/i.test(gate95)
+        && !/sessionStorage\.setItem\([^)]*key/i.test(gate95)
+        && /state\.key\s*=\s*d\.key/.test(gate95),
+        '§95d 解密 key 只存内存 state，不写 localStorage/sessionStorage',
+        'key 落盘 → 违反仓库纪律、可被脚本读出，等同密码入库');
+      check(/state\.key\s*=\s*''/.test(gate95) && /state\.key\s*=\s*d\.key\s*\|\|\s*''/.test(gate95),
+        '§95e 非本人 / 无会话 / 网络错时清空 key，本人下发时才写入',
+        '状态切换不清 key → 换账号后仍留着旧 key');
+
+      // ③ Worker：确认本人时下发 env.NOTES_KEY，非本人绝不带 key
+      const verifyOwner95 = (worker95.match(/async function handleVerifyOwner[\s\S]*?\n\}/) || [''])[0];
+      check(/const isOwner = uid === OWNER_GITHUB_UID/.test(verifyOwner95)
+        && /if \(isOwner && env\.NOTES_KEY\) out\.key = String\(env\.NOTES_KEY\)/.test(verifyOwner95),
+        '§95f Worker verify-owner 仅确认本人 UID 时才回带 NOTES_KEY',
+        '不在服务端判 UID / 不条件下发 → 他人账号也可能拿到解密口令');
+      check(!/out\.key/.test(verifyOwner95.replace(/if \(isOwner && env\.NOTES_KEY\) out\.key = String\(env\.NOTES_KEY\);?/, '')),
+        '§95g verify-owner 里 key 只这一处下发，非本人分支无 key',
+        '多处写 key → 非本人路径可能漏出');
+
+      // ④ 前端：确认本人才拉密文、用 key 解密；非本人 / 无 key 只报错
+      check(/gate\.getState\(\)/.test(notes95) && /gate\.getKey\(\)/.test(notes95)
+        && /if \(!st\.owner\)[\s\S]{0,80}err\.textContent/.test(notes95),
+        '§95h 前端先判 st.owner，再取 key；非本人只报错不解密',
+        '不判 owner 就解密 → 门禁形同虚设');
+      const noKeyBlock95 = (notes95.match(/if \(!key\) \{[\s\S]*?\n      \}/) || [''])[0];
+      check(/未返回解密密钥/.test(notes95)
+        && /未返回解密密钥/.test(noKeyBlock95) && /return/.test(noKeyBlock95),
+        '§95i 本人但无 key 时明确报错且不继续解密',
+        '无 key 仍强行解密 → 报「密码不对」误导，且可能泄露判定');
+      check(/var keyObj = await derive\(key, b64ToBytes\(PAYLOAD\.salt\)\)/.test(notes95)
+        && /crypto\.subtle\.decrypt\(/.test(notes95)
+        && /document\.write\(decrypted\)/.test(notes95),
+        '§95j 本人拿到 key 后自动 PBKDF2 派生并解密进正文',
+        '拿到 key 不解密 → 自动解锁没真正落地');
+
+      // ⑤ 缓存号已 bump（§93f 已断言门禁 v6，这里确保 notes.html 引用与之一致）
+      check(/notes-owner-gate\.js\?v=6/.test(notes95),
+        '§95k notes.html 引用门禁脚本 v6（自动解锁改动随内容 bump）',
+        '不 bump → 老访客命中 SW 旧脚本，看到的还是密码框');
+
+      // ⑥ 故障注入：把 Worker 的下发条件去掉后，§95f 应判红
+      const badWorker95 = worker95.replace(
+        'if (isOwner && env.NOTES_KEY) out.key = String(env.NOTES_KEY);', '');
+      check(badWorker95 !== worker95
+        && !/if \(isOwner && env\.NOTES_KEY\) out\.key/.test(
+          (badWorker95.match(/async function handleVerifyOwner[\s\S]*?\n\}/) || [''])[0]),
+        '§95 故障注入：拆掉 Worker 的 key 下发后 §95f 判红',
+        '注入后仍全绿 → 断言失效，等于没校验');
     }
 
 // ---------- 汇总 ----------

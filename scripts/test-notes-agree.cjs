@@ -1,16 +1,19 @@
-// notes.html 锁屏门禁行为测试（2026-12-14 起：GitHub 本人 + 密码双因子）
+// notes.html 门禁行为测试（2026-12-15 起：纯 GitHub 本人身份，确认即自动解锁）
 // 跑法：node scripts/test-notes-agree.cjs（需要 jsdom，与其它 test-*.cjs 一致）
 //
-// 历史沿革：本文件原测「我同意 / 我不同意」勾选门禁；2026-12-14 门禁收紧为
-// 「GitHub 登录且为站长本人 UID + 原密码」双因子后，同意勾选元素已整体删除，
-// 用例同步改为覆盖新门禁：
-//   1. 旧同意勾选 DOM / class / 脚本残留清零（agreeYes/agreeNo/agree-opt 等）
-//   2. 密码为空 → 直接拦下，不进解密
-//   3. GitHub 身份桩为站长本人 → 门禁放行到解密环节（jsdom 无 WebCrypto，
-//      必然落到「密码不对。」，这恰好证明请求穿透了门禁）
-//   4. GitHub 身份桩为非本人 → 拦下并提示身份未确认，不到解密
-//   5. 锁屏统一公告保留（年内上线 + Star 7 天 + MBTI 申请制）
-//   6. 故障注入自检：身份桩改为非本人后确实被拦，证明断言不是空绿灯
+// 历史沿革：
+//   - 原测「我同意 / 我不同意」勾选门禁；
+//   - 2026-12-14 收紧为「GitHub 本人 + 密码」双因子；
+//   - 2026-12-15 站长指令删掉密码框，改为「登录确认本人 → Worker 下发 key → 自动解密」。
+//     本文件同步改为覆盖新门禁：
+//   1. 旧同意勾选 / 密码框 / 提交表单 DOM 残留清零
+//   2. 未登录 / 复核中 → 不拉密文、不解密
+//   3. 非本人 → 报错、不拉密文（证明门禁真在拦）
+//   4. 本人但无 key → 报「服务端未返回解密密钥」，不拉密文
+//   5. 本人且有 key → 到达解密环节（jsdom 无 WebCrypto，落到「解密失败」分支，
+//      恰好证明请求穿透门禁、拉了密文）
+//   6. 锁屏统一公告保留
+//   7. 故障注入自检：本人但把 key 去掉后确实被拦，证明断言不是空绿灯
 const fs = require('fs');
 const path = require('path');
 const { JSDOM } = require('jsdom');
@@ -18,7 +21,7 @@ const { JSDOM } = require('jsdom');
 const ROOT = path.resolve(__dirname, '..');
 const HTML = fs.readFileSync(path.join(ROOT, 'notes.html'), 'utf8');
 // 2026-12-15 起密文外移到 notes.enc；jsdom 桩 fetch 返回容器（无 WebCrypto，
-// 解密仍会抛错，恰好落到「密码不对。」分支证明身份门禁已穿透）。
+// 解密仍会抛错，落到「解密失败」分支证明身份门禁已穿透并拉了密文）。
 const ENC = JSON.parse(fs.readFileSync(path.join(ROOT, 'notes.enc'), 'utf8'));
 
 let pass = 0, fail = 0;
@@ -31,100 +34,124 @@ function check(label, cond, extra) {
   }
 }
 
-// 造一个指定身份结论的门禁桩。owner=true 模拟站长本人，false 模拟其他账号。
-function gateStub(owner) {
-  const state = owner
-    ? { status: 'owner', owner: true, username: 'dujeongil-galaxy', uid: '230189353' }
-    : { status: 'not-owner', owner: false, username: 'someone-else', uid: '999999999' };
+// 造一个指定身份结论的门禁桩。owner 时按 withKey 决定是否下发解密 key。
+function gateStub(status, owner, withKey) {
+  const state = {
+    status: status, owner: owner,
+    username: owner ? 'dujeongil-galaxy' : 'someone-else',
+    uid: owner ? '230189353' : '999999999',
+    key: (owner && withKey) ? 'test-key-placeholder' : ''
+  };
   return {
     getState: () => state,
     isBusy: () => false,
     check: async () => state,
+    getKey: () => (owner && withKey) ? state.key : ''
   };
 }
 
-// jsdom 不带 WebCrypto；页面脚本顶层不用它，只有解密时才用，
-// 所以锁屏交互可以直接跑。外链 top-button.js 默认不加载，也不参与门禁。
-function makeDom(html, owner) {
-  const dom = new JSDOM(html, {
+// jsdom 不带 WebCrypto；页面脚本顶层不用它，只有解密时才用。
+// 返回 { dom, fetchCount }，fetchCount 用来判定门禁是否放行到「拉密文」环节。
+function makeDom(status, owner, withKey) {
+  const box = { count: 0 };
+  const dom = new JSDOM(HTML, {
     runScripts: 'dangerously',
     url: 'file://' + ROOT + '/notes.html',
     beforeParse(w) {
-      // GitHub 身份因子打桩：真实结论由 Worker /api/verify-owner 复核 sat 后给出，
-      // 这里按用例注入本人 / 非本人两种状态；身份因子的服务端断言见 test-notes-auth-worker.cjs。
       Object.defineProperty(w, 'SXGNotesOwnerGate', {
         configurable: true,
-        value: gateStub(owner)
+        value: gateStub(status, owner, withKey)
       });
-      w.fetch = async () => ({
-        ok: true,
-        status: 200,
-        json: async () => ENC,
-      });
+      w.fetch = async () => {
+        box.count++;
+        return { ok: true, status: 200, json: async () => ENC };
+      };
+      // crypto.subtle 不存在 → derive() 抛错 → 落到「解密失败」分支
     }
   });
-  return dom;
+  // 页面 boot 可能挂在 DOMContentLoaded，显式触发一次确保 tryUnlock 跑起来
+  dom.window.document.dispatchEvent(new dom.window.Event('DOMContentLoaded'));
+  return { dom, box };
 }
 
-// 提交锁屏表单。门禁校验在 await 前后都有，解密失败写在 catch 里，
-// 等一小段时间再读 err，两种情况都能拿到。
-async function submit(dom) {
-  const w = dom.window;
-  w.document.getElementById('f').dispatchEvent(
-    new w.Event('submit', { bubbles: true, cancelable: true }));
-  await new Promise((r) => setTimeout(r, 80));
-  return w.document.getElementById('err').textContent;
+// 等微任务 + 网络桩跑完，再读 err / fetchCount
+async function settle(ms) {
+  await new Promise((r) => setTimeout(r, ms || 80));
 }
 
 ;(async () => {
-console.log('=== 1. 旧同意勾选元素残留清零 ===');
+console.log('=== 1. 旧同意勾选 / 密码框 / 提交表单残留清零 ===');
 await (async () => {
-  const dom = makeDom(HTML, true);
+  const { dom } = makeDom('owner', true, true);
   const d = dom.window.document;
   check('无 agreeYes / agreeNo 按钮', !d.getElementById('agreeYes') && !d.getElementById('agreeNo'));
   check('无 agree-opt / lock__agree 勾选节点',
     d.querySelector('.agree-opt') === null && d.querySelector('.lock__agree') === null);
   check('源码无同意勾选脚本残留（agreeState/setAgree）',
     !/agreeState|setAgree/.test(HTML) && !HTML.includes('agree-opt'));
+  check('密码框 #pw 已删除', d.getElementById('pw') === null && !/id="pw"/.test(HTML));
+  check('提交表单 #f 已删除', d.getElementById('f') === null && !/id="f"/.test(HTML));
+  check('错误提示容器 #err 保留', !!d.getElementById('err'));
   dom.window.close();
 })();
 
-console.log('=== 2. 密码为空 → 直接拦下 ===');
+console.log('=== 2. 未登录 / 复核中 → 不拉密文、不解密 ===');
+for (const st of ['no-session', 'checking']) {
+  await (async () => {
+    const { dom, box } = makeDom(st, false, false);
+    await settle();
+    const msg = dom.window.document.getElementById('err').textContent;
+    check(st + ' 不拉密文', box.count === 0, box.count);
+    check(st + ' 不误报身份错误', !/不是站长本人|未确认是站长本人/.test(msg), msg);
+    dom.window.close();
+  })();
+}
+
+console.log('=== 3. 非本人 → 报错、不拉密文 ===');
 await (async () => {
-  const dom = makeDom(HTML, true);
-  const d = dom.window.document;
-  d.getElementById('pw').value = '';
-  const msg = await submit(dom);
-  check('空密码不进解密环节（不是「密码不对。」）', !msg.includes('密码不对'), msg);
+  const { dom, box } = makeDom('not-owner', false, false);
+  await settle();
+  const msg = dom.window.document.getElementById('err').textContent;
+  check('提示身份未确认是站长本人', /站长本人/.test(msg), msg);
+  check('非本人未拉密文', box.count === 0, box.count);
   dom.window.close();
 })();
 
-console.log('=== 3. GitHub 本人 + 密码 → 到达解密环节 ===');
+console.log('=== 4. 网络异常 → 报错、不拉密文 ===');
+for (const st of ['error', 'unreachable']) {
+  await (async () => {
+    const { dom, box } = makeDom(st, false, false);
+    await settle();
+    const msg = dom.window.document.getElementById('err').textContent;
+    check(st + ' 提示登录服务连不上', /连不上|网络不可达/.test(msg), msg);
+    check(st + ' 未拉密文', box.count === 0, box.count);
+    dom.window.close();
+  })();
+}
+
+console.log('=== 5. 本人但无 key → 报「服务端未返回解密密钥」，不拉密文 ===');
 await (async () => {
-  const dom = makeDom(HTML, true);
-  const d = dom.window.document;
-  d.getElementById('pw').value = 'wrong-password-anyway';
-  const msg = await submit(dom);
-  // jsdom 没有 WebCrypto，解密必然抛错 →「密码不对。」。
-  // 能看到这句话 = 请求已穿过 GitHub 身份门禁，走到解密环节。
-  check('本人身份放行（到达解密环节）', msg.includes('密码不对'), msg);
+  const { dom, box } = makeDom('owner', true, false);
+  await settle();
+  const msg = dom.window.document.getElementById('err').textContent;
+  check('提示服务端未返回解密密钥', /未返回解密密钥|NOTES_KEY/.test(msg), msg);
+  check('本人无 key 不拉密文', box.count === 0, box.count);
   dom.window.close();
 })();
 
-console.log('=== 4. GitHub 非本人 → 拦下，不到解密 ===');
+console.log('=== 6. 本人且有 key → 到达解密环节（穿过门禁拉密文）===');
 await (async () => {
-  const dom = makeDom(HTML, false);
-  const d = dom.window.document;
-  d.getElementById('pw').value = 'wrong-password-anyway';
-  const msg = await submit(dom);
-  check('提示 GitHub 身份未确认是站长本人', msg.includes('站长本人') || msg.includes('GitHub'), msg);
-  check('非本人未进入解密环节', !msg.includes('密码不对'), msg);
+  const { dom, box } = makeDom('owner', true, true);
+  await settle();
+  const msg = dom.window.document.getElementById('err').textContent;
+  check('本人拉了密文（门禁放行）', box.count >= 1, box.count);
+  check('进入解密环节（jsdom 无 WebCrypto → 解密失败提示）', /解密失败|解密/.test(msg), msg);
   dom.window.close();
 })();
 
-console.log('=== 5. 锁屏统一公告保留 ===');
+console.log('=== 7. 锁屏统一公告保留 ===');
 await (async () => {
-  const dom = makeDom(HTML, true);
+  const { dom } = makeDom('owner', true, true);
   const launchNote = dom.window.document.querySelector('.lock__launch-note');
   check('公告写明年内上线', !!launchNote && /年内一定|年内上线/.test(launchNote.textContent));
   check('公告写清 GitHub Star 持有 7 天 + MBTI 全屏截图申请制',
@@ -135,18 +162,14 @@ await (async () => {
   dom.window.close();
 })();
 
-console.log('=== 6. 故障注入自检：身份桩改非本人后必须被拦 ===');
+console.log('=== 8. 故障注入自检：本人但去掉 key 后必须被拦 ===');
 await (async () => {
-  // 源码里 GitHub 本人因子判据：!refreshed.owner 即拦下。把桩改成非本人，
-  // 用例 4 已覆盖真实运行拦截；这里再断言页面确实引用了 gate.check() 复核，
-  // 防止门禁调用被静默删掉变成空绿灯。
-  check('提交处理里调用了 gate.check() 复核身份', /gate\.check\(\)/.test(HTML));
-  check('身份非本人分支有拦截提示', /refreshed\.owner/.test(HTML));
-  const dom = makeDom(HTML, false);
-  const d = dom.window.document;
-  d.getElementById('pw').value = 'wrong-password-anyway';
-  const msg = await submit(dom);
-  check('桩为非本人时不再到达解密环节（证明身份门禁真在拦）', !msg.includes('密码不对'), msg);
+  check('源码用 gate.getKey() 取密钥', /gate\.getKey\(\)/.test(HTML));
+  check('源码用 gate.getState() 判身份', /gate\.getState\(\)/.test(HTML));
+  check('无 key 分支有拦截提示', /未返回解密密钥/.test(HTML));
+  const { dom, box } = makeDom('owner', true, false);
+  await settle();
+  check('桩本人但无 key 时不再拉密文（证明 key 门禁真在拦）', box.count === 0, box.count);
   dom.window.close();
 })();
 

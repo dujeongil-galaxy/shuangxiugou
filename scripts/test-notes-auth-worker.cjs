@@ -62,6 +62,7 @@ function makeEnv(opts = {}) {
     GITHUB_WEBHOOK_SECRET: opts.noWebhookSecret ? undefined : SECRET,
     STAR_SESSION_SECRET: opts.noSessionSecret ? undefined : SESSION_SECRET,
     STAR_RECORD: opts.noKv ? undefined : (opts.kv || makeKv()),
+    NOTES_KEY: opts.notesKey, // 2026-12-15：verify-owner 确认本人时下发解密 key 用
     blockedFetch: opts.blockedFetch || false,
     fetchCalls: [],
   };
@@ -551,29 +552,41 @@ async function main() {
     check('/notes/status 非法版本串 → 426 拒绝（不按新版放行）', res.status === 426 && data.error === 'app-version-too-old', { status: res.status, data });
   }
 
-  // ---- /api/verify-owner：站长本人白名单（2026-12-14 网页双因子门禁）----
+  // ---- /api/verify-owner：站长本人白名单 + 解密 key 下发（2026-12-14 建 / 12-15 加 key）----
   {
     const OWNER_UID = '230189353';
-    // 站长本人令牌 → owner=true
+    const TEST_KEY = 'test-notes-password';
+
+    // 站长本人令牌 → owner=true，且回带解密 key（网页端删密码框后靠它自动解锁）
     const ownerSat = await makeSat(OWNER_UID, 'dujeongil-galaxy', 'gh-token-owner');
-    const ownerRes = await worker.fetch(jsonReq('/api/verify-owner', { sat: ownerSat }), makeEnv());
+    const ownerRes = await worker.fetch(jsonReq('/api/verify-owner', { sat: ownerSat }), makeEnv({ notesKey: TEST_KEY }));
     const ownerData = await ownerRes.json();
     check('/api/verify-owner 站长本人 UID → owner=true', ownerData.owner === true && ownerData.status === 'owner', ownerData);
+    check('/api/verify-owner 站长本人回带解密 key（= NOTES_KEY）', ownerData.key === TEST_KEY, ownerData);
 
-    // 其他 GitHub 账号（不同 UID）→ owner=false，即使 login 写成站长名也不放行
+    // 本人但 Worker 未配 NOTES_KEY → owner=true 但不带 key（前端会提示联系站长，不猜密码）
+    const noKeyRes = await worker.fetch(jsonReq('/api/verify-owner', { sat: ownerSat }), makeEnv());
+    const noKeyData = await noKeyRes.json();
+    check('/api/verify-owner 本人但无 NOTES_KEY → owner=true 且不带 key',
+      noKeyData.owner === true && !('key' in noKeyData) && noKeyData.key === undefined, noKeyData);
+
+    // 其他 GitHub 账号（不同 UID）→ owner=false，即使 login 写成站长名也不放行，且绝不带 key
     const otherSat = await makeSat('999999999', 'dujeongil-galaxy', 'gh-token-other');
-    const otherRes = await worker.fetch(jsonReq('/api/verify-owner', { sat: otherSat }), makeEnv());
+    const otherRes = await worker.fetch(jsonReq('/api/verify-owner', { sat: otherSat }), makeEnv({ notesKey: TEST_KEY }));
     const otherData = await otherRes.json();
     check('/api/verify-owner 其他 UID（冒名 login）→ owner=false', otherData.owner === false && otherData.status === 'not-owner', otherData);
+    check('/api/verify-owner 非本人即使配了 key 也绝不带 key', otherData.key === undefined, otherData);
 
     // 无令牌 / 伪造令牌 → owner=false
-    const anonRes = await worker.fetch(jsonReq('/api/verify-owner', { sat: '' }), makeEnv());
+    const anonRes = await worker.fetch(jsonReq('/api/verify-owner', { sat: '' }), makeEnv({ notesKey: TEST_KEY }));
     const anonData = await anonRes.json();
     check('/api/verify-owner 无令牌 → owner=false invalid-session', anonData.owner === false && anonData.status === 'invalid-session', anonData);
+    check('/api/verify-owner 无令牌不带 key', anonData.key === undefined, anonData);
 
-    const fakeRes = await worker.fetch(jsonReq('/api/verify-owner', { sat: 'tampered' }), makeEnv());
+    const fakeRes = await worker.fetch(jsonReq('/api/verify-owner', { sat: 'tampered' }), makeEnv({ notesKey: TEST_KEY }));
     const fakeData = await fakeRes.json();
     check('/api/verify-owner 伪造令牌 → owner=false invalid-session', fakeData.owner === false && fakeData.status === 'invalid-session', fakeData);
+    check('/api/verify-owner 伪造令牌不带 key', fakeData.key === undefined, fakeData);
   }
 
   console.log('\n========== 结果：' + passed + ' 项通过，' + failed + ' 项失败 ==========');

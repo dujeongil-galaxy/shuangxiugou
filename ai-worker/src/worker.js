@@ -1256,12 +1256,20 @@ async function handleVerifyOwner(request, env, url) {
   const uid = String(session.uid || '');
   const login = String(session.u || '');
   const isOwner = uid === OWNER_GITHUB_UID;
-  return json({
+  const out = {
     owner: isOwner,
     uid: uid,
     username: login,
     // 额外回显白名单登录名，前端可在通过后提示「已确认是站长本人」
     expectedLogin: OWNER_GITHUB_LOGIN,
     status: isOwner ? 'owner' : 'not-owner',
-  }, 200, cors);
+  };
+  // 2026-12-15 站长指令：网页端随笔去掉密码框，登录确认本人后自动解锁。
+  // 正文是 AES-GCM 密文，解密口令即 NOTES_KEY（仓库纪律：不写进任何文件 / 提交信息）。
+  // 这里只在「确认是站长本人」时把 key 一并返回，前端仅存内存解密、不写 localStorage；
+  // 非本人 / 无效令牌 / 密钥未配置都绝不带 key，与 APP 端 /notes/status 下发口径一致。
+  // sat 只在本站域下 localStorage 可取，回显 Origin 不扩大越权面；本人本就持有该口令，
+  // 返回给它不构成新泄露。
+  if (isOwner && env.NOTES_KEY) out.key = String(env.NOTES_KEY);
+  return json(out, 200, cors);
 }
