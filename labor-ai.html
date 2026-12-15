@@ -218,6 +218,11 @@ footer{text-align:center;font-size:11px;color:#98a1b2;padding:10px 12px 16px;fle
      用户气泡与 chatLog 不显示。静态资源 push 即生效，不依赖 Worker 部署；
      回答劳动法问题时优先以用户消息里的全文原文为准，Worker 摘要只作兜底速查。 -->
 <script src="./legal-corpus.js?v=1"></script>
+<!-- 登录 / 额度门禁（2026-12-16 架构重写）：整套登录状态机从本页抽走，交给
+     独立脚本 + Worker /api/check-star 权威判档（Star 天数也由 Worker 返回）。
+     页面只从 window.SXGAiLoginGate.getState() 读结论，不再自己读 localStorage
+     快照算档位。同步加载，保证下方内联主逻辑执行时门禁对象已就位。 -->
+<script src="./ai-login-gate.js?v=1"></script>
   <!-- SXG-AISEO:BEGIN -->
 <meta property="og:site_name" content="双休购 ShuangxiuGo" />
 <meta name="twitter:title" content="休休查 - 双休购 ShuangxiuGo｜查公司双休评级，避雷单休大小周" />
@@ -402,56 +407,27 @@ var RATE_REVOKED = 5;             // revoked：每小时 5 次
 var RATE_WINDOW_MS = 3600 * 1000; // full / revoked 滑窗 1 小时
 var GUEST_WINDOW_MS = 24 * 3600 * 1000; // guest 滑窗 24 小时
 var REPO_URL = "https://github.com/dujeongil-galaxy/shuangxiugou";
-/* 2026-12-16 站长指令：参考 notes.html 的登录逻辑——点登录即时开新标签页直达
-   Worker OAuth（真 <a target="_blank" rel="opener">），本页不导航、不探活。
-   旧链路（本页 window.open 首页 ?ai_login=1 → 首页 probeLoginService 探活）在大陆
-   workers.dev 被墙时探活失败，只回 loginBlocked 关窗、OAuth 根本没走成，
-   用户「永远登录不了」，正是这次截图的毛病；notes 用同一套已验收可用，照搬。
-   回调仍落首页 ?star_check=&sat=，写同源 localStorage 后本页靠三通道复核。 */
+/* ===== 登录 / 额度门禁适配层（2026-12-16 架构重写）=====
+   登录状态机已整体抽到 ai-login-gate.js，Worker /api/check-star 权威判档，
+   Star 天数也由 Worker 返回。本页不再读任何 localStorage 鉴权快照、不自己算天数、
+   不自建四通道监听——只从门禁的内存 state 读结论。 */
+var GATE = window.SXGAiLoginGate;
 var HOME_URL = "https://dujeongil-galaxy.github.io/shuangxiugou/";
-/* 与 notes-owner-gate.js 的 loginUrl() 完全一致：直达 Worker OAuth，回调固定回首页。 */
-var WORKER_URL = "https://shuangxiugou-ai-worker.ovpj01-hk.workers.dev";
-var AUTH_URL = WORKER_URL + "/auth/github";
-var LOGIN_MARKER = 'sxg_notes_login_inflight'; // 与 notes 共用：回调页认它做静默写 sat + postMessage + 自关
-/* 只看 OAuth 回调写入的服务端会话令牌（notes / 首页同源），不用可手改的快照。 */
-function hasHomeLogin(){
-  try { return !!localStorage.getItem('sxg_star_session'); } catch (e) { return false; }
+var AUTH_URL = GATE ? GATE.loginUrl() : "https://shuangxiugou-ai-worker.ovpj01-hk.workers.dev/auth/github";
+/* 统一读门禁结论：未初始化时给「未登录」兜底，页面永远不会因为门禁缺席而崩。 */
+function gateState(){
+  if (GATE) return GATE.getState();
+  return { status:'no-session', logged:false, star:false, revoked:false,
+           days:0, tier:'guest', username:'' };
 }
-
-/* 2026-12-16：登录入口改成真 <a target="_blank" rel="opener"> 直达 Worker OAuth，
-   与 notes.html 同一套。点击只打标记 + 给反馈，不探活、不 preventDefault、不导航本页；
-   网络通不通让新标签页自己呈现，绝不把「永远登录不了」的探活卡在主页点击前。 */
 var aiLoginTip = null;
 function markLogin(){
-  try { localStorage.setItem(LOGIN_MARKER, '1'); } catch (e) {}
+  if (GATE) GATE.markLogin();
   if (aiLoginTip) aiLoginTip.textContent = '已在新标签页打开授权，完成后回到本页即自动解锁。';
 }
-function refreshAfterLogin(){
-  /* 2026-12-16：先用回调页刚写进同源 localStorage 的快照即时重绘，再后台复核。
-     旧版是 await verifyStarSession() 之后才 renderRoute——大陆 workers.dev 被墙时
-     check-star 挂到 8 秒超时甚至更久，登录已成功却迟迟不解锁，正是「永远登录不了」。
-     复核内部若发现状态变化会自己再 renderRoute（见 verifyStarSession 的 changed 分支），
-     所以这里先画一次既即时又不丢复核结果，Worker 挂掉也不影响登录态生效。 */
-  renderRoute();
-  Promise.resolve(verifyStarSession()).catch(function(){});
-}
-/* 与 notes 页同款四通道复核：回调页 postMessage、同源 storage、本页重新获得焦点、
-   标签页从后台切回——任一到达就复核，新标签页关掉后自动认出刚登录的身份。 */
-window.addEventListener('message', function(e){
-  if (!e || e.origin !== new URL(HOME_URL).origin) return;
-  var d = e.data;
-  if (!d || (d.type !== 'sxg-login-done' && d.type !== 'sxg-notes-login-done')) return;
-  refreshAfterLogin();
-});
-window.addEventListener('storage', function(e){
-  if (!e || !e.key) return;
-  if (/^sxg_(star_session|github_has_star|star_revoked|star_date|star_days)$/.test(e.key)
-      || e.key === LOGIN_MARKER) refreshAfterLogin();
-});
-window.addEventListener('focus', refreshAfterLogin);
-document.addEventListener('visibilitychange', function(){
-  if (!document.hidden) refreshAfterLogin();
-});
+/* 门禁状态一变就重绘线路提示 / 模型档位 / 附件门禁；四通道复核、超时、并发复用
+   全在 ai-login-gate.js 一处完成，本页只挂这个回调。 */
+if (GATE) GATE.onStateChange(function(){ renderRoute(); });
 
 /* 附件上限：单图 5MB / 单文档 10MB / 最多 3 个；base64 膨胀约 1.33 倍，防止请求体失控 */
 var ATTACH_LIMIT = { max: 3, imageBytes: 5 * 1024 * 1024, docBytes: 10 * 1024 * 1024 };
@@ -517,56 +493,28 @@ var attachments = [];   // {id,name,kind,dataUrl,text,thumb,status}
 var attachSeq = 0;
 var capsCache = null;   // CF Worker 能力探测结果（是否支持 vision）
 
-/* ===== 登录 / Star 状态判定（读首页 OAuth 回调写入的 localStorage）=====
-   三档（2026-11-26 站长定规，页面上对访客公开）：
-     guest   = 未登录访客，从未 Star → 24 小时内 5 次，附件锁。
-     full    = 已登录且首次 Star 有效 → 每小时 20 次，附件开。
-     revoked = 登录过、Star 过、中途取消（服务端 check-star 回传 starRevoked=1）→
-               每小时 5 次，附件仍开；额外权益永久作废、不恢复。
-   判定 revoked 靠服务端撤销标志（本地 sxg_star_revoked 由 verifyStarSession 写入），
-   不是靠本地手改 has_star，真鉴权在 Worker 的 KV 撤销记录。 */
-/* Star 天数按「今天 - Star 日期」实时算，不用 OAuth 回调写下的一次性快照：
-   快照会冻结——登录令牌 30 天到期后不再复核，10-12 点的 Star 会永远停在登录那天的天数。
-   Star 日期是客观事实，随时可现算，45 天就是 45 天。无有效日期才退回旧快照（兼容老访客）。 */
-function starDaysFromDate(dateStr){
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr || '')) return -1;
-  var t = Date.parse(dateStr + 'T00:00:00Z');
-  if (!isFinite(t)) return -1;
-  var d = Math.floor((Date.now() - t) / 86400000);
-  return d > 0 ? d : 0;
-}
+/* ===== 登录 / 额度状态（2026-12-16 架构重写：只读 Worker 门禁结论）=====
+   三档：guest 未登录限流 / full 已登录且首次 Star 有效 / revoked 曾 Star 后取消。
+   档位、Star 天数、撤销标志全部由 Worker /api/check-star 权威判定，
+   门禁脚本 ai-login-gate.js 落到内存 state；本页只读、不算、不写 localStorage 快照。
+   前端不再有 starDaysFromDate()——天数直接采用 Worker 返回值（d.starDays）。 */
 function starStatus(){
-  /* 2026-12-05：登录态只认首页 Login GitHub 成功后写入的令牌（与首页判据一致）。
-     没有令牌就是未登录——哪怕本地快照被改成 1 也不算，避免旧快照把失效登录当成有效。 */
-  var logged = hasHomeLogin();
-  var hasStar = localStorage.getItem('sxg_github_has_star') === '1';
-  var revoked = logged && localStorage.getItem('sxg_star_revoked') === '1';
-  var date = localStorage.getItem('sxg_star_date') || '';
-  var snap = parseInt(localStorage.getItem('sxg_star_days') || '0', 10) || 0;
-  var live = starDaysFromDate(date);
-  // 2026-12-12：实时日期优先，服务端无法返回日期时回退到 OAuth 回调写的快照天数；
-  // 这样 Worker 抽风也不会把“已 Star N 天”降成 0 天锁死模型档位。
-  var days = live >= 0 ? live : (snap > 0 ? snap : 0);
-  var tier, quotaLimit, windowMs, attachUnlocked;
-  if (revoked){
-    tier = 'revoked'; quotaLimit = RATE_REVOKED; windowMs = RATE_WINDOW_MS; attachUnlocked = true;
-  } else if (logged && hasStar){
-    tier = 'full'; quotaLimit = RATE_FULL; windowMs = RATE_WINDOW_MS; attachUnlocked = true;
-  } else {
-    tier = 'guest'; quotaLimit = RATE_GUEST; windowMs = GUEST_WINDOW_MS; attachUnlocked = false;
-  }
+  var s = gateState();
+  var tier = (s.tier === 'full' || s.tier === 'revoked') ? s.tier : 'guest';
+  var quotaLimit = tier === 'full' ? RATE_FULL : (tier === 'revoked' ? RATE_REVOKED : RATE_GUEST);
+  var windowMs = tier === 'guest' ? GUEST_WINDOW_MS : RATE_WINDOW_MS;
   return {
-    logged: logged, star: hasStar, revoked: revoked, days: days, date: date,
+    logged: !!s.logged, star: !!s.star, revoked: !!s.revoked,
+    days: s.days > 0 ? s.days : 0, // Worker 权威天数，前端不算
     tier: tier, quotaLimit: quotaLimit, windowMs: windowMs,
-    quotaTier: tier, // 发给 Worker 的档位名（guest / full / revoked）
-    attachUnlocked: attachUnlocked,
+    quotaTier: tier, // 兼容字段：Worker 权威判档不看前端传值，仅老 Worker 需要
+    attachUnlocked: tier !== 'guest', // full / revoked 可传附件，guest 锁死
   };
 }
 
-
 /* 模型档位解锁：Star 天数决定能选到第几档，未 Star / 取消过锁死第 0 档。
-   days 由 Star 日期（localStorage 的 sxg_star_date）配合当前时间实时算出，不用会冻结的快照；
-   CF 侧 Worker 还会按 quotaTier 再校一遍，前端档位只作展示与选择。 */
+   days 来自 Worker 门禁的权威值；CF 侧 Worker 还会按 quotaTier 再校一遍，
+   前端档位只作展示与选择。 */
 function maxModelTier(){
   var st = starStatus();
   if (st.tier !== 'full') return 0; // guest / revoked 一律最低档
@@ -645,8 +593,11 @@ function renderRoute(){
   /* 2026-12-11：把「为什么锁档」直接写在页面上——登录了但落在限流档时，
      光说「已识别登录」会让人误以为登录没生效；同时给本页弹窗登录入口。 */
   var stNow = starStatus();
+  var gateStatus = GATE ? GATE.getState().status : 'no-session';
   var stateLine;
-  if (!stNow.logged) stateLine = '未识别到首页登录，可以在本页新标签页登录，或前往首页登录。';
+  if (gateStatus === 'checking') stateLine = '正在向登录服务复核身份…（也可直接点下方按钮在新标签页登录）。';
+  else if (gateStatus === 'unreachable' || gateStatus === 'error') stateLine = '登录服务暂时连不上（网络不可达），可在新标签页直接尝试登录，或前往首页登录。';
+  else if (!stNow.logged) stateLine = '未识别到登录，可以在本页新标签页登录，或前往首页登录。';
   else if (stNow.revoked) stateLine = '登录状态已识别，但当前为限流档，模型档位锁在第 0 档。若你曾取消过 Star，相关权益不再恢复；换账号请重新登录。';
   else if (stNow.star) stateLine = '已识别登录与 Star（第 ' + stNow.days + ' 天），模型按点亮天数解锁。';
   else stateLine = '已识别登录，但还没给本仓库点亮 Star，模型仍锁在第 0 档。';
@@ -895,56 +846,9 @@ async function handleFiles(fileList){
 fileInput.addEventListener('change', function(e){ handleFiles(e.target.files); });
 renderRoute(); // 附件变量就位后再渲染（renderRoute 内部会调 renderAttachGate）
 
-/* Star 状态实时复核（2026-11-21）：首页 OAuth 回调把服务端签发的加密令牌
-   （localStorage.sxg_star_session）带过来，这里打开页面时用它问 Worker「现在还 Star 吗」。
-   - 服务端明确 starred / not-starred → 更新本地快照并重渲染：取消 Star 后附件立刻锁死；
-     若服务端 KV 留有撤销记录，即使重新 Star 也会继续返回 not-starred（权益永久失效）。
-   - 无令牌 / 未配密钥 / 网络失败 / 过期 → 一律静默保留原快照，不打断使用、不弹提示。
-   令牌是加密的，前端解不开也改不了（改了验签失败，按无效处理）。 */
-async function verifyStarSession(){
-  var sat = '';
-  try { sat = localStorage.getItem('sxg_star_session') || ''; } catch(e){ return; }
-  if (!sat) return; // 老访客/未登录：没有令牌，维持原行为
-  var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-  var timer = ctl ? setTimeout(function(){ ctl.abort(); }, 8000) : null;
-  try {
-    var res = await fetch(CFG.cf.endpoint.replace(/\/$/, '') + '/api/check-star', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sat: sat }),
-      signal: ctl ? ctl.signal : undefined
-    });
-    if (!res.ok) return;
-    var d = await res.json();
-    // 只有这两种明确状态才更新；降级状态（session-unavailable / invalid-session / upstream-error）
-    // 一律不动本地快照，避免把已登录用户误判成未登录。
-    if (d.status === 'starred' || d.status === 'not-starred'){
-      var nowStar = d.status === 'starred' ? '1' : '0';
-      var nowRevoked = d.starRevoked ? '1' : '0';
-      var changed = (localStorage.getItem('sxg_github_has_star') || '0') !== nowStar
-        || (localStorage.getItem('sxg_star_revoked') || '0') !== nowRevoked;
-      localStorage.setItem('sxg_github_logged_in', '1');
-      localStorage.setItem('sxg_github_has_star', nowStar);
-      // 服务端撤销标志：撤过 Star 的人归 revoked 档（5 次/小时、附件仍开、权益不恢复）。
-      localStorage.setItem('sxg_star_revoked', nowRevoked);
-      // 只有服务端返回了有效 Star 日期时，才更新日期+天数快照；
-      // 如果 fetchStarredAt 抽风返回空日期，就不动本地已有的快照，避免把好数据覆盖成 0 天。
-      if (d.starredAtDate) {
-        localStorage.setItem('sxg_star_date', d.starredAtDate);
-        if (typeof d.starDays === 'number') localStorage.setItem('sxg_star_days', String(d.starDays));
-      }
-      if (changed) renderRoute(); // 状态变了才重渲染（附件门禁、额度档位随之变化）
-    } else if (d.status === 'invalid-session' || d.status === 'session-unavailable'){
-      // 令牌过期或服务端没配密钥：清掉失效令牌，避免每次打开都白查一次
-      try { localStorage.removeItem('sxg_star_session'); } catch(e){}
-    }
-  } catch(e){
-    /* 超时/断网：静默降级，保持首屏快照 */
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
-}
-verifyStarSession();
+/* Star 状态复核已收敛到 ai-login-gate.js：进站探活 + Worker /api/check-star
+   权威判档 + 四通道复核 + 8s 超时 + inflight 复用，状态变化通过 onStateChange
+   回调自动重绘本页。这里只主动触发一次（幂等：门禁内部复用进行中的请求）。 */
 
 /* 把附件统一封装成 OpenAI 兼容的 parts：文本用 text，图片用 image_url(data URL) */
 function buildParts(question){
@@ -1283,10 +1187,10 @@ function withReplyDirective(parts){
 async function askCF(question, history, parts, onPiece){
   var base = CFG.cf.endpoint.replace(/\/$/, '');
   var hasImage = parts && parts.some(function(p){ return p && p.type === 'image_url'; });
-  /* 2026-11-29：档位改由服务端按 sat 实时判（前端 quotaTier/starDays 一律作废）。
-     这里仍带上 quotaTier/starDays 只为兼容老 Worker，不再决定权限；关键是 sat。 */
-  var sat = '';
-  try { sat = localStorage.getItem('sxg_star_session') || ''; } catch(e){}
+  /* 2026-12-16 架构重写：sat 从门禁取（页面不再直接碰 localStorage），
+     档位 / Star 天数由 Worker 权威判——前端 quotaTier/starDays 一律不作数。
+     带上这两个字段只为兼容老 Worker，不再决定权限；关键是 sat。 */
+  var sat = GATE ? GATE.getSession() : '';
   var payload = {
     question: question, history: history, route: CFG.cf.route,
     parts: withReplyDirective(parts), // 仅模型正文加完整度指令；question/history 原样
