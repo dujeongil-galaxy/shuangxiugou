@@ -183,6 +183,8 @@
   .gh-gate__status.is-owner { color: var(--accent); }
   .gh-gate__status.is-not-owner, .gh-gate__status.is-error { color: var(--hl); }
   .gh-gate__btn {
+    display: block;
+    box-sizing: border-box;
     margin-top: 0.6rem;
     width: 100%;
     padding: 0.6rem 1rem;
@@ -193,6 +195,8 @@
     font-family: inherit;
     font-size: 0.875rem;
     font-weight: 600;
+    text-align: center;
+    text-decoration: none;
     cursor: pointer;
   }
   .gh-gate__btn:hover { opacity: 0.9; }
@@ -236,8 +240,9 @@
 <!-- 移动端 / 鸿蒙硬拦截（2026-12-11）：随笔改 Android APP 专用，网页仅 PC 可看。
      APP 内置版注入 __SXG_NATIVE_APP__ 标记后自动放行。 -->
 <script src="./notes-mobile-guard.js?v=5"></script>
-<!-- 站长本人 GitHub 身份门禁（2026-12-14）：GitHub 登录 + 密码双因子，只认站长本人 UID。 -->
-<script src="./notes-owner-gate.js?v=4"></script>
+<!-- 站长本人 GitHub 身份门禁（2026-12-14）：GitHub 登录 + 密码双因子，只认站长本人 UID。
+     2026-12-15：登录改「点按钮 → 新标签页授权」，缓存号 v4 → v5。 -->
+<script src="./notes-owner-gate.js?v=5"></script>
 </head>
 <body>
 <div class="box">

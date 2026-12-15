@@ -257,10 +257,27 @@
 
     if (starCheck) {
       if (sat) localStorage.setItem('sxg_star_session', sat);
-      // 2026-12-14：若本次 OAuth 是从随笔门禁页跳过来的，令牌落地后跳回随笔页继续门禁。
-      if (window.SXGNotesOwnerGate && typeof window.SXGNotesOwnerGate.maybeReturnHome === 'function') {
-        window.SXGNotesOwnerGate.maybeReturnHome();
+
+      // 2026-12-15：随笔门禁的登录现在在新标签页完成。这个回调页只负责把 sat
+      // 落到同源 localStorage、通知原标签页、然后自己关掉；原页面靠 storage /
+      // focus / message 任一通道复核身份，不再把用户从随笔页导航走。
+      const fromNotesGate = localStorage.getItem('sxg_notes_login_inflight') === '1';
+      if (fromNotesGate) {
+        try { localStorage.removeItem('sxg_notes_login_inflight'); } catch (e) {}
+        localStorage.setItem('sxg_github_logged_in', '1');
+        localStorage.setItem('sxg_github_has_star', starCheck === 'success' ? '1' : '0');
+        localStorage.setItem('sxg_star_days', starDays.toString());
+        localStorage.setItem('sxg_star_date', starDate);
+        try {
+          if (window.opener && window.opener !== window) {
+            window.opener.postMessage({ type: 'sxg-notes-login-done' }, SXG_LOGIN_ORIGIN);
+          }
+        } catch (e) {}
+        try { history.replaceState({}, document.title, window.location.pathname); } catch (e) {}
+        setTimeout(function () { try { window.close(); } catch (e) {} }, 200);
+        return;
       }
+
       let title = '';
       let message = '';
 

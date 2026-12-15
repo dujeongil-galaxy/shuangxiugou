@@ -7361,8 +7361,8 @@ section('21c. 首页滑到底部按钮');
       && !/localStorage\.setItem\('sxg_ai_blacklisted'/.test(hmp),
       '旧前端硬拉黑机制（那两个 localStorage key）已彻底移除；AI 页告知按站长授权可直说「拉黑」，首页回调仍禁',
       '把 sxg_ai_blacklisted 等旧 key 写回 → 旧前端硬拉黑复活；首页回调说拉黑 → 撞对外口径');
-    check(/header-menu-patch\.js\?v=24/.test(read('index.html')),
-      '首页脚本内容已变，缓存号 bump 到 v22');
+    check(/header-menu-patch\.js\?v=25/.test(read('index.html')),
+      '首页脚本内容已变，缓存号 bump 到 v25');
     check(/ipNotice/.test(la) && /visitorIp/.test(la) && /个人敏感信息/.test(la)
       && /请求过于频繁将触发短时限流/.test(la) && /请间隔片刻再试/.test(la),
       '安全公告：显示访问 IP + 勿发敏感信息 + 高频只说「触发短时限流、间隔再试」（不谎称封禁）');
@@ -7393,9 +7393,9 @@ section('21c. 首页滑到底部按钮');
         && !/免费额度/.test(read('privacy.html')),
         '§21h-5 对外文案不写「免费」：按钮只留 Cloudflare，无「免费额度/免费开放」',
         '把「免费开放」括号或「免费额度」写回 → 截图里那两处又出现「免费」字样');
-      check(/header-menu-patch\.js\?v=24/.test(read('index.html'))
+      check(/header-menu-patch\.js\?v=25/.test(read('index.html'))
         && !/header-menu-patch\.js\?v=21/.test(read('index.html')),
-        '§21h-5 首页补丁脚本内容已变，缓存号 bump 到 v22',
+        '§21h-5 首页补丁脚本内容已变，缓存号 bump 到 v25',
         '文案/逻辑改了但缓存号没 bump → 老访客浏览器仍读旧弹窗文案');
       // §21h-5a（2026-11-30）：Login GitHub 已登录不再重复跳 OAuth，弹状态窗；
       // 但状态窗必须留「换账号重新登录」出口，否则令牌过期 / 换账号后被锁死。
@@ -16633,8 +16633,8 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
         && /postMessage\(\{ type: 'sxg-login-done', loginBlocked: true \}/.test(hmp88),
         '§88 AI 页弹窗登录探测不通时回传 loginBlocked 并关窗，不停在错误页',
         '弹窗卡在错误页 → opener 永远等不到 postMessage，AI 页一直显示等待登录');
-      check(/header-menu-patch\.js\?v=24/.test(read('index.html')),
-        '§88 index.html 已 bump header-menu-patch.js?v=23（带 ?v= 的脚本必须随内容 bump）',
+      check(/header-menu-patch\.js\?v=25/.test(read('index.html')),
+        '§88 index.html 已 bump header-menu-patch.js?v=25（带 ?v= 的脚本必须随内容 bump）',
         '不 bump → 访客命中 SW 旧缓存，本次修复完全看不到');
     }
 
@@ -16766,6 +16766,61 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
       check(/img-lazy\.js\?v=3/.test(read('index.html')),
         '§92f img-lazy.js 已 bump 到 v=3（带 ?v= 的脚本必须随内容 bump）',
         '不 bump → 访客命中 SW 旧缓存，重试逻辑根本不生效');
+    }
+
+    // §93（2026-12-15 站长硬指令）：随笔门禁登录必须「点按钮 → 新标签页授权」。
+    // 前几版把登录做成 <button> + 探活 + window.location.href 本页跳走，
+    // 「正在复核身份…」还会把按钮藏死；站长点名要的就是点一下开新标签页。
+    {
+      const gate93 = read('notes-owner-gate.js');
+      const hmp93 = read('header-menu-patch.js');
+      const notes93 = read('notes.html');
+      const idx93 = read('index.html');
+      const loginClick93 = (gate93.match(/els\.login\.addEventListener\('click', function \(\) \{[\s\S]*?\n    \}\);/) || [''])[0];
+      const checking93 = (gate93.match(/if \(s === 'checking'\) \{[\s\S]*?\n    \} else if \(s === 'unreachable'\)/) || [''])[0];
+
+      check(/id="gh-login"[^>]*target="_blank"[^>]*rel="opener"/.test(gate93)
+        && !/<button[^>]*id="gh-login"/.test(gate93),
+        '§93a 登录入口是真 <a target="_blank" rel="opener">，不是 JS 本页跳转',
+        '本页跳走 → 随笔页被授权流程带走，正是站长反复纠正的错误行为');
+      check(loginClick93.includes('markLogin()')
+        && !/window\.location\.href|location\.replace|probeWorker\(|preventDefault/.test(loginClick93),
+        '§93b 点击只打标记 + 给反馈；不探活、不 preventDefault、不导航本页',
+        '点击前探活或本页导航 → 点按钮被卡住 / 原页丢失，违背「点击去新标签页」');
+      check(gate93.includes("els.login.hidden = false;\n    if (s === 'checking')")
+        && !/els\.login\.hidden = true/.test(checking93),
+        '§93c 复核中也露出登录按钮，不再用「正在复核身份…」把入口藏死',
+        '复核中藏按钮 → 用户看到转圈却点不到授权，只能干等');
+      check(gate93.includes("addEventListener('storage'")
+        && gate93.includes("e.key === SESSION_KEY || e.key === LOGIN_MARKER")
+        && gate93.includes("e.data.type === 'sxg-notes-login-done'"),
+        '§93d storage / focus / message 三通道回叫复核，新标签页关掉后自动认出新身份',
+        '只靠本页 focus → 回调页没关或焦点没回来时，身份永远停在未确认');
+      check(hmp93.includes("localStorage.getItem('sxg_notes_login_inflight') === '1'")
+        && hmp93.includes("postMessage({ type: 'sxg-notes-login-done' }, SXG_LOGIN_ORIGIN)")
+        && hmp93.includes('window.close()')
+        && !hmp93.includes('maybeReturnHome'),
+        '§93e 回调页认标记、写 sat、通知 opener 后自关，不再依赖首页可见的 maybeReturnHome',
+        '首页没加载门禁脚本 → maybeReturnHome 永远不存在，回跳随笔页从来没发生过');
+      check(/notes-owner-gate\.js\?v=5/.test(notes93) && /header-menu-patch\.js\?v=25/.test(idx93),
+        '§93f notes 门禁 v5 / 首页补丁 v25 两个缓存号都 bump',
+        '不 bump → 老访客命中 SW 旧脚本，修了等于没修');
+
+      const badTarget93 = gate93.replace(
+        '" target="_blank" rel="opener">点此',
+        '" target="_self" rel="opener">点此'
+      );
+      check(badTarget93 !== gate93
+        && !/id="gh-login"[^>]*target="_blank"[^>]*rel="opener"/.test(badTarget93),
+        '§93 故障注入：把 target 改回 _self 后 §93a 判红',
+        '注入后仍全绿 → 断言失效，等于没校验');
+      const badMarker93 = hmp93.replace(
+        "const fromNotesGate = localStorage.getItem('sxg_notes_login_inflight') === '1';",
+        'const fromNotesGate = false;'
+      );
+      check(badMarker93 !== hmp93 && !badMarker93.includes("localStorage.getItem('sxg_notes_login_inflight') === '1'"),
+        '§93 故障注入：拆掉回调页标记判断后 §93e 判红',
+        '注入后仍全绿 → 断言失效，等于没校验');
     }
 
 // ---------- 汇总 ----------

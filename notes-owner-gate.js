@@ -16,34 +16,38 @@
  *   像死了。这里每一次请求都带 8 秒 AbortController 超时；进行中的复核请求用
  *   in-flight Promise 复用（focus / visibilitychange 重复触发不会叠加）；
  *   超时 / 网络异常落 error 状态，面板给「重试」按钮，绝不把按钮卡死在等待态。
- * 探活前置 + 三态清晰（2026-12-15）：
- *   有旧会话令牌进站先探活 Worker（2.5 秒），不通直接落 unreachable「网络不可达」，
- *   不再先发复核空挂 8 秒；面板分清未登录 / 网络不可达 / 已本人三态，网络问题
- *   不被说成身份没通过。
+ * 新标签页授权（2026-12-15 站长明确指令：「点登录按钮，去新标签页授权」）：
+ *   登录入口是真 <a target="_blank" rel="opener">，不是 JS 本页跳转。
+ *   这里刻意保留 opener：回调页要 postMessage 通知本页并自行关窗；
+ *   目标只走我们自己的 Worker → GitHub → 自家首页，回调 origin 仍白名单校验。
+ *   点击时写 localStorage 标记 sxg_notes_login_inflight，新标签页走完 GitHub OAuth
+ *   回到首页、sat 落地后会自动关掉；本页靠 storage / focus / message 三条通道
+ *   收到信号再复核身份。原标签页始终不被导航走，也不会出现「正在复核身份」
+ *   把登录按钮藏死、用户点不到授权入口的情况。
+ *
+ * 探活只用于「进站已有旧令牌」的预览判断（2.5 秒），绝不插在登录点击之前；
+ *   点击登录必须即时开新标签页，网络通不通让新标签页自己呈现。
  *
  * 流程（纯前端编排，密码校验仍在 notes.html 内联脚本里做，本脚本只管 GitHub 这一因子）：
- *   1. 页面加载：读 localStorage 里的 sat，有就先向 Worker 复核当前登录身份；
- *   2. 未登录 / 不是本人 → 面板上「GitHub 身份」一栏显示未确认，提供「用 GitHub 登录」
- *      按钮，跳转 Worker OAuth；回调回首页后再带 sat 落地，再回到本页复核；
+ *   1. 页面加载：读 localStorage 里的 sat，有就向 Worker 复核当前登录身份；
+ *   2. 未登录 / 不是本人 / 复核中 → 登录按钮始终可见，点它在新标签页授权；
  *   3. 已是本人 → 该栏显示「已确认站长本人」，密码通过后才解正文。
  *
  * 与 notes-mobile-guard.js 的关系：
  *   移动端/APP 门禁继续由它负责；本脚本只在 PC 网页解锁面板里加 GitHub 因子，
- *   不拦截、不重定向，不影响 APP 内置版与 owner 隐藏入口的既有放行路径。
+ *   不拦截、不重定向本页，不影响 APP 内置版与 owner 隐藏入口的既有放行路径。
  *
- * 暴露：window.SXGNotesOwnerGate = { getState, isBusy, check, loginUrl, maybeReturnHome }
+ * 暴露：window.SXGNotesOwnerGate = { getState, isBusy, check, loginUrl }
  */
 (function () {
   'use strict';
 
   var WORKER = 'https://shuangxiugou-ai-worker.ovpj01-hk.workers.dev';
   var SESSION_KEY = 'sxg_star_session';      // 与首页回调 / labor-ai 页一致
+  var LOGIN_MARKER = 'sxg_notes_login_inflight'; // 本页发起的新标签页授权标记
+  var SITE_ORIGIN = 'https://dujeongil-galaxy.github.io';
   var OWNER_LOGIN = 'dujeongil-galaxy';
   var VERIFY_TIMEOUT_MS = 8000;             // 单次身份复核超时，避免永久挂起
-  // 回跳地址：登录完成后回到随笔页，保留既有的 owner 隐藏入口参数（若有）。
-  var NOTES_URL = new URL('./notes.html', window.location.href);
-  var params = new URLSearchParams(window.location.search);
-  if (params.get('owner')) NOTES_URL.searchParams.set('owner', params.get('owner'));
 
   var state = {
     // checking 复核中 | owner 本人 | not-owner 非本人 | no-session 未登录 |
@@ -63,10 +67,13 @@
   }
 
   function loginUrl() {
-    // 回跳回 notes.html；Worker OAuth 回调默认投首页，sat 由首页落地写 localStorage，
-    // 这里先把「回随笔页」记进 sessionStorage，首页回调写完令牌后我们再跳回来。
-    try { sessionStorage.setItem('sxg_notes_return', NOTES_URL.href); } catch (e) {}
+    // Worker OAuth 回调固定回首页；sat 写进同源 localStorage 后回调页自动关掉，
+    // 本页收到信号再复核。这里不再写 sessionStorage，也不在本页做任何导航。
     return WORKER + '/auth/github';
+  }
+
+  function markLogin() {
+    try { localStorage.setItem(LOGIN_MARKER, '1'); } catch (e) {}
   }
 
   function verify(sat) {
@@ -175,7 +182,7 @@
         '<span class="gh-gate__label">GitHub 身份</span>' +
         '<span class="gh-gate__status" id="gh-status">正在确认…</span>' +
       '</div>' +
-      '<button type="button" class="gh-gate__btn" id="gh-login" hidden>用 GitHub 登录</button>' +
+      '<a class="gh-gate__btn" id="gh-login" href="' + loginUrl() + '" target="_blank" rel="opener">点此在新标签页用 GitHub 登录</a>' +
       '<p class="gh-gate__hint" id="gh-hint" hidden>仅站长本人账号可进入，其他 GitHub 账号不放行。</p>';
 
     // 插到密码表单之前
@@ -187,32 +194,18 @@
     els.login = el('gh-login');
     els.hint = el('gh-hint');
 
+    // 点击即开新标签页：链接本身带 target="_blank"，这里只打标记 + 给反馈，
+    // 绝不 preventDefault、绝不探活阻塞、绝不把本页导航走（站长 2026-12-15 硬要求）。
     els.login.addEventListener('click', function () {
-      // 先探一次服务端是否可达；被阻断 / 超时则原地提示并留重试，不硬跳 OAuth。
-      // 手动触发一律清掉 60 秒缓存强制重探，避免「重新检测」仍读到旧的不可达结论。
-      clearProbe();
-      els.login.disabled = true;
-      els.login.textContent = '正在检测登录服务…';
-      probeWorker(function (ok) {
-        if (!ok) {
-          state.status = 'unreachable';
-          state.owner = false;
-          render();
-          els.login.disabled = false;
-          return;
-        }
-        // 服务端可达：error / 不可达态先本地复核一次，仍失败就不跳走；其余态直接走 OAuth。
-        if (state.status === 'error' || state.status === 'unreachable') {
-          els.login.textContent = '校验中…';
-          check().then(function (st) {
-            els.login.disabled = false;
-            if (st.status === 'error' || st.status === 'unreachable') { els.login.textContent = '重新检测'; return; }
-            window.location.href = loginUrl();
-          });
-          return;
-        }
-        window.location.href = loginUrl();
-      });
+      markLogin();
+      if (els.status) {
+        els.status.textContent = '已打开新标签页，请完成 GitHub 授权';
+        els.status.className = 'gh-gate__status is-checking';
+      }
+      if (els.hint) {
+        els.hint.hidden = false;
+        els.hint.textContent = '授权完成后回到这个标签页即可；没反应就再点一次上面的按钮。';
+      }
     });
     render();
   }
@@ -222,60 +215,52 @@
     if (!els.status) return;
 
     var s = state.status;
-    if (s === 'checking') {
-      els.status.textContent = '正在复核身份…';
-      els.status.className = 'gh-gate__status is-checking';
-      els.login.hidden = true;
-      els.hint.hidden = true;
-    } else if (s === 'owner') {
+    // 除「已确认本人」外，任何状态都必须露出登录入口——复核中也不能把按钮藏起来，
+    // 否则用户看到「正在复核身份…」却点不到授权，正是站长这次点名要修的毛病。
+    if (s === 'owner') {
       els.status.textContent = '✅ 已确认站长本人（' + (state.username || OWNER_LOGIN) + '）';
       els.status.className = 'gh-gate__status is-owner';
       els.login.hidden = true;
       els.hint.hidden = true;
+      return;
+    }
+
+    els.login.hidden = false;
+    if (s === 'checking') {
+      els.status.textContent = '正在复核身份…（也可直接点下方按钮登录）';
+      els.status.className = 'gh-gate__status is-checking';
+      els.login.textContent = '点此在新标签页用 GitHub 登录';
+      els.hint.hidden = false;
+      els.hint.textContent = '复核卡住也没关系，点按钮直接去新标签页授权即可。';
     } else if (s === 'unreachable') {
-      // 探活前置即判定服务端不可达：摆明是网络到不了登录服务，不是身份没通过。
       els.status.textContent = '登录服务连不上（网络不可达）';
       els.status.className = 'gh-gate__status is-error';
-      els.login.hidden = false;
-      els.login.textContent = '重新检测';
+      els.login.textContent = '点此在新标签页重试授权';
       els.hint.hidden = false;
-      els.hint.textContent = '当前网络到不了登录服务（Cloudflare workers.dev）。请先开启代理 / 换个网络，再点「重新检测」；仅站长本人 GitHub 账号可进入。';
+      els.hint.textContent = '当前网络到不了登录服务（Cloudflare workers.dev）。可先开代理，或点按钮在新标签页里直接试；仅站长本人 GitHub 账号可进入。';
     } else if (s === 'error') {
       els.status.textContent = '网络异常，身份未确认（请重试）';
       els.status.className = 'gh-gate__status is-error';
-      els.login.hidden = false;
-      els.login.textContent = '重试身份校验';
+      els.login.textContent = '点此在新标签页重试授权';
       els.hint.hidden = false;
     } else {
       // no-session / not-owner：未登录或不是本人
       els.status.textContent = '未确认（需站长本人 GitHub 登录）';
       els.status.className = 'gh-gate__status is-not-owner';
-      els.login.hidden = false;
-      els.login.textContent = '用 GitHub 登录';
+      els.login.textContent = '点此在新标签页用 GitHub 登录';
       els.hint.hidden = false;
-    }
-  }
-
-  /* 首页 OAuth 回调落地后，若之前是从随笔页跳走的，跳回随笔页继续门禁。
-   * 首页回调把 sat 写进 localStorage 后，本页（若仍开着）也会在 focus / 回来时复核。 */
-  function maybeReturnHome() {
-    var back = '';
-    try { back = sessionStorage.getItem('sxg_notes_return') || ''; } catch (e) {}
-    if (back && /notes\.html/.test(back)) {
-      try { sessionStorage.removeItem('sxg_notes_return'); } catch (e) {}
-      window.location.href = back;
     }
   }
 
   function init() {
     buildPanel();
     if (!readSession()) {
-      // 无会话令牌：未登录态，直接露登录按钮，不必先探活（点登录时再探服务端）。
+      // 无会话令牌：未登录态，登录按钮直接可见，不做任何探活。
       state.status = 'no-session';
       render();
     } else {
-      // 有旧令牌：先花 2.5 秒探一次 Worker 是否可达。不通就不发身份复核、不空挂 8 秒，
-      // 直接落「网络不可达」，让用户一眼分清是网络到不了、还是身份没通过。
+      // 有旧令牌：进站预览一次 Worker 可达性（2.5 秒），只为把「网络不通」
+      // 和「身份不对」分开说；复查仍走 check()，登录点击绝不受这里影响。
       probeWorker(function (ok) {
         if (!ok) {
           state.status = 'unreachable';
@@ -286,10 +271,18 @@
         check();
       });
     }
+    // 三条回到本页的信号通道：新标签页关掉后的 focus、同时开着的 visibility、
+    // 以及同源 localStorage 变化（回调页写 sat / 清标记的瞬间）。任一触发都复核。
     window.addEventListener('focus', function () { check(); });
-    // 首页回调落地后若被带回（本页作为 opener / 标签页恢复），复核一次身份。
     document.addEventListener('visibilitychange', function () {
       if (!document.hidden) check();
+    });
+    window.addEventListener('storage', function (e) {
+      if (!e || e.key === SESSION_KEY || e.key === LOGIN_MARKER) check();
+    });
+    window.addEventListener('message', function (e) {
+      if (e.origin !== SITE_ORIGIN) return;
+      if (e.data && e.data.type === 'sxg-notes-login-done') check();
     });
   }
 
@@ -303,7 +296,6 @@
     getState: function () { return state; },
     isBusy: function () { return !!inflight; },
     check: check,
-    loginUrl: loginUrl,
-    maybeReturnHome: maybeReturnHome
+    loginUrl: loginUrl
   };
 })();
