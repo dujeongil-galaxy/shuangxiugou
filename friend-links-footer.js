@@ -154,6 +154,78 @@
     // 后续要挂回直接恢复。
   ];
 
+  /* 2026-12-16 站长：「这里也统一吧，不然很乱」——页脚友链改用根仓库那套
+     四分类卡片布局（左侧 sticky 导航 + 右侧 fl-card 网格）。
+     只改渲染，LINKS 条目和 2026-11-29 钉死的顺序都不动；分类映射放在
+     LINKS 之后，且用 text 当键（URL 只在清单里出现一次，§36f 旧域名故障注入才有效）。 */
+  var CATEGORIES = [
+    { id: 'fl-cat-tools', title: '教程 · 工具 · 理财' },
+    { id: 'fl-cat-safety', title: '安全 · 维权 · 应急' },
+    { id: 'fl-cat-society', title: '社会事件 · 公共议题' },
+    { id: 'fl-cat-data', title: '数据 · 观察 · 随笔' },
+  ];
+  var LINK_CAT = {
+    '各行业双休公司': 'fl-cat-data',
+    '中华人民共和国劳动法': 'fl-cat-safety',
+    '中华人民共和国劳动合同法': 'fl-cat-safety',
+    '中华人民共和国劳动合同法实施条例': 'fl-cat-safety',
+    '婚恋数据溯源核查': 'fl-cat-data',
+    '哈韩的一个理由': 'fl-cat-data',
+    '莆田系医院名单查询': 'fl-cat-society',
+    '车企 ETC 费用对比': 'fl-cat-data',
+    '成都地铁16年': 'fl-cat-data',
+    '螃蟹有痛觉吗？': 'fl-cat-data',
+    '日本恶性事件记录': 'fl-cat-society',
+    '隧道火灾怎么逃生': 'fl-cat-safety',
+    '戒网瘾学校之后': 'fl-cat-society',
+    '师生冲突对比': 'fl-cat-society',
+    '隧道 · 九十秒': 'fl-cat-safety',
+    '计算机网络入门教程': 'fl-cat-tools',
+    '骚扰电话怎么投诉才管用': 'fl-cat-safety',
+    '投资理财五个公式笔记': 'fl-cat-tools',
+    '南京 2·23 高层火灾复盘': 'fl-cat-society',
+    '车主年检维权指南': 'fl-cat-safety',
+    '手机被盗应急指南': 'fl-cat-safety',
+    'Visa / Mastercard 多币种余额账本': 'fl-cat-tools',
+    'Android 每日打卡提醒': 'fl-cat-tools',
+    '开源榜': 'fl-cat-tools',
+  };
+
+  // 与根仓库 22 站分类模板同一套 CSS；末尾一条只让本页注入版贴紧外层白卡，
+  // 分类导航 / 卡片 / 响应式规则保持一致。
+  var FL_STYLE = [
+    '#friend-links{max-width:1000px;margin:36px auto 16px;padding-top:22px;border-top:1px solid #e2e8f0}',
+    '#friend-links .fl-head{font-size:12px;letter-spacing:.18em;color:#64748b;margin:0 0 14px;font-weight:600}',
+    '#friend-links .src-btn{display:inline-block;margin:0 0 14px;padding:7px 15px;border:1px solid #059669;border-radius:999px;background:#ecfdf5;color:#047857;font-size:12px;font-weight:600;text-decoration:none;transition:.18s}',
+    '#friend-links .src-btn:hover{background:#d1fae5;transform:translateY(-1px)}',
+    '#friend-links .fl-layout{display:grid;grid-template-columns:186px 1fr;gap:22px;align-items:start}',
+    '#friend-links .fl-nav{position:sticky;top:14px;display:flex;flex-direction:column;gap:6px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px}',
+    '#friend-links .fl-nav b{font-size:11px;letter-spacing:.12em;color:#94a3b8;margin:2px 4px 6px;font-weight:600}',
+    '#friend-links .fl-nav a{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:8px 10px;border-radius:8px;color:#475569;font-size:12px;font-weight:600;text-decoration:none;line-height:1.4;white-space:nowrap;transition:.15s}',
+    '#friend-links .fl-nav a:hover{background:#f1f5f9;color:#0f766e}',
+    '#friend-links .fl-nav a em{font-style:normal;font-size:11px;color:#94a3b8;background:#f8fafc;border-radius:999px;padding:1px 7px}',
+    '#friend-links .fl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}',
+    '#friend-links .fl-cat{grid-column:1/-1;margin:16px 0 2px;padding:8px 12px;background:#f8fafc;border-left:3px solid #0f766e;border-radius:0 8px 8px 0;font-size:13px;font-weight:700;color:#0f766e;scroll-margin-top:14px}',
+    '#friend-links .fl-cat:first-of-type{margin-top:0}',
+    '#friend-links .fl-cat em{font-style:normal;color:#94a3b8;font-size:11px;font-weight:600;margin-left:6px}',
+    '#friend-links .fl-cat:target{background:#ecfdf5;border-left-color:#059669}',
+    '#friend-links .fl-card{display:block;padding:12px 14px;border:1px solid #e2e8f0;border-radius:10px;background:#fff;text-decoration:none;transition:.18s}',
+    '#friend-links .fl-card:hover{border-color:#94a3b8;background:#f8fafc;transform:translateY(-1px)}',
+    '#friend-links .fl-card b{display:block;font-size:13px;font-weight:600;margin-bottom:5px;color:#059669}',
+    '#friend-links .fl-card span{display:block;font-size:11.5px;color:#64748b;line-height:1.6}',
+    '@media(max-width:760px){#friend-links .fl-layout{grid-template-columns:1fr}#friend-links .fl-nav{position:static;flex-direction:row;flex-wrap:wrap;gap:6px}#friend-links .fl-nav b{width:100%;margin:0 0 2px}#friend-links .fl-nav a{padding:6px 10px}}',
+    '@media(max-width:640px){#friend-links .fl-grid{grid-template-columns:1fr}}',
+    '#related-sites-footer #friend-links{max-width:none;margin:0;padding-top:0;border-top:0}',
+  ].join('\n');
+
+  function injectFriendLinkStyle() {
+    if (document.getElementById('friend-links-cards')) return;
+    var style = document.createElement('style');
+    style.id = 'friend-links-cards';
+    style.textContent = FL_STYLE;
+    (document.head || document.documentElement).appendChild(style);
+  }
+
   var FOOTER_ID = 'related-sites-footer';
 
   // 每块内容套一张卡片，边框+圆角+内边距。
@@ -226,34 +298,74 @@
     linksCard.id = 'friend-links';
     linksCard.style.scrollMarginTop = '70px';
     var heading = document.createElement('div');
-    heading.setAttribute('style', 'font-weight:600;color:#334155;margin:0 0 10px;font-size:14px');
+    heading.className = 'fl-head';
     heading.textContent = '友情链接';
     linksCard.appendChild(heading);
 
-    var list = document.createElement('div');
-    LINKS.forEach(function (item) {
-      var line = document.createElement('div');
-      line.setAttribute('style', 'margin:0 0 6px');
+    // 「本站不推本站」：Pages 自己不放进友链网格，源码入口单独作按钮。
+    var srcBtn = document.createElement('a');
+    srcBtn.className = 'src-btn';
+    srcBtn.href = 'https://github.com/dujeongil-galaxy/shuangxiugou';
+    srcBtn.target = '_blank';
+    srcBtn.rel = 'noopener';
+    srcBtn.setAttribute('data-src-btn', '1');
+    srcBtn.textContent = '查看源码 ↗';
+    linksCard.appendChild(srcBtn);
 
-      var a = document.createElement('a');
-      a.href = item.href;
-      a.textContent = item.text;
-      a.setAttribute('style', 'color:#059669;text-decoration:none;font-weight:500');
-      // 站内链接不开新窗口；站外链接加 noopener 防止 tabnabbing
-      if (/^https?:/.test(item.href)) {
-        a.target = '_blank';
-        a.rel = 'noopener noreferrer nofollow';
-      }
-      line.appendChild(a);
+    injectFriendLinkStyle();
 
-      var desc = document.createElement('span');
-      desc.textContent = '—— ' + item.desc;
-      line.appendChild(desc);
+    var layout = document.createElement('div');
+    layout.className = 'fl-layout';
+    var nav = document.createElement('nav');
+    nav.className = 'fl-nav';
+    var navLabel = document.createElement('b');
+    navLabel.textContent = '按主题分类';
+    nav.appendChild(navLabel);
+    var grid = document.createElement('div');
+    grid.className = 'fl-grid';
 
-      list.appendChild(line);
+    CATEGORIES.forEach(function (cat) {
+      var catLinks = LINKS.filter(function (item) { return LINK_CAT[item.text] === cat.id; });
+      if (!catLinks.length) return;
+
+      var navLink = document.createElement('a');
+      navLink.href = '#' + cat.id;
+      navLink.textContent = cat.title;
+      var count = document.createElement('em');
+      count.textContent = String(catLinks.length);
+      navLink.appendChild(count);
+      nav.appendChild(navLink);
+
+      var catHeading = document.createElement('h4');
+      catHeading.className = 'fl-cat';
+      catHeading.id = cat.id;
+      catHeading.appendChild(document.createTextNode(cat.title + ' '));
+      var note = document.createElement('em');
+      note.textContent = catLinks.length + ' 个站点 · 按加入时间从旧到新';
+      catHeading.appendChild(note);
+      grid.appendChild(catHeading);
+
+      catLinks.forEach(function (item) {
+        var card = document.createElement('a');
+        card.className = 'fl-card';
+        card.href = item.href;
+        card.target = '_blank';
+        card.rel = 'noopener noreferrer nofollow';
+        var name = document.createElement('b');
+        name.textContent = item.text;
+        card.appendChild(name);
+        if (item.desc) {
+          var desc = document.createElement('span');
+          desc.textContent = '—— ' + item.desc;
+          card.appendChild(desc);
+        }
+        grid.appendChild(card);
+      });
     });
 
-    linksCard.appendChild(list);
+    layout.appendChild(nav);
+    layout.appendChild(grid);
+    linksCard.appendChild(layout);
     footer.appendChild(linksCard);
 
     /* ----------------------------------------------------------------
