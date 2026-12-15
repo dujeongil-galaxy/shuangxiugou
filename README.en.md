@@ -38,17 +38,7 @@ Open **https://dujeongil-galaxy.github.io/shuangxiugou/**
 
 **[Open the similar-projects navigation page →](https://dujeongil-galaxy.github.io/shuangxiugou/projects.html)**
 
-Searching for "ShuangxiuGo" on GitHub turns up more than a dozen repositories, but **only about half of them actually have a website that opens**.
-The navigation page brings together open-source projects related to "ShuangxiuGo / shuangxiugou / two-day weekend" and
-groups them by online-site availability:
-
-- **Directly accessible online** (5) — open and use immediately, no local deployment needed
-- **Repository lists an address but it fails when tested** (2) — a homepage is listed but the connection times out, so you needn't waste another try
-- **Code-only repository with no site** (5) — you must fork it yourself and deploy according to the README
-
-Site availability was tested one by one (last checked 2026-10-09), not copied from the addresses filled in by the repositories.
-Inclusion does not mean this site recommends or endorses those projects; if you find a broken one, feel free to
-[open an Issue to correct it](https://github.com/dujeongil-galaxy/shuangxiugou/issues/new).
+Searching GitHub for "ShuangxiuGo" turns up over a dozen repositories, but **only about half actually open a site**. The navigation page groups them by availability: **directly accessible online** (5) / **address listed but fails when tested** (2) / **code-only, no site** (5). Availability was tested one by one (last checked 2026-10-09) and is not an endorsement; report broken entries via [Issue](https://github.com/dujeongil-galaxy/shuangxiugou/issues/new).
 
 ---
 
@@ -132,17 +122,7 @@ many of them are silent failures where "**the checks were all green after the ch
 
 **The greatest value of this document: it keeps you from retracing pitfalls that have already been stepped in.**
 
-The five categories where you are most likely to get hit:
-
-| Category | One-sentence summary |
-|---|---|
-| **Silent failures** | Syntax is correct, checks are green, but the feature doesn't work. Using copy text as a selector, duplicate CSS selectors, `:has()` not taking effect on real devices, `existsSync(URL)` silently returning false, `202 Accepted` but 0 items submitted, React reusing DOM nodes causing injected content to land on a different card |
-| **Changes that don't take effect** | Data split across two places, a non-deployment copy in the root directory, forgetting to increment `?v=N`, CSS reference order reversed, wrong GitHub issue template format chosen |
-| **Pitfalls in the verification script itself** | Regex matching comments causing false positives, check scope narrower than the risk surface, using positional judgment to find the wrong baseline, error messages stating the opposite |
-| **Layout calculations** | Calculating the width of a single item but not the total, `flex` three-value semantics, a fixed container height as a hidden pitfall, responsive behavior must be verified by range |
-| **Data verification** | "439 companies" actually 92 entries (placeholders), 8 "similar projects" that are actually clones of the same upstream, the other side replying "Done" but not actually mounting anything |
-
-**If you read only one section, read "I. Silent failures" and "VII. Pre-change checklist" at the end of the document.**
+The five most common categories: silent failures, changes that don't take effect, pitfalls in the verification script itself, layout calculations, and data verification. Full symptoms, causes and fixes are in [`PITFALLS.md`](./PITFALLS.md). **If you read only one section, read "I. Silent failures" and "VII. Pre-change checklist" at the end of the document.**
 
 ---
 
