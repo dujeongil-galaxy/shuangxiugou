@@ -110,7 +110,7 @@ const noBadParams = (s) => BAD_PARAMS.every((p) => s.indexOf(p) === -1);
     ...html.matchAll(/<link[^>]*\bas="script"[^>]*\bhref="([^"]+)"/g),
   ].map((m) => m[1]);
   for (const srcPath of [...new Set(order)]) {
-    const clean = srcPath.split('?')[0];
+    const clean = srcPath.split('?')[0].replace('https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/', '').replace('https://cdn.jsdmirror.com/gh/dujeongil-galaxy/shuangxiugou@main/', '');
     if (clean.startsWith('http')) continue;
     const file = path.join(ROOT, clean);
     if (!fs.existsSync(file)) continue;

@@ -91,7 +91,7 @@ const html = read('index.html');
   ].map((m) => m[1]);
   const uniq = [...new Set(order)];
   for (const srcPath of uniq) {
-    const clean = srcPath.split('?')[0];
+    const clean = srcPath.split('?')[0].replace('https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/', '').replace('https://cdn.jsdmirror.com/gh/dujeongil-galaxy/shuangxiugou@main/', '');
     if (clean.startsWith('http')) continue;
     const file = path.join(ROOT, clean);
     if (!fs.existsSync(file)) continue;

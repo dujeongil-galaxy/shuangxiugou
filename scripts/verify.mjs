@@ -16823,6 +16823,65 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
         '注入后仍全绿 → 断言失效，等于没校验');
     }
 
+    // §94（2026-12-15 站长截图 CI 爆红）：首页 bundle / preload 自 12-13（ccd1f99f）
+    // 起改走 jsDelivr CDN，但一批「真渲染整页」的 jsdom 测试脚本里写的是
+    //   const clean = src.split('?')[0];
+    //   if (clean.startsWith('http')) continue;   // 或 path.join(ROOT, clean) 不存在即跳过
+    // 见 http 就跳过 = React bundle 从未在这些测试里执行，#root 只剩首屏占位，
+    // 依赖真实 DOM 的断言全挂（搜索框 / D·U 评级按钮 / 自定义卡 / 说明框…），
+    // CI「拼音搜索测试」job 从 #947 起连续判红。修法：测试脚本把本站 CDN
+    // 前缀剥回仓库相对路径再 eval，绝不能见 http 就 continue。
+    {
+      // 受 CDN 影响的测试脚本：每个都必须含剥离本站 CDN 前缀的逻辑。
+      // 只列「真渲染整页、靠 eval bundle 拿到 DOM」的脚本；静态断言类
+      //（test-ant-afu-ad / test-adslot-redesign）不走 bundle，另由 §94d 等覆盖。
+      const needMap = [
+        'test-render-page.cjs', 'test-alternatives.cjs', 'test-gf-search.cjs',
+        'test-apple-note.cjs', 'test-starbucks-note.cjs', 'test-stat-filter.cjs',
+        'test-empty-state-sync.cjs', 'test-molina-card.cjs', 'test-meituan-note.cjs',
+        'test-ctrip-note.cjs', 'test-luxiyi-alt.cjs', 'test-luxiyi-logo.cjs',
+        'test-block-numeric-search.cjs', 'test-employee-report.cjs', 'test-etc-fee-note.cjs',
+      ];
+      const jsdPrefix = 'cdn.jsdelivr' + '.net/gh/dujeongil-' + 'galaxy/shuangxiugou@main/';
+      const jsdmPrefix = 'cdn.jsdmirror' + '.com/gh/dujeongil-' + 'galaxy/shuangxiugou@main/';
+      let mappedCount = 0;
+      for (const f of needMap) {
+        const body = read('scripts/' + f);
+        if (body.includes(jsdPrefix) || body.includes(jsdPrefix.replace('cdn.jsdelivr.net', 'cdn.jsdmirror.com'))
+          || body.includes('CDN_PREFIXES') || body.includes('toLocal')) mappedCount++;
+      }
+      check(mappedCount === needMap.length,
+        '§94a 受 CDN 影响的真渲染测试脚本都已把本站 CDN 路径剥回本地再 eval',
+        `映射 ${mappedCount}/${needMap.length}；漏掉的脚本见 http 就 continue → bundle 从不执行 → 整页断言全挂`);
+
+      const render94 = read('scripts/test-render-page.cjs');
+      check(/evaluated\.some\(\(s\) => \/assets\\\/index-/.test(render94)
+        && /压缩 bundle 已映射到本地并真正执行/.test(render94),
+        '§94b 整页渲染测试显式断言「压缩 bundle 已映射到本地并执行」',
+        '没有这条 → bundle 被静默跳过也能全绿，白屏回归没人拦');
+
+      const mobile94 = read('scripts/test-adslot-mobile.cjs');
+      check(mobile94.includes('cdnPreload') && mobile94.includes('localPreload')
+        && /idx\.indexOf\(cdnPreload\)/.test(mobile94),
+        '§94c 手机广告位 preload 断言兼容 CDN 绝对路径（不再只认 ./assets/）',
+        '首页 preload 已走 CDN，断言写死相对路径 → 必然判红');
+
+      // 故障注入：把映射逻辑从渲染测试里拆掉后，§94b 应判红
+      const badRender94 = render94.replace(/压缩 bundle 已映射到本地并真正执行/g, 'bundle check disabled');
+      check(badRender94 !== render94
+        && !/压缩 bundle 已映射到本地并真正执行/.test(badRender94),
+        '§94 故障注入：拆掉 bundle 映射断言后 §94b 判红',
+        '注入后仍全绿 → 断言失效，等于没校验');
+
+      // 6d146f00（12-13 BGM 改动）把 afuAd=2 开关块连同 BGM 一起替换掉了，
+      // 注释 / CSS / 测试都还在，属误删。恢复后 test-ant-afu-ad 判绿。
+      const idx94 = read('index.html');
+      check(/afuAd=2/.test(idx94) && /classList\.add\('sxg-afu-ad-v2'\)/.test(idx94)
+        && /liangpei-ad-v2\.css\?v=2/.test(idx94),
+        '§94d 首页 ?afuAd=2 B 版开关块仍在（12-13 误删已恢复）',
+        '再被覆盖删除 → 手机 B 版开关失效，test-ant-afu-ad 判红');
+    }
+
 // ---------- 汇总 ----------
 console.log('\n' + '='.repeat(60));
 if (QUIET === false) {

@@ -48,9 +48,14 @@ function check(label, cond, extra) {
       && main[0].size >= 38 && Math.min(...main.map((t) => t.size)) >= 14, main);
     check(f + ' 脚本里有对应 *_MOBILE 常量',
       src.indexOf("var " + name + " = './" + f + "?v=" + ver + "'") !== -1);
+    // 首页 preload 已于 2026-12-13 改走 jsDelivr CDN（ccd1f99f），
+    // 这里同时接受本地相对路径与 CDN 绝对路径，任一命中即算通过。
+    const localPreload = '<link rel="preload" as="image" href="./' + f +
+      '?v=' + ver + '" media="(max-width:480px)" />';
+    const cdnPreload = '<link rel="preload" as="image" href="https://cdn.jsdelivr.net/gh/' +
+      'dujeongil-galaxy/shuangxiugou@main/' + f + '?v=' + ver + '" media="(max-width:480px)" />';
     check(f + ' 首页带 media 预热且 ?v 一致',
-      idx.indexOf('<link rel="preload" as="image" href="./' + f +
-        '?v=' + ver + '" media="(max-width:480px)" />') !== -1);
+      idx.indexOf(localPreload) !== -1 || idx.indexOf(cdnPreload) !== -1);
   }
 
   // 站长 2026-11-11 00:46「第一张也不要和第二张广告使用同一种风格」：

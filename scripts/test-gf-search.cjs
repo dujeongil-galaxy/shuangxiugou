@@ -41,7 +41,7 @@ if (!window.requestAnimationFrame) {
 window.HTMLElement.prototype.scrollIntoView = window.HTMLElement.prototype.scrollIntoView || function () {};
 
 for (const m of html.matchAll(/<script[^>]*\bsrc="([^"]+)"/g)) {
-  const clean = m[1].split('?')[0];
+  const clean = m[1].split('?')[0].replace('https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/', '').replace('https://cdn.jsdmirror.com/gh/dujeongil-galaxy/shuangxiugou@main/', '');
   if (!fs.existsSync(path.join(ROOT, clean))) continue;
   try { window.eval(read(clean)); } catch (e) { /* 脚手架限制：个别脚本依赖真实浏览器 API */ }
 }

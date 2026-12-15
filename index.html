@@ -145,7 +145,21 @@
     <link rel="stylesheet" href="./liangpei-ad.css?v=24">
     <!-- 2026-12-05 手机端 B 版对比开关：默认 A 版不动；加 ?afuAd=2 才加载渐变胶囊卡 + 底部抽屉。
          只影响手机端视觉，DOM / 文案 / 点击逻辑与 A 版完全一致，仍只弹菜单不跳转。 -->
-    
+    <script>
+      (function () {
+        try {
+          if (/[?&]afuAd=2(?:&|$)/.test(window.location.search)) {
+            document.documentElement.classList.add('sxg-afu-ad-v2');
+            var link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = './liangpei-ad-v2.css?v=2';
+            document.head.appendChild(link);
+          }
+        } catch (e) {
+          if (typeof console !== 'undefined' && console.warn) console.warn('[afuAd] B 版开关加载失败，已回退 A 版', e);
+        }
+      })();
+    </script>
     <!-- 首页视频推荐弹窗（改完请把 ?v=N 的 N +1 防缓存） -->
     <link rel="stylesheet" href="./douyin-prompt.css?v=29">
     <!-- 移动端排版修复（须在主 CSS 之后：靠覆盖生效；改完请把 ?v=N 的 N +1） -->
@@ -11285,5 +11299,5 @@
 
 
 
-<span id="site-version" hidden><span class="notice-ver">当前版本号 efced39</span></span>
+<span id="site-version" hidden><span class="notice-ver">当前版本号 0b8288e</span></span>
 

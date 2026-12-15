@@ -50,7 +50,7 @@ if (!window.requestAnimationFrame) {
 // 点四格时抛 TypeError 打断 click 回调（此前测试一直冻结跑不到这步）。
 window.HTMLElement.prototype.scrollIntoView = window.HTMLElement.prototype.scrollIntoView || function () {};
 for (const m of html.matchAll(/<script[^>]*\bsrc="([^"]+)"/g)) {
-  const clean = m[1].split('?')[0];
+  const clean = m[1].split('?')[0].replace('https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/', '').replace('https://cdn.jsdmirror.com/gh/dujeongil-galaxy/shuangxiugou@main/', '');
   const file = path.join(ROOT, clean);
   if (!fs.existsSync(file)) continue;
   try { window.eval(read(clean)); } catch (e) { /* 脚手架限制 */ }

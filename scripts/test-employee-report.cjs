@@ -73,7 +73,7 @@ if (!window.requestAnimationFrame) {
   window.cancelAnimationFrame = (h) => window.clearTimeout(h);
 }
 for (const m of indexHtml.matchAll(/<script[^>]*\bsrc="([^"]+)"/g)) {
-  const clean = m[1].split('?')[0];
+  const clean = m[1].split('?')[0].replace('https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/', '').replace('https://cdn.jsdmirror.com/gh/dujeongil-galaxy/shuangxiugou@main/', '');
   const file = path.join(ROOT, clean);
   if (!fs.existsSync(file)) continue;
   try { window.eval(read(clean)); } catch (e) { /* 脚手架限制，忽略 */ }

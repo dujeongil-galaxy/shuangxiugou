@@ -69,18 +69,36 @@ const html = read('index.html');
   const bundleFile = uniq.find((s) => /assets\/index-YthXZ9eP\.js/.test(s));
   check('index.html 引用了压缩 bundle', !!bundleFile);
 
+  // 首页 bundle 已改走 jsDelivr CDN（源站 / 镜像三级回退那条链路），
+  // 以前这里见 http 就 continue，等于整段 React 从没在这个测试里跑过：
+  // #root 只剩首屏 loading 占位，body 里能搜到「宏碁」全靠 noscript 兜底，
+  // 搜索框（真 React 渲染出来的）永远查不到，CI 从 #926 起一路爆红。
+  // CDN 路径就是仓库相对路径，先剥掉前缀再当本地文件 eval，别再静默跳过。
+  const CDN_PREFIXES = [
+    'https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/',
+    'https://cdn.jsdmirror.com/gh/dujeongil-galaxy/shuangxiugou@main/',
+  ];
+  const toLocal = (clean) => {
+    for (const p of CDN_PREFIXES) if (clean.startsWith(p)) return clean.slice(p.length);
+    return clean;
+  };
+  const evaluated = [];
   for (const src of uniq) {
-    const clean = src.split('?')[0];
+    const clean = toLocal(src.split('?')[0]);
     if (clean.startsWith('http')) continue;
     const file = path.join(ROOT, clean);
     if (!fs.existsSync(file)) { console.log('  (跳过，不存在)', clean); continue; }
     try {
       window.eval(read(clean));
+      evaluated.push(clean);
     } catch (e) {
       // React 等需要浏览器 API，脚本级抛错记录下来但不中断校验
       errors.push('eval ' + clean + ': ' + e.message);
     }
   }
+  check('压缩 bundle 已映射到本地并真正执行',
+    evaluated.some((s) => /assets\/index-YthXZ9eP\.js/.test(s)),
+    evaluated.filter((s) => /assets\/index-/.test(s)));
 
   await new Promise((r) => setTimeout(r, 800));
 
