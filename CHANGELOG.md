@@ -1,3 +1,9 @@
+### style(ad)：广告位按截图对齐与长条化（2026-12-15 · 提交 `2e229f6`）
+
+- 现象：桌面蚂蚁阿福卡顶写死 `top:148px`，压住黄色政策条（真机实测政策条底边 161.09px）；网易云邀请横幅是 420px 小卡片，站长要求改成底部长条。
+- 改法：桌面卡顶改 `var(--sxg-afu-top,161px)` 兜底，JS 读 `#sxg-policy-notice` 的 `getBoundingClientRect().bottom` 写内联 top（政策条异步插入，有限轮询 + unref；窄屏清空 top 交回吸底条）。网易云横幅改 1100px 通栏、横向 flex（文字左、按钮右），小屏留边距并避开吸底广告；过期撤链与口令逻辑不变。缓存号：liangpei CSS v25 / JS v23，netease v2。
+- 验证：verify 新增 §70b-2 / §96j / §96k（含故障注入），全量 2929 项全绿；test-ant-afu-ad 53、test-ad-logo 27、test-lp-modal 23、test-adslot-mobile 42 全过。无头浏览器实测卡顶 161px 对政策条底 161.09px；长条 1100px 与政策条同宽、底部留 8px；手机端长条与吸底广告留 6px 间隙。
+
 ### docs(readme)：四语 README 精简，给行数上限留出余量（2026-12-15 · 提交 `f768cea`）
 
 - 背景：改动必须记账；README 过长按仓库规则精简。中文 README 此前 494 行，逼近 `verify.mjs` §23k 的 500 行上限。
