@@ -10965,7 +10965,7 @@
   <!-- 2026-12-15 网易云音乐黑胶会员邀请 · 底部通栏长条（独立脚本，不碰公益广告位/蚂蚁阿福）。
        活动信息集中在脚本 CONFIG；2027-01-01 00:00（+0800）自动失效，到点撤链接与口令、
        点击提示等待站长替换。换活动只改 CONFIG + 把这里 ?v=N 加 1。 -->
-  <script defer src="./netease-vip-banner.js?v=2"></script>
+  <script defer src="./netease-vip-banner.js?v=4"></script>
   <!-- 公益提醒弹窗脚本：2026-12-07 站长指令永久取消弹窗，脚本本体保留以便回退；
        两篇文章正文经 window.SXG_PUBLIC_NOTICE_ARTICLES 交给卡片备注栏补丁渲染。 -->
   <script defer src="./douyin-prompt.js?v=41"></script>
@@ -11279,7 +11279,7 @@
       btn.setAttribute('aria-label','BGM');
       btn.textContent='\uD83D\uDD07';
       var st=btn.style;
-      st.position='fixed';st.left='10px';st.bottom='calc(78px + env(safe-area-inset-bottom))';
+      st.position='fixed';st.left='10px';st.bottom='calc(max(78px, var(--sxg-vip-banner-lift, 0px)) + env(safe-area-inset-bottom))';
       st.width='48px';st.height='48px';st.borderRadius='50%';st.border='1px solid #99d6cc';
       st.background='#ffffff';st.fontSize='20px';st.lineHeight='1';
       st.zIndex='2147483000';st.padding='0';st.touchAction='manipulation';

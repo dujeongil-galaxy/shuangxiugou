@@ -38,8 +38,31 @@
   var DEADLINE = Date.parse(CONFIG.expireAt);
   var STYLE_ID = 'sxg-netease-vip-banner-style';
   var ROOT_ID = 'sxg-netease-vip-banner';
+  var LIFT_VAR = '--sxg-vip-banner-lift';
   var banner = null;   // 当前横幅节点（重渲染时替换）
   var toastTimer = null;
+  var lastLift = null; // 防 MutationObserver 自激：值没变就不再写 style
+
+  /* 手机端 BGM 悬浮球（#sxg-bgm-btn）固定左下角，旧版 bottom 写死 78px，
+     长条横幅上线后正好压在横幅左半边（站长 2026-12-15 截图）。
+     这里按横幅真实顶边发布「离视口底部的距离 + 10px 呼吸位」，
+     BGM 用 max(78px, var(--sxg-vip-banner-lift)) 自动上移；
+     横幅关闭、过期重画、窗口缩放都会重算，不留死像素。 */
+  function syncLift() {
+    var lift = 0;
+    var el = document.getElementById(ROOT_ID);
+    if (el && el.getBoundingClientRect) {
+      var rect = el.getBoundingClientRect();
+      if (rect.height > 0 && rect.top < window.innerHeight && rect.bottom > 0) {
+        lift = Math.max(0, Math.round(window.innerHeight - rect.top + 10));
+      }
+    }
+    var px = lift + 'px';
+    if (px !== lastLift) {
+      lastLift = px;
+      document.documentElement.style.setProperty(LIFT_VAR, px);
+    }
+  }
 
   /* 过期判定：时间是唯一判据，不依赖任何缓存或 localStorage——
      跨过 0 点后即使页面一直开着，定时器也会触发重渲染（见 init）。 */
@@ -163,6 +186,7 @@
     close.textContent = '\u00d7';
     close.addEventListener('click', function () {
       if (root.parentNode) root.parentNode.removeChild(root);
+      syncLift(); // 横幅关掉后 BGM 立刻回到 78px 基准位
     });
     root.appendChild(close);
 
@@ -230,12 +254,29 @@
     if (old && old.parentNode) old.parentNode.removeChild(old);
     banner = build();
     document.body.appendChild(banner);
+    syncLift();
   }
 
   function init() {
     if (!document.body) return;
     injectStyle();
     render();
+    // 字体/文案晚到会改变横幅高度，下一帧再校一次；rAF 在 Node 测试里降级为 setTimeout。
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(syncLift);
+    else {
+      var rafTimer = setTimeout(syncLift, 0);
+      if (rafTimer && typeof rafTimer.unref === 'function') rafTimer.unref();
+    }
+    window.addEventListener('resize', syncLift);
+    window.addEventListener('load', syncLift);
+
+    /* liangpei-ad.js 晚于本脚本写 --sxg-bar-h，横幅会被整条上移；
+       只靠 render/load 时算一次会拿到旧位置（本机 CDP 实测 BGM 仍压住横幅）。
+       监听根元素 style 变化即可跟随广告占位，lastLift 去重防自激。 */
+    if (typeof MutationObserver === 'function') {
+      var liftObserver = new MutationObserver(syncLift);
+      liftObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+    }
 
     // 页面一直开着跨过 0 点：每分钟校一次，到期自动重渲染成过期态
     //（链接/口令从 DOM 撤掉）。分钟级足够，且不会用超长 setTimeout 挂住测试进程。

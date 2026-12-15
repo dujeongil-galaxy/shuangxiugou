@@ -16967,8 +16967,8 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
       const idx96 = read('index.html');
 
       // ① 独立脚本挂载且 bump 缓存号（不动公益广告位 / 蚂蚁阿福位）
-      check(/<script defer src="\.\/netease-vip-banner\.js\?v=2"><\/script>/.test(idx96),
-        '§96a 首页挂载网易云邀请横幅脚本 v2（长条版）',
+      check(/<script defer src="\.\/netease-vip-banner\.js\?v=4"><\/script>/.test(idx96),
+        '§96a 首页挂载网易云邀请横幅脚本 v4（长条版 + BGM 动态避让）',
         '不挂载 → 横幅根本不出现；不 bump → 老访客命中 SW 旧缓存');
       check(/expireAt:\s*'2027-01-01T00:00:00\+08:00'/.test(nb96),
         '§96b 截止时间为北京时间 2027-01-01 00:00（+0800，绝对时区）',
@@ -17033,6 +17033,41 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
       const bad96 = nb96.replace('2027-01-01T00:00:00+08:00', '2020-01-01T00:00:00+08:00');
       check(bad96 !== nb96 && /expireAt:\s*'2020-01-01T00:00:00\+08:00'/.test(bad96),
         '§96 故障注入：把截止时间改到过去后 §96b 应判红',
+        '注入后仍全绿 → 断言失效，等于没校验');
+    }
+
+    // §97（2026-12-15 站长截图「手机端 BGM 遮挡了底部广告」）：
+    //    横幅按真实顶边发布 lift 变量，BGM 悬浮球动态上移，关闭/缩放自动复位。
+    {
+      const idx97 = read('index.html');
+      const nb97 = read('netease-vip-banner.js');
+
+      check(/var LIFT_VAR = '--sxg-vip-banner-lift'/.test(nb97)
+          && /document\.documentElement\.style\.setProperty\(LIFT_VAR, px\)/.test(nb97),
+        '§97a 横幅脚本发布 --sxg-vip-banner-lift，供左下 BGM 避让',
+        '不发布变量 → BGM 只能写死像素，文案换行/换机就再次遮挡');
+      check(/window\.innerHeight - rect\.top \+ 10/.test(nb97)
+          && /rect\.height > 0 && rect\.top < window\.innerHeight && rect\.bottom > 0/.test(nb97),
+        '§97b lift 由横幅真实顶边计算并留 10px 呼吸位',
+        '用固定高度估算 → 多一行文案就压住，或者 BGM 飞得过高');
+      check(/syncLift\(\); \/\/ 横幅关掉后 BGM 立刻回到 78px 基准位/.test(nb97)
+          && /window\.addEventListener\('resize', syncLift\)/.test(nb97)
+          && /window\.addEventListener\('load', syncLift\)/.test(nb97)
+          && /MutationObserver/.test(nb97)
+          && /attributeFilter: \['style'\]/.test(nb97)
+          && /var lastLift = null/.test(nb97),
+        '§97c 关闭横幅 / 缩放 / 广告占位变化都会重算 lift，且防观察者自激',
+        '只算一次 → liangpei-ad 晚写 bar-h 后 BGM 仍压住横幅；无去重 → MutationObserver 死循环');
+      check(/st\.bottom='calc\(max\(78px, var\(--sxg-vip-banner-lift, 0px\)\) \+ env\(safe-area-inset-bottom\)\)'/.test(idx97),
+        '§97d BGM bottom 取 max(78px, lift)，横幅在时上移、不在时回原位',
+        '写死 78px → 长条横幅上线必挡；只写 lift → 横幅关闭后 BGM 悬空');
+      check(/banner = build\(\);\s*document\.body\.appendChild\(banner\);\s*syncLift\(\);/.test(nb97),
+        '§97e 每次渲染（含跨零点过期重画）后立即同步 lift',
+        '过期重画高度变了不重算 → BGM 与新横幅错位');
+
+      const bad97 = nb97.replace("var LIFT_VAR = '--sxg-vip-banner-lift'", "var LIFT_VAR = '--sxg-vip-banner-lift-disabled'");
+      check(bad97 !== nb97 && !/var LIFT_VAR = '--sxg-vip-banner-lift'/.test(bad97),
+        '§97 故障注入：把 lift 变量名改坏后 §97a 应判红',
         '注入后仍全绿 → 断言失效，等于没校验');
     }
 
