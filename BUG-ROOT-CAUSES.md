@@ -9,6 +9,13 @@
 
 ---
 
+### 近期 bug 根因（fix）：AI 页模型档位下拉展开后遮住快捷问题按钮（2026-12-16 · 提交 `e2c3a112`）
+
+- **现象**：站长截图 `labor-ai.html` —— 点开「模型档位」原生 `<select>`，下拉列表覆盖下方「违法辞退 / 查公司双休」等快捷问题按钮和「说说你遇到的情况…」提示文字，用户看不到也点不到。
+- **根因**：档位选择器是原生 `<select>`，浏览器弹层按定义浮在文档流之上；`modelPick` 又放在 `chips` 正上方，展开后必然压住交互区。原生弹层不能用 z-index / overflow 可靠约束，只能改交互形态。
+- **修法**：`renderModelPick()` 改内联 `.tier-btn` 按钮——六档全量平铺，未解锁 `disabled` + 虚线灰显并标 `Star N 天解锁`，当前档 `aria-pressed=true` 主色高亮；点按钮仍写回 `MODEL_TIER_KEY` 并 `renderRoute()`。Worker 白名单与 0/1/3/7/15/30 天分级零改动；CSS flex 换行、解锁提示独占一行。
+- **验证**：verify §21h-17 措辞同步，新增 §98a–d + 故障注入，全量 2940 项全绿；1080×674 无头 Edge 实测下拉数 0 / 按钮 6 / 未解锁 5 / 选中 1，档位区底边 467px < 快捷问题顶边 519px，零遮挡。
+
 ### 近期 bug 根因（fix）：手机端 BGM 压住网易云底部通栏横幅（2026-12-15 · 提交 `5a67311`）
 
 - **现象**：站长真机截图（390×844）显示左下 BGM 悬浮球压在网易云底部横幅左半边；BGM 旧样式 `bottom:calc(78px + env(safe-area-inset-bottom))` 写死，长条横幅上线后必挡。
@@ -101,8 +108,11 @@
 ### 近期 bug 根因：jsDelivr 迁移剥离缓存号与浅克隆丢历史导致全站判红（2026-12-14 · 提交 `be6cc44`）
 
 - **现象**：push 后 verify 全站判红 575 项，GitHub 邮件轰炸；其中 553 项为「文档引用了不存在的提交」，另有挂载类断言（ai-link / nav-menu / 蚂蚁阿福 / share-modal 等）集体误报缺失。
-- **根因**：① 迁移脚本把 ./xxx.js?v=N 改写成 jsDelivr 绝对地址时剥掉了 ?v= 缓存号，而 verify 数百条断言按相对路径+缓存号书写；② 断言读取用的是未归一化的 eadFileSync，看不到 CDN 前缀；③ 本地仓库是浅克隆（47 个提交），多次 pull --rebase 后浅边界移动，CHANGELOG 引用的历史提交对象被清掉，git cat-file 全部 MISS。
-- **修法**：verify 的 ead() 统一归一化 jsDelivr 前缀回 ./；HTML 直接读改走 ead()；从 git 历史找回全部 ?v= 缓存号回填；git fetch --unshallow 补全 1742 个提交的历史；liangpei 活跃引用修正为 v24/v22（注释保留 v18/v17）；nav-menu bump 到 v=14；APP assets 产物缺失时 verify 自动跑生成器。
+- **根因**：① 迁移脚本把 ./xxx.js?v=N 改写成 jsDelivr 绝对地址时剥掉了 ?v= 缓存号，而 verify 数百条断言按相对路径+缓存号书写；② 断言读取用的是未归一化的 
+eadFileSync，看不到 CDN 前缀；③ 本地仓库是浅克隆（47 个提交），多次 pull --rebase 后浅边界移动，CHANGELOG 引用的历史提交对象被清掉，git cat-file 全部 MISS。
+- **修法**：verify 的 
+ead() 统一归一化 jsDelivr 前缀回 ./；HTML 直接读改走 
+ead()；从 git 历史找回全部 ?v= 缓存号回填；git fetch --unshallow 补全 1742 个提交的历史；liangpei 活跃引用修正为 v24/v22（注释保留 v18/v17）；nav-menu bump 到 v=14；APP assets 产物缺失时 verify 自动跑生成器。
 - **验证**：verify 全量 2859 项通过、0 错误（本条目对应提交为记账提交，哈希见最近更新.md 顶部）。
 #### 近期 bug 根因（fix）：真机提示「授权未通过或已失效」无法分辨旧包被禁与授权失败（2026-12-13 · 提交 `749fad52` · 18:17:00 +0800）
 
