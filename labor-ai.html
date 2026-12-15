@@ -138,9 +138,18 @@ footer{text-align:center;font-size:11px;color:#98a1b2;padding:10px 12px 16px;fle
 .vpn-promo a{color:#0F766E;font-weight:600;text-decoration:underline;white-space:nowrap}
 .model-line{font-size:11px;line-height:1.55;color:var(--sub);text-align:center;padding:0 16px 5px;flex:0 0 auto}
 .model-line b{color:var(--brand);font-weight:600}
-.model-pick{font-size:11px;color:var(--sub);text-align:center;padding:0 16px 6px;flex:0 0 auto}
-.model-pick select{font-family:inherit;font-size:11px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:8px;padding:3px 8px;max-width:min(92vw,320px)}
-.model-pick .lock-tip{color:var(--warn-ink)}
+/* 2026-12-15：原生 <select> 展开会盖住下方快捷问题按钮（站长截图），
+   改内联档位按钮——不弹层、不遮挡，六档状态在页面上直接可见。 */
+.model-pick{font-size:11px;color:var(--sub);text-align:center;padding:0 16px 6px;flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px}
+.model-pick .pick-label{color:var(--sub);margin-right:2px}
+.model-pick .tier-btn{
+  font-family:inherit;font-size:11px;line-height:1.4;color:var(--sub);background:#fff;
+  border:1px solid var(--line);border-radius:14px;padding:3px 9px;cursor:pointer;transition:.15s
+}
+.model-pick .tier-btn[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+.model-pick .tier-btn:not(:disabled):hover{border-color:var(--brand);background:#f7f9fd}
+.model-pick .tier-btn:disabled{opacity:.55;cursor:not-allowed;border-style:dashed}
+.model-pick .lock-tip{color:var(--warn-ink);flex-basis:100%;text-align:center}
 .ip-notice{
   background:#f4f7fc;border-bottom:1px solid var(--line);color:var(--sub);
   font-size:11.5px;line-height:1.6;text-align:center;padding:7px 14px;flex:0 0 auto
@@ -574,33 +583,36 @@ function currentModelLabel(){
   var tiers = MODEL_TIERS[currentRoute] || MODEL_TIERS.cf;
   return tiers[Math.min(currentModelTier(), tiers.length - 1)].label;
 }
-/* 模型下拉：只列出已解锁档位；未解锁的显示天数门槛，选不了。
+/* 模型档位按钮（2026-12-15）：原生 <select> 展开时盖住下方快捷问题按钮，
+   改为内联按钮，六档都直接可见；未解锁的 disabled + Star 天数，不再有弹层。
    restore 后若 saved 档位已超过 max，currentModelTier 会自动收回，这里同步写回。 */
 function renderModelPick(){
   if (!modelPick) return;
   var max = maxModelTier();
   var cur = currentModelTier();
   try { localStorage.setItem(MODEL_TIER_KEY, String(cur)); } catch(e){}
-  var html = '<label for="modelSel">模型档位</label> <select id="modelSel">';
+  var html = '<span class="pick-label">模型档位</span>';
   for (var i = 0; i < MODEL_DAYS.length; i++){
     var unlocked = i <= max;
-    var sel = i === cur ? ' selected' : '';
     var tag = MODEL_TIERS[currentRoute][i].label.replace('（Cloudflare Workers AI）', '');
-    html += '<option value="' + i + '"' + sel + (unlocked ? '' : ' disabled')
-      + '>' + tag + (unlocked ? '' : ' · Star ' + MODEL_DAYS[i] + ' 天解锁') + '</option>';
+    html += '<button type="button" class="tier-btn" data-tier="' + i + '"'
+      + ' aria-pressed="' + (i === cur ? 'true' : 'false') + '"'
+      + (unlocked ? '' : ' disabled title="Star ' + MODEL_DAYS[i] + ' 天解锁"')
+      + '>' + tag + (unlocked ? '' : ' · Star ' + MODEL_DAYS[i] + ' 天解锁') + '</button>';
   }
-  html += '</select>';
   if (max === 0){
     html += ' <span class="lock-tip">登录并 Star 仓库，点亮越久解锁越多模型</span>';
   }
   modelPick.innerHTML = html;
-  var sel = document.getElementById('modelSel');
-  if (sel) sel.addEventListener('change', function(){
-    var v = parseInt(this.value, 10) || 0;
-    if (v < 0 || v > maxModelTier()) { renderModelPick(); return; }
-    try { localStorage.setItem(MODEL_TIER_KEY, String(v)); } catch(e){}
-    renderRoute();
-  });
+  var btns = modelPick.querySelectorAll('.tier-btn:not([disabled])');
+  for (var j = 0; j < btns.length; j++){
+    btns[j].addEventListener('click', function(){
+      var v = parseInt(this.getAttribute('data-tier'), 10) || 0;
+      if (v < 0 || v > maxModelTier()) { renderModelPick(); return; }
+      try { localStorage.setItem(MODEL_TIER_KEY, String(v)); } catch(e){}
+      renderRoute();
+    });
+  }
 }
 
 /* 当前线路：2026-11-30 站长撤下国内线路，只剩 Cloudflare 单线。

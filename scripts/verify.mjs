@@ -7698,7 +7698,7 @@ section('21c. 首页滑到底部按钮');
         && !/Qwen\/Qwen3\.5-4B|Qwen\/Qwen3-8B|Qwen\/Qwen3-30B-A3B|deepseek-ai\/DeepSeek-V3\.2/.test(la)
         && /id="modelPick"/.test(la) && /function renderModelPick\(\)/.test(la)
         && /Star ' \+ MODEL_DAYS\[i\] \+ ' 天解锁/.test(la),
-        '§21h-17 六档模型 ID 齐全（仅 CF 一套，CN 模型已随撤线移除）、页面有档位下拉并标注未解锁天数',
+        '§21h-17 六档模型 ID 齐全（仅 CF 一套，CN 模型已随撤线移除）、页面有档位按钮并标注未解锁天数',
         '缺档位或没写解锁提示 → 用户看不到分级；CN 模型 ID 回流 → 撤线不彻底');
       check(/const MODEL_TEXT_TIERS = \[/.test(workerKv)
         && /if \(quotaTier === 'full'\) \{\s*for \(let i = 0; i < MODEL_DAYS\.length; i\+\+\) if \(reqDays >= MODEL_DAYS\[i\]\) allowedTier = i;\s*\}/.test(workerKv)
@@ -17068,6 +17068,37 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
       const bad97 = nb97.replace("var LIFT_VAR = '--sxg-vip-banner-lift'", "var LIFT_VAR = '--sxg-vip-banner-lift-disabled'");
       check(bad97 !== nb97 && !/var LIFT_VAR = '--sxg-vip-banner-lift'/.test(bad97),
         '§97 故障注入：把 lift 变量名改坏后 §97a 应判红',
+        '注入后仍全绿 → 断言失效，等于没校验');
+    }
+
+    // §98（2026-12-15 站长截图）：AI 页模型档位原生下拉展开后盖住下方快捷问题按钮。
+    //    改成内联按钮，六档直接可见、不弹层；未解锁档仍写 Star 天数门槛。
+    {
+      const la98 = read('labor-ai.html');
+
+      check(!/<select id="modelSel">/.test(la98)
+          && /<button type="button" class="tier-btn" data-tier="' \+ i \+ '"/.test(la98),
+        '§98a 模型档位不再用原生下拉，改内联按钮（展开不再盖住快捷问题）',
+        '恢复 <select> → 一点就弹层遮住 chips，站长截图里的病根回潮');
+      check(/\.model-pick\{[^}]*display:flex;flex-wrap:wrap/.test(la98)
+          && /\.model-pick \.tier-btn\[aria-pressed="true"\]/.test(la98)
+          && /\.model-pick \.tier-btn:disabled\{opacity:\.55;cursor:not-allowed;border-style:dashed\}/.test(la98),
+        '§98b 档位按钮横排换行、选中态高亮、未解锁虚线灰显',
+        '样式丢了 → 六档挤成一行或选中态不清，用户不知道当前档位');
+      check(/' aria-pressed="' \+ \(i === cur \? 'true' : 'false'\) \+ '"'/.test(la98)
+          && /' disabled title="Star ' \+ MODEL_DAYS\[i\] \+ ' 天解锁"'/.test(la98)
+          && /' · Star ' \+ MODEL_DAYS\[i\] \+ ' 天解锁'/.test(la98),
+        '§98c 档位按钮保留选中态与 Star 天数门槛（六档分级口径不变）',
+        '去掉 unlocked 判断 → 访客能点高价模型；去掉天数标注 → 用户不知道怎么解锁');
+      check(/btns\[j\]\.addEventListener\('click', function\(\)/.test(la98)
+          && /localStorage\.setItem\(MODEL_TIER_KEY, String\(v\)\)/.test(la98)
+          && /renderRoute\(\);/.test(la98),
+        '§98d 点档位按钮仍写回 MODEL_TIER_KEY 并重画线路模型状态',
+        '只换皮不接事件 → 档位选择失效，用户以为选了其实没生效');
+
+      const bad98 = la98.replace('class="tier-btn"', 'class="tier-btn-old"');
+      check(bad98 !== la98 && !/class="tier-btn"/.test(bad98),
+        '§98 故障注入：把档位按钮类名改坏后 §98a 应判红',
         '注入后仍全绿 → 断言失效，等于没校验');
     }
 
