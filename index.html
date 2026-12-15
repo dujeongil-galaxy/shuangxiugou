@@ -10969,6 +10969,10 @@
   <!-- 公益提醒弹窗脚本：2026-12-07 站长指令永久取消弹窗，脚本本体保留以便回退；
        两篇文章正文经 window.SXG_PUBLIC_NOTICE_ARTICLES 交给卡片备注栏补丁渲染。 -->
   <script defer src="./douyin-prompt.js?v=41"></script>
+  <!-- 【本地草稿 · 未发布】苹果糖热点提醒弹窗（2026-12-16 站长交办，验收后再推 GitHub）。
+       会话级只弹一次；×/遮罩/Esc 可关；文案与来源集中在 apple-candy-notice.js 顶部 CONFIG。
+       发布前：补 verify 断言（挂在本标签、z-index、nosnippet 时序）并 bump ?v。 -->
+  <script defer src="./apple-candy-notice.js?v=1"></script>
   <!-- 品牌 LOGO 加密容器解密（2026-11-05 站长要求「LOGO 缓存 blob 容器、仓库不得明文、
        不引用站外来源」）：59 张核实过的官方 LOGO 打包在 assets/logos.enc（AES-256-GCM），
        本脚本浏览器本地解密成 Blob URL 回填 img[data-sxg-enc]。解密失败自动把 logo 框
