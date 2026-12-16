@@ -9,6 +9,12 @@
 
 ---
 
+### 近期 bug 根因（fix）：随笔解密抢在服务端认证返回之前（2026-12-17 · 提交 5a8f592）
+- **现象**：站长实测登录随笔页后，仍有几秒钟可以先抓包拿到可解密状态；门禁面板可能已显示「已确认站长本人」，而这一轮 Worker 的 `verify-owner` 结果其实还没回来。
+- **根因**：`notes.html` 的解密前置只校验两样东西——前端 `gate.getState().owner` 与内存里的 `gate.getKey()`。这两样都只活在前端：注入脚本改掉 `getState()` 返回值、或复用上一轮留在内存的 key，就能在「这一轮服务端认证结果还没回来」时把 AES-GCM 解密先跑起来；`sxg-notes-owner-ready` 事件同样被当成了可以直接解密的凭据。
+- **改法**：`notes-owner-gate.js` 新增 `authorize()` 作为唯一解密入口——先读本标签页 sat，没有就连请求都不发；有则现场调 Worker `verify-owner`，只有服务端明确 `owner=true` 且回带 `key` 才交出口令，失败码分 `no-session` / `not-owner` / `no-key` / `session-changed` / `network`。新增 `invalidate()`：`focus` / `visibilitychange` / `storage` / `message` 四条「回到本页」通道一律先清内存 key 并推进 `stamp`，旧 key 不能拿去除旧账；`verify` 响应带 `epoch` + sat 指纹，离开页面或换号后回来的旧响应直接作废；`getState()` 只返回快照；`wipe()` 同步推进 `epoch`/`stamp`；owner 但无 key 时面板改显示「正在向服务端确认…」，不再谎报已确认。`notes.html` 改为 `key = await gate.authorize()` 成功后才 `loadPayload()` 拉密文并解密，门禁版本过旧（缺 `authorize`）直接报错不解锁；门禁 bump v11。
+- **验证**：`node scripts/test-notes-agree.cjs` 41 项全绿，其中「认证返回前 fetch 计数为 0」「认证返回后才拉密文」「session-changed 后仍不拉密文」「门禁缺 authorize 不解锁」为抢跑拦截断言；`node scripts/verify.mjs` 2978 项全绿，新增 §95o（authorize 现场复核与失败码）/§95p（invalidate 清 key + 四条通道先作废再复核）/§95q（响应代际指纹与快照 getState），两处故障注入（改回 `gate.getKey()`、focus 只 check 不 invalidate）均判红后还原。
+
 ### 近期 bug 根因（fix）：notes 门禁登录态不死，离开页面再回来仍自动解密（2026-12-16 · 提交 `a8719f2`）
 
 - **现象**：站长登录 notes 随笔页后离开（跳首页、点别的页面，标签页没关），再回来仍是已解密正文，等于"离开过页面也不算退出"。站长要求：只要离开了页面，哪怕标签页没关闭，再次访问也必须重新登录。
