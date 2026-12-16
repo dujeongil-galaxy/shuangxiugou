@@ -9,6 +9,16 @@
 
 ---
 
+### 近期 bug 根因（fix）：自动登录未取消且 notes/ai 共用会话态，站长账号落限流档（2026-12-16 · 提交 `f97e09e`）
+
+- **现象**：notes 随笔页与 AI 页不用重新登录就能进——两页都从 localStorage 的历史令牌自动放行，而且共用同一份令牌，一个页面登录后另一个也跟着解锁；关掉标签页再打开仍记得登录态。站长本人账号经 Worker 登录后落在限流档（曾取消 Star 被判撤销）。
+- **根因**：`notes-owner-gate.js` 与 `ai-login-gate.js` 的 `readSession()` 读的是 `localStorage.sxg_star_session`——跨标签页、持久化的全局态，两门禁 SESSION_KEY 与登录标记共用同一套；回调页把服务端令牌 sat 写进这个全局键，于是任何标签页都能读到、自动复核放行。前一版 `e2537a64` 修的只是"确认本人后自动解密"的竞态，仍建立在自动登录之上，方向不对。限流侧 `resolveEntitlement` 对所有账号统一跑 GitHub Star 实时查询与 KV 撤销判定，站长取消过 Star 后 `starRevoked` 置位、被压成 revoked 档（5 次/小时）。
+- **改法**：两门禁改会话级独立登录——SESSION_KEY 各改为 `sxg_notes_session` / `sxg_ai_session`（sessionStorage，关标签页即失效），登录标记各改为 `sxg_notes_login_inflight` / `sxg_ai_login_inflight`；`readSession()` 只读本标签页 sessionStorage，不再读 localStorage 历史态；回调页按标记分别回传 `sxg-notes-login-done` / `sxg-ai-login-done` 并带 sat，门禁收到才写自己的会话态，不落 localStorage。AI 页删「前往首页登录」入口，登录仍走 Worker `/auth/github`。Worker 侧在 `resolveEntitlement` 里对 `session.uid === OWNER_GITHUB_UID`（230189353）提前返回 full 满档（starRevoked=false、ownerBypass=true），放在 GitHub 查询与 KV 撤销判定之前，站长不再被限流。
+- **验证**：verify 新增 §76g（两系统会话 key/标记独立、不读 localStorage，含故障注入）/ §95n（owner 豁免恒 full，含故障注入），同步 §76c/§76d/§76e/§93d/§93e/§95d 口径与版本号（header v26 / notes 门禁 v9 / AI 门禁 v2），全量 2973 项全绿；cdp 手动脚本同步到会话级场景。Worker 源码改动需重新部署到 Cloudflare 方能线上生效，本次未部署（待授权）。
+- **教训**：用户要求取消自动登录时，不能只在自动解密的竞态上打补丁——要顺着凭据来源一路查到 localStorage 全局态这个根；判据是"进新标签页必须登录一次、关标签页即失效、两系统互不串号"，而不是"确认本人后能解密"。服务端限流的 owner 豁免同样要在源码里留机器可反查的断言，且记住"改 Worker 源码≠部署上线"。
+
+---
+
 ### 近期 bug 根因（fix）：随笔「已确认站长本人」却卡在锁屏不解密（2026-12-16 · 提交 `e2537a64`）
 
 - **现象**：站长截图反馈——`notes.html` 门禁面板显示「✅ 已确认站长本人（dujeongil-galaxy）」，但正文始终解不开，卡在这张卡上；并指出「之前能解密，现在反而卡死」。此前输密码那版稳定可用。

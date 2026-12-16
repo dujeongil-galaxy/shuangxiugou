@@ -1,3 +1,10 @@
+### fix(auth)：取消自动登录改会话级独立登录 + 解禁站长限流档（2026-12-16 · 提交 `f97e09e`）
+
+- 现象：notes / AI 页从 localStorage 历史 sat 自动放行、共用同一令牌（一次登录两边通吃、关标签页仍记住）；站长账号登录后因曾取消 Star 被判撤销、落限流档。
+- 根因：两门禁 `readSession()` 读跨标签页持久的 `localStorage.sxg_star_session`，SESSION_KEY 与登录标记共用；回调页把 sat 写全局态。Worker `resolveEntitlement` 对 owner 也跑撤销判定，取消 Star 后压成 revoked 5 次/小时。
+- 改法：两门禁改 sessionStorage 会话态（notes=`sxg_notes_session` / ai=`sxg_ai_session`）+ 各自 inflight 标记，只读本标签页会话态；回调按标记分别回传 sat，门禁写自己会话态不落盘；AI 页删「前往首页登录」，仍走 Worker `/auth/github`。Worker 对 UID 230189353 在 `resolveEntitlement` 提前返回 full 满档豁免撤销（源码入库，部署待授权）。
+- 验证：verify 新增 §76g（会话独立含故障注入）/ §95n（owner 豁免含故障注入），同步相关口径与版本号（header v26 / notes v9 / AI v2），全量 2973 项全绿。
+
 ### fix(notes)：修复随笔「已确认站长本人」却不解密的竞态卡死（2026-12-16 · 提交 `e2537a64`）
 
 - 现象：站长截图反馈门禁面板已显示「✅ 已确认站长本人」，但正文始终解不开、卡在锁屏；并指出此前能解密，改成自动解锁后反而卡死。
