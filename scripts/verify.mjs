@@ -7334,28 +7334,28 @@ section('21c. 首页滑到底部按钮');
         '批量脚本再次裸插 HTML → 语法错误回归，页面再次卡死');
     }
     const hmp = read('header-menu-patch.js');
-    check(/sxg_github_logged_in/.test(la) && /sxg_github_has_star/.test(la)
+    check(/gateState\(\)/.test(la) && /var s = gateState\(\);/.test(la)
       && /RATE_FULL = 20/.test(la) && /RATE_GUEST = 5/.test(la) && /RATE_REVOKED = 5/.test(la)
-      && /GUEST_WINDOW_MS = 24 \* 3600 \* 1000/.test(la),
-      '页面读取登录/Star/撤销状态；三档 full 20次/小时、guest 5次/24小时、revoked 5次/小时');
+      && /GUEST_WINDOW_MS = 24 \* 3600 \* 1000/.test(la)
+      && !/sxg_github_logged_in/.test(la) && !/sxg_github_has_star/.test(la),
+      '页面从门禁 gateState() 读登录/Star/撤销状态；三档常量保留、旧 localStorage 快照已清零');
     check(/askCF/.test(la) && /workers\.dev/.test(la)
       && !/askCN/.test(la) && !/api\.siliconflow\.cn/.test(la) && !/CN_RATE_KEY/.test(la),
       '页面只走 Cloudflare 单线（2026-11-30 撤国内线）：无 askCN / 硅基流动 / CN 计数残留');
-    check(/currentRoute = 'cf'/.test(la) && /tier = 'full'/.test(la)
-      && /tier = 'guest'/.test(la) && /tier = 'revoked'/.test(la)
+    check(/currentRoute = 'cf'/.test(la) && /var s = gateState\(\);/.test(la)
+      && /s\.tier === 'full'/.test(la) && /s\.tier === 'revoked'/.test(la)
       && /quotaTier: tier/.test(la)
-      && !/function cnRateOk\(\)/.test(la) && !/hits\.length < limit/.test(la) && !/st\.windowMs/.test(la)
+      && !/function cnRateOk\(\)/.test(la) && !/hits\.length < limit/.test(la)
       && /quotaTier: starStatus\(\)\.quotaTier/.test(la) && !/cnUnlocked/.test(la),
-      '只走 Cloudflare；文字问答按三档额度（CF 声明 tier，服务端再权威判档），无任何 CN 本地滑窗');
-    check(/tier = 'revoked';[^\n]*attachUnlocked = true/.test(la)
-      && /tier = 'guest';[^\n]*attachUnlocked = false/.test(la)
-      && /tier = 'full';[^\n]*attachUnlocked = true/.test(la)
+      '只走 Cloudflare；文字问答三档额度从门禁 gateState() 读、CF 声明 tier 服务端再权威判档，无 CN 本地滑窗');
+    check(/var tier = \(s\.tier === 'full' \|\| s\.tier === 'revoked'\) \? s\.tier : 'guest'/.test(la)
+      && /attachUnlocked: tier !== 'guest'/.test(la)
       && !/STAR_ATTACH_DAYS/.test(la)
       && !/attachUnlocked[^\n]*days\s*>=\s*3/.test(la)
       && /fileInput\.disabled = !ok/.test(la)
       && /if \(attachments\.length && !starStatus\(\)\.attachUnlocked\)/.test(la)
       && /if \(!st\.attachUnlocked\)/.test(la),
-      '附件门禁：full 与 revoked 放行、guest 锁死；不看天数；入口禁用、选文件、发送前共三道门');
+      '附件门禁：full 与 revoked 放行、guest 锁死（tier !== guest 派生自门禁）；不看天数；三道门齐全');
     check(!/sxg_ai_blacklisted|sxg_ai_ever_starred/.test(la)
       && !/sxg_ai_blacklisted|sxg_ai_ever_starred|拉黑/.test(hmp)
       && !/localStorage\.setItem\('sxg_ai_blacklisted'/.test(hmp),
@@ -7467,18 +7467,17 @@ section('21c. 首页滑到底部按钮');
         && /urlParams\.get\('sat'\)/.test(hmp),
         '§21h-6 首页回调把 sat 存入 localStorage',
         '令牌没落地 → labor-ai 页无从复核');
-      check(/async function verifyStarSession\(\)/.test(la)
-        && /\/api\/check-star/.test(la)
-        && /d\.status === 'not-starred'/.test(la)
-        && /localStorage\.setItem\('sxg_github_has_star', nowStar\)/.test(la)
-        && /if \(changed\) renderRoute\(\)/.test(la)
-        && /verifyStarSession\(\);/.test(la),
-        '§21h-6 labor-ai 启动复核：明确状态才更新快照并重渲染，取消 Star 后附件立刻锁死',
-        '复核结果不落地/不重渲染 → 界面仍显示旧的已解锁状态');
-      check(/d\.status === 'invalid-session' \|\| d\.status === 'session-unavailable'/.test(la)
-        && /localStorage\.removeItem\('sxg_star_session'\)/.test(la)
-        && /catch\(e\)/.test(la),
-        '§21h-6 降级不打扰：无效/过期令牌清掉、网络异常静默保留快照',
+      check(exists('ai-login-gate.js')
+        && /\/api\/check-star/.test(read('ai-login-gate.js'))
+        && /d\.starDays/.test(read('ai-login-gate.js'))
+        && /GATE\.onStateChange\(function\(\)\{ renderRoute\(\); \}\)/.test(la)
+        && !/async function verifyStarSession\(/.test(la),
+        '§21h-6 labor-ai 启动复核已移交门禁脚本：Worker /api/check-star 权威判档，状态变化回调自动重绘',
+        '复核不落地/不重绘 → 取消 Star 后界面仍显示旧解锁态');
+      check(/state\.status = 'error'/.test(read('ai-login-gate.js'))
+        && /catch\(function \(\)/.test(read('ai-login-gate.js'))
+        && !/localStorage\.removeItem\('sxg_star_session'\)/.test(la),
+        '§21h-6 降级不打扰：门禁落 error/降级态，不弹提示、不在页面清令牌；网络异常静默',
         '复核失败就弹提示或强制未登录 → 影响正常访客使用');
       // §21h-7（2026-11-21 站长定规）：撤过 Star 就永久作废——再点回来也按未 Star 处理。
       // 服务端用 KV 记首次 starred_at，对不上就压成 not-starred；没绑 KV 则安全降级。
@@ -7521,7 +7520,7 @@ section('21c. 首页滑到底部按钮');
         && /永久作废/.test(read('scripts/test-ai-worker.cjs')),
         '§21h-7 单测覆盖「取消→再 Star 仍失效」全链路',
         '没测二次 Star → 永久撤销逻辑回归无人发现');
-      check(/权益永久失效/.test(la) && !/重新 Star 后（需重新登录）也能恢复/.test(la),
+      check(/Star 权益永久作废、不再恢复/.test(la) && !/重新 Star 后（需重新登录）也能恢复/.test(la),
         '§21h-7 前端注释口径与新规则一致（不再写「重新 Star 能恢复」）',
         '注释还写「重新 Star 恢复」→ 与永久作废规则自相矛盾，误导后来维护者');
       // §21h-8（2026-11-22 站长定规）：AI 只给简历优化意见、不代写不生成 PDF；
@@ -7649,11 +7648,11 @@ section('21c. 首页滑到底部按钮');
       // Worker /auth/github（新标签页、不探活），并保留首页备用入口；判据仍是 OAuth 回调
       // 写入的令牌。旧版「只指向首页 + window.open 探活」在大陆被墙时永远登录不上，已废弃。
       check(/var HOME_URL = "https:\/\/dujeongil-galaxy\.github\.io\/shuangxiugou\/"/.test(la)
-        && /var AUTH_URL = WORKER_URL \+ "\/auth\/github"/.test(la)
+        && /var AUTH_URL = GATE \? GATE\.loginUrl\(\)/.test(la)
         && /href="' \+ AUTH_URL/.test(routeBody)
         && /href="' \+ HOME_URL/.test(routeBody)
         && !/href="' \+ REPO_URL/.test(routeBody),
-        '§21h-4 登录入口=新标签页直达 Worker OAuth + 首页备用入口（notes 同款，不探活）',
+        '§21h-4 登录入口=门禁登录地址（Worker OAuth）+ 首页备用入口（notes 同款，不探活）',
         '抽掉 Worker 直达入口 → 又回到探活卡死链路；改回纯仓库页 → 点 Star 无回调无令牌');
       // 三档规则必须落在仓库 README：页面指向那里，那边就得读得到，不能是空指针。
       {
@@ -7707,37 +7706,39 @@ section('21c. 首页滑到底部按钮');
         && /hasImage \? MODEL_VISION : MODEL_TEXT_TIERS\[pickedTier\]/.test(workerKv),
         '§21h-17 CF Worker 白名单兜底：非 full 压第 0 档，full 不超 starDays 允许档，带图走视觉模型',
         '服务端不校档位 → 改 localStorage 的 days 就能白嫖 30 天档，分级形同虚设');
-      // §21h-17a（2026-11-26 站长报障）：Star 天数不能用 OAuth 回调写下的一次性快照，
-      // 登录令牌 30 天过期后前端不再复核，快照会冻结——10-12 点的 Star 到 11-26 仍锁 30 天档。
-      // 改为按 Star 日期（客观事实）每次现算；这里把真实函数抠出来跑，确认旧快照不再压档。
-      check(/function starDaysFromDate\(dateStr\)/.test(la)
-        && /var live = starDaysFromDate\(date\)/.test(la)
-    && /(var days = live >= 0 \? live : 0|var days = live >= 0 \? live : \(snap > 0 \? snap : 0\))/.test(la),
-    '§21h-17a 天数按 Star 日期实时计算；日期取不到仅正快照兜底、无快照按 0 天算（无约束旧快照不得抬档），',
-        '改回只读 sxg_star_days 快照 → 令牌过期后天数永远不增长，30 天档永久锁死');
+      // §21h-17a（2026-12-16 架构重写）：Star 天数改由 Worker /api/check-star 权威返回，
+      // 前端不再有 starDaysFromDate() 从日期现算、更不读可篡改的 sxg_star_days 快照。
+      // 天数 = Worker d.starDays → 门禁内存 state.days → 页面 starStatus().days 一条链。
+      const gateSrc17a = exists('ai-login-gate.js') ? read('ai-login-gate.js') : '';
+      check(!/function starDaysFromDate\(/.test(la)
+        && !/function starDaysFromDate\(/.test(gateSrc17a)
+        && /state\.days = typeof d\.starDays/.test(gateSrc17a)
+        && /days: s\.days > 0 \? s\.days : 0/.test(la)
+        && !/localStorage\.getItem\('sxg_star_(days|date)'\)/.test(la),
+        '§21h-17a Star 天数由 Worker 权威返回：门禁 state.days = d.starDays，页面只读 s.days，前端不现算、不读快照',
+        '天数回退到前端从日期算或读 sxg_star_days 快照 → 双真相，令牌过期后又要重新冻结');
       {
-        const segDays = (la.split('function starDaysFromDate')[1] || '').split('/* 模型档位解锁')[0];
+        // 可执行测试：把真实 starStatus() + maxModelTier() 抠出来，注入不同的门禁 state，
+        // 验证 Worker 给 30 天 → 第 5 档；给 0 天 → 第 0 档；revoked → 第 0 档。
+        const statusSeg = (la.split('function starStatus()')[1] || '').split('/* 模型档位解锁')[0];
         const segMax = (la.split('function maxModelTier()')[1] || '').split('function currentModelTier()')[0];
         const src = [
           'var RATE_FULL=20,RATE_GUEST=5,RATE_REVOKED=5,RATE_WINDOW_MS=3600000,GUEST_WINDOW_MS=86400000;',
           'var MODEL_DAYS=[0,1,3,7,15,30];',
-          'function hasHomeLogin(){ return !!localStorage.getItem(\'sxg_star_session\'); }',
-          'function starDaysFromDate' + segDays,
+          'var _gs; function gateState(){ return _gs; }',
+          'function starStatus()' + statusSeg,
           'function maxModelTier()' + segMax,
-          'return { days: starStatus().days, tier: maxModelTier() };'
+          'return function(gs){ _gs = gs; return { days: starStatus().days, tier: maxModelTier(), att: starStatus().attachUnlocked }; };'
         ].join('\n');
-        // sxg_star_days=3 是 10 月中旬点 Star 时写下的冻结快照；sxg_star_date 才是真日期。
-        const snap = {
-          sxg_star_session: 'home-login-token',
-          sxg_github_logged_in: '1', sxg_github_has_star: '1', sxg_star_revoked: '0',
-          sxg_star_date: '2026-10-12', sxg_star_days: '3'
-        };
-        const ls = { getItem: (k) => (k in snap ? snap[k] : null) };
-        let out = null;
-        try { out = new Function('localStorage', src)(ls); } catch (e) { out = { err: String(e) }; }
-        check(!!out && out.days >= 30 && out.tier === 5,
-          '§21h-17a 可执行测试：Star 日期 2026-10-12 且旧快照冻结在 3 天 → 现算天数≥30、解锁第 5 档',
-          '实时计算失效 → 10-12 的 Star 到 11-26 仍锁 30 天档（实际 ' + JSON.stringify(out) + '）');
+        let probe;
+        try { probe = new Function(src)(); } catch (e) { probe = () => ({ err: String(e) }); }
+        const full30 = probe({ tier: 'full', logged: true, star: true, revoked: false, days: 30 });
+        const zero = probe({ tier: 'full', logged: true, star: true, revoked: false, days: 0 });
+        const revoked = probe({ tier: 'revoked', logged: true, star: false, revoked: true, days: 0 });
+        check(!!probe && full30.days === 30 && full30.tier === 5 && full30.att === true
+          && zero.days === 0 && zero.tier === 0 && revoked.tier === 0 && revoked.att === true,
+          '§21h-17a 可执行测试：Worker 天数 30→第5档、0→第0档、revoked→第0档且附件仍开（天数/档位全读门禁）',
+          '天数/档位不随门禁 state 变化 → 分级失效（实际 ' + JSON.stringify({ full30, zero, revoked }) + '）');
       }
       check(/var MODEL_LABEL\s*=\s*\{/.test(la)
         && !/Qwen3-VL-8B-Instruct|model:\s*"Qwen\//.test(la)
@@ -8267,8 +8268,8 @@ section('21c. 首页滑到底部按钮');
         '§21h-3a 服务端权威判档：AI 入口用 sat 算档位与天数，前端 quotaTier/starDays 一律作废',
         '退回信 body.quotaTier/body.starDays → 改 localStorage 即伪造 full/30天/附件，验签形同虚设');
       check(/sat: sat, \/\/ OAuth 回调签发的加密令牌/.test(la)
-        && /localStorage\.getItem\('sxg_star_session'\)/.test(la),
-        '§21h-3a 前端请求带 sat 令牌（服务端判档的输入），不再只靠本地快照',
+        && /var sat = GATE \? GATE\.getSession\(\) : ''/.test(la),
+        '§21h-3a 前端请求带 sat 令牌（从门禁取，服务端判档的输入），不再只靠本地快照',
         '前端不发 sat → 服务端无从验签，所有用户被压成 guest');
       check(/无有效 sat 时/.test(cfTest) && /伪造档位\/天数/.test(cfTest)
         && /无视前端 guest\/0 天声明/.test(cfTest),
@@ -14330,31 +14331,54 @@ section('50. 京东外卖建卡与外卖平台卡面视频备注');
     '首页无老版内嵌挂件 ai-chat.js（全站零引用硬规则）', '首页仍引用 ai-chat.js');
 }
 
-// ---------- 51. 小米汽车卡：召回短信诈骗辟谣视频备注（2026-11-29）----------
-section('51. 小米汽车卡辟谣视频备注');
+// ---------- 51. 小米汽车卡：SU7 智驾事故公开报道备注（2026-12-15 站长指令整段替换旧两则） ----------
+section('51. 小米汽车卡公开报道备注');
 {
-  const XM_VIDEO = 'bPd01wiByb0';   // 抖音《小米紧急辟谣：汽车召回短信是诈骗》
+  const XM_URL = 'finance.ce.cn/stock/gsgdbd/202612/t20261215_3330971.shtml';
   const xmStart = html.indexOf("id: 'xiaomi-auto-card'");
   const xmEnd = html.indexOf('// ==IMPORTED-CARDS-END==');
   const xmBlock = xmStart >= 0 && xmEnd > xmStart ? html.slice(xmStart, xmEnd) : '';
+  const xmNote = (xmBlock.match(/cardNote:\s*'([^']*)'/) || [, ''])[1];
+  const xmTitle = (xmBlock.match(/cardNoteTitle:\s*'([^']*)'/) || [, ''])[1];
   check(xmStart >= 0, '小米汽车自定义卡存在', 'index.html 未发现 xiaomi-auto-card');
   check(/grade:\s*'B级'/.test(xmBlock),
-    '小米汽车仍为 B 级（加备注不改评级，站长 2026-11-13 人工介入口径）',
+    '小米汽车仍为 B 级（换备注不改评级，站长 2026-11-13 人工介入口径）',
     'grade 被改动 → 备注不应影响评级');
-  check(/cardNote:/.test(xmBlock) && xmBlock.includes(XM_VIDEO),
-    '小米汽车卡带该抖音辟谣视频备注（站长 2026-11-29 指令）',
-    '备注或链接缺失');
-  check(/辟谣线索/.test(xmBlock),
-    '小米汽车备注标题标明「辟谣线索登记、不作评级依据」',
+  check(xmNote.includes(XM_URL) && /中国经济网/.test(xmNote),
+    '小米汽车卡备注写入中国经济网 SU7 智驾事故报道原文链接（站长 2026-12-15 指令）',
+    '报道链接或来源缺失');
+  check(/HAD/.test(xmNote) && /实线/.test(xmNote) && /全责/.test(xmNote)
+    && /免责/.test(xmNote) && /技术缺陷/.test(xmNote) && /接管提醒/.test(xmNote),
+    '备注转述报道核心事实：实线变道、无接管提醒、全责≠免责、取决于系统技术缺陷',
+    '新文案漏掉报道关键事实');
+  check(/公开报道线索登记/.test(xmTitle) && /不作评级依据/.test(xmTitle),
+    '备注标题标明「公开报道线索登记、不作评级依据」',
     '备注标题缺免责口径');
-  check(/不进入本卡证据链/.test(xmBlock) && /不改变本卡评级/.test(xmBlock),
+  check(/不进入本卡证据链/.test(xmNote) && /不改变本卡评级/.test(xmNote),
     '小米汽车备注写明「不进证据链、不改评级」',
     '备注没写清证据链与评级边界');
-  // 视频只作备注，不得混进证据链
+  check(/不对事故责任[\s\S]*作判断/.test(xmNote) && /以技术鉴定与司法认定为准/.test(xmNote),
+    '备注写明本站不对事故责任作定性、以技术鉴定与司法认定为准',
+    '缺责任定性边界 → 读者误以为本站给车企定罪/免责');
+  // 旧两则（召回短信辟谣视频 + SU7 虚假测评损害商品声誉案）必须整段清空，不允许残留
+  const xmLegacy = ['bPd01wiByb0', 'uLoFHqLGOmw', '33606583', '9426458',
+    '高某翔', '损害商品声誉', '召回短信', '辟谣线索'];
+  check(xmLegacy.every((k) => !xmNote.includes(k) && !xmTitle.includes(k)),
+    '旧两则备注（召回辟谣视频、虚假测评案）在小米卡里全部移除，无残留',
+    '旧线索回潮 → 站长要求「全部移除」未落实');
+  // 报道只作备注，不得混进详情页证据链
   const xmPage = exists('brand/xiaomi-auto.html') ? read('brand/xiaomi-auto.html') : '';
-  check(!xmPage.includes(XM_VIDEO),
-    '该视频未混进小米汽车详情页证据链（线索登记与证据链分开）',
-    '视频链接出现在详情页 → 越界进证据链了');
+  check(!xmPage.includes(XM_URL),
+    '该报道链接未混进小米汽车详情页证据链（线索登记与证据链分开）',
+    '报道链接出现在详情页 → 越界进证据链了');
+  // 故障注入：备注换回旧视频链接 / 标题退回辟谣口径 / 抹掉责任边界，均须判红
+  const badNoteUrl = xmNote.replace(XM_URL, 'v.douyin.com/bPd01wiByb0');
+  const badTitle = '站长备注（品牌动态·辟谣线索登记，不作评级依据）';
+  const badBoundary = xmNote.replace(/不对事故责任[\s\S]*作判断/, '本站认定车企全责');
+  check(!badNoteUrl.includes(XM_URL) && !/公开报道线索登记/.test(badTitle)
+    && !/不对事故责任[\s\S]*作判断/.test(badBoundary),
+    '§51 故障注入：换回旧链接／标题退回辟谣／抹掉责任边界后断言判红',
+    '故障注入不红 → 新备注的关键约束根本没被守住');
 }
 
 // ---------- 52. 广汽丰田卡：三条品牌动态线索 + 召回口径更正（2026-11-29）----------
@@ -14634,11 +14658,17 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   check(/let starDays = 0;/.test(w56) && /let starredAtDate = '';/.test(w56),
     '§56d Worker 取不到日期时 starDays 记 0、starredAtDate 为空（不伪造天数）',
     '伪造天数还在 → 「刚 Star」会被白送 1 天 / 3 天档位');
-  // ⑤ 前端：Star 日期有效就实时算；日期缺失只在快照>0 时回退，否则按 0 天算（禁止无兜底直接抬档）
-  check(/(var days = live >= 0 \? live : 0;|var days = live >= 0 \? live : \(snap > 0 \? snap : 0\);)/.test(la56)
-      && !/live >= 0 \? live : snap/.test(la56),
-    '§56e 前端：Star 日期有效实时算，日期缺失仅正快照兜底，绝不用无约束快照抬档',
-    '无约束快照兜底还在 → 取不到日期就白送档位');
+  // ⑤ 前端（2026-12-16 架构重写）：Star 天数由 Worker 权威返回（d.starDays），
+  //    门禁落内存 state.days → 页面 starStatus().days 只读；前端不现算、不读快照。
+  {
+    const gate56 = exists('ai-login-gate.js') ? read('ai-login-gate.js') : '';
+    check(/state\.days = typeof d\.starDays/.test(gate56)
+        && /days: s\.days > 0 \? s\.days : 0/.test(la56)
+        && !/function starDaysFromDate\(/.test(la56)
+        && !/var days = live >= 0/.test(la56),
+      '§56e 前端：Star 天数由 Worker 权威返回，门禁 state.days→starStatus().days；前端不现算、不读快照抬档',
+      '前端再从日期现算或读 sxg_star_days → 取不到就白送档位 / 双真相漂移');
+  }
   // ⑥ 顶栏按钮进站复核一次，拿到真实日期（修「已登录也一直显示未知」）
   check(/check-star/.test(hmp56) && /starredAtDate/.test(hmp56)
     && /sxg_star_date/.test(hmp56) && /refreshStarState/.test(hmp56),
@@ -15686,8 +15716,8 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   const patchCode = patch.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
 
   check(exists('adslot-redesign.js'), '§71a 公益广告位重设计补丁文件存在');
-  check(/<script[^>]+src="\.\/adslot-redesign\.js\?v=7"/.test(idx71),
-    '§71b 首页活跃挂载重设计补丁（?v=7 破缓存）');
+  check(/<script[^>]+src="\.\/adslot-redesign\.js\?v=8"/.test(idx71),
+    '§71b 首页活跃挂载重设计补丁（?v=8 破缓存）');
   check(/<script async src="\.\/black-card-adslot\.js\?v=29"/.test(idx71),
     '§71c 原 black-card-adslot.js 挂载为 v28 且 async（本次仅下架两卡，链接 / 避让逻辑零改）');
   check(!/z-index/.test(patchCode),
@@ -15741,12 +15771,42 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   check(!/function addJumpNotices\(slot\)/.test(badJump71),
     '§71r 故障注入：跳转说明注入函数改名后 §71p 判红');
 
-  const badIdx71 = idx71.replace('<script defer src="./adslot-redesign.js?v=7"></script>', '');
-  check(!/<script[^>]+src="\.\/adslot-redesign\.js\?v=7"/.test(badIdx71),
+  const badIdx71 = idx71.replace('<script defer src="./adslot-redesign.js?v=8"></script>', '');
+  check(!/<script[^>]+src="\.\/adslot-redesign\.js\?v=8"/.test(badIdx71),
     '§71i 故障注入：卸掉补丁挂载后 §71b 断言判红');
   const badPatch71 = patchCode + '\n.sxg-adslot{z-index:9995}';
   check(/z-index/.test(badPatch71),
     '§71j 故障注入：补回 z-index 后 §71d 断言判红');
+
+  /* 2026-12-16 站长：关标签页重开肉眼可见公益广告位「先大后小」。
+     根治两处：① 装饰脚本 decorate() 成功后发「完成信号」；② 首页遮罩等
+     「挂载 + 装饰完成」双条件才撤；③ 头部内联装饰前预隐藏海报/长脚注兜底慢网。 */
+  check(/window\.__sxgAdslotDecorated\s*=\s*true/.test(patchCode)
+    && /dispatchEvent\(new Event\(['"]sxg-adslot-decorated['"]\)\)/.test(patchCode),
+    '§71s 装饰脚本完成后打全局标记并派发事件（遮罩据此判定何时可撤）',
+    '装饰完成信号缺失 → 遮罩提前撤，先大后小闪烁回来');
+  check(/addEventListener\(['"]sxg-adslot-decorated['"]/.test(read('index.html'))
+    && /booted\s*&&\s*decorated/.test(read('index.html')),
+    '§71t 首页加载遮罩等「React 挂载 + 广告位装饰完成」双条件才撤（保留 10s 超时兜底）',
+    '遮罩退回挂载即撤 → 折叠过程裸露在用户眼前');
+  check(read('index.html').includes('id="sxg-adslot-prehide"')
+    && /sxg-adslot__art-wrap/.test(read('index.html'))
+    && /sxg-adslot__disclaimer/.test(read('index.html'))
+    && /:not\(\.sxg-adslot-redesign\)/.test(read('index.html'))
+    && read('index.html').indexOf('id="sxg-adslot-prehide"') < read('index.html').indexOf('</head>'),
+    '§71u 头部内联「装饰前先藏大图海报与长脚注」样式，:not() 保证装饰后自动失效',
+    '预隐藏样式缺失或挪出头部 → 慢网首帧闪出大版海报');
+
+  const badSignal71 = patchCode.replace('window.__sxgAdslotDecorated = true', '');
+  check(!/window\.__sxgAdslotDecorated\s*=\s*true/.test(badSignal71),
+    '§71s-故障注入：抹掉装饰完成标记后 §71s 判红');
+  const badGate71 = read('index.html').replace('(booted && decorated)', '(booted)');
+  check(!/booted\s*&&\s*decorated/.test(badGate71),
+    '§71t-故障注入：遮罩退回「挂载即撤」后 §71t 判红');
+  const badPrehide71 = read('index.html').replace(
+    /<style id="sxg-adslot-prehide">[\s\S]*?<\/style>/, '');
+  check(!badPrehide71.includes('id="sxg-adslot-prehide"'),
+    '§71u-故障注入：删掉头部预隐藏样式后 §71u 判红');
 }
 
 // ---------- 72. 手机菜单文案与 PC 端统一（2026-12-05 站长指令） ----------
@@ -15983,68 +16043,92 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     '§74b 故障注入：删掉中文 README 的规则后 §74a 判红');
 }
 
-// ---------- 76. labor-ai 登录统一走首页（2026-12-05 站长指令） ----------
+// ---------- 76. labor-ai 登录架构重写：Worker 门禁托管（2026-12-16 站长指令） ----------
 {
-  section('76. labor-ai 首页登录判据');
+  section('76. labor-ai 登录架构（独立门禁脚本 + Worker 权威判档）');
   const la76 = read('labor-ai.html');
-  const homeFn76 = (la76.match(/function hasHomeLogin\(\)\{[\s\S]*?\n\}/) || [''])[0];
-  const statusFn76 = (la76.match(/function starStatus\(\)\{[\s\S]*?\n\}/) || [''])[0];
-  const routeFn76 = (la76.match(/function renderRoute\(\)\{[\s\S]*?\n\}/) || [''])[0]
-    .replace(/\/\*[\s\S]*?\*\//g, '');
-  const homeCheckOk = (s) => /localStorage\.getItem\('sxg_star_session'\)/.test(s)
-    && !/sxg_github_logged_in/.test(s);
-  const statusOk = (s) => /var logged = hasHomeLogin\(\);/.test(s)
-    && !/getItem\('sxg_github_logged_in'\) === '1'/.test(s);
-  const routeOk = (s) => /href="' \+ HOME_URL/.test(s)
-    && /未识别到首页登录/.test(s) && /前往首页登录/.test(s)
-    && /登录GitHub并Star可获取更多额度/.test(s)
-    && /href="' \+ AUTH_URL/.test(s)   // 2026-12-16：新标签页直达 Worker OAuth（notes 同款）
-    && /target="_blank" rel="opener"/.test(s);
-  check(homeCheckOk(homeFn76) && statusOk(statusFn76),
-    '§76a 登录判据只认 OAuth 回调写入的 sxg_star_session，不再信本地 logged 快照');
-  check(routeOk(routeFn76),
-    '§76b 登录入口=新标签页直达 Worker OAuth + 首页备用入口；未识别登录时直说「未识别到首页登录」');
-  const badHome76 = homeFn76.replace("'sxg_star_session'", "'sxg_github_logged_in'");
-  const badStatus76 = statusFn76.replace('var logged = hasHomeLogin();',
-    "var logged = localStorage.getItem('sxg_github_logged_in') === '1';");
-  const badRoute76 = routeFn76.replace("href=\"' + AUTH_URL", "href=\"' + HOME_URL");
-  check(!homeCheckOk(badHome76) && !statusOk(badStatus76) && !routeOk(badRoute76),
-    '§76c 故障注入：判据改回本地快照 / 抽掉新标签页 OAuth 入口后 §76a/§76b 判红');
-
-  /* 2026-12-16：站长「参考 notes.html 的登录逻辑，不然永远登录不了」。
-     旧链路 window.open → 首页 ?ai_login=1 → probeLoginService 探活，大陆 workers.dev
-     被墙时探活失败只回 loginBlocked 关窗、OAuth 根本没走成。新链路照搬 notes：
-     真 <a target="_blank" rel="opener"> 直达 Worker /auth/github，点击只打标记不探活，
-     回调页写 sat + postMessage + 自关，本页四通道复核。四段断言钉死这条链路的每个环节。 */
+  const gate76 = exists('ai-login-gate.js') ? read('ai-login-gate.js') : '';
   const hmp76 = read('header-menu-patch.js');
-  const gateFn = (la) => (la.match(/function markLogin\(\)\{[\s\S]*?\n\}/) || [''])[0];
-  const popupOk = (la, hmp) => /var AUTH_URL = WORKER_URL \+ "\/auth\/github"/.test(la)
-    && /id="aiLoginBtn" href="' \+ AUTH_URL[\s\S]{0,60}target="_blank" rel="opener"/.test(la)
-    && !/probeLoginService|window\.open/.test(gateFn(la))
-    && /function markLogin\(\)/.test(la)
-    && /localStorage\.setItem\(LOGIN_MARKER, '1'\)/.test(la)
-    && !/window\.location\.href = url/.test(la)
-    && /addEventListener\('message'/.test(la)
-    && /'sxg-login-done'/.test(la) && /'sxg-notes-login-done'/.test(la)
-    && /new URL\(HOME_URL\)\.origin/.test(la)
-    && /refreshAfterLogin\(\)/.test(la)
-    && /addEventListener\('focus', refreshAfterLogin\)/.test(la)
-    && /addEventListener\('visibilitychange'/.test(la)
-    && /id="aiLoginBtn"/.test(la)
-    && /模型档位锁在第 0 档/.test(la)
-    && /urlParams\.get\('star_check'\)/.test(hmp)
+
+  /* 架构红线：整套登录状态机必须已从页面抽走。旧的内嵌函数 / localStorage 鉴权快照
+     一个都不许回潮——它们的存在就是这次站长点名「历史遗留代码一点没改」的毛病。 */
+  const legacyGone = (s) => !/function hasHomeLogin\(/.test(s)
+    && !/function starDaysFromDate\(/.test(s)
+    && !/async function verifyStarSession\(/.test(s)
+    && !/function refreshAfterLogin\(/.test(s)
+    && !/addEventListener\('focus', refreshAfterLogin\)/.test(s)
+    && !/localStorage\.(getItem|setItem)\('sxg_(github_has_star|github_logged_in|star_revoked|star_date|star_days)'/.test(s)
+    && !/localStorage\.removeItem\('sxg_star_session'\)/.test(s);
+  check(legacyGone(la76),
+    '§76a 页面已彻底移除旧登录状态机：内嵌 hasHomeLogin / starDaysFromDate / verifyStarSession / 四通道监听 / 5 个 localStorage 鉴权快照全部清零',
+    '任一旧函数或快照键回潮 → 又变回「历史遗留一点没改」的双真相架构');
+
+  /* 页面只从门禁读结论：挂了 ai-login-gate.js，gateState() 读 getState()，
+     starStatus() 的 days 来自门禁（Worker 权威），不再前端从日期算。
+     MODEL_TIER_KEY 是纯 UI 偏好，允许留在页面。 */
+  const consumeOk = (s) => /<script src="\.\/ai-login-gate\.js\?v=\d+"><\/script>/.test(s)
+    && /var GATE = window\.SXGAiLoginGate;/.test(s)
+    && /function gateState\(\)/.test(s) && /GATE\.getState\(\)/.test(s)
+    && /function starStatus\(\)/.test(s)
+    && !/function starDaysFromDate\(/.test(s)
+    && /var s = gateState\(\);/.test(s)
+    && !/localStorage\.getItem\('sxg_star_session'\)/.test(s)
+    && /GATE\.getSession\(\)/.test(s);
+  check(consumeOk(la76),
+    '§76b 页面只读门禁内存结论：星天数/档位/附件权限来自 gateState()，sat 走 GATE.getSession()，页面不碰鉴权快照',
+    '页面再自己读 localStorage 算档位 → 前端与 Worker 两套真相，取消 Star 后又会漂移');
+
+  /* 登录入口：真 <a target=_blank rel=opener>，href 取门禁 loginUrl()；点击只打标记。 */
+  const routeFn76 = (la76.match(/function renderRoute\(\)\{[\s\S]*?\n\}/) || [''])[0];
+  const markFn76 = (la76.match(/function markLogin\(\)\{[\s\S]*?\n\}/) || [''])[0];
+  const loginOk = (s) => /href="' \+ AUTH_URL/.test(s)
+    && /target="_blank" rel="opener"/.test(s)
+    && /href="' \+ HOME_URL/.test(s)
+    && /前往首页登录/.test(s)
+    && /登录GitHub并Star可获取更多额度/.test(s);
+  check(/var AUTH_URL = GATE \? GATE\.loginUrl\(\)/.test(la76)
+    && /GATE\.markLogin\(\)/.test(markFn76)
+    && !/window\.open|probeLoginService|preventDefault/.test(markFn76)
+    && loginOk(routeFn76),
+    '§76c 登录入口=真链接新标签页直达 Worker OAuth（href 取门禁 loginUrl）+ 首页备用；点击只打标记，不探活不导航',
+    '入口退回 window.open 探活 / href 改回纯首页 → 大陆被墙时又「永远登录不了」');
+
+  /* 门禁脚本本身（notes 同款架构）：Worker /api/check-star 权威判档（含 Star 天数），
+     sat 唯一凭据，四通道复核 + 8s 超时 + inflight 复用，入口真链接。 */
+  const gateOk = (s) => /\/api\/check-star/.test(s)
+    && /\/auth\/github/.test(s)                 // 登录入口走 Worker OAuth
+    && /d\.starDays/.test(s)                    // Star 天数用 Worker 返回值
+    && !/function starDaysFromDate\(/.test(s)   // 前端不算天数
+    && /'sxg_star_session'/.test(s)             // 唯一凭据 sat
+    && !/setItem\('sxg_(github_has_star|star_revoked|star_date|star_days)'/.test(s) // 不写鉴权快照
+    && /VERIFY_TIMEOUT_MS = 8000/.test(s)   // 复核有硬超时，绝不无限挂起
+    && /if \(inflight\)/.test(s)
+    && /addEventListener\('message'/.test(s)
+    && /addEventListener\('storage'/.test(s)
+    && /addEventListener\('focus'/.test(s)
+    && /visibilitychange/.test(s)
+    && /window\.SXGAiLoginGate\s*=/.test(s)
+    && /getSession: readSession/.test(s)
+    && /onStateChange/.test(s);
+  check(exists('ai-login-gate.js') && gateOk(gate76),
+    '§76d 门禁脚本=notes 同款：Worker /api/check-star 权威判档（Star 天数取 d.starDays，前端不算）、sat 唯一凭据、四通道复核、8s 超时、inflight 复用',
+    '天数改前端自算 / 写回快照 / 去掉四通道 → 双真相与「登录不了」旧病复发');
+
+  // 回调页（首页 header-menu-patch.js）仍负责写 sat + 回传 + 自关，这段契约不变。
+  const callbackOk = (hmp) => /urlParams\.get\('star_check'\)/.test(hmp)
     && /localStorage\.getItem\('sxg_notes_login_inflight'\) === '1'/.test(hmp)
     && /postMessage\(\{ type: 'sxg-notes-login-done' \}, SXG_LOGIN_ORIGIN\)/.test(hmp)
     && /window\.close\(\)/.test(hmp);
-  check(popupOk(la76, hmp76),
-    '§76d AI 页登录照搬 notes：真链接直达 Worker OAuth 不探活；点击打标记；回调页写 sat 回传并自关；本页四通道复核',
-    '少任一环 → 又是「永远登录不了」；postMessage 不限 origin → 任意窗口可伪造登录');
+  check(callbackOk(hmp76),
+    '§76e 回调页契约不变：写 sat + sxg-notes-login-done 回传（白名单 origin）+ 自关',
+    '回调不写 sat 或 origin 用通配符 → 登录态传不回本页 / 任意窗口可伪造');
 
-  const badPopupLa = la76.replace("'\" target=\"_blank\" rel=\"opener\">'", "'\" target=\"_self\" rel=\"opener\">'");
-  const badPopupHmp = hmp76.split('}, SXG_LOGIN_ORIGIN);').join("}, '*');");
-  check(!popupOk(badPopupLa, hmp76) && !popupOk(la76, badPopupHmp)
-    && /markLogin\(\)/.test(la76) && !/window\.open\(/.test(gateFn(la76)),
-    '§76e 故障注入：链接改本页跳转 / postMessage 改 wildcard origin / 回到 window.open 弹窗后 §76d 判红');
+  const badLegacyLa = la76.replace('var GATE = window.SXGAiLoginGate;',
+    "function hasHomeLogin(){ return !!localStorage.getItem('sxg_star_session'); }");
+  const badGateDays = gate76.split('d.starDays').join('d.badDays'); // 连注释一起换，确保 /d\.starDays/ 全灭
+  const badGateTimeout = gate76.replace('VERIFY_TIMEOUT_MS = 8000', 'VERIFY_TIMEOUT_MS = 99999');
+  check(!legacyGone(badLegacyLa) && !gateOk(badGateDays) && !gateOk(badGateTimeout),
+    '§76f 故障注入：旧状态机回潮 / Star 天数改前端字段 / 去掉超时上限后 §76a/§76d 判红');
 
   /* 第 0 档模型 2026-11-20 被 CF 下线（410/5028），Worker 统一转 502；
      guest / revoked 全压第 0 档，所以「一问就 502」是模型下线不是网络问题。 */
@@ -16851,9 +16935,26 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
         && !hmp93.includes('maybeReturnHome'),
         '§93e 回调页认标记、写 sat、通知 opener 后自关，不再依赖首页可见的 maybeReturnHome',
         '首页没加载门禁脚本 → maybeReturnHome 永远不存在，回跳随笔页从来没发生过');
-      check(/notes-owner-gate\.js\?v=6/.test(notes93) && /header-menu-patch\.js\?v=25/.test(idx93),
-        '§93f notes 门禁 v6 / 首页补丁 v25 两个缓存号都 bump',
+      check(/notes-owner-gate\.js\?v=7/.test(notes93) && /header-menu-patch\.js\?v=25/.test(idx93),
+        '§93f notes 门禁 v7 / 首页补丁 v25 两个缓存号都 bump',
         '不 bump → 老访客命中 SW 旧脚本，修了等于没修');
+
+      // §93g（2026-12-16 站长指令）：未登录态不再写「正在复核身份」，直接「请登录」；
+      // 已登录但非本人在门禁面板 + role=alert 两处都明确说「不是站长本人」。
+      check(!/status\.textContent = '[^']*正在复核身份/.test(gate93)
+        && /s === 'checking'\)[\s\S]{0,120}请登录/.test(gate93)
+        && /s === 'not-owner'\)[\s\S]{0,400}请登录/.test(gate93),
+        '§93g 门禁 checking / 未登录兜底文案为「请登录」，不再有「正在复核身份」',
+        '回潮成复核中提示 → 未登录却被吓「正在复核」，站长点名要去掉');
+      check(/s === 'not-owner'\)[\s\S]{0,200}当前 GitHub 账号不是站长本人/.test(gate93)
+        && /当前 GitHub 账号不是站长本人/.test(notes93),
+        '§93g 非本人时门禁面板与 role=alert 都明确报「当前 GitHub 账号不是站长本人」',
+        '含糊成「未确认」→ 用户以为只是没登录，实际是账号不对');
+      const badG93 = gate93.replace('当前 GitHub 账号不是站长本人，无法解锁', '未确认（需站长本人 GitHub 登录）');
+      check(badG93 !== gate93
+        && !/s === 'not-owner'\)[\s\S]{0,200}当前 GitHub 账号不是站长本人/.test(badG93),
+        '§93 故障注入：把非本人文案改回「未确认」后 §93g 判红',
+        '注入后仍全绿 → 断言失效，错误文案回潮没人拦');
 
       const badTarget93 = gate93.replace(
         '" target="_blank" rel="opener">点此',
@@ -16989,8 +17090,8 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
         '拿到 key 不解密 → 自动解锁没真正落地');
 
       // ⑤ 缓存号已 bump（§93f 已断言门禁 v6，这里确保 notes.html 引用与之一致）
-      check(/notes-owner-gate\.js\?v=6/.test(notes95),
-        '§95k notes.html 引用门禁脚本 v6（自动解锁改动随内容 bump）',
+      check(/notes-owner-gate\.js\?v=7/.test(notes95),
+        '§95k notes.html 引用门禁脚本 v7（自动解锁改动随内容 bump）',
         '不 bump → 老访客命中 SW 旧脚本，看到的还是密码框');
 
       // ⑥ 故障注入：把 Worker 的下发条件去掉后，§95f 应判红

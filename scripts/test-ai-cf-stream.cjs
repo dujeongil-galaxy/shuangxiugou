@@ -52,9 +52,12 @@ function makeAskCF(fetchImpl) {
   // askCF 构造 payload 时会调页面全局 currentModelTier()；测试只桩 fetch，
   // 这个页面级函数必须显式注入，否则 new Function 作用域里直接 ReferenceError。
   const currentModelTier = () => 0;
+  // 2026-12-16 架构重写：askCF 的 sat 改从门禁取（GATE.getSession()），
+  // 不再自己读 localStorage。测试要注入 GATE 桩，否则 new Function 作用域 ReferenceError。
+  const GATE = { getSession: () => '' };
   // eslint-disable-next-line no-new-func
-  const fn = new Function('CFG', 'starStatus', 'fetch', 'AbortController', 'setTimeout', 'clearTimeout', 'TextDecoder', 'currentModelTier', src);
-  return fn(CFG, starStatus, fetchImpl, AbortController, setTimeout, clearTimeout, TextDecoder, currentModelTier);
+  const fn = new Function('CFG', 'starStatus', 'fetch', 'AbortController', 'setTimeout', 'clearTimeout', 'TextDecoder', 'currentModelTier', 'GATE', src);
+  return fn(CFG, starStatus, fetchImpl, AbortController, setTimeout, clearTimeout, TextDecoder, currentModelTier, GATE);
 }
 
 // 把若干字符串帧编码成 SSE ReadableStream（可拆半行模拟网络分包）

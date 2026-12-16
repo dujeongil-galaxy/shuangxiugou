@@ -253,6 +253,16 @@
     addCounter(slot);
     syncCounter(slot);
 
+    /* 2026-12-16：装饰完成信号。首页全屏加载遮罩必须等这个信号才撤，
+       否则 React 一挂载就撤遮罩、而本补丁还在 250ms 轮询等广告位节点，
+       中间那帧会先露出「带大图海报 + 长免责声明」的大版，再被收成小版，
+       用户肉眼可见「先大后小」。发事件 + 打全局标记双通道，防止监听时机
+       错过事件时遮罩靠 50ms 轮询也能读到标记。 */
+    window.__sxgAdslotDecorated = true;
+    try {
+      document.dispatchEvent(new Event('sxg-adslot-decorated'));
+    } catch (e) { /* 老浏览器没有 Event 构造器也无所谓，轮询标记兜底 */ }
+
     var dots = slot.querySelector('.sxg-adslot__dots');
     if (dots && typeof MutationObserver !== 'undefined') {
       var mo = new MutationObserver(function () { syncCounter(slot); });

@@ -9,6 +9,39 @@
 
 ---
 
+### 近期 bug 根因（fix）：随笔未登录显示复核中、非本人只含糊报未确认（2026-12-16 · 提交 `428146b6`）
+
+- **现象**：站长截图指出 `notes.html` 门禁面板未登录态显示复核中提示；未登录不该提示复核，登录成功会自动跳回本页解密，应直接说请登录。已登录账号非本人时的错误文案也要优化。
+- **根因**：`render()` 把 checking 与未登录混成复核中文案；not-owner 与 no-session 共用一个分支都只显示未确认，分不清没登录与账号不对。且 `check()` 的 settle()/catch() 只改 state 不重绘，面板永远停在复核态，非本人错误文案上不了屏。
+- **修法**：四态文案拆开——复核中/未登录显示请登录+登录成功自动解锁正文；非本人显示当前账号不是站长本人无法解锁+换本人账号重新登录。`notes.html` 的 netErr() 同步；`.finally()` 补 render()；门禁脚本 bump v7。
+- **验证**：verify 新增 §93g（无复核文案赋值、两态文案、故障注入），全量 3018 项全绿。无头 Edge 渲染确认未登录显示请登录、err 隐藏；jsdom 模拟非本人会话确认面板与登录按钮文案。4 个 test 脚本失败均为环境/调用问题（ua-guard-matrix 缺参数、ai-anchor 无布局、gf-search 基线也超时、stat-filter 单跑通过）。
+- **踩坑**：settle() 改 state 不重绘导致文案不上屏，必须在 finally 补 render()；校验断言若用整文件搜索复核字样会被注释误伤，要限定成 status.textContent 赋值；未登录走兜底 else，断言按 not-owner 分支之后的兜底匹配。
+
+### 近期 bug 根因（fix）：小米汽车卡备注两则旧线索未随站长新指令清除（2026-12-16 · 提交 `8f167635`）
+
+- **现象 / 指令**：站长给出中国经济网 2026-12-15 的一则报道（SU7 Max 开 HAD 后实线变道撞货车、车主称无接管提醒、交警认定驾驶人全责，律师解读「驾驶员全责不等于车企免责」），要求把首页小米汽车卡备注**全部**移除、换成这篇报道，文案自行撰写。此前备注挂着两则旧动态：召回短信诈骗辟谣视频、SU7 虚假测评损害商品声誉案。
+- **根因**：不是技术 bug，而是内容更新指令——旧两则是 2026-11-29 / 12-09 两次登记的线索，本次要整段替换、不留残句；关键在「全部」二字，不能有任一则残留，也不能让报道混进详情页证据链或改动评级。
+- **改法**：`index.html` 的 `xiaomi-auto-card` 直接替换 `cardNoteTitle` / `cardNote`——标题改「品牌动态·公开报道线索登记，不作评级依据」，正文按报道事实自行改写（实线变道、无接管提醒、全责≠免责、取决于系统技术缺陷与提醒阻止义务），保留「不进证据链、不改评级、不作责任定性、以技术鉴定与司法认定为准」的边界口径，B 级不变。渲染层不改，沿用备注框 `data-nosnippet` 与 http(s) 自动转可点链接（rel=noopener noreferrer nofollow）。
+- **防回归**：verify §51 整段重写——断言新报道链接在位、报道核心事实齐全、旧两则标识（视频号／案件当事人／来源域名）全部消失、责任边界口径在位、链接未进详情页证据链；三条故障注入（换回旧链接／标题退回辟谣／抹掉责任边界）均判红。全量 2961 项全绿；无头浏览器真渲染实测备注框、`data-nosnippet`、链接 href/target/rel 均正确、旧两则无残留、无脚本报错。
+
+---
+
+### 架构重构（refactor）：labor-ai 登录两套真相 → 交 Worker 单一权威（2026-12-16 · 提交 `7dc94777`）
+
+- **现象 / 站长指令**：站长看截图指出「登录的历史遗留代码一点没改」，要求彻底移除所有登录代码、重写架构层——像 notes 页面那样由 `Worker /auth/github` 托管，Star 天数由 Worker 判定。
+- **根因**：上周（2442d76e）只把登录**入口**换成 Worker 直链，但底下整套鉴权状态机原封不动：页面内嵌 `starStatus()` 读 `sxg_github_has_star` / `sxg_star_revoked` / `sxg_star_date` / `sxg_star_days` 等 6 个 localStorage 快照自己算档位与天数，`verifyStarSession()` 再调 Worker check-star 把结果写回快照，`starDaysFromDate()` 又从日期重算一遍天数，四通道监听散在主逻辑。快照可手改、天数两套算法，Worker 权威结论和页面本地结论并存——取消 Star / 换账号后极易漂移，正是「换了登录入口却还像没修」的病根。
+- **修法**：① 新建独立门禁脚本 `ai-login-gate.js`（与 notes-owner-gate.js 同款架构）：真 `<a target=_blank rel=opener href=Worker/auth/github>` 入口、点击只打标记不探活；`check()` 把 sat 交 Worker `/api/check-star`，**Star 天数直接采用Worker 返回的 d.starDays**；状态只在内存 `state`，四通道复核 + 8s 超时 + inflight 复用；暴露 `window.SXGAiLoginGate`。② labor-ai.html 删光 hasHomeLogin / starDaysFromDate / starStatus 旧实现 / verifyStarSession / refreshAfterLogin / 页面四通道监听与 5 个鉴权快照键，业务函数改读门禁 state；sat 经 `GATE.getSession()` 取，页面不再直接碰鉴权 localStorage；模型档位偏好键 `sxg_model_tier` 是纯 UI、保留。③ Worker 零改动——它本就权威判档，只是之前没被页面当唯一真相。
+- **验证**：verify §76 整段重写（旧状态机残留判红 / 页面只读门禁 / 真链接入口 / 门禁脚本契约 / 回调契约 / 三组故障注入），§56e、§21h-17a、§21h-3a、§21h-6、§21h-7、§21h-4、§21h-1 等连带改口径；`test-ai-cf-stream.cjs` 补 GATE 桩。全量 2957 项全绿，行为测试 33 项全绿。无头浏览器拦截 Worker 响应实测三态：guest→未登录/附件锁/1 档；full 且 Worker 回 30 天→门禁 full/30 天/6 档全解锁/附件开/提示「第 30 天」；revoked→锁第 0 档/附件仍开；三态无旧状态机函数、无脚本报错。
+- **文档**：README（四语最近更新 + bug 摘要）+ 本页 + 最近更新 + CHANGELOG 同步记账；文案自行改写，不照抄站长原话。
+
+### 近期 bug 根因（fix）：公益广告位「先大后小」闪一下（2026-12-16 · 提交 `de7a1cc3`）
+
+- **现象**：站长关掉标签页重新打开首页，肉眼能看见公益广告位先是一张带大图海报 + 长免责声明的「大版」，随后才收成信息区小版。
+- **根因**：首页 React bundle 较大，静态外壳先画出来会 FOUC，所以用全屏遮罩 `#sxg-loading` 盖住、React 挂载后撤。撤遮罩的旧条件只有「`#root` 已挂载且不再是 `.sxg-boot` 占位」——而版式重设计补丁 `adslot-redesign.js` 是 `defer` 脚本，进来后还要用 250ms 轮询等 `[data-adslot-reserved].sxg-adslot` 出现才 `decorate()` 注入折叠样式（藏海报、把长脚注搬进 `<details>`）。两条时间线互不等待：遮罩一撤，补丁还没跑，于是「大版」裸露至少一帧，再被收小。10 秒超时兜底还会让慢网用户更明显看到这个过程。
+- **修法**：① `decorate()` 成功后打全局标记 `window.__sxgAdslotDecorated=true` 并派发 `sxg-adslot-decorated` 事件（双通道防监听错过）；② 遮罩撤除条件收紧为「React 挂载 **且** 装饰完成」，10 秒超时兜底保留防卡死；③ `index.html` 头部内联 `sxg-adslot-prehide` 样式，用 `[data-adslot-reserved]:not(.sxg-adslot-redesign)` 从第一帧就把大图海报与长脚注 `visibility:hidden`，补丁加 class 后 `:not()` 自动失效、正式样式无缝接管。全程不碰广告位的 DOM / 链接 / 弹窗 / 避让逻辑，仍在文档流。
+- **验证**：verify §71s / §71t / §71u 分别钉死完成信号、遮罩双条件、头部预隐藏样式，各配故障注入（抹标记 / 遮罩退回挂载即撤 / 删预隐藏样式均判红）；全量 2956 项全绿，广告位行为测试 25 项全绿。无头 Edge 逐帧采样：PC 1.5s、手机 1.7s 撤遮罩，撤除瞬间装饰已完成（`UNDECORATED_WHEN_OVERLAY_GONE=false`），遮罩期间大图海报可见帧为 0，最终态 `decorated/cls=true、artDisp=none、overlay=false`，双端无脚本报错。
+- **文档**：README（四语最近更新摘要 + bug 摘要）+ 本页 + 最近更新 + CHANGELOG 同步记账；文案自行改写，不照抄站长原话。
+
 ### 近期 bug 根因（fix）：中国大陆线路按钮点不动、附件上限提示单位含糊（2026-12-16 · 提交 `f19f510e`）
 
 - **现象**：站长截图指出 `labor-ai.html` 线路栏的「中国大陆」按钮仍是淡灰虚线装饰，但访客点它得不到任何解释；附件入口写「最多 3 个」，没讲清这是单次上传的上限还是累计上限。

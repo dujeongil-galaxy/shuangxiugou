@@ -242,7 +242,7 @@
 <script src="./notes-mobile-guard.js?v=5"></script>
 <!-- 站长本人 GitHub 身份门禁（2026-12-14）：只认站长本人 UID。
      2026-12-15：登录改「点按钮 → 新标签页授权」(v5)；同日去掉密码框改登录即自动解锁(v6)。 -->
-<script src="./notes-owner-gate.js?v=6"></script>
+<script src="./notes-owner-gate.js?v=7"></script>
 </head>
 <body>
 <div class="box">
@@ -328,7 +328,7 @@
     function netErr(st) {
       return st.status === 'error' || st.status === 'unreachable'
         ? '登录服务连不上（网络不可达）：请先开启代理 / 换个网络，再点登录按钮重试。'
-        : 'GitHub 身份未确认是站长本人（其他账号不放行），请点上方按钮用本人 GitHub 登录。';
+        : '当前 GitHub 账号不是站长本人，本站随笔仅站长本人可读；请点上方按钮换本人账号登录。';
     }
 
     // 确认本人 → 拿内存里的 key → 自动解密进正文。非本人 / 未完成校验一律不动密文。
