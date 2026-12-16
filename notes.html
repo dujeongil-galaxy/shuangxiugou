@@ -242,7 +242,7 @@
 <script src="./notes-mobile-guard.js?v=5"></script>
 <!-- 站长本人 GitHub 身份门禁（2026-12-14）：只认站长本人 UID。
      2026-12-15：登录改「点按钮 → 新标签页授权」(v5)；同日去掉密码框改登录即自动解锁(v6)。 -->
-<script src="./notes-owner-gate.js?v=8"></script>
+<script src="./notes-owner-gate.js?v=9"></script>
 </head>
 <body>
 <div class="box">
@@ -396,7 +396,7 @@
         if (!document.hidden) tryUnlock();
       });
       window.addEventListener('storage', function (e) {
-        if (!e || e.key === 'sxg_star_session' || e.key === 'sxg_notes_login_inflight') tryUnlock();
+        if (!e || e.key === 'sxg_notes_session' || e.key === 'sxg_notes_login_inflight') tryUnlock();
       });
       window.addEventListener('message', function (e) {
         if (e.origin === 'https://dujeongil-galaxy.github.io'

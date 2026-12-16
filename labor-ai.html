@@ -222,7 +222,7 @@ footer{text-align:center;font-size:11px;color:#98a1b2;padding:10px 12px 16px;fle
      独立脚本 + Worker /api/check-star 权威判档（Star 天数也由 Worker 返回）。
      页面只从 window.SXGAiLoginGate.getState() 读结论，不再自己读 localStorage
      快照算档位。同步加载，保证下方内联主逻辑执行时门禁对象已就位。 -->
-<script src="./ai-login-gate.js?v=1"></script>
+<script src="./ai-login-gate.js?v=2"></script>
   <!-- SXG-AISEO:BEGIN -->
 <meta property="og:site_name" content="双休购 ShuangxiuGo" />
 <meta name="twitter:title" content="休休查 - 双休购 ShuangxiuGo｜查公司双休评级，避雷单休大小周" />
@@ -412,7 +412,6 @@ var REPO_URL = "https://github.com/dujeongil-galaxy/shuangxiugou";
    Star 天数也由 Worker 返回。本页不再读任何 localStorage 鉴权快照、不自己算天数、
    不自建四通道监听——只从门禁的内存 state 读结论。 */
 var GATE = window.SXGAiLoginGate;
-var HOME_URL = "https://dujeongil-galaxy.github.io/shuangxiugou/";
 var AUTH_URL = GATE ? GATE.loginUrl() : "https://shuangxiugou-ai-worker.ovpj01-hk.workers.dev/auth/github";
 /* 统一读门禁结论：未初始化时给「未登录」兜底，页面永远不会因为门禁缺席而崩。 */
 function gateState(){
@@ -595,9 +594,9 @@ function renderRoute(){
   var stNow = starStatus();
   var gateStatus = GATE ? GATE.getState().status : 'no-session';
   var stateLine;
-  if (gateStatus === 'checking') stateLine = '正在向登录服务复核身份…（也可直接点下方按钮在新标签页登录）。';
-  else if (gateStatus === 'unreachable' || gateStatus === 'error') stateLine = '登录服务暂时连不上（网络不可达），可在新标签页直接尝试登录，或前往首页登录。';
-  else if (!stNow.logged) stateLine = '未识别到登录，可以在本页新标签页登录，或前往首页登录。';
+  if (gateStatus === 'checking') stateLine = '本页需单独登录一次，请点下方按钮在新标签页登录（关闭标签页后登录即失效）。';
+  else if (gateStatus === 'unreachable' || gateStatus === 'error') stateLine = '登录服务暂时连不上（网络不可达），可在新标签页直接尝试登录。';
+  else if (!stNow.logged) stateLine = '本页需单独登录一次，请点下方按钮在新标签页登录（关闭标签页后登录即失效）。';
   else if (stNow.revoked) stateLine = '登录状态已识别，但当前为限流档，模型档位锁在第 0 档。若你曾取消过 Star，相关权益不再恢复；换账号请重新登录。';
   else if (stNow.star) stateLine = '已识别登录与 Star（第 ' + stNow.days + ' 天），模型按点亮天数解锁。';
   else stateLine = '已识别登录，但还没给本仓库点亮 Star，模型仍锁在第 0 档。';
@@ -607,9 +606,7 @@ function renderRoute(){
     + '<br><a class="ai-login-btn" id="aiLoginBtn" href="' + AUTH_URL
     + '" target="_blank" rel="opener">'
     + (stNow.logged ? '在新标签页换账号登录' : '在新标签页登录')
-    + '</a><a href="' + HOME_URL
-    + '" target="_blank" rel="noopener noreferrer">前往首页登录</a>'
-    + '<span class="ai-login-tip" id="aiLoginTip"></span>'
+    + '</a><span class="ai-login-tip" id="aiLoginTip"></span>'
     + '，登录GitHub并Star可获取更多额度。'
     + '<br>具体额度规则请到 GitHub 仓库的 README 中阅读。';
   var aiLoginBtn = document.getElementById('aiLoginBtn');

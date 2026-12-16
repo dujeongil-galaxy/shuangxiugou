@@ -902,6 +902,18 @@ async function resolveEntitlement(token, env) {
   const session = await openSession(token, env.STAR_SESSION_SECRET);
   if (!session) return { ...guest, status: 'invalid-session' };
 
+  // 站长本人豁免（2026-12-16 站长指令「把我解禁一下」）：UID 白名单，
+  // 不受 Star 撤销 / 取消 Star 影响，恒为 full 满档、不限流、模型全解锁。
+  // 判据只用令牌里经服务端加密的 UID（与 verify-owner 同口径），前端伪造不了；
+  // 放在 GitHub 实时查询与 KV 撤销判定之前，避免站长取消过 Star 后被压成 revoked 限流档。
+  if (String(session.uid || '') === OWNER_GITHUB_UID) {
+    return {
+      hasStar: true, quotaTier: 'full', starDays: 30,
+      starredAtDate: '', status: 'starred', starRevoked: false,
+      username: session.u, ownerBypass: true,
+    };
+  }
+
   // 实时问 GitHub：204 = 仍 Star，404 = 已取消
   let hasStar = false;
   try {

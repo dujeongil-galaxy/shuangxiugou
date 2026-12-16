@@ -31,9 +31,12 @@
  *   点击登录必须即时开新标签页，网络通不通让新标签页自己呈现。
  *
  * 流程（纯前端编排；确认本人后 notes.html 用 key 自动解密，不再有密码框）：
- *   1. 页面加载：读 localStorage 里的 sat，有就向 Worker 复核当前登录身份；
+ *   1. 进页面：只读本标签页 sessionStorage 的 sat（同标签页刷新才免重复）；新标签页 /
+ *      关掉再进都没有历史 sat → 必须点登录按钮走一次 OAuth（取消自动登录）；
  *   2. 未登录 / 不是本人 / 复核中 → 登录按钮始终可见，点它在新标签页授权；
- *   3. 已是本人 → 该栏显示「已确认站长本人」，key 留在内存供 notes.html 自动解锁。
+ *   3. 回调页把 sat 经 postMessage 带回，本页写进自己 sessionStorage 再复核；
+ *      已是本人 → 该栏显示「已确认站长本人」，key 留在内存供 notes.html 自动解锁。
+ *      关标签页 → sessionStorage 即失效，下次进页重新登录。与 labor-ai 各自独立。
  *
  * 与 notes-mobile-guard.js 的关系：
  *   移动端/APP 门禁继续由它负责；本脚本只在 PC 网页解锁面板里加 GitHub 因子，
@@ -45,8 +48,8 @@
   'use strict';
 
   var WORKER = 'https://shuangxiugou-ai-worker.ovpj01-hk.workers.dev';
-  var SESSION_KEY = 'sxg_star_session';      // 与首页回调 / labor-ai 页一致
-  var LOGIN_MARKER = 'sxg_notes_login_inflight'; // 本页发起的新标签页授权标记
+  var SESSION_KEY = 'sxg_notes_session';     // 会话级：只存本标签页 sessionStorage，关标签页即失效；与 AI 页独立
+  var LOGIN_MARKER = 'sxg_notes_login_inflight'; // 本页发起的新标签页授权标记（一次性信号，回调后即删，非登录态）
   var SITE_ORIGIN = 'https://dujeongil-galaxy.github.io';
   var OWNER_LOGIN = 'dujeongil-galaxy';
   var VERIFY_TIMEOUT_MS = 8000;             // 单次身份复核超时，避免永久挂起
@@ -67,7 +70,9 @@
   var inflight = null;
 
   function readSession() {
-    try { return localStorage.getItem(SESSION_KEY) || ''; } catch (e) { return ''; }
+    // 会话级登录态（2026-12-16 站长指令）：只读本标签页 sessionStorage，
+    // 不读 localStorage 历史 sat —— 关标签页即失效，进新标签页必须重新登录一次。
+    try { return sessionStorage.getItem(SESSION_KEY) || ''; } catch (e) { return ''; }
   }
 
   function loginUrl() {
@@ -315,7 +320,12 @@
     });
     window.addEventListener('message', function (e) {
       if (e.origin !== SITE_ORIGIN) return;
-      if (e.data && e.data.type === 'sxg-notes-login-done') check();
+      if (!e.data || e.data.type !== 'sxg-notes-login-done') return;
+      // 会话级登录态（2026-12-16）：回调页在另一个标签页，无法直接写本页 sessionStorage，
+      // 只能把 sat 随 postMessage 带回，由本页写入自己的 sessionStorage 再复核。sat 只存内存会话，
+      // 关标签页即消失；不写 localStorage，避免"记住登录状态"。
+      if (e.data.sat) { try { sessionStorage.setItem(SESSION_KEY, e.data.sat); } catch (err) {} }
+      check();
     });
   }
 

@@ -7361,8 +7361,8 @@ section('21c. 首页滑到底部按钮');
       && !/localStorage\.setItem\('sxg_ai_blacklisted'/.test(hmp),
       '旧前端硬拉黑机制（那两个 localStorage key）已彻底移除；AI 页告知按站长授权可直说「拉黑」，首页回调仍禁',
       '把 sxg_ai_blacklisted 等旧 key 写回 → 旧前端硬拉黑复活；首页回调说拉黑 → 撞对外口径');
-    check(/header-menu-patch\.js\?v=25/.test(read('index.html')),
-      '首页脚本内容已变，缓存号 bump 到 v25');
+    check(/header-menu-patch\.js\?v=26/.test(read('index.html')),
+      '首页脚本内容已变，缓存号 bump 到 v26');
     check(/ipNotice/.test(la) && /visitorIp/.test(la) && /个人敏感信息/.test(la)
       && /请求过于频繁将触发短时限流/.test(la) && /请间隔片刻再试/.test(la),
       '安全公告：显示访问 IP + 勿发敏感信息 + 高频只说「触发短时限流、间隔再试」（不谎称封禁）');
@@ -7393,9 +7393,9 @@ section('21c. 首页滑到底部按钮');
         && !/免费额度/.test(read('privacy.html')),
         '§21h-5 对外文案不写「免费」：按钮只留 Cloudflare，无「免费额度/免费开放」',
         '把「免费开放」括号或「免费额度」写回 → 截图里那两处又出现「免费」字样');
-      check(/header-menu-patch\.js\?v=25/.test(read('index.html'))
-        && !/header-menu-patch\.js\?v=21/.test(read('index.html')),
-        '§21h-5 首页补丁脚本内容已变，缓存号 bump 到 v25',
+      check(/header-menu-patch\.js\?v=26/.test(read('index.html'))
+        && !/header-menu-patch\.js\?v=25/.test(read('index.html')),
+        '§21h-5 首页补丁脚本内容已变，缓存号 bump 到 v26',
         '文案/逻辑改了但缓存号没 bump → 老访客浏览器仍读旧弹窗文案');
       // §21h-5a（2026-11-30）：Login GitHub 已登录不再重复跳 OAuth，弹状态窗；
       // 但状态窗必须留「换账号重新登录」出口，否则令牌过期 / 换账号后被锁死。
@@ -7647,13 +7647,14 @@ section('21c. 首页滑到底部按钮');
       // §21h-4（2026-12-16 站长改口径：参考 notes 登录逻辑）：登录入口改回真链接直达
       // Worker /auth/github（新标签页、不探活），并保留首页备用入口；判据仍是 OAuth 回调
       // 写入的令牌。旧版「只指向首页 + window.open 探活」在大陆被墙时永远登录不上，已废弃。
-      check(/var HOME_URL = "https:\/\/dujeongil-galaxy\.github\.io\/shuangxiugou\/"/.test(la)
+      check(!/var HOME_URL =/.test(la)
         && /var AUTH_URL = GATE \? GATE\.loginUrl\(\)/.test(la)
         && /href="' \+ AUTH_URL/.test(routeBody)
-        && /href="' \+ HOME_URL/.test(routeBody)
+        && !/href="' \+ HOME_URL/.test(routeBody)
+        && !/前往首页登录/.test(routeBody)
         && !/href="' \+ REPO_URL/.test(routeBody),
-        '§21h-4 登录入口=门禁登录地址（Worker OAuth）+ 首页备用入口（notes 同款，不探活）',
-        '抽掉 Worker 直达入口 → 又回到探活卡死链路；改回纯仓库页 → 点 Star 无回调无令牌');
+        '§21h-4 登录入口只留门禁 Worker OAuth 真链接，已删「前往首页登录」备用入口（AI/首页登录不串台）',
+        '「前往首页登录」回潮 → AI 与首页登录态串台、每次进页不能独立登录；抽掉 Worker 入口 → 探活卡死链路复活');
       // 三档规则必须落在仓库 README：页面指向那里，那边就得读得到，不能是空指针。
       {
         const rdmQuota = read('README.md');
@@ -16098,15 +16099,15 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   const markFn76 = (la76.match(/function markLogin\(\)\{[\s\S]*?\n\}/) || [''])[0];
   const loginOk = (s) => /href="' \+ AUTH_URL/.test(s)
     && /target="_blank" rel="opener"/.test(s)
-    && /href="' \+ HOME_URL/.test(s)
-    && /前往首页登录/.test(s)
+    && !/前往首页登录/.test(s)
+    && !/HOME_URL/.test(s)
     && /登录GitHub并Star可获取更多额度/.test(s);
   check(/var AUTH_URL = GATE \? GATE\.loginUrl\(\)/.test(la76)
     && /GATE\.markLogin\(\)/.test(markFn76)
     && !/window\.open|probeLoginService|preventDefault/.test(markFn76)
     && loginOk(routeFn76),
-    '§76c 登录入口=真链接新标签页直达 Worker OAuth（href 取门禁 loginUrl）+ 首页备用；点击只打标记，不探活不导航',
-    '入口退回 window.open 探活 / href 改回纯首页 → 大陆被墙时又「永远登录不了」');
+    '§76c 登录入口=真链接新标签页直达 Worker OAuth（href 取门禁 loginUrl），已删「前往首页登录」；点击只打标记，不探活不导航',
+    '「前往首页登录」回潮 / 入口退回 window.open 探活 → AI 与首页登录态串台、大陆被墙时又「永远登录不了」');
 
   /* 门禁脚本本身（notes 同款架构）：Worker /api/check-star 权威判档（含 Star 天数），
      sat 唯一凭据，四通道复核 + 8s 超时 + inflight 复用，入口真链接。 */
@@ -16114,7 +16115,11 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     && /\/auth\/github/.test(s)                 // 登录入口走 Worker OAuth
     && /d\.starDays/.test(s)                    // Star 天数用 Worker 返回值
     && !/function starDaysFromDate\(/.test(s)   // 前端不算天数
-    && /'sxg_star_session'/.test(s)             // 唯一凭据 sat
+    && /SESSION_KEY = 'sxg_ai_session'/.test(s) // 会话级独立 key（与 notes 分开）
+    && /LOGIN_MARKER = 'sxg_ai_login_inflight'/.test(s) // 独立授权标记
+    && /sessionStorage\.getItem\(SESSION_KEY\)/.test(s) // 会话存储、不读 localStorage 历史态
+    && !/localStorage\.getItem\(SESSION_KEY\)/.test(s)
+    && /e\.data\.sat/.test(s)                   // 回调带回 sat 写会话态
     && !/setItem\('sxg_(github_has_star|star_revoked|star_date|star_days)'/.test(s) // 不写鉴权快照
     && /VERIFY_TIMEOUT_MS = 8000/.test(s)   // 复核有硬超时，绝不无限挂起
     && /if \(inflight\)/.test(s)
@@ -16126,17 +16131,19 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     && /getSession: readSession/.test(s)
     && /onStateChange/.test(s);
   check(exists('ai-login-gate.js') && gateOk(gate76),
-    '§76d 门禁脚本=notes 同款：Worker /api/check-star 权威判档（Star 天数取 d.starDays，前端不算）、sat 唯一凭据、四通道复核、8s 超时、inflight 复用',
-    '天数改前端自算 / 写回快照 / 去掉四通道 → 双真相与「登录不了」旧病复发');
+    '§76d AI 门禁：会话级独立登录（sxg_ai_session/sessionStorage + 独立 inflight 标记 + 回调带 sat），Worker /api/check-star 权威判档、8s 超时、inflight 复用',
+    '读回 localStorage 历史态 / key 与 notes 串台 / 去掉会话通道 → 自动登录与两系统串号旧病复发');
 
   // 回调页（首页 header-menu-patch.js）仍负责写 sat + 回传 + 自关，这段契约不变。
   const callbackOk = (hmp) => /urlParams\.get\('star_check'\)/.test(hmp)
     && /localStorage\.getItem\('sxg_notes_login_inflight'\) === '1'/.test(hmp)
-    && /postMessage\(\{ type: 'sxg-notes-login-done' \}, SXG_LOGIN_ORIGIN\)/.test(hmp)
+    && /localStorage\.getItem\('sxg_ai_login_inflight'\) === '1'/.test(hmp)
+    && /type: fromNotesGate \? 'sxg-notes-login-done' : 'sxg-ai-login-done'/.test(hmp)
+    && /sat: sat/.test(hmp)
     && /window\.close\(\)/.test(hmp);
   check(callbackOk(hmp76),
-    '§76e 回调页契约不变：写 sat + sxg-notes-login-done 回传（白名单 origin）+ 自关',
-    '回调不写 sat 或 origin 用通配符 → 登录态传不回本页 / 任意窗口可伪造');
+    '§76e 回调页按 notes/ai 标记分别回传 sat（白名单 origin）+ 自关；门禁只写本标签页会话态，不落 localStorage 历史态',
+    '回调不带 sat / 不区分两系统 / origin 用通配符 → 登录态传不回或两系统串号');
 
   const badLegacyLa = la76.replace('var GATE = window.SXGAiLoginGate;',
     "function hasHomeLogin(){ return !!localStorage.getItem('sxg_star_session'); }");
@@ -16144,6 +16151,30 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   const badGateTimeout = gate76.replace('VERIFY_TIMEOUT_MS = 8000', 'VERIFY_TIMEOUT_MS = 99999');
   check(!legacyGone(badLegacyLa) && !gateOk(badGateDays) && !gateOk(badGateTimeout),
     '§76f 故障注入：旧状态机回潮 / Star 天数改前端字段 / 去掉超时上限后 §76a/§76d 判红');
+
+  /* §76g（2026-12-16 站长指令）：取消自动登录 —— ai 与 notes 各自独立、每标签页登录一次。
+     两个门禁各用独立 sessionStorage key + 独立 inflight 标记，只读会话态不读 localStorage 历史 sat；
+     回调页按标记分别回传 sat，不落 localStorage。关标签页即失效。 */
+  {
+    const ng = exists('notes-owner-gate.js') ? read('notes-owner-gate.js') : '';
+    const ag = gate76;
+    const hmp = hmp76;
+    const sessionOk = (s, key, marker) => /SESSION_KEY = '/.test(s)
+      && s.includes("SESSION_KEY = '" + key + "'")
+      && s.includes("LOGIN_MARKER = '" + marker + "'")
+      && /sessionStorage\.getItem\(SESSION_KEY\)/.test(s)
+      && !/localStorage\.getItem\(SESSION_KEY\)/.test(s)
+      && /sessionStorage\.setItem\(SESSION_KEY/.test(s);
+    check(sessionOk(ng, 'sxg_notes_session', 'sxg_notes_login_inflight')
+      && sessionOk(ag, 'sxg_ai_session', 'sxg_ai_login_inflight')
+      && 'sxg_notes_session' !== 'sxg_ai_session',
+      '§76g 会话级独立登录：notes=sxg_notes_session / ai=sxg_ai_session 各自独立 key + inflight 标记，只读会话态、不读 localStorage 历史登录',
+      'key 或标记串台 / 改读 localStorage → 一次登录两边通吃、关标签页仍记住，自动登录旧病复发');
+    const badSession = ag.replace("SESSION_KEY = 'sxg_ai_session'", "SESSION_KEY = 'sxg_star_session'");
+    check(badSession !== ag && !sessionOk(badSession, 'sxg_ai_session', 'sxg_ai_login_inflight'),
+      '§76g 故障注入：把 AI 会话 key 改回 localStorage 全局键后 §76g 判红',
+      '注入后仍全绿 → 会话独立性断言是摆设');
+  }
 
   /* 第 0 档模型 2026-11-20 被 CF 下线（410/5028），Worker 统一转 502；
      guest / revoked 全压第 0 档，所以「一问就 502」是模型下线不是网络问题。 */
@@ -16781,8 +16812,8 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
         && /postMessage\(\{ type: 'sxg-login-done', loginBlocked: true \}/.test(hmp88),
         '§88 AI 页弹窗登录探测不通时回传 loginBlocked 并关窗，不停在错误页',
         '弹窗卡在错误页 → opener 永远等不到 postMessage，AI 页一直显示等待登录');
-      check(/header-menu-patch\.js\?v=25/.test(read('index.html')),
-        '§88 index.html 已 bump header-menu-patch.js?v=25（带 ?v= 的脚本必须随内容 bump）',
+      check(/header-menu-patch\.js\?v=26/.test(read('index.html')),
+        '§88 index.html 已 bump header-menu-patch.js?v=26（带 ?v= 的脚本必须随内容 bump）',
         '不 bump → 访客命中 SW 旧缓存，本次修复完全看不到');
     }
 
@@ -16941,17 +16972,19 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
         '复核中藏按钮 → 用户看到转圈却点不到授权，只能干等');
       check(gate93.includes("addEventListener('storage'")
         && gate93.includes("e.key === SESSION_KEY || e.key === LOGIN_MARKER")
-        && gate93.includes("e.data.type === 'sxg-notes-login-done'"),
-        '§93d storage / focus / message 三通道回叫复核，新标签页关掉后自动认出新身份',
-        '只靠本页 focus → 回调页没关或焦点没回来时，身份永远停在未确认');
+        && gate93.includes("e.data.type !== 'sxg-notes-login-done'")
+        && gate93.includes("sessionStorage.setItem(SESSION_KEY, e.data.sat)"),
+        '§93d 三通道回叫 + 回调带 sat 写入本标签页 sessionStorage（会话级，不读 localStorage 历史态）',
+        'sat 不写会话态 / 读回 localStorage → 关标签页仍记住登录，违背"每次登录一次"');
       check(hmp93.includes("localStorage.getItem('sxg_notes_login_inflight') === '1'")
-        && hmp93.includes("postMessage({ type: 'sxg-notes-login-done' }, SXG_LOGIN_ORIGIN)")
+        && hmp93.includes("type: fromNotesGate ? 'sxg-notes-login-done' : 'sxg-ai-login-done'")
+        && hmp93.includes('sat: sat')
         && hmp93.includes('window.close()')
         && !hmp93.includes('maybeReturnHome'),
-        '§93e 回调页认标记、写 sat、通知 opener 后自关，不再依赖首页可见的 maybeReturnHome',
-        '首页没加载门禁脚本 → maybeReturnHome 永远不存在，回跳随笔页从来没发生过');
-      check(/notes-owner-gate\.js\?v=8/.test(notes93) && /header-menu-patch\.js\?v=25/.test(idx93),
-        '§93f notes 门禁 v8 / 首页补丁 v25 两个缓存号都 bump',
+        '§93e 回调页认 notes/ai 标记、分别带 sat 回传 opener 后自关，不落 localStorage 历史态',
+        '不带 sat / 不区分两系统 → 登录态传不回本页或两系统串号');
+      check(/notes-owner-gate\.js\?v=9/.test(notes93) && /header-menu-patch\.js\?v=26/.test(idx93),
+        '§93f notes 门禁 v9 / 首页补丁 v26 两个缓存号都 bump',
         '不 bump → 老访客命中 SW 旧脚本，修了等于没修');
 
       // §93g（2026-12-16 站长指令）：未登录态不再写「正在复核身份」，直接「请登录」；
@@ -17069,11 +17102,13 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
       check(/getKey:\s*function\s*\(\)\s*\{\s*return\s*state\.owner\s*\?/.test(gate95),
         '§95c 门禁暴露 getKey 且仅本人态返回 key',
         'getKey 缺失 → 前端拿不到 key；不限 owner 态 → 非本人也可能读到 key');
-      check(!/localStorage\.setItem\([^)]*key/i.test(gate95)
-        && !/sessionStorage\.setItem\([^)]*key/i.test(gate95)
+      // 注意（2026-12-16）：会话令牌 sat 走 sessionStorage.setItem(SESSION_KEY,...) 属于会话态，
+      // 不是解密口令；本断言只拦真正的解密 key（state.key / d.key）落盘，别误伤会话令牌。
+      check(!/localStorage\.setItem\([^)]*(state\.key|d\.key)/i.test(gate95)
+        && !/sessionStorage\.setItem\([^)]*(state\.key|d\.key)/i.test(gate95)
         && /state\.key\s*=\s*d\.key/.test(gate95),
-        '§95d 解密 key 只存内存 state，不写 localStorage/sessionStorage',
-        'key 落盘 → 违反仓库纪律、可被脚本读出，等同密码入库');
+        '§95d 解密 key 只存内存 state，不写 localStorage/sessionStorage（会话令牌 sat 除外）',
+        '解密 key 落盘 → 违反仓库纪律、可被脚本读出，等同密码入库');
       check(/state\.key\s*=\s*''/.test(gate95) && /state\.key\s*=\s*d\.key\s*\|\|\s*''/.test(gate95),
         '§95e 非本人 / 无会话 / 网络错时清空 key，本人下发时才写入',
         '状态切换不清 key → 换账号后仍留着旧 key');
@@ -17105,8 +17140,8 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
         '拿到 key 不解密 → 自动解锁没真正落地');
 
       // ⑤ 缓存号已 bump（§93f 已断言门禁 v8，这里确保 notes.html 引用与之一致）
-      check(/notes-owner-gate\.js\?v=8/.test(notes95),
-        '§95k notes.html 引用门禁脚本 v8（自动解锁竞态修复随内容 bump）',
+      check(/notes-owner-gate\.js\?v=9/.test(notes95),
+        '§95k notes.html 引用门禁脚本 v9（会话级独立登录随内容 bump）',
         '不 bump → 老访客命中 SW 旧脚本，看到的还是修不好的旧门禁');
 
       // ⑥（2026-12-16 站长报障「已确认站长本人却不解密」）：身份异步落定后
@@ -17132,6 +17167,21 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
           (badWorker95.match(/async function handleVerifyOwner[\s\S]*?\n\}/) || [''])[0]),
         '§95 故障注入：拆掉 Worker 的 key 下发后 §95f 判红',
         '注入后仍全绿 → 断言失效，等于没校验');
+
+      // ⑦（2026-12-16 站长指令「把我解禁一下」）：站长 UID 在 resolveEntitlement 里豁免
+      // Star 撤销判定，恒为 full 满档、不限流、模型全解锁；早返回在 GitHub 实时查询与 KV 撤销之前。
+      const resolve95 = (worker95.match(/async function resolveEntitlement[\s\S]*?\n\}/) || [''])[0];
+      check(/String\(session\.uid \|\| ''\) === OWNER_GITHUB_UID/.test(resolve95)
+        && /quotaTier: 'full'/.test(resolve95)
+        && /starRevoked: false/.test(resolve95)
+        && /ownerBypass: true/.test(resolve95)
+        && /OWNER_GITHUB_UID = '230189353'/.test(worker95),
+        '§95n 站长 UID 230189353 在 resolveEntitlement 豁免撤销、恒 full 满档（解禁限流）',
+        '去掉 owner 豁免 → 站长取消过 Star 后被压成 revoked 限流档，正是本次报障');
+      const badOwner95 = resolve95.replace("String(session.uid || '') === OWNER_GITHUB_UID", 'false');
+      check(badOwner95 !== resolve95 && !/String\(session\.uid \|\| ''\) === OWNER_GITHUB_UID/.test(badOwner95),
+        '§95 故障注入：拆掉 owner 豁免条件后 §95n 判红',
+        '注入后仍全绿 → 解禁断言失效，限流回潮没人拦');
     }
 
     // §96（2026-12-15 站长指令）：网易云音乐黑胶会员邀请底部通栏长条 + 1 月 1 日 0 点自动失效。

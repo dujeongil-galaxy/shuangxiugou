@@ -106,10 +106,10 @@ async function shot(ws, name) {
     screenWidth: 1100, screenHeight: 900
   });
 
-  // ① 未登录：清掉首页令牌，只留可篡改的旧快照，验证不会被误判为已登录
+  // ① 未登录（会话级）：清掉本标签页会话令牌，即使 localStorage 里有旧全域令牌也不得自动登录
   await cdp(ws, 'Page.navigate', { url: PAGE });
   await sleep(600);
-  await evalExpr(ws, `localStorage.removeItem('sxg_star_session');localStorage.setItem('sxg_github_logged_in','1');localStorage.setItem('sxg_github_has_star','1');`);
+  await evalExpr(ws, `sessionStorage.removeItem('sxg_ai_session');localStorage.setItem('sxg_star_session','stale-global-token');localStorage.setItem('sxg_github_logged_in','1');`);
   await cdp(ws, 'Page.reload', { ignoreCache: true });
   await sleep(1600);
   const guest = await evalExpr(ws, `(function(){
@@ -119,8 +119,8 @@ async function shot(ws, name) {
   console.log('GUEST=' + JSON.stringify(guest));
   await shot(ws, 'shots/labor-ai-login-guest.png');
 
-  // ② 已登录：模拟首页 OAuth 回调写入的服务端令牌
-  await evalExpr(ws, `localStorage.setItem('sxg_star_session','home-login-token');localStorage.setItem('sxg_github_logged_in','1');localStorage.setItem('sxg_github_has_star','1');`);
+  // ② 已登录：模拟 OAuth 回调经 postMessage 写入本标签页会话令牌
+  await evalExpr(ws, `sessionStorage.setItem('sxg_ai_session','home-login-token');`);
   await cdp(ws, 'Page.reload', { ignoreCache: true });
   await sleep(1600);
   const full = await evalExpr(ws, `(function(){
@@ -130,8 +130,8 @@ async function shot(ws, name) {
   console.log('FULL=' + JSON.stringify(full));
   await shot(ws, 'shots/labor-ai-login-full.png');
 
-  // ③ 限流档：已登录但撤销过 Star → 说清锁档原因
-  await evalExpr(ws, `localStorage.setItem('sxg_star_session','home-login-token');localStorage.setItem('sxg_github_has_star','1');localStorage.setItem('sxg_star_revoked','1');localStorage.setItem('sxg_star_date','2026-11-01');`);
+  // ③ 限流档：会话态里是撤销过 Star 的账号 → Worker 判档后说清锁档原因
+  await evalExpr(ws, `sessionStorage.setItem('sxg_ai_session','revoked-login-token');`);
   await cdp(ws, 'Page.reload', { ignoreCache: true });
   await sleep(1600);
   const revoked = await evalExpr(ws, `(function(){var e=document.getElementById('routeTip');return {text:e?e.innerText:'',tier:starStatus().tier,max:maxModelTier()}})()`);
@@ -141,7 +141,7 @@ async function shot(ws, name) {
   await evalExpr(ws, `window.open=function(u){window.__lastOpen=u;return {closed:false,focus:function(){}}};window.fetch=function(u,o){if(String(u).indexOf('/api/check-star')>=0)return Promise.resolve({ok:true,json:function(){return Promise.resolve({status:'starred',starDays:12,starredAtDate:'2026-11-29'})}});return new Promise(function(){})};`);
   await evalExpr(ws, `document.getElementById('aiLoginBtn').click()`);
   console.log('POPUP_URL=' + JSON.stringify(await evalExpr(ws, `window.__lastOpen`)));
-  await evalExpr(ws, `localStorage.setItem('sxg_star_session','token2');localStorage.setItem('sxg_github_has_star','1');localStorage.setItem('sxg_star_revoked','0');localStorage.setItem('sxg_star_date','2026-11-29');localStorage.setItem('sxg_star_date','2026-11-29');localStorage.setItem('sxg_star_days','12');window.dispatchEvent(new MessageEvent('message',{origin:'https://dujeongil-galaxy.github.io',data:{type:'sxg-login-done'}}))`);
+  await evalExpr(ws, `window.dispatchEvent(new MessageEvent('message',{origin:'https://dujeongil-galaxy.github.io',data:{type:'sxg-ai-login-done',sat:'token2'}}))`);
   await sleep(900);
   console.log('AFTER_MSG=' + JSON.stringify(await evalExpr(ws, `(function(){var e=document.getElementById('routeTip');return {text:e?e.innerText:'',tier:starStatus().tier,days:starStatus().days}})()`)));
 
