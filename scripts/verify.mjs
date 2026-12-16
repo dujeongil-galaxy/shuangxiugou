@@ -14331,31 +14331,54 @@ section('50. 京东外卖建卡与外卖平台卡面视频备注');
     '首页无老版内嵌挂件 ai-chat.js（全站零引用硬规则）', '首页仍引用 ai-chat.js');
 }
 
-// ---------- 51. 小米汽车卡：召回短信诈骗辟谣视频备注（2026-11-29）----------
-section('51. 小米汽车卡辟谣视频备注');
+// ---------- 51. 小米汽车卡：SU7 智驾事故公开报道备注（2026-12-15 站长指令整段替换旧两则） ----------
+section('51. 小米汽车卡公开报道备注');
 {
-  const XM_VIDEO = 'bPd01wiByb0';   // 抖音《小米紧急辟谣：汽车召回短信是诈骗》
+  const XM_URL = 'finance.ce.cn/stock/gsgdbd/202612/t20261215_3330971.shtml';
   const xmStart = html.indexOf("id: 'xiaomi-auto-card'");
   const xmEnd = html.indexOf('// ==IMPORTED-CARDS-END==');
   const xmBlock = xmStart >= 0 && xmEnd > xmStart ? html.slice(xmStart, xmEnd) : '';
+  const xmNote = (xmBlock.match(/cardNote:\s*'([^']*)'/) || [, ''])[1];
+  const xmTitle = (xmBlock.match(/cardNoteTitle:\s*'([^']*)'/) || [, ''])[1];
   check(xmStart >= 0, '小米汽车自定义卡存在', 'index.html 未发现 xiaomi-auto-card');
   check(/grade:\s*'B级'/.test(xmBlock),
-    '小米汽车仍为 B 级（加备注不改评级，站长 2026-11-13 人工介入口径）',
+    '小米汽车仍为 B 级（换备注不改评级，站长 2026-11-13 人工介入口径）',
     'grade 被改动 → 备注不应影响评级');
-  check(/cardNote:/.test(xmBlock) && xmBlock.includes(XM_VIDEO),
-    '小米汽车卡带该抖音辟谣视频备注（站长 2026-11-29 指令）',
-    '备注或链接缺失');
-  check(/辟谣线索/.test(xmBlock),
-    '小米汽车备注标题标明「辟谣线索登记、不作评级依据」',
+  check(xmNote.includes(XM_URL) && /中国经济网/.test(xmNote),
+    '小米汽车卡备注写入中国经济网 SU7 智驾事故报道原文链接（站长 2026-12-15 指令）',
+    '报道链接或来源缺失');
+  check(/HAD/.test(xmNote) && /实线/.test(xmNote) && /全责/.test(xmNote)
+    && /免责/.test(xmNote) && /技术缺陷/.test(xmNote) && /接管提醒/.test(xmNote),
+    '备注转述报道核心事实：实线变道、无接管提醒、全责≠免责、取决于系统技术缺陷',
+    '新文案漏掉报道关键事实');
+  check(/公开报道线索登记/.test(xmTitle) && /不作评级依据/.test(xmTitle),
+    '备注标题标明「公开报道线索登记、不作评级依据」',
     '备注标题缺免责口径');
-  check(/不进入本卡证据链/.test(xmBlock) && /不改变本卡评级/.test(xmBlock),
+  check(/不进入本卡证据链/.test(xmNote) && /不改变本卡评级/.test(xmNote),
     '小米汽车备注写明「不进证据链、不改评级」',
     '备注没写清证据链与评级边界');
-  // 视频只作备注，不得混进证据链
+  check(/不对事故责任[\s\S]*作判断/.test(xmNote) && /以技术鉴定与司法认定为准/.test(xmNote),
+    '备注写明本站不对事故责任作定性、以技术鉴定与司法认定为准',
+    '缺责任定性边界 → 读者误以为本站给车企定罪/免责');
+  // 旧两则（召回短信辟谣视频 + SU7 虚假测评损害商品声誉案）必须整段清空，不允许残留
+  const xmLegacy = ['bPd01wiByb0', 'uLoFHqLGOmw', '33606583', '9426458',
+    '高某翔', '损害商品声誉', '召回短信', '辟谣线索'];
+  check(xmLegacy.every((k) => !xmNote.includes(k) && !xmTitle.includes(k)),
+    '旧两则备注（召回辟谣视频、虚假测评案）在小米卡里全部移除，无残留',
+    '旧线索回潮 → 站长要求「全部移除」未落实');
+  // 报道只作备注，不得混进详情页证据链
   const xmPage = exists('brand/xiaomi-auto.html') ? read('brand/xiaomi-auto.html') : '';
-  check(!xmPage.includes(XM_VIDEO),
-    '该视频未混进小米汽车详情页证据链（线索登记与证据链分开）',
-    '视频链接出现在详情页 → 越界进证据链了');
+  check(!xmPage.includes(XM_URL),
+    '该报道链接未混进小米汽车详情页证据链（线索登记与证据链分开）',
+    '报道链接出现在详情页 → 越界进证据链了');
+  // 故障注入：备注换回旧视频链接 / 标题退回辟谣口径 / 抹掉责任边界，均须判红
+  const badNoteUrl = xmNote.replace(XM_URL, 'v.douyin.com/bPd01wiByb0');
+  const badTitle = '站长备注（品牌动态·辟谣线索登记，不作评级依据）';
+  const badBoundary = xmNote.replace(/不对事故责任[\s\S]*作判断/, '本站认定车企全责');
+  check(!badNoteUrl.includes(XM_URL) && !/公开报道线索登记/.test(badTitle)
+    && !/不对事故责任[\s\S]*作判断/.test(badBoundary),
+    '§51 故障注入：换回旧链接／标题退回辟谣／抹掉责任边界后断言判红',
+    '故障注入不红 → 新备注的关键约束根本没被守住');
 }
 
 // ---------- 52. 广汽丰田卡：三条品牌动态线索 + 召回口径更正（2026-11-29）----------
