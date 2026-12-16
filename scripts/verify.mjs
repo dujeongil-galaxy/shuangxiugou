@@ -16984,8 +16984,8 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
         && !hmp93.includes('maybeReturnHome'),
         '§93e 回调页认 notes/ai 标记、分别带 sat 回传 opener 后自关，不落 localStorage 历史态',
         '不带 sat / 不区分两系统 → 登录态传不回本页或两系统串号');
-      check(/notes-owner-gate\.js\?v=9/.test(notes93) && /header-menu-patch\.js\?v=26/.test(idx93),
-        '§93f notes 门禁 v9 / 首页补丁 v26 两个缓存号都 bump',
+      check(/notes-owner-gate\.js\?v=10/.test(notes93) && /header-menu-patch\.js\?v=26/.test(idx93),
+        '§93f notes 门禁 v10 / 首页补丁 v26 两个缓存号都 bump',
         '不 bump → 老访客命中 SW 旧脚本，修了等于没修');
 
       // §93g（2026-12-16 站长指令）：未登录态不再写「正在复核身份」，直接「请登录」；
@@ -17141,8 +17141,8 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
         '拿到 key 不解密 → 自动解锁没真正落地');
 
       // ⑤ 缓存号已 bump（§93f 已断言门禁 v8，这里确保 notes.html 引用与之一致）
-      check(/notes-owner-gate\.js\?v=9/.test(notes95),
-        '§95k notes.html 引用门禁脚本 v9（会话级独立登录随内容 bump）',
+      check(/notes-owner-gate\.js\?v=10/.test(notes95),
+        '§95k notes.html 引用门禁脚本 v10（会话级独立登录随内容 bump）',
         '不 bump → 老访客命中 SW 旧脚本，看到的还是修不好的旧门禁');
 
       // ⑥（2026-12-16 站长报障「已确认站长本人却不解密」）：身份异步落定后

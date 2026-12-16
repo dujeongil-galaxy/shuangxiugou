@@ -1,3 +1,10 @@
+### fix(notes)：门禁 sat 改一次性会话，离开页面即重新登录（v10）（2026-12-16 · 提交 `a8719f2`）
+
+- 现象：站长登录 notes 随笔页后离开（跳首页、点别的页面，标签页未关），再回来仍是已解密正文；站长要求只要离开页面就必须重新登录。
+- 根因：sat 存 `sessionStorage.sxg_notes_session`，同标签页内跳走再回来仍存活；`focus` / `visibilitychange` / `storage` / `message` 四通道都会自动 `check()` 放行解密，"离开"从未被当作退出；另有 bfcache 后退直接恢复明文页的隐患。
+- 改法：门禁新增 `wipe()`（清会话键、清空 owner/key/username/uid、回落 `no-session` 并重绘）并暴露到 `window.SXGNotesOwnerGate.wipe`，`init()` 注册 `pagehide` → `wipe()`；`notes.html` 解密成功后、`document.open()` 前先 `wipe()`，`boot()` 监听 `pageshow`，`e.persisted` 为真即整页 `reload()`。`LOGIN_MARKER` 保留不动以兼容新标签页授权回传链路。门禁引用 bump v9→v10，verify §93f / §95k 的 v9 断言同步改 v10；同批修红 `brand/apple.html` 四处 SEO 摘要口径与 §21t 蜜雪华北自述断言顺序。
+- 验证：`node --check` 通过；verify 全量 2973 项全绿。新增 `scripts/verify-notes-gate.cjs` 自证脚本，六类伪造令牌均 `owner=false` 且无 key、`notes.enc` 无密钥字段、错误口令 AES-GCM 认证失败，实跑 14/14 PASS。
+
 ### fix(auth)：取消自动登录改会话级独立登录 + 解禁站长限流档（2026-12-16 · 提交 `f97e09e`）
 
 - 现象：notes / AI 页从 localStorage 历史 sat 自动放行、共用同一令牌（一次登录两边通吃、关标签页仍记住）；站长账号登录后因曾取消 Star 被判撤销、落限流档。

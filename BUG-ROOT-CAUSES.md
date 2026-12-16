@@ -9,6 +9,13 @@
 
 ---
 
+### 近期 bug 根因（fix）：notes 门禁登录态不死，离开页面再回来仍自动解密（2026-12-16 · 提交 `a8719f2`）
+
+- **现象**：站长登录 notes 随笔页后离开（跳首页、点别的页面，标签页没关），再回来仍是已解密正文，等于"离开过页面也不算退出"。站长要求：只要离开了页面，哪怕标签页没关闭，再次访问也必须重新登录。
+- **根因**：`notes-owner-gate.js` 把 sat 放在 `sessionStorage.sxg_notes_session`，同标签页内跳走再回来依然存活；且 `focus` / `visibilitychange` / `storage` / `message` 四条通道都会触发自动 `check()`，确认 owner 即放行解密。也就是说"离开"从未被当作退出事件，只有关标签页才失效。另一条隐患是 bfcache：后退会直接恢复已解密的明文页，绕过门禁。
+- **改法**：门禁新增 `wipe()` —— 清 `sessionStorage` 会话键、清空 `state.owner/key/username/uid`、状态回落 `no-session` 并 `render()`，同时暴露为 `window.SXGNotesOwnerGate.wipe`；`init()` 注册 `pagehide` → `wipe()`，离开页面即销毁会话。`notes.html` 在 AES-GCM 解密成功、`document.open()` 之前先调 `wipe()`；`boot()` 里监听 `pageshow`，`e.persisted` 为真即 `window.location.reload()`，堵死 bfcache 明文复活。`LOGIN_MARKER = 'sxg_notes_login_inflight'` 刻意保留不动，避免破坏"新标签页 GitHub 授权 → postMessage 回传 sat"链路。门禁脚本引用 bump v9→v10，verify §93f / §95k 的 v9 断言同步改 v10。
+- **验证**：`node --check` 校验门禁与内联脚本均通过；verify 全量 2973 项全绿。新增免小号自证脚本 `scripts/verify-notes-gate.cjs`：匿名、乱码、随机 48 字节、自称站长 JSON、超长垃圾、无 sat 六类伪造令牌在 `/api/verify-owner` 与 `/notes/status` 上均 `owner=false` 且不下发 key；公开 `notes.enc` 字段仅 v/kdf/iter/salt/iv/tag/data，错误口令一律 AES-GCM 认证失败，实跑 14/14 PASS（带真 sat 可另跑 D 组对照）。
+
 ### 近期 bug 根因（fix）：自动登录未取消且 notes/ai 共用会话态，站长账号落限流档（2026-12-16 · 提交 `f97e09e`）
 
 - **现象**：notes 随笔页与 AI 页不用重新登录就能进——两页都从 localStorage 的历史令牌自动放行，而且共用同一份令牌，一个页面登录后另一个也跟着解锁；关掉标签页再打开仍记得登录态。站长本人账号经 Worker 登录后落在限流档（曾取消 Star 被判撤销）。
