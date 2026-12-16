@@ -10991,6 +10991,21 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     && /notes\.enc/.test(nt32) && exists('notes.enc'),
     '§32i 随笔红色提示语清零、统一年内上线公告（含 Star 持有天数），密文容器 notes.enc 未动');
 
+  // §32i-b（2026-12-16 站长点名「复读机」）：进度说明只在顶部 gate-upd 说一次，
+  // 正文 lock__launch-note 不得再逐字重复「收尾打磨 / 休整一周 / 12 月 22 日恢复开发」。
+  const noteText32 = (s) => (s.match(/<p class="lock__launch-note">[\s\S]*?<\/p>/) || [])[0] || '';
+  const noRepeat32 = (s) => /<p class="gate-upd">[^<]*收尾打磨[^<]*休整一周[^<]*12 月 22 日/.test(s)
+    && /定稿即撤密公开/.test(noteText32(s))
+    && !/收尾打磨|休整一周|12 月 22 日/.test(noteText32(s));
+  check(noRepeat32(nt32),
+    '§32i-b 进度只在顶部说一次、正文公告不复读「收尾打磨/休整一周/12月22日」',
+    '正文再写一遍同一段进度 → 同一页两次复读，站长点名要去掉');
+  const badNote32 = nt32.replace('定稿即撤密公开，年内一定与大家见面，敬请稍候。',
+    '随笔还在收尾打磨：接下来休整一周，12 月 22 日起恢复开发，年内一定与大家见面——定稿即撤密公开，敬请稍候。');
+  check(badNote32 !== nt32 && !noRepeat32(badNote32),
+    '§32i-b 故障注入：正文塞回复读文案后判据应转红',
+    '注入复读仍全绿 → 断言失效，复读回潮没人拦');
+
   check(/test-news-incident\.cjs/.test(wf32) && exists('scripts/test-news-incident.cjs')
     && /test-search-clear-flash\.cjs/.test(wf32)
     && /test-adslot\.cjs/.test(wf32) && /test-notes-agree\.cjs/.test(wf32)
