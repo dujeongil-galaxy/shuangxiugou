@@ -171,6 +171,10 @@
       state.key = '';
     }).finally(function () {
       inflight = null;
+      // 关键（2026-12-16）：settle()/catch() 只改 state，原先不重绘，
+      // 面板永远停在「正在复核身份…」，非本人的错误文案根本显示不出来。
+      // 复核一落定就重绘，未登录→请登录、非本人→明确报错才会真正上屏。
+      render();
     });
     return inflight.then(function () { return state; });
   }
@@ -226,7 +230,9 @@
 
     var s = state.status;
     // 除「已确认本人」外，任何状态都必须露出登录入口——复核中也不能把按钮藏起来，
-    // 否则用户看到「正在复核身份…」却点不到授权，正是站长这次点名要修的毛病。
+    // 否则用户干等却点不到授权，正是站长这次点名要修的毛病。
+    // 2026-12-16：未登录态文案统一「请登录」，不再写「正在复核身份…」吓人；
+    // 已登录但非本人明确报「不是站长本人」，不再含糊成「未确认」。
     if (s === 'owner') {
       els.status.textContent = '✅ 已确认站长本人（' + (state.username || OWNER_LOGIN) + '）';
       els.status.className = 'gh-gate__status is-owner';
@@ -237,11 +243,11 @@
 
     els.login.hidden = false;
     if (s === 'checking') {
-      els.status.textContent = '正在复核身份…（也可直接点下方按钮登录）';
+      els.status.textContent = '请登录';
       els.status.className = 'gh-gate__status is-checking';
       els.login.textContent = '点此在新标签页用 GitHub 登录';
       els.hint.hidden = false;
-      els.hint.textContent = '复核卡住也没关系，点按钮直接去新标签页授权即可。';
+      els.hint.textContent = '仅站长本人账号可进入；登录成功回到本页即自动解锁正文。';
     } else if (s === 'unreachable') {
       els.status.textContent = '登录服务连不上（网络不可达）';
       els.status.className = 'gh-gate__status is-error';
@@ -253,12 +259,20 @@
       els.status.className = 'gh-gate__status is-error';
       els.login.textContent = '点此在新标签页重试授权';
       els.hint.hidden = false;
+    } else if (s === 'not-owner') {
+      // 已登录但不是站长本人：明确说清「这个账号不是本人」，不再含糊成「未确认」
+      els.status.textContent = '当前 GitHub 账号不是站长本人，无法解锁';
+      els.status.className = 'gh-gate__status is-not-owner';
+      els.login.textContent = '点此换本人账号重新登录';
+      els.hint.hidden = false;
+      els.hint.textContent = '本站随笔仅站长本人可读，其他账号一律不放行。';
     } else {
-      // no-session / not-owner：未登录或不是本人
-      els.status.textContent = '未确认（需站长本人 GitHub 登录）';
+      // no-session：未登录，直接请登录，不提「复核」
+      els.status.textContent = '请登录';
       els.status.className = 'gh-gate__status is-not-owner';
       els.login.textContent = '点此在新标签页用 GitHub 登录';
       els.hint.hidden = false;
+      els.hint.textContent = '仅站长本人账号可进入；登录成功回到本页即自动解锁正文。';
     }
   }
 
