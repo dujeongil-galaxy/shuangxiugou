@@ -1,3 +1,9 @@
+### test(ai)：补 GATE 门禁桩，修复登录重构后 CI pinyin job 爆红（2026-12-16 · 提交 `ae17e8e`）
+
+- 现象：CI「站点一致性校验」的「拼音搜索测试」job 从 #962 起连续爆红（`GATE is not defined`），最后绿 run #961 之后引入。
+- 根因：远端并行提交 `7dc94777`（labor-ai 登录架构重写）把 `askCF` 改成从全局 `GATE.getSession()` 取 sat，但 `test-ai-reply-depth.cjs` 用 `new Function` 抽取 `askCF` 跑时没注入 `GATE`，运行时抛未定义。本地 verify 只做静态断言、不执行该函数体，故全绿也抓不到。
+- 修复：测试桩补 `GATE = { getSession: () => '' }` 并作为 `new Function` 参数注入，与线上口径一致。该测试 17 项全过，全量 verify 2966 项全绿。
+
 ### fix(notes)：随笔正文公告去掉与顶部进度说明的复读（2026-12-16 · 提交 `f7ae85a2`）
 
 - 现象：随笔页顶部进度说明与正文引用块公告逐字重复（收尾打磨 / 休整一周 / 12 月 22 日恢复开发 / 年内），同一页两次像复读机。
