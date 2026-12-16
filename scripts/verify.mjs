@@ -16950,8 +16950,8 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
         && !hmp93.includes('maybeReturnHome'),
         '§93e 回调页认标记、写 sat、通知 opener 后自关，不再依赖首页可见的 maybeReturnHome',
         '首页没加载门禁脚本 → maybeReturnHome 永远不存在，回跳随笔页从来没发生过');
-      check(/notes-owner-gate\.js\?v=7/.test(notes93) && /header-menu-patch\.js\?v=25/.test(idx93),
-        '§93f notes 门禁 v7 / 首页补丁 v25 两个缓存号都 bump',
+      check(/notes-owner-gate\.js\?v=8/.test(notes93) && /header-menu-patch\.js\?v=25/.test(idx93),
+        '§93f notes 门禁 v8 / 首页补丁 v25 两个缓存号都 bump',
         '不 bump → 老访客命中 SW 旧脚本，修了等于没修');
 
       // §93g（2026-12-16 站长指令）：未登录态不再写「正在复核身份」，直接「请登录」；
@@ -17104,10 +17104,25 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
         '§95j 本人拿到 key 后自动 PBKDF2 派生并解密进正文',
         '拿到 key 不解密 → 自动解锁没真正落地');
 
-      // ⑤ 缓存号已 bump（§93f 已断言门禁 v6，这里确保 notes.html 引用与之一致）
-      check(/notes-owner-gate\.js\?v=7/.test(notes95),
-        '§95k notes.html 引用门禁脚本 v7（自动解锁改动随内容 bump）',
-        '不 bump → 老访客命中 SW 旧脚本，看到的还是密码框');
+      // ⑤ 缓存号已 bump（§93f 已断言门禁 v8，这里确保 notes.html 引用与之一致）
+      check(/notes-owner-gate\.js\?v=8/.test(notes95),
+        '§95k notes.html 引用门禁脚本 v8（自动解锁竞态修复随内容 bump）',
+        '不 bump → 老访客命中 SW 旧脚本，看到的还是修不好的旧门禁');
+
+      // ⑥（2026-12-16 站长报障「已确认站长本人却不解密」）：身份异步落定后
+      // 门禁必须主动派发事件，随笔页必须监听即刻解密，消除 checking 抢跑的竞态。
+      check(/dispatchEvent\(new CustomEvent\('sxg-notes-owner-ready'\)\)/.test(gate95)
+        && /state\.owner && state\.key/.test(gate95),
+        '§95l 门禁在确认本人且 key 就绪后派发 sxg-notes-owner-ready',
+        '落定后不发事件 → tryUnlock 只在 checking 抢跑一次就再无触发，卡在「已确认本人」');
+      check(/addEventListener\('sxg-notes-owner-ready', tryUnlock\)/.test(notes95),
+        '§95m 随笔页监听落定事件并即刻解密',
+        '页面不监听 → 门禁发了事件也没人解，仍卡在锁屏');
+      const badReady95 = gate95.replace(
+        "document.dispatchEvent(new CustomEvent('sxg-notes-owner-ready'));", '');
+      check(badReady95 !== gate95,
+        '§95 故障注入：拆掉落定事件派发后 §95l 判红',
+        '注入后仍全绿 → 断言失效，竞态回潮没人拦');
 
       // ⑥ 故障注入：把 Worker 的下发条件去掉后，§95f 应判红
       const badWorker95 = worker95.replace(

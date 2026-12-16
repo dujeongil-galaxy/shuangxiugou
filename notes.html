@@ -242,7 +242,7 @@
 <script src="./notes-mobile-guard.js?v=5"></script>
 <!-- 站长本人 GitHub 身份门禁（2026-12-14）：只认站长本人 UID。
      2026-12-15：登录改「点按钮 → 新标签页授权」(v5)；同日去掉密码框改登录即自动解锁(v6)。 -->
-<script src="./notes-owner-gate.js?v=7"></script>
+<script src="./notes-owner-gate.js?v=8"></script>
 </head>
 <body>
 <div class="box">
@@ -386,6 +386,11 @@
       var gate = window.SXGNotesOwnerGate;
       if (!gate) { err.textContent = '身份校验组件未加载，请刷新后重试。'; return; }
       tryUnlock();
+      // 身份异步落定的即时信号（2026-12-16 修复「已确认本人却不解密」）：
+      // 门禁 verify() 是异步的，上面这次 tryUnlock() 常落在 checking 上直接返回；
+      // 之后 focus/storage/message 也可能早于落定到达。门禁在确认本人且 key 就绪后
+      // 派发 sxg-notes-owner-ready，这里收到就立刻解密，彻底消除竞态。
+      document.addEventListener('sxg-notes-owner-ready', tryUnlock);
       window.addEventListener('focus', tryUnlock);
       document.addEventListener('visibilitychange', function () {
         if (!document.hidden) tryUnlock();

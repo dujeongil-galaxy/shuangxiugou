@@ -175,6 +175,14 @@
       // 面板永远停在「正在复核身份…」，非本人的错误文案根本显示不出来。
       // 复核一落定就重绘，未登录→请登录、非本人→明确报错才会真正上屏。
       render();
+      // 关键（2026-12-16 修复「已确认本人却不解密」）：verify() 是异步的，
+      // 落定成 owner 之前 notes.html 的 tryUnlock() 若被 focus/storage/message
+      // 抢先触发，只会读到 checking 状态直接 return；等这里 settle 完虽然面板
+      // 显示「已确认站长本人」，却再没有事件去触发解密，页面就卡在锁屏。
+      // 因此身份一落定就主动派发事件，随笔页收到即刻解密，不再依赖时机巧合。
+      if (state.owner && state.key) {
+        document.dispatchEvent(new CustomEvent('sxg-notes-owner-ready'));
+      }
     });
     return inflight.then(function () { return state; });
   }
