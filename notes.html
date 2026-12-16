@@ -242,7 +242,7 @@
 <script src="./notes-mobile-guard.js?v=5"></script>
 <!-- 站长本人 GitHub 身份门禁（2026-12-14）：只认站长本人 UID。
      2026-12-15：登录改「点按钮 → 新标签页授权」(v5)；同日去掉密码框改登录即自动解锁(v6)。 -->
-<script src="./notes-owner-gate.js?v=9"></script>
+<script src="./notes-owner-gate.js?v=10"></script>
 </head>
 <body>
 <div class="box">
@@ -368,6 +368,9 @@
         );
         // 认证通过（GCM 自带完整性校验，key 错会抛错）。直接换页进全文，不停中间页。
         var decrypted = new TextDecoder().decode(plain);
+        // 一次性会话（2026-12-16 站长指令）：正文已到手，立刻销毁 sat 与内存 key。
+        // 此后同页刷新、跳回首页再进来、浏览器后退进来，都必须重新 GitHub 登录。
+        if (window.SXGNotesOwnerGate && window.SXGNotesOwnerGate.wipe) window.SXGNotesOwnerGate.wipe();
         document.open();
         document.write(decrypted);
         document.close();
@@ -401,6 +404,11 @@
       window.addEventListener('message', function (e) {
         if (e.origin === 'https://dujeongil-galaxy.github.io'
           && e.data && e.data.type === 'sxg-notes-login-done') tryUnlock();
+      });
+      // bfcache（浏览器后退键）恢复的页面可能还留着上次的明文：强制重载，
+      // 重载后无 sat，只能重新登录，杜绝"退回来直接明文"。
+      window.addEventListener('pageshow', function (e) {
+        if (e.persisted) window.location.reload();
       });
     }
     if (document.readyState === 'loading') {

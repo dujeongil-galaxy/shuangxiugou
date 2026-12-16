@@ -144,6 +144,22 @@
     }
   }
 
+  // 一次性会话（2026-12-16 站长指令）：sat 只覆盖「本次进入页面的一次授权链路」，
+  // 解密完成或页面一离开就销毁。离开页面（哪怕标签页没关、只是跳回首页）再进来，
+  // 必须重新走 GitHub 登录，不再用旧 sat 自动解密。
+  // 刻意不动 LOGIN_MARKER：「新标签页授权 → postMessage 回传 sat」这条路径还要用它。
+  function wipe() {
+    try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+    clearProbe();
+    inflight = null;
+    state.status = 'no-session';
+    state.owner = false;
+    state.username = '';
+    state.uid = '';
+    state.key = '';
+    try { render(); } catch (e) {}
+  }
+
   async function check() {
     var sat = readSession();
     if (!sat) {
@@ -327,6 +343,9 @@
       if (e.data.sat) { try { sessionStorage.setItem(SESSION_KEY, e.data.sat); } catch (err) {} }
       check();
     });
+    // 离开即失效（2026-12-16 站长指令）：跳转 / 关闭标签页 / 进 bfcache 一律销毁 sat 与内存 key。
+    // 新标签页授权不会触发本页 pagehide，所以不影响「授权完回到本页」这条路径。
+    window.addEventListener('pagehide', function () { wipe(); });
   }
 
   if (document.readyState === 'loading') {
@@ -341,6 +360,8 @@
     check: check,
     loginUrl: loginUrl,
     // 解密口令只在内存：确认本人时由 Worker 下发，未确认/网络错一律空串。
-    getKey: function () { return state.owner ? (state.key || '') : ''; }
+    getKey: function () { return state.owner ? (state.key || '') : ''; },
+    // 一次性会话销毁：notes.html 解密成功瞬间、页面离开时都会调，清 sat 与内存 key。
+    wipe: wipe
   };
 })();
