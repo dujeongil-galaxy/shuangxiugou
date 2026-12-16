@@ -58,9 +58,12 @@ function makeAskCF(src, capture) {
     };
   };
   // eslint-disable-next-line no-new-func
-  const fn = new Function('CFG', 'starStatus', 'fetch', 'AbortController', 'setTimeout', 'clearTimeout', 'TextDecoder', 'currentModelTier', 'window', src);
+  // 2026-12-16 登录架构重写后 labor-ai.html 的 askCF 从页面全局 GATE 取 sat，
+  // 抽取出的函数体引用了它；这里补一个门禁桩，让测试与线上代码口径一致。
+  const GATE = { getSession: () => '' };
+  const fn = new Function('CFG', 'starStatus', 'fetch', 'AbortController', 'setTimeout', 'clearTimeout', 'TextDecoder', 'currentModelTier', 'window', 'GATE', src);
   const win = { SXG_LEGAL_CORPUS: LEGAL_CHUNKS };
-  return fn(CFG, starStatus, fakeFetch, AbortController, setTimeout, clearTimeout, TextDecoder, currentModelTier, win);
+  return fn(CFG, starStatus, fakeFetch, AbortController, setTimeout, clearTimeout, TextDecoder, currentModelTier, win, GATE);
 }
 
 async function main() {
