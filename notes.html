@@ -242,7 +242,7 @@
 <script src="./notes-mobile-guard.js?v=5"></script>
 <!-- 站长本人 GitHub 身份门禁（2026-12-14）：只认站长本人 UID。
      2026-12-15：登录改「点按钮 → 新标签页授权」(v5)；同日去掉密码框改登录即自动解锁(v6)。 -->
-<script src="./notes-owner-gate.js?v=10"></script>
+<script src="./notes-owner-gate.js?v=11"></script>
 </head>
 <body>
 <div class="box">
@@ -325,36 +325,76 @@
       return crypto.subtle.importKey('raw', bits, 'AES-GCM', false, ['decrypt']);
     }
 
-    function netErr(st) {
-      return st.status === 'error' || st.status === 'unreachable'
-        ? '登录服务连不上（网络不可达）：请先开启代理 / 换个网络，再点登录按钮重试。'
-        : '当前 GitHub 账号不是站长本人，本站随笔仅站长本人可读；请点上方按钮换本人账号登录。';
+// 授权失败 → 给准确文案；任何一种失败都意味着「没有开始解密」，不猜口令。
+    function authErrText(code, st) {
+      if (code === 'not-owner') {
+        return '当前 GitHub 账号不是站长本人，本站随笔仅站长本人可读；请点上方按钮换本人账号登录。';
+      }
+      if (code === 'no-session') {
+        return '本页没有登录态（未登录或已离开过页面），解密不会启动；请先点上方按钮用站长本人 GitHub 账号登录。';
+      }
+      if (code === 'no-key') {
+        return '身份已确认，但服务端未返回解密密钥（NOTES_KEY），因此未开始解密；请联系站长检查 WORKER 配置。';
+      }
+      if (code === 'session-changed') {
+        return '确认身份的过程中登录态已失效（换号或离开了页面），已终止解密；请重新登录后再试。';
+      }
+      if (code === 'network' || (st && (st.status === 'error' || st.status === 'unreachable'))) {
+        return '登录服务连不上（网络不可达），身份未确认，因此没有开始解密；请先开启代理 / 换个网络后重试。';
+      }
+      return '身份未确认，未开始解密；请重试登录。';
     }
 
-    // 确认本人 → 拿内存里的 key → 自动解密进正文。非本人 / 未完成校验一律不动密文。
+    /* 解锁正文（2026-12-16 站长加固）
+     * ============================================================
+     * 站长指令：必须先检测到是站长，才开始解密，不要让解密抢在登录认证
+     * （服务器返回结果）之前。
+     *
+     * 所以这里不再「看一眼前端面板是不是 owner、内存里有没有 key」就动手，
+     * 而是把解密的前置条件收敛成一次现场服务端往返：
+     *   key = await gate.authorize();
+     *     → 门禁内部把本标签页的 sat 发给 Worker /api/verify-owner，
+     *       只有 Worker 明确回 owner=true 且回带 NOTES_KEY 才 resolve 出口令；
+     *       没 sat 直接 reject（一个请求都不发），非本人 / 网络失败 / 会话中途换了
+     *       一律 reject，一个字节密文都不会被取。
+     * 这样即使有脚本伪造 owner 状态、复放旧的 sxg-notes-owner-ready 事件、
+     * 或改 window.SXGNotesOwnerGate.getState()，最多只是多打一次服务端请求，
+     * 拿不到 key 就无法解密 —— 解密永远在认证结果之后。
+     */
     async function tryUnlock() {
       if (unlocking) return;
       var gate = window.SXGNotesOwnerGate;
       if (!gate) { err.textContent = '身份校验组件未加载，请刷新后重试。'; return; }
-
-      var st = gate.getState();
-      // 复核中 / 未登录：交给门禁面板展示，不在这里报「身份不对」吓人。
-      if (st.status === 'checking' || st.status === 'no-session') return;
-      if (!st.owner) { err.textContent = netErr(st); return; }
-
-      var key = gate.getKey();
-      if (!key) {
-        // 本人但没拿到 key：密钥未配置 / 下发失败，明确报错，绝不猜密码。
-        err.textContent = '身份已确认，但服务端未返回解密密钥，请联系站长检查 WORKER 的 NOTES_KEY 配置。';
+      // 旧版门禁没有 authorize()：宁可不解锁，也不能退回「读前端状态就解密」的老路。
+      if (typeof gate.authorize !== 'function') {
+        err.textContent = '身份校验组件版本过旧（缺少服务端授权接口），请按 Ctrl+F5 强制刷新后重试。';
         return;
       }
 
+      var st = gate.getState ? gate.getState() : null;
+      // 复核中 / 未登录：交给门禁面板展示，不在这里报「身份不对」吓人；
+      // 这两种状态下也绝不去碰密文。
+      if (st && (st.status === 'checking' || st.status === 'no-session')) return;
+
+      // 先上锁再请求：同一时刻只允许一条授权/解密链路，避免重复弹请求或并发解密。
       unlocking = true;
       try {
-        // 只有确认本人且拿到 key 才拉密文容器（首屏不下载 1.23MB）。
+        var key;
+        try {
+          // ★ 唯一的解密前置条件：现场由服务器确认是站长本人。
+          key = await gate.authorize();
+        } catch (e) {
+          err.textContent = authErrText(e && e.code, st);
+          return;
+        }
+        if (!key) {
+          err.textContent = '身份未确认（未拿到服务端下发的解密密钥），未开始解密；请重试登录。';
+          return;
+        }
+
+        // 到这里为止，服务器已经亲口确认「是站长本人」。此后才允许取密文、解密。
         await loadPayload();
         var keyObj = await derive(key, b64ToBytes(PAYLOAD.salt));
-        // ⚠️ data 和 tag 必须**分别解码再拼接**（两段各自 '=' 填充会让字节错位）。
         var body = b64ToBytes(PAYLOAD.data);
         var tag = b64ToBytes(PAYLOAD.tag);
         var buf = new Uint8Array(body.length + tag.length);
@@ -368,8 +408,6 @@
         );
         // 认证通过（GCM 自带完整性校验，key 错会抛错）。直接换页进全文，不停中间页。
         var decrypted = new TextDecoder().decode(plain);
-        // 一次性会话（2026-12-16 站长指令）：正文已到手，立刻销毁 sat 与内存 key。
-        // 此后同页刷新、跳回首页再进来、浏览器后退进来，都必须重新 GitHub 登录。
         if (window.SXGNotesOwnerGate && window.SXGNotesOwnerGate.wipe) window.SXGNotesOwnerGate.wipe();
         document.open();
         document.write(decrypted);
@@ -383,16 +421,14 @@
       }
     }
 
-    // 门禁脚本加载可能晚于本段：DOMContentLoaded 后先主动查一次，
-    // 再挂 storage / focus / message 监听，覆盖「新标签页授权完回来」这条路径。
+    // bfcache（浏览器后退键）恢复的页面可能还留着上次的明文：强制重载，
+    // 重载后无 sat，只能重新登录，杜绝"退回来直接明文"。
     function boot() {
       var gate = window.SXGNotesOwnerGate;
       if (!gate) { err.textContent = '身份校验组件未加载，请刷新后重试。'; return; }
       tryUnlock();
-      // 身份异步落定的即时信号（2026-12-16 修复「已确认本人却不解密」）：
-      // 门禁 verify() 是异步的，上面这次 tryUnlock() 常落在 checking 上直接返回；
-      // 之后 focus/storage/message 也可能早于落定到达。门禁在确认本人且 key 就绪后
-      // 派发 sxg-notes-owner-ready，这里收到就立刻解密，彻底消除竞态。
+      // 这几个信号只是「情况可能有变化，再试一次」的提示，不是解密凭据：
+      // 每次重试都会重新走 authorize() 的服务端确认。
       document.addEventListener('sxg-notes-owner-ready', tryUnlock);
       window.addEventListener('focus', tryUnlock);
       document.addEventListener('visibilitychange', function () {

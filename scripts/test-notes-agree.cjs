@@ -1,19 +1,23 @@
-// notes.html 门禁行为测试（2026-12-15 起：纯 GitHub 本人身份，确认即自动解锁）
+// notes.html 门禁行为测试（2026-12-15 起：纯 GitHub 本人身份，确认即自动解锁；
+// 2026-12-16 站长加固：必须先由服务器确认是站长，才开始解密）
 // 跑法：node scripts/test-notes-agree.cjs（需要 jsdom，与其它 test-*.cjs 一致）
 //
 // 历史沿革：
 //   - 原测「我同意 / 我不同意」勾选门禁；
 //   - 2026-12-14 收紧为「GitHub 本人 + 密码」双因子；
-//   - 2026-12-15 站长指令删掉密码框，改为「登录确认本人 → Worker 下发 key → 自动解密」。
-//     本文件同步改为覆盖新门禁：
+//   - 2026-12-15 站长指令删掉密码框，改为「登录确认本人 → Worker 下发 key → 自动解密」；
+//   - 2026-12-16 站长指令「不允许解密抢在登录认证（服务器返回结果）之前」：
+//     解密前置收敛为一次现场服务端授权 gate.authorize()，页面不再读 getState().owner /
+//     getKey() 就动手。本文件同步覆盖：
 //   1. 旧同意勾选 / 密码框 / 提交表单 DOM 残留清零
-//   2. 未登录 / 复核中 → 不拉密文、不解密
-//   3. 非本人 → 报错、不拉密文（证明门禁真在拦）
-//   4. 本人但无 key → 报「服务端未返回解密密钥」，不拉密文
-//   5. 本人且有 key → 到达解密环节（jsdom 无 WebCrypto，落到「解密失败」分支，
-//      恰好证明请求穿透门禁、拉了密文）
-//   6. 锁屏统一公告保留
-//   7. 故障注入自检：本人但把 key 去掉后确实被拦，证明断言不是空绿灯
+//   2. 未登录 / 复核中 → 连 authorize 都不调，不拉密文
+//   3. 非本人 → authorize 被服务器拒绝 → 报「不是站长本人」、不拉密文
+//   4. 网络异常 → 报「连不上」、不拉密文
+//   5. 本人但无 key → 报「未返回解密密钥 / 未开始解密」、不拉密文
+//   6. 本人且有 key → 认证返回前一个字节都不拉（抢跑拦截），返回后才拉密文进解密
+//   7. 认证途中登录态失效（session-changed）→ 终止、不拉密文
+//   8. 锁屏统一公告保留
+//   9. 故障注入自检：源码改回读 getKey() / 门禁缺 authorize() 都必须被拦
 const fs = require('fs');
 const path = require('path');
 const { JSDOM } = require('jsdom');
@@ -34,33 +38,58 @@ function check(label, cond, extra) {
   }
 }
 
-// 造一个指定身份结论的门禁桩。owner 时按 withKey 决定是否下发解密 key。
-function gateStub(status, owner, withKey) {
+function tagErr(code) {
+  const e = new Error(code);
+  e.code = code;
+  return e;
+}
+
+// 造一个「服务端现场授权」的门禁桩。
+//   status/owner/withKey 决定 authorize() 的最终结论；
+//   delay 模拟服务器往返耗时 —— 用来证明认证返回前不会去拉密文；
+//   box.authCalls 记录授权被请求了几次，box.count 记录密文被拉了几次。
+function gateStub(status, owner, withKey, box, opts) {
+  const o = opts || {};
   const state = {
     status: status, owner: owner,
     username: owner ? 'dujeongil-galaxy' : 'someone-else',
     uid: owner ? '230189353' : '999999999',
-    key: (owner && withKey) ? 'test-key-placeholder' : ''
+    key: ''
   };
-  return {
+  const stub = {
     getState: () => state,
     isBusy: () => false,
     check: async () => state,
-    getKey: () => (owner && withKey) ? state.key : ''
+    // 老接口：2026-12-16 起页面不得再用它解密，桩故意返回空串
+    getKey: () => ''
   };
+  if (o.noAuthorize) return stub;
+  stub.authorize = () => {
+    if (box) box.authCalls++;
+    return new Promise((resolve, reject) => {
+      setTimeout(() => {
+        if (o.rejectCode) return reject(tagErr(o.rejectCode));
+        if (status === 'no-session') return reject(tagErr('no-session'));
+        if (status === 'error' || status === 'unreachable') return reject(tagErr('network'));
+        if (!owner) return reject(tagErr('not-owner'));
+        if (!withKey) return reject(tagErr('no-key'));
+        resolve('test-key-placeholder');
+      }, o.delay === undefined ? 30 : o.delay);
+    });
+  };
+  return stub;
 }
 
 // jsdom 不带 WebCrypto；页面脚本顶层不用它，只有解密时才用。
-// 返回 { dom, fetchCount }，fetchCount 用来判定门禁是否放行到「拉密文」环节。
-function makeDom(status, owner, withKey) {
-  const box = { count: 0 };
+function makeDom(status, owner, withKey, opts) {
+  const box = { count: 0, authCalls: 0 };
   const dom = new JSDOM(HTML, {
     runScripts: 'dangerously',
     url: 'file://' + ROOT + '/notes.html',
     beforeParse(w) {
       Object.defineProperty(w, 'SXGNotesOwnerGate', {
         configurable: true,
-        value: gateStub(status, owner, withKey)
+        value: gateStub(status, owner, withKey, box, opts)
       });
       w.fetch = async () => {
         box.count++;
@@ -95,23 +124,25 @@ await (async () => {
   dom.window.close();
 })();
 
-console.log('=== 2. 未登录 / 复核中 → 不拉密文、不解密 ===');
+console.log('=== 2. 未登录 / 复核中 → 连授权都不发，不拉密文 ===');
 for (const st of ['no-session', 'checking']) {
   await (async () => {
     const { dom, box } = makeDom(st, false, false);
     await settle();
     const msg = dom.window.document.getElementById('err').textContent;
+    check(st + ' 不请求授权（服务器一次都没被打扰）', box.authCalls === 0, box.authCalls);
     check(st + ' 不拉密文', box.count === 0, box.count);
     check(st + ' 不误报身份错误', !/不是站长本人|未确认是站长本人/.test(msg), msg);
     dom.window.close();
   })();
 }
 
-console.log('=== 3. 非本人 → 报错、不拉密文 ===');
+console.log('=== 3. 非本人 → 服务器拒绝授权、报错、不拉密文 ===');
 await (async () => {
   const { dom, box } = makeDom('not-owner', false, false);
   await settle();
   const msg = dom.window.document.getElementById('err').textContent;
+  check('授权请求确实发了（走了服务端判定，不是本地拍脑袋）', box.authCalls === 1, box.authCalls);
   check('提示身份未确认是站长本人', /站长本人/.test(msg), msg);
   check('非本人未拉密文', box.count === 0, box.count);
   dom.window.close();
@@ -129,27 +160,48 @@ for (const st of ['error', 'unreachable']) {
   })();
 }
 
-console.log('=== 5. 本人但无 key → 报「服务端未返回解密密钥」，不拉密文 ===');
+console.log('=== 5. 本人但无 key → 报「未返回解密密钥 / 未开始解密」，不拉密文 ===');
 await (async () => {
   const { dom, box } = makeDom('owner', true, false);
   await settle();
   const msg = dom.window.document.getElementById('err').textContent;
   check('提示服务端未返回解密密钥', /未返回解密密钥|NOTES_KEY/.test(msg), msg);
+  check('提示没开始解密', /未开始解密/.test(msg), msg);
   check('本人无 key 不拉密文', box.count === 0, box.count);
   dom.window.close();
 })();
 
-console.log('=== 6. 本人且有 key → 到达解密环节（穿过门禁拉密文）===');
+console.log('=== 6. 本人且有 key → 认证返回前不拉密文，返回后才解密 ===');
 await (async () => {
-  const { dom, box } = makeDom('owner', true, true);
-  await settle();
-  const msg = dom.window.document.getElementById('err').textContent;
-  check('本人拉了密文（门禁放行）', box.count >= 1, box.count);
-  check('进入解密环节（jsdom 无 WebCrypto → 解密失败提示）', /解密失败|解密/.test(msg), msg);
+  // 服务器往返模拟 150ms：这期间必须一个字节密文都没拉
+  const { dom, box } = makeDom('owner', true, true, { delay: 150 });
+  await settle(50);
+  check('认证未返回时先发起了授权', box.authCalls === 1, box.authCalls);
+  check('★ 认证返回前不拉密文（解密没有抢跑）', box.count === 0, box.count);
+  const pendingMsg = dom.window.document.getElementById('err').textContent;
+  check('认证返回前不预先报「解密失败」', !/解密失败/.test(pendingMsg), pendingMsg);
+  await settle(250);
+  check('认证返回后拉了密文（门禁放行）', box.count >= 1, box.count);
+  check('进入解密环节（jsdom 无 WebCrypto → 解密失败提示）',
+    /解密失败|解密/.test(dom.window.document.getElementById('err').textContent),
+    dom.window.document.getElementById('err').textContent);
   dom.window.close();
 })();
 
-console.log('=== 7. 锁屏统一公告保留 ===');
+console.log('=== 7. 认证途中登录态失效（session-changed）→ 终止、不拉密文 ===');
+await (async () => {
+  const { dom, box } = makeDom('owner', true, true, { delay: 120, rejectCode: 'session-changed' });
+  await settle(60);
+  check('失效前已发起授权', box.authCalls === 1, box.authCalls);
+  check('认证未返回时不拉密文', box.count === 0, box.count);
+  await settle(200);
+  const msg = dom.window.document.getElementById('err').textContent;
+  check('提示登录态已失效、已终止解密', /登录态已失效/.test(msg), msg);
+  check('失效后仍不拉密文', box.count === 0, box.count);
+  dom.window.close();
+})();
+
+console.log('=== 8. 锁屏统一公告保留 ===');
 await (async () => {
   const { dom } = makeDom('owner', true, true);
   const launchNote = dom.window.document.querySelector('.lock__launch-note');
@@ -165,15 +217,27 @@ await (async () => {
   dom.window.close();
 })();
 
-console.log('=== 8. 故障注入自检：本人但去掉 key 后必须被拦 ===');
+console.log('=== 9. 故障注入自检：抢跑 / 旧接口回潮都必须被拦 ===');
 await (async () => {
-  check('源码用 gate.getKey() 取密钥', /gate\.getKey\(\)/.test(HTML));
-  check('源码用 gate.getState() 判身份', /gate\.getState\(\)/.test(HTML));
-  check('无 key 分支有拦截提示', /未返回解密密钥/.test(HTML));
-  const { dom, box } = makeDom('owner', true, false);
+  check('源码解密前置是 gate.authorize()', /key = await gate\.authorize\(\)/.test(HTML));
+  check('源码不再用 gate.getKey() 解密', !/gate\.getKey\(\)/.test(HTML));
+  check('源码不再靠 st.owner 本地判定去解密',
+    !/if \(!st\.owner\)[\s\S]{0,80}err\.textContent/.test(HTML));
+  check('无 key 分支有拦截提示', /未开始解密/.test(HTML));
+
+  // ① 门禁还是旧版（没有 authorize）→ 宁可不解锁，也不能退回读前端状态
+  const old = makeDom('owner', true, true, { noAuthorize: true });
   await settle();
-  check('桩本人但无 key 时不再拉密文（证明 key 门禁真在拦）', box.count === 0, box.count);
-  dom.window.close();
+  const oldMsg = old.dom.window.document.getElementById('err').textContent;
+  check('门禁缺 authorize() 时明确报「版本过旧」', /版本过旧/.test(oldMsg), oldMsg);
+  check('门禁缺 authorize() 时绝不拉密文', old.box.count === 0, old.box.count);
+  old.dom.window.close();
+
+  // ② 本人但无 key：证明「有身份也得有服务器下发的钥匙」才动密文
+  const noKey = makeDom('owner', true, false);
+  await settle();
+  check('桩本人但无 key 时不再拉密文（证明 key 门禁真在拦）', noKey.box.count === 0, noKey.box.count);
+  noKey.dom.window.close();
 })();
 
 console.log('============================================================');

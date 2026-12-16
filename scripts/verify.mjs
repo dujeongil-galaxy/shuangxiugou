@@ -16984,8 +16984,8 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
         && !hmp93.includes('maybeReturnHome'),
         '§93e 回调页认 notes/ai 标记、分别带 sat 回传 opener 后自关，不落 localStorage 历史态',
         '不带 sat / 不区分两系统 → 登录态传不回本页或两系统串号');
-      check(/notes-owner-gate\.js\?v=10/.test(notes93) && /header-menu-patch\.js\?v=26/.test(idx93),
-        '§93f notes 门禁 v10 / 首页补丁 v26 两个缓存号都 bump',
+      check(/notes-owner-gate\.js\?v=11/.test(notes93) && /header-menu-patch\.js\?v=26/.test(idx93),
+        '§93f notes 门禁 v11 / 首页补丁 v26 两个缓存号都 bump',
         '不 bump → 老访客命中 SW 旧脚本，修了等于没修');
 
       // §93g（2026-12-16 站长指令）：未登录态不再写「正在复核身份」，直接「请登录」；
@@ -17124,15 +17124,19 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
         '§95g verify-owner 里 key 只这一处下发，非本人分支无 key',
         '多处写 key → 非本人路径可能漏出');
 
-      // ④ 前端：确认本人才拉密文、用 key 解密；非本人 / 无 key 只报错
-      check(/gate\.getState\(\)/.test(notes95) && /gate\.getKey\(\)/.test(notes95)
-        && /if \(!st\.owner\)[\s\S]{0,80}err\.textContent/.test(notes95),
-        '§95h 前端先判 st.owner，再取 key；非本人只报错不解密',
-        '不判 owner 就解密 → 门禁形同虚设');
-      const noKeyBlock95 = (notes95.match(/if \(!key\) \{[\s\S]*?\n      \}/) || [''])[0];
-      check(/未返回解密密钥/.test(notes95)
-        && /未返回解密密钥/.test(noKeyBlock95) && /return/.test(noKeyBlock95),
-        '§95i 本人但无 key 时明确报错且不继续解密',
+      // ④ 前端（2026-12-16 站长加固：必须先检测到是站长才开始解密）
+      //   解密前置条件收敛为一次现场服务端授权 —— gate.authorize()。
+      //   不再「读前端 state.owner + 取内存 key」就动手：那两条都只活在前端，
+      //   注入脚本改状态或复用旧 key 就能抢在认证结果返回前把密文解了。
+      check(/key = await gate\.authorize\(\)/.test(notes95)
+        && !/gate\.getKey\(\)/.test(notes95)
+        && !/if \(!st\.owner\)[\s\S]{0,80}err\.textContent/.test(notes95),
+        '§95h 随笔页解密只走 gate.authorize() 现场授权，不再读前端 state.owner / getKey() 就解密',
+        '退回读前端状态就解密 → 改 owner 或复用旧 key 就能抢在服务器认证结果前解密');
+      const noKeyBlock95 = (notes95.match(/if \(!key\) \{[\s\S]{0,400}?\n\s*\}/) || [''])[0];
+      check(/未开始解密/.test(notes95)
+        && /未开始解密/.test(noKeyBlock95) && /return/.test(noKeyBlock95),
+        '§95i 未拿到服务端下发的 key 时明确报错且不继续解密',
         '无 key 仍强行解密 → 报「密码不对」误导，且可能泄露判定');
       check(/var keyObj = await derive\(key, b64ToBytes\(PAYLOAD\.salt\)\)/.test(notes95)
         && /crypto\.subtle\.decrypt\(/.test(notes95)
@@ -17141,9 +17145,9 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
         '拿到 key 不解密 → 自动解锁没真正落地');
 
       // ⑤ 缓存号已 bump（§93f 已断言门禁 v8，这里确保 notes.html 引用与之一致）
-      check(/notes-owner-gate\.js\?v=10/.test(notes95),
-        '§95k notes.html 引用门禁脚本 v10（会话级独立登录随内容 bump）',
-        '不 bump → 老访客命中 SW 旧脚本，看到的还是修不好的旧门禁');
+      check(/notes-owner-gate\.js\?v=11/.test(notes95),
+        '§95k notes.html 引用门禁脚本 v11（服务端现场授权随内容 bump）',
+        '不 bump → 老访客命中 SW 旧脚本，看到的还是能抢跑解密的旧门禁');
 
       // ⑥（2026-12-16 站长报障「已确认站长本人却不解密」）：身份异步落定后
       // 门禁必须主动派发事件，随笔页必须监听即刻解密，消除 checking 抢跑的竞态。
@@ -17159,6 +17163,36 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
       check(badReady95 !== gate95,
         '§95 故障注入：拆掉落定事件派发后 §95l 判红',
         '注入后仍全绿 → 断言失效，竞态回潮没人拦');
+
+      // ⑥（2026-12-16 站长加固「必须先检测到是站长，才开始解密，不要让解密抢在
+      // 登录认证（服务器返回结果）之前」）：门禁必须提供 authorize()，它是唯一
+      // 合法的解密前置；判据只能来自一次现场 verify-owner 往返。
+      const authBlock95 = (gate95.match(/function authorize\(\)[\s\S]*?\n  \}/) || [''])[0];
+      check(/readSession\(\)/.test(authBlock95)
+        && /authError\('no-session'\)/.test(authBlock95)
+        && /verify\(sat\)/.test(authBlock95)
+        && /d\.owner !== true/.test(authBlock95)
+        && /authError\('not-owner'\)/.test(authBlock95)
+        && /if \(!d\.key\)/.test(authBlock95)
+        && /authError\('no-key'\)/.test(authBlock95)
+        && /verifiedStamp = reqStamp/.test(authBlock95),
+        '§95o authorize() 是解密唯一入口：无 sat 直接拒、现场 verify-owner 判 owner===true 且回带 key 才放行',
+        'authorize 不问服务端 / 不看 owner / 不看 key → 前端可直接拿口令解密，认证被架空');
+
+      check(/function invalidate\(\)[\s\S]{0,200}?state\.key = ''/.test(gate95)
+        && /verifiedStamp === stamp/.test(gate95)
+        && /addEventListener\('focus', function \(\) \{ invalidate\(\); check\(\); \}\)/.test(gate95)
+        && /if \(!document\.hidden\) \{ invalidate\(\); check\(\); \}/.test(gate95)
+        && /e\.key === SESSION_KEY \|\| e\.key === LOGIN_MARKER\) \{ invalidate\(\); check\(\); \}/.test(gate95),
+        '§95p 每条「回到本页」通道先 invalidate()：清内存 key + 推进触发戳，旧 key 不得用于解密',
+        '不 invalidate → 回到本页时上一轮留在内存的 key 仍能直接解密，等于绕过本轮认证');
+
+      check(/reqEpoch !== epoch \|\| readSession\(\) !== sat/.test(gate95)
+        && /authorize: authorize/.test(gate95)
+        && /getState: function \(\) \{\s*return \{/.test(gate95)
+        && !/getState: function \(\) \{ return state; \}/.test(gate95),
+        '§95q verify 响应按代际/sat 作废、getState 只给快照、authorize 已暴露',
+        '旧响应能写回内存 / getState 直接吐内部 state → 脚本改状态或旧结论回灌即可绕过认证');
 
       // ⑥ 故障注入：把 Worker 的下发条件去掉后，§95f 应判红
       const badWorker95 = worker95.replace(
@@ -17183,6 +17217,19 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
       check(badOwner95 !== resolve95 && !/String\(session\.uid \|\| ''\) === OWNER_GITHUB_UID/.test(badOwner95),
         '§95 故障注入：拆掉 owner 豁免条件后 §95n 判红',
         '注入后仍全绿 → 解禁断言失效，限流回潮没人拦');
+
+      // ⑧ 故障注入：把解密前置从「现场授权」改回「读前端 key」后 §95h 必须判红
+      const badAuth95 = notes95.replace('await gate.authorize();', 'gate.getKey();');
+      check(badAuth95 !== notes95 && /gate\.getKey\(\)/.test(badAuth95),
+        '§95 故障注入：把解密前置改回读 getKey() 后 §95h 判红',
+        '注入后仍全绿 → 断言失效，抢跑解密回潮没人拦');
+      // ⑨ 故障注入：拆掉回到本页前的 invalidate() 后 §95p 必须判红
+      const badInval95 = gate95.replace("addEventListener('focus', function () { invalidate(); check(); })",
+        "addEventListener('focus', function () { check(); })");
+      check(badInval95 !== gate95
+        && !/addEventListener\('focus', function \(\) \{ invalidate\(\); check\(\); \}\)/.test(badInval95),
+        '§95 故障注入：拆掉 focus 前的 invalidate() 后 §95p 判红',
+        '注入后仍全绿 → 旧 key 复用无人拦');
     }
 
     // §96（2026-12-15 站长指令）：网易云音乐黑胶会员邀请底部通栏长条 + 1 月 1 日 0 点自动失效。
