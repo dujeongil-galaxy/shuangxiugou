@@ -9,6 +9,14 @@
 
 ---
 
+### 近期 bug 根因（fix）：随笔「已确认站长本人」却卡在锁屏不解密（2026-12-16 · 提交 `e2537a64`）
+
+- **现象**：站长截图反馈——`notes.html` 门禁面板显示「✅ 已确认站长本人（dujeongil-galaxy）」，但正文始终解不开，卡在这张卡上；并指出「之前能解密，现在反而卡死」。此前输密码那版稳定可用。
+- **根因**：12-15 的改造（`67f38d7f`）按站长指令删掉密码框，改成「登录确认是站长本人→自动解密正文」。身份复核 `notes-owner-gate.js` 的 `check()` 是异步 fetch：确认成 owner 后只在 `.finally()` 里 `render()` 刷新面板（因此能看到「已确认本人」），却没有触发正文解密。解密逻辑 `tryUnlock()` 只在 boot / focus / visibilitychange / storage / message 几个时机调用，而这些几乎都赶在异步 verify 落定之前——读到 `status==='checking'` 就 `return`；等 verify 真正落定，再没有任何事件会重新调用解密，于是永远停在锁屏，也不报错（err 元素保持隐藏）。
+- **修法**：让身份落定本身成为解密的触发点——门禁 `check()` 的 `.finally()` 中，当 `state.owner && state.key` 时 `document.dispatchEvent(new CustomEvent('sxg-notes-owner-ready'))`；`notes.html` 的 `boot()` 里 `document.addEventListener('sxg-notes-owner-ready', tryUnlock)`，收到即解。门禁脚本 bump v7→v8，`notes.html` 引用同步；verify §93f / §95k 的版本断言同步改 v8。
+- **验证**：verify 新增 §95l（门禁在本人+key 就绪后派发落定事件）、§95m（随笔页监听并即刻解密）及一条故障注入（拆掉事件派发后 §95l 判红），全量 2969 项全绿。另先抓取线上 `notes.html` / `notes-owner-gate.js` 与本地比对，确认线上就是带 bug 的 v7、引用与文案一致，修复针对性命中。CI 侧查证 #962~#964 的 pinyin job 红份已由 `ae17e8e` 修复、#965 转绿。
+- **踩坑**：自动解锁链路里，「身份确认完成」和「解密触发」必须是同一条因果，不能依赖 focus/storage/message 这些外部事件的到达时机——它们几乎总在异步校验完成前就触发过一次，之后不再来。任何「异步落定后才成立的态」都要在落定点主动发信号。
+
 ### 近期 bug 根因（fix）：随笔正文公告逐字复读顶部进度说明（2026-12-16 · 提交 `f7ae85a2`）,
 
 - **现象**：随笔页同一段进度说明出现两次——顶部绿色进度说明与正文引用块公告几乎逐字重复（收尾打磨 / 休整一周 / 12 月 22 日恢复开发 / 年内），读起来像复读机。
