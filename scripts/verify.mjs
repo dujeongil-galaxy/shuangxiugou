@@ -9489,7 +9489,8 @@ section('21c. 首页滑到底部按钮');
   check(/\^蜜雪冰城\//.test(patchT),
     '§21t 按标题定位蜜雪冰城卡（不串卡）');
   check(/西南地区大部分门店月休 4 天/.test(detailT)
-    && /华北地区员工自述（2024-06 聊天记录）月休 2 天，待核实/.test(detailT)
+    && /华北地区员工自述月休 2 天（待核实）/.test(detailT)
+    && /2024-06 聊天记录/.test(detailT)
     && /员工自述、待核实/.test(detailT),
     '§21t 详情页写明西南 4 天 / 华北员工自述 2 天且华北标为待核实');
   const evMixueT = idxT.slice(idxT.indexOf('id="ev-mixue"'), idxT.indexOf('id="ev-mixue"') + 240);
