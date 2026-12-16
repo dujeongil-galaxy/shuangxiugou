@@ -154,6 +154,9 @@ await (async () => {
   const { dom } = makeDom('owner', true, true);
   const launchNote = dom.window.document.querySelector('.lock__launch-note');
   check('公告写明年内上线', !!launchNote && /年内一定|年内上线/.test(launchNote.textContent));
+  check('正文公告不复读顶部进度说明（收尾打磨/休整一周/12月22日只在顶部出现一次）',
+    !!launchNote && !/收尾打磨|休整一周|12 月 22 日/.test(launchNote.textContent)
+    && /定稿即撤密公开/.test(launchNote.textContent));
   check('公告写清 GitHub Star 持有 7 天 + MBTI 全屏截图申请制',
     !!launchNote && /GitHub Star/.test(launchNote.textContent)
     && /持有天数/.test(launchNote.textContent) && /7 天/.test(launchNote.textContent)
