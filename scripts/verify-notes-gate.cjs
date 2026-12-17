@@ -1,132 +1,119 @@
 #!/usr/bin/env node
 /**
- * notes.html 门禁自证脚本（不需要小号、不需要找人）
+ * notes 门禁自证 v12（服务端解密版）——不需要小号也能跑，小号可加 --sat 做最强自证
  *
  * 用法：
- *   1) 只想验证「陌生人能不能解密」——直接跑：
- *        node scripts/verify-notes-gate.cjs
- *   2) 想连自己的真令牌一起验（最强自证：真令牌能过、改一位就过不了）：
- *        node scripts/verify-notes-gate.cjs --sat=<你自己的 sat>
- *      拿 sat 的方法：登录 notes 页后，F12 → Console →
- *        sessionStorage.getItem('sxg_notes_session')
- *      注意：sat 是你的会话令牌，别人拿到等同你本人，别贴到群里。
+ *   node scripts/verify-notes-gate.cjs            // 匿名矩阵，全部应被拒且不含正文
+ *   node scripts/verify-notes-gate.cjs --sat=<令牌>          // 追加真令牌组：站长应 200 text/html，非站长应 403 not-owner
  *
- * 验证的三件事：
- *   A. 匿名 / 伪造 / 篡改的 sat 能不能换到 key  —— 服务端应当一律拒绝且不返回 key
- *   B. APP 授权通道无有效 sat 时是否下发 key     —— 应当 401 且不返回 key
- *   C. 公开密文 notes.enc 没有正确口令能否打开   —— AES-GCM 认证必然失败
+ * 取 sat：登录 notes 页后 F12 → Console → sessionStorage.getItem('sxg_notes_session')
+ * 小号取的 sat 只能换来 403，泄露也不影响站长身份；站长本人的 sat 请勿外传。
  */
 const crypto = require('crypto');
-
 const WORKER = 'https://shuangxiugou-ai-worker.ovpj01-hk.workers.dev';
 const SITE = 'https://dujeongil-galaxy.github.io';
-const ENC = SITE + '/shuangxiugou/notes.enc';
+const PAGE_ORIGIN = 'https://dujeongil-galaxy.github.io';
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
 const results = [];
 function record(name, ok, detail) {
-  results.push({ name, ok, detail });
+  results.push({ name, ok });
   console.log(`${ok ? 'PASS' : 'FAIL'} | ${name} | ${detail}`);
 }
 
-async function postJSON(path, body, extraHeaders) {
+async function call(path, opts = {}) {
+  const { method = 'POST', body = {}, origin = PAGE_ORIGIN } = opts;
+  const headers = { 'Content-Type': 'application/json', 'User-Agent': UA, Accept: '*/*' };
+  if (origin) headers.Origin = origin;
   const res = await fetch(WORKER + path, {
-    method: 'POST',
-    headers: Object.assign({ 'Content-Type': 'application/json', Origin: SITE }, extraHeaders || {}),
-    body: JSON.stringify(body)
+    method,
+    headers,
+    body: method === 'POST' ? JSON.stringify(body) : undefined,
   });
-  let json = null;
   const raw = await res.text();
+  let json = null;
   try { json = JSON.parse(raw); } catch (e) {}
-  return { status: res.status, json, raw };
+  return { status: res.status, json, raw, ctype: res.headers.get('content-type') || '', cache: res.headers.get('cache-control') || '' };
 }
 
-function hasKey(json) {
-  return !!(json && typeof json.key === 'string' && json.key.length > 0);
-}
-
-async function testAnonymousMatrix() {
-  console.log('\n=== A. 匿名 / 伪造 / 篡改令牌 ===');
-  const randomSat = crypto.randomBytes(48).toString('base64url');
-  const cases = [
-    ['空 sat', { sat: '' }],
-    ['乱码 sat', { sat: 'abc' }],
-    ['随机 48 字节 sat', { sat: randomSat }],
-    ['自己声明是站长的 JSON sat', { sat: JSON.stringify({ u: 'dujeongil-galaxy', uid: '230189353', t: 'x', exp: 9999999999999 }) }],
-    ['超长垃圾 sat', { sat: 'A'.repeat(4096) }],
-    ['完全不带 sat', {}]
-  ];
-  for (const [name, body] of cases) {
-    const r = await postJSON('/api/verify-owner', body);
-    const owner = r.json && r.json.owner === true;
-    record('verify-owner ' + name, !owner && !hasKey(r.json), `HTTP ${r.status} owner=${owner} key=${hasKey(r.json)}`);
-  }
-}
-
-async function testAppChannel() {
-  console.log('\n=== B. APP 授权通道（/notes/status） ===');
-  const r1 = await postJSON('/notes/status', { sat: '' });
-  record('status 无版本头', r1.status === 426, `HTTP ${r1.status} ${r1.raw.slice(0, 60)}`);
-  const r2 = await postJSON('/notes/status', { sat: '' }, { 'X-Notes-App-Version': '9.9.9' });
-  record('status 空 sat', r2.status === 401 && !hasKey(r2.json), `HTTP ${r2.status} key=${hasKey(r2.json)}`);
-  const r3 = await postJSON('/notes/status', { sat: 'forged.token.value' }, { 'X-Notes-App-Version': '9.9.9' });
-  record('status 伪造 sat', r3.status === 401 && !hasKey(r3.json), `HTTP ${r3.status} key=${hasKey(r3.json)}`);
-}
-
-async function testCiphertext() {
-  console.log('\n=== C. 公开密文，没有口令能不能打开 ===');
-  const buf = Buffer.from(await (await fetch(ENC)).arrayBuffer());
-  const enc = JSON.parse(buf.toString('utf8'));
-  record('密文可公开下载', buf.length > 1000, `${buf.length} 字节，字段 ${Object.keys(enc).join(',')}`);
-  record('密文里不含 key 字段', !('key' in enc) && !('password' in enc), `字段: ${Object.keys(enc).join(',')}`);
-  const salt = Buffer.from(enc.salt, 'base64');
-  const iv = Buffer.from(enc.iv, 'base64');
-  const tag = Buffer.from(enc.tag, 'base64');
-  const data = Buffer.from(enc.data, 'base64');
-  for (const pwd of ['wrong-guest-1234', 'dujeongil-galaxy', '123456789012']) {
-    const key = crypto.pbkdf2Sync(pwd, salt, enc.iter, 32, 'sha256');
-    let opened = false;
-    try {
-      const d = crypto.createDecipheriv('aes-256-gcm', key, iv, { authTagLength: 16 });
-      d.setAuthTag(tag);
-      d.update(data);
-      d.final();
-      opened = true;
-    } catch (e) { opened = false; }
-    record(`错误口令 ${JSON.stringify(pwd)} 解密`, !opened, opened ? '竟然打开了' : 'GCM 认证失败（预期）');
-  }
-}
-
-async function testWithRealSat(sat) {
-  console.log('\n=== D. 用你自己的真 sat 做对照（真能过 / 改一位就过不了） ===');
-  const variants = [
-    ['原样 sat（应当 owner=true 且下 key）', sat, true],
-    ['末位改一个字符', sat.slice(0, -1) + (sat.slice(-1) === 'A' ? 'B' : 'A'), false],
-    ['截掉一半', sat.slice(0, Math.floor(sat.length / 2)), false],
-    ['前面加一个字符', 'X' + sat, false],
-    ['首尾各去掉一个字符', sat.slice(1, -1), false]
-  ];
-  for (const [name, val, expectOwner] of variants) {
-    const r = await postJSON('/api/verify-owner', { sat: val });
-    const owner = r.json && r.json.owner === true;
-    const ok = owner === expectOwner;
-    record(name, ok, `HTTP ${r.status} owner=${owner} key=${hasKey(r.json)}`);
-  }
+// 判定「是否漏了正文」：服务端解密的成功响应是 text/html 且体量较大；JSON 错误体绝不该含页面结构
+function leaksBody(r) {
+  if (r.json) return false;
+  return /<html|<body|<div|<h1/i.test(r.raw) || r.raw.length > 2000;
 }
 
 (async () => {
-  const arg = process.argv.find(a => a.startsWith('--sat='));
-  const sat = arg ? arg.slice('--sat='.length).trim() : '';
-  await testAnonymousMatrix();
-  await testAppChannel();
-  await testCiphertext();
-  if (sat) await testWithRealSat(sat);
-  else console.log('\n（未提供 --sat，跳过 D 组；想让自己的令牌也一起验，加 --sat=<你的 sat>）');
-
-  const fail = results.filter(r => !r.ok);
-  console.log(`\n===== 汇总：${results.length - fail.length}/${results.length} PASS，${fail.length} FAIL =====`);
-  if (fail.length) {
-    fail.forEach(f => console.log('FAIL: ' + f.name + ' | ' + f.detail));
-    process.exit(1);
+  console.log('=== A. /api/notes/read 匿名 / 伪造矩阵（应一律拒绝、且不含正文）===');
+  const randomSat = crypto.randomBytes(48).toString('base64url');
+  const cases = [
+    ['空 body', {}],
+    ['空 sat', { sat: '' }],
+    ['乱码 sat', { sat: 'abc' }],
+    ['随机 48 字节 sat', { sat: randomSat }],
+    ['自称站长的 JSON sat', { sat: JSON.stringify({ u: 'dujeongil-galaxy', uid: '230189353', t: 'x', exp: 9999999999999 }) }],
+    ['超长垃圾 sat', { sat: 'A'.repeat(4096) }],
+    ['注入 owner 字段', { sat: '', owner: true, uid: '230189353' }],
+  ];
+  for (const [name, body] of cases) {
+    const r = await call('/api/notes/read', { body });
+    record('read ' + name, (r.status === 401 || r.status === 403) && !leaksBody(r),
+      `HTTP ${r.status} ${r.json ? JSON.stringify(r.json) : r.raw.slice(0, 60)}`);
   }
-  console.log('结论：匿名与伪造令牌拿不到 key；密文无口令不可解。');
+
+  console.log('\n=== B. 方法与来源约束 ===');
+  const g = await call('/api/notes/read', { method: 'GET' });
+  record('GET 不被接受', g.status === 405, `HTTP ${g.status} ${g.raw.slice(0, 60)}`);
+  const noOrigin = await call('/api/notes/read', { origin: null, body: { sat: 'x' } });
+  record('无 Origin 被拒', noOrigin.status === 403, `HTTP ${noOrigin.status} ${noOrigin.raw.slice(0, 60)}`);
+  const evil = await call('/api/notes/read', { origin: 'https://evil.example.com', body: { sat: 'x' } });
+  record('异域 Origin 被拒', evil.status === 403, `HTTP ${evil.status} ${evil.raw.slice(0, 60)}`);
+
+  console.log('\n=== C. /api/verify-owner 不再下发口令 ===');
+  const v = await call('/api/verify-owner', { body: { sat: randomSat } });
+  const hasKey = !!(v.json && typeof v.json.key === 'string' && v.json.key.length > 0);
+  record('响应体无 key 字段', !hasKey && !/NOTES_KEY/.test(v.raw), `HTTP ${v.status} ${v.raw.slice(0, 80)}`);
+
+  console.log('\n=== D. 公开密文 notes.enc 无口令不可解 ===');
+  try {
+    const r = await fetch(SITE + '/shuangxiugou/notes.enc', { headers: { 'User-Agent': UA } });
+    const payload = await r.json();
+    const badKey = crypto.randomBytes(32);
+    const salt = Buffer.from(payload.salt, 'base64');
+    const iv = Buffer.from(payload.iv, 'base64');
+    const tag = Buffer.from(payload.tag, 'base64');
+    const data = Buffer.from(payload.data, 'base64');
+    const derived = crypto.pbkdf2Sync(badKey, salt, payload.iter, 32, 'sha256');
+    let opened = false;
+    try {
+      const d = crypto.createDecipheriv('aes-256-gcm', derived, iv);
+      d.setAuthTag(tag);
+      const out = Buffer.concat([d.update(data), d.final()]);
+      opened = out.length > 0;
+    } catch (e) { opened = false; }
+    record('错误口令解密失败（GCM 认证通过不了）', !opened && r.status === 200,
+      `enc HTTP ${r.status} iter=${payload.iter} 解密=${opened ? '意外成功' : '失败'}`);
+  } catch (e) {
+    record('读取 notes.enc', false, '异常：' + e.message);
+  }
+
+  const satArg = process.argv.find(a => a.startsWith('--sat='));
+  const sat = satArg ? satArg.slice('--sat='.length).trim() : '';
+  if (!sat) {
+    console.log('\n（未提供 --sat，跳过 E 组。小号登录后取 sessionStorage 的值加 --sat=<小号 sat>，可验证「已登录但非站长」这一关）');
+  } else {
+    console.log('\n=== E. 真令牌组 ===');
+    const r = await call('/api/notes/read', { body: { sat } });
+    if (r.status === 200 && /text\/html/i.test(r.ctype)) {
+      record('站长令牌可取正文', r.raw.length > 500, `HTTP 200 text/html 长度=${r.raw.length} cache="${r.cache}"`);
+    } else if (r.status === 403 && r.json && r.json.error === 'not-owner') {
+      record('非站长令牌被秒拒（未取密文、无正文）', true, `HTTP 403 ${JSON.stringify(r.json)}`);
+    } else {
+      record('真令牌组结果异常', false, `HTTP ${r.status} ${r.raw.slice(0, 120)}`);
+    }
+  }
+
+  const fail = results.filter(x => !x.ok).length;
+  console.log('\n' + '='.repeat(60));
+  console.log(fail === 0 ? `全部通过（${results.length} 项）` : `失败 ${fail} / ${results.length} 项`);
+  process.exit(fail === 0 ? 0 : 1);
 })();
