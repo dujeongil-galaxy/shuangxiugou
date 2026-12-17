@@ -147,6 +147,10 @@ export default {
     if (path === '/api/verify-owner') {
       return handleVerifyOwner(request, env, url);
     }
+    // 服务端解密读取正文（2026-12-17）：口令与密文都不再进浏览器。
+    if (path === '/api/notes/read') {
+      return handleNotesRead(request, env, url);
+    }
 
     // ---------- Notes APP 授权路由（2026-12-11）----------
     // Webhook 来自 GitHub 服务器（无 Origin、自己验签），必须放在 CORS 之前。
@@ -1282,6 +1286,106 @@ async function handleVerifyOwner(request, env, url) {
   // 非本人 / 无效令牌 / 密钥未配置都绝不带 key，与 APP 端 /notes/status 下发口径一致。
   // sat 只在本站域下 localStorage 可取，回显 Origin 不扩大越权面；本人本就持有该口令，
   // 返回给它不构成新泄露。
-  if (isOwner && env.NOTES_KEY) out.key = String(env.NOTES_KEY);
+  // 2026-12-17 站长加固：解密口令一律不再下发到浏览器。
+  // 原实现把 NOTES_KEY 明文回给页面由前端解密，等于把「永久钥匙」交到 JS 内存，
+  // 抓包工具 / 注入脚本读到一次响应体，配上公网 notes.enc 即可永久离线解锁全部随笔。
+  // 现改为 Worker 内部解密（/api/notes/read），本接口只回身份结论。
+  out.serverDecrypt = !!env.NOTES_KEY;
   return json(out, 200, cors);
+}
+
+/* 服务端解密读取随笔正文（2026-12-17 站长指令）
+ * ============================================================
+ * 站长判据：只要解密发生在浏览器里，就一定有窗口 —— 顺序怎么调都防不住，
+ * 因为钥匙必须在场的同一瞬间，密文也在场。
+ * 所以把解密整体搬进 Worker：
+ *   ① 解 sat → GitHub 数字 UID 必须等于站长；
+ *   ② 服务端用 env.NOTES_KEY 现场 PBKDF2-SHA256(iter) + AES-GCM 解开 notes.enc；
+ *   ③ 只把明文 HTML 回给浏览器，且 no-store / noindex / 不缓存。
+ * 结果：浏览器不再请求 notes.enc，也永远拿不到口令。即便有人抓到 notes.enc
+ * 或抓到这一次渲染结果，都无法离线解开历史与将来写入的正文。
+ */
+async function handleNotesRead(request, env, url) {
+  const origin = request.headers.get('Origin') || '';
+  const cors = {
+    'Access-Control-Allow-Origin': origin,
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+  };
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+  if (request.method !== 'POST') return json({ error: 'method-not-allowed' }, 405, cors);
+  // 只接受本站 Pages 域发起的请求（APP 端 file:// 不走这里）。
+  const originOk = origin === 'https://dujeongil-galaxy.github.io' || origin.endsWith('.github.io') || origin.indexOf('http://localhost') === 0 || origin.indexOf('http://127.0.0.1') === 0;
+  if (!originOk) return json({ error: 'origin-not-allowed' }, 403, cors);
+  if (!env.STAR_SESSION_SECRET) return json({ error: 'session-unavailable' }, 503, cors);
+  if (!env.NOTES_KEY) return json({ error: 'not-configured' }, 503, cors);
+
+  let token = '';
+  try { token = (await request.json()).sat || ''; } catch (e) { token = ''; }
+  if (!token) return json({ error: 'invalid-session' }, 401, cors);
+
+  const session = await openSession(token, env.STAR_SESSION_SECRET);
+  if (!session) return json({ error: 'invalid-session' }, 401, cors);
+  if (String(session.uid || '') !== OWNER_GITHUB_UID) return json({ error: 'not-owner' }, 403, cors);
+
+  // 密文容器仍放在 Pages 静态目录（公开可见无妨：钥匙只在 Worker secret 里）。
+  const encUrl = env.NOTES_ENC_URL || 'https://dujeongil-galaxy.github.io/shuangxiugou/notes.enc';
+  let payload = null;
+  try {
+    const r = await fetch(encUrl, { cf: { cacheTtl: 300, cacheEverything: true } });
+    if (!r.ok) return json({ error: 'payload-unavailable', status: r.status }, 502, cors);
+    payload = await r.json();
+  } catch (e) {
+    return json({ error: 'payload-unavailable' }, 502, cors);
+  }
+
+  let html = '';
+  try {
+    html = await decryptNotesPayload(payload, String(env.NOTES_KEY));
+  } catch (e) {
+    return json({ error: 'decrypt-failed' }, 500, cors);
+  }
+
+  return new Response(html, {
+    status: 200,
+    headers: {
+      ...cors,
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0, private',
+      'Pragma': 'no-cache',
+      'Referrer-Policy': 'no-referrer',
+      'X-Content-Type-Options': 'nosniff',
+      'X-Robots-Tag': 'noindex, nofollow, noarchive',
+    },
+  });
+}
+
+function notesB64ToU8(b64) {
+  const bin = atob(String(b64 || ''));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+// 与 notes.html 原前端 derive/decrypt 完全同参数：PBKDF2-SHA256(iter, 256bit) → AES-GCM(128 tag)
+async function decryptNotesPayload(payload, password) {
+  const iter = Number(payload && payload.iter) || 0;
+  if (!iter || !payload.salt || !payload.iv || !payload.data) throw new Error('payload-shape');
+  const base = await crypto.subtle.importKey(
+    'raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt: notesB64ToU8(payload.salt), iterations: iter, hash: 'SHA-256' },
+    base, 256
+  );
+  const keyObj = await crypto.subtle.importKey('raw', bits, 'AES-GCM', false, ['decrypt']);
+  const body = notesB64ToU8(payload.data);
+  const tag = payload.tag ? notesB64ToU8(payload.tag) : new Uint8Array(0);
+  const buf = new Uint8Array(body.length + tag.length);
+  buf.set(body, 0);
+  buf.set(tag, body.length);
+  const plain = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: notesB64ToU8(payload.iv), tagLength: 128 }, keyObj, buf
+  );
+  return new TextDecoder().decode(plain);
 }

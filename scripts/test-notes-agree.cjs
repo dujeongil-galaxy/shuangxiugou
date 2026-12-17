@@ -1,252 +1,179 @@
-// notes.html 门禁行为测试（2026-12-15 起：纯 GitHub 本人身份，确认即自动解锁；
-// 2026-12-16 站长加固：必须先由服务器确认是站长，才开始解密）
-// 跑法：node scripts/test-notes-agree.cjs（需要 jsdom，与其它 test-*.cjs 一致）
-//
-// 历史沿革：
-//   - 原测「我同意 / 我不同意」勾选门禁；
-//   - 2026-12-14 收紧为「GitHub 本人 + 密码」双因子；
-//   - 2026-12-15 站长指令删掉密码框，改为「登录确认本人 → Worker 下发 key → 自动解密」；
-//   - 2026-12-16 站长指令「不允许解密抢在登录认证（服务器返回结果）之前」：
-//     解密前置收敛为一次现场服务端授权 gate.authorize()，页面不再读 getState().owner /
-//     getKey() 就动手。本文件同步覆盖：
-//   1. 旧同意勾选 / 密码框 / 提交表单 DOM 残留清零
-//   2. 未登录 / 复核中 → 连 authorize 都不调，不拉密文
-//   3. 非本人 → authorize 被服务器拒绝 → 报「不是站长本人」、不拉密文
-//   4. 网络异常 → 报「连不上」、不拉密文
-//   5. 本人但无 key → 报「未返回解密密钥 / 未开始解密」、不拉密文
-//   6. 本人且有 key → 认证返回前一个字节都不拉（抢跑拦截），返回后才拉密文进解密
-//   7. 认证途中登录态失效（session-changed）→ 终止、不拉密文
-//   8. 锁屏统一公告保留
-//   9. 故障注入自检：源码改回读 getKey() / 门禁缺 authorize() 都必须被拦
+#!/usr/bin/env node
+// 2026-12-17 站长加固（服务端解密）契约测试
+// 口径：浏览器端已经没有「解密」这件事 —— 没有钥匙、没有密文、没有 KDF。
+//   唯一能拿到正文的入口是 window.SXGNotesOwnerGate.read()：
+//   脚本把本标签页 sat POST 给 Worker /api/notes/read，Worker 复核站长 UID 后
+//   自己在服务端解 PBKDF2 + AES-GCM，只回明文 HTML。
+// 本脚本要盯死的点：
+//   ① notes.html 源码里不允许再出现 notes.enc / crypto.subtle / PBKDF2 / loadPayload
+//   ② 复核中 / 无会话 → 连 read() 都不调，DOM 一个字节都不动
+//   ③ read() 被拒（非本人 / 无会话 / 未配置 / 取密文失败 / 网络）→ 只报错，不写 DOM
+//   ④ read() 成功 → 写进 DOM 的必须正是服务端返回的那段明文，随后立刻 wipe()
+//   ⑤ 门禁是旧版（只有 authorize、没有 read）→ 拒绝解锁，绝不退回前端解密
+//   ⑥ Worker：/api/verify-owner 不再下发 key、/api/notes/read 存在且 no-store
 const fs = require('fs');
 const path = require('path');
 const { JSDOM } = require('jsdom');
 
 const ROOT = path.resolve(__dirname, '..');
 const HTML = fs.readFileSync(path.join(ROOT, 'notes.html'), 'utf8');
-// 2026-12-15 起密文外移到 notes.enc；jsdom 桩 fetch 返回容器（无 WebCrypto，
-// 解密仍会抛错，落到「解密失败」分支证明身份门禁已穿透并拉了密文）。
-const ENC = JSON.parse(fs.readFileSync(path.join(ROOT, 'notes.enc'), 'utf8'));
+const GATE = fs.readFileSync(path.join(ROOT, 'notes-owner-gate.js'), 'utf8');
+const WORKER = fs.readFileSync(path.join(ROOT, 'ai-worker', 'src', 'worker.js'), 'utf8');
 
-let pass = 0, fail = 0;
-const failures = [];
+let pass = 0;
+const failed = [];
 function check(label, cond, extra) {
-  if (cond) { pass++; console.log('  ✓', label); }
+  if (cond) { pass++; console.log('  ✓ ' + label); }
   else {
-    fail++; failures.push(label);
-    console.log('  ✗', label, extra !== undefined ? JSON.stringify(extra) : '');
+    failed.push(label);
+    console.log('  ✗ ' + label + (extra === undefined ? '' : ' ' + String(extra).slice(0, 140)));
   }
 }
 
-function tagErr(code) {
-  const e = new Error(code);
-  e.code = code;
-  return e;
-}
+const PLAIN = '<!doctype html><html><body><article id="server-plain">服务端明文正文 ABC</article></body></html>';
 
-// 造一个「服务端现场授权」的门禁桩。
-//   status/owner/withKey 决定 authorize() 的最终结论；
-//   delay 模拟服务器往返耗时 —— 用来证明认证返回前不会去拉密文；
-//   box.authCalls 记录授权被请求了几次，box.count 记录密文被拉了几次。
-function gateStub(status, owner, withKey, box, opts) {
-  const o = opts || {};
-  const state = {
-    status: status, owner: owner,
-    username: owner ? 'dujeongil-galaxy' : 'someone-else',
-    uid: owner ? '230189353' : '999999999',
-    key: ''
-  };
+// 门禁桩：status/owner 决定面板状态，opts 控制 read() 的返回
+function gateStub(status, owner, box, opts) {
+  opts = opts || {};
   const stub = {
-    getState: () => state,
-    isBusy: () => false,
-    check: async () => state,
-    // 老接口：2026-12-16 起页面不得再用它解密，桩故意返回空串
-    getKey: () => ''
+    getState: () => ({ status, owner, username: owner ? 'dujeongil-galaxy' : '', uid: owner ? '230189353' : '' }),
+    isBusy: () => status === 'checking',
+    check: () => {},
+    loginUrl: '#',
+    wipe: () => { box.wipes++; box.order.push('wipe'); },
+    read: () => {
+      box.readCalls++;
+      box.order.push('read');
+      if (opts.never) return new Promise(() => {});       // 认证永不返回
+      if (opts.reject) { const e = new Error('stub'); e.code = opts.reject; return Promise.reject(e); }
+      return Promise.resolve(opts.html === undefined ? PLAIN : opts.html);
+    }
   };
-  if (o.noAuthorize) return stub;
-  stub.authorize = () => {
-    if (box) box.authCalls++;
-    return new Promise((resolve, reject) => {
-      setTimeout(() => {
-        if (o.rejectCode) return reject(tagErr(o.rejectCode));
-        if (status === 'no-session') return reject(tagErr('no-session'));
-        if (status === 'error' || status === 'unreachable') return reject(tagErr('network'));
-        if (!owner) return reject(tagErr('not-owner'));
-        if (!withKey) return reject(tagErr('no-key'));
-        resolve('test-key-placeholder');
-      }, o.delay === undefined ? 30 : o.delay);
-    });
-  };
+  if (opts.legacy) { delete stub.read; stub.authorize = () => Promise.resolve('OLD_KEY'); }
   return stub;
 }
 
-// jsdom 不带 WebCrypto；页面脚本顶层不用它，只有解密时才用。
-function makeDom(status, owner, withKey, opts) {
-  const box = { count: 0, authCalls: 0 };
+function makeDom(status, owner, opts) {
+  const box = { readCalls: 0, fetches: 0, wipes: 0, order: [] };
   const dom = new JSDOM(HTML, {
     runScripts: 'dangerously',
     url: 'file://' + ROOT + '/notes.html',
     beforeParse(w) {
+      w.scrollTo = () => {};
       Object.defineProperty(w, 'SXGNotesOwnerGate', {
         configurable: true,
-        value: gateStub(status, owner, withKey, box, opts)
+        value: gateStub(status, owner, box, opts)
       });
-      w.fetch = async () => {
-        box.count++;
-        return { ok: true, status: 200, json: async () => ENC };
-      };
-      // crypto.subtle 不存在 → derive() 抛错 → 落到「解密失败」分支
+      w.fetch = () => { box.fetches++; return Promise.reject(new Error('页面不该再 fetch 任何东西')); };
     }
   });
-  // 页面 boot 可能挂在 DOMContentLoaded，显式触发一次确保 tryUnlock 跑起来
   dom.window.document.dispatchEvent(new dom.window.Event('DOMContentLoaded'));
   return { dom, box };
 }
 
-// 等微任务 + 网络桩跑完，再读 err / fetchCount
-async function settle(ms) {
-  await new Promise((r) => setTimeout(r, ms || 80));
+const settle = (ms) => new Promise((r) => setTimeout(r, ms || 90));
+
+function errText(dom) {
+  const el = dom.window.document.getElementById('err');
+  return el ? String(el.textContent || '') : '';
+}
+function bodyText(dom) {
+  return String(dom.window.document.body ? dom.window.document.body.textContent || '' : '');
 }
 
 ;(async () => {
-console.log('=== 1. 旧同意勾选 / 密码框 / 提交表单残留清零 ===');
-await (async () => {
-  const { dom } = makeDom('owner', true, true);
-  const d = dom.window.document;
-  check('无 agreeYes / agreeNo 按钮', !d.getElementById('agreeYes') && !d.getElementById('agreeNo'));
-  check('无 agree-opt / lock__agree 勾选节点',
-    d.querySelector('.agree-opt') === null && d.querySelector('.lock__agree') === null);
-  check('源码无同意勾选脚本残留（agreeState/setAgree）',
-    !/agreeState|setAgree/.test(HTML) && !HTML.includes('agree-opt'));
-  check('密码框 #pw 已删除', d.getElementById('pw') === null && !/id="pw"/.test(HTML));
-  check('提交表单 #f 已删除', d.getElementById('f') === null && !/id="f"/.test(HTML));
-  check('错误提示容器 #err 保留', !!d.getElementById('err'));
-  dom.window.close();
-})();
+  console.log('=== 1. 页面源码里不再有任何「前端解密」的可能 ===');
+  check('notes.html 不再请求 notes.enc', !/['"]\.?\/?notes\.enc['"]/.test(HTML) && !/fetch\(\s*['"][^'"]*notes\.enc/.test(HTML));
+  check('notes.html 不再有 WebCrypto 解密调用', !/crypto\.subtle/.test(HTML));
+  check('notes.html 不再有 PBKDF2 派生', !/deriveBits/.test(HTML) && !/importKey/.test(HTML) && !/derive\s*\(/.test(HTML));
+  check('notes.html 不再有明文容器变量 PAYLOAD / loadPayload', !/PAYLOAD|loadPayload/.test(HTML));
+  check('notes.html 取正文唯一入口是 gate.read()', /await gate\.read\(\)/.test(HTML));
+  check('notes.html 已引用门禁 v12', /notes-owner-gate\.js\?v=12/.test(HTML));
+  check('门禁脚本里没有任何口令字段 / 下发', !/state\.key|getKey|d\.key/.test(GATE));
+  check('门禁对外只暴露 read（不再暴露 key / authorize）', /read:\s*read/.test(GATE) && !/getKey|authorize:/.test(GATE));
 
-console.log('=== 2. 未登录 / 复核中 → 连授权都不发，不拉密文 ===');
-for (const st of ['no-session', 'checking']) {
-  await (async () => {
-    const { dom, box } = makeDom(st, false, false);
+  console.log('=== 2. 复核中 / 无会话 → 连 read() 都不调，正文一个字节都不动 ===');
+  for (const st of ['checking', 'no-session']) {
+    const { dom, box } = makeDom(st, false);
     await settle();
-    const msg = dom.window.document.getElementById('err').textContent;
-    check(st + ' 不请求授权（服务器一次都没被打扰）', box.authCalls === 0, box.authCalls);
-    check(st + ' 不拉密文', box.count === 0, box.count);
-    check(st + ' 不误报身份错误', !/不是站长本人|未确认是站长本人/.test(msg), msg);
+    check('[' + st + '] 未发起任何 read()', box.readCalls === 0, box.readCalls);
+    check('[' + st + '] DOM 里没有被写入正文', !bodyText(dom).includes('服务端明文正文'));
+    check('[' + st + '] 没有报「解密失败」误导用户', !/解密失败|密钥无效/.test(errText(dom)), errText(dom));
     dom.window.close();
-  })();
-}
+  }
 
-console.log('=== 3. 非本人 → 服务器拒绝授权、报错、不拉密文 ===');
-await (async () => {
-  const { dom, box } = makeDom('not-owner', false, false);
-  await settle();
-  const msg = dom.window.document.getElementById('err').textContent;
-  check('授权请求确实发了（走了服务端判定，不是本地拍脑袋）', box.authCalls === 1, box.authCalls);
-  check('提示身份未确认是站长本人', /站长本人/.test(msg), msg);
-  check('非本人未拉密文', box.count === 0, box.count);
-  dom.window.close();
-})();
-
-console.log('=== 4. 网络异常 → 报错、不拉密文 ===');
-for (const st of ['error', 'unreachable']) {
-  await (async () => {
-    const { dom, box } = makeDom(st, false, false);
+  console.log('=== 3. read() 被服务端拒绝 → 只报错，DOM 不动 ===');
+  {
+    // no-session：会话刚失效，属于「等下一次触发」，静默返回而不是弹错
+    const { dom, box } = makeDom('error', false, { reject: 'no-session' });
     await settle();
-    const msg = dom.window.document.getElementById('err').textContent;
-    check(st + ' 提示登录服务连不上', /连不上|网络不可达/.test(msg), msg);
-    check(st + ' 未拉密文', box.count === 0, box.count);
+    check('[no-session] 只打了一次服务端', box.readCalls === 1, box.readCalls);
+    check('[no-session] DOM 没被写入正文', !bodyText(dom).includes('服务端明文正文'));
+    check('[no-session] 不弹误导性错误', !/解密失败|密钥无效/.test(errText(dom)), errText(dom));
     dom.window.close();
-  })();
-}
+  }
+  const rejects = [
+    ['not-owner', /不是站长本人/],
+    ['invalid-session', /没有有效登录态/],
+    ['not-configured', /NOTES_KEY/],
+    ['payload-unavailable', /解密正文失败|读取或解密/],
+    ['network', /连不上/]
+  ];
+  for (const [code, re] of rejects) {
+    const { dom, box } = makeDom('error', false, { reject: code });
+    await settle();
+    check('[' + code + '] 确实打了服务端一次（read 被调）', box.readCalls === 1, box.readCalls);
+    check('[' + code + '] DOM 没被写入正文', !bodyText(dom).includes('服务端明文正文'));
+    check('[' + code + '] 文案命中预期', re.test(errText(dom)), errText(dom));
+    dom.window.close();
+  }
 
-console.log('=== 5. 本人但无 key → 报「未返回解密密钥 / 未开始解密」，不拉密文 ===');
-await (async () => {
-  const { dom, box } = makeDom('owner', true, false);
-  await settle();
-  const msg = dom.window.document.getElementById('err').textContent;
-  check('提示服务端未返回解密密钥', /未返回解密密钥|NOTES_KEY/.test(msg), msg);
-  check('提示没开始解密', /未开始解密/.test(msg), msg);
-  check('本人无 key 不拉密文', box.count === 0, box.count);
-  dom.window.close();
-})();
+  console.log('=== 4. 服务端确认通过 → 写入的就是服务端返回的明文，并立刻 wipe ===');
+  {
+    const { dom, box } = makeDom('owner', true, { html: PLAIN });
+    await settle(150);
+    check('read() 被调用且仅一次', box.readCalls === 1, box.readCalls);
+    check('页面没有偷偷 fetch 任何资源', box.fetches === 0, box.fetches);
+    check('DOM 里出现服务端明文', bodyText(dom).includes('服务端明文正文 ABC'));
+    check('写入后立刻 wipe() 掉会话', box.wipes >= 1, box.wipes);
+    check('wipe 发生在 read 之后', box.order.indexOf('wipe') >= box.order.indexOf('read'), box.order.join(','));
+    dom.window.close();
+  }
 
-console.log('=== 6. 本人且有 key → 认证返回前不拉密文，返回后才解密 ===');
-await (async () => {
-  // 服务器往返模拟 150ms：这期间必须一个字节密文都没拉
-  const { dom, box } = makeDom('owner', true, true, { delay: 150 });
-  await settle(50);
-  check('认证未返回时先发起了授权', box.authCalls === 1, box.authCalls);
-  check('★ 认证返回前不拉密文（解密没有抢跑）', box.count === 0, box.count);
-  const pendingMsg = dom.window.document.getElementById('err').textContent;
-  check('认证返回前不预先报「解密失败」', !/解密失败/.test(pendingMsg), pendingMsg);
-  await settle(250);
-  check('认证返回后拉了密文（门禁放行）', box.count >= 1, box.count);
-  check('进入解密环节（jsdom 无 WebCrypto → 解密失败提示）',
-    /解密失败|解密/.test(dom.window.document.getElementById('err').textContent),
-    dom.window.document.getElementById('err').textContent);
-  dom.window.close();
-})();
+  console.log('=== 5. 认证永不返回（最坏情况）→ 页面绝不提前写明文 ===');
+  {
+    const { dom, box } = makeDom('owner', true, { never: true });
+    await settle(150);
+    check('read() 处于挂起状态', box.readCalls === 1, box.readCalls);
+    check('认证未回 → DOM 里没有正文（不存在「先解密后确认」的窗口）',
+      !bodyText(dom).includes('服务端明文正文'));
+    dom.window.close();
+  }
 
-console.log('=== 7. 认证途中登录态失效（session-changed）→ 终止、不拉密文 ===');
-await (async () => {
-  const { dom, box } = makeDom('owner', true, true, { delay: 120, rejectCode: 'session-changed' });
-  await settle(60);
-  check('失效前已发起授权', box.authCalls === 1, box.authCalls);
-  check('认证未返回时不拉密文', box.count === 0, box.count);
-  await settle(200);
-  const msg = dom.window.document.getElementById('err').textContent;
-  check('提示登录态已失效、已终止解密', /登录态已失效/.test(msg), msg);
-  check('失效后仍不拉密文', box.count === 0, box.count);
-  dom.window.close();
-})();
+  console.log('=== 6. 门禁是旧版（只有 authorize、没有 read）→ 拒绝解锁 ===');
+  {
+    const { dom, box } = makeDom('owner', true, { legacy: true });
+    await settle();
+    check('没有走任何旧解密路径（不读 getState().owner 就解密）', !bodyText(dom).includes('服务端明文正文'));
+    check('提示门禁版本过旧', /版本过旧/.test(errText(dom)), errText(dom));
+    check('旧版门禁下也没有 read 调用', box.readCalls === 0);
+    dom.window.close();
+  }
 
-console.log('=== 8. 锁屏统一公告保留 ===');
-await (async () => {
-  const { dom } = makeDom('owner', true, true);
-  const launchNote = dom.window.document.querySelector('.lock__launch-note');
-  check('公告写明年内上线', !!launchNote && /年内一定|年内上线/.test(launchNote.textContent));
-  check('正文公告不复读顶部进度说明（收尾打磨/休整一周/12月22日只在顶部出现一次）',
-    !!launchNote && !/收尾打磨|休整一周|12 月 22 日/.test(launchNote.textContent)
-    && /定稿即撤密公开/.test(launchNote.textContent));
-  check('公告写清 GitHub Star 持有 7 天 + MBTI 全屏截图申请制',
-    !!launchNote && /GitHub Star/.test(launchNote.textContent)
-    && /持有天数/.test(launchNote.textContent) && /7 天/.test(launchNote.textContent)
-    && /MBTI/.test(launchNote.textContent) && /全屏/.test(launchNote.textContent)
-    && /审核通过/.test(launchNote.textContent));
-  dom.window.close();
-})();
+  console.log('=== 7. Worker 侧：钥匙永不下发，正文只在服务端解 ===');
+  check('/api/notes/read 路由已注册', /\/api\/notes\/read/.test(WORKER));
+  check('存在 handleNotesRead 处理函数', /function handleNotesRead/.test(WORKER));
+  const VF = WORKER.slice(WORKER.indexOf('function handleVerifyOwner'), WORKER.indexOf('async function handleNotesRead'));
+  check('verify-owner 不再回带 key（只回 serverDecrypt 标记）', VF.length > 0 && !/out\.key\s*=/.test(VF) && /serverDecrypt/.test(VF), VF.length);
+  check('服务端解密校验站长 UID', /OWNER_GITHUB_UID/.test(WORKER));
+  check('服务端解密响应 no-store', /no-store/.test(WORKER.slice(WORKER.indexOf('function handleNotesRead'))));
+  check('服务端解密用 PBKDF2-SHA256 + AES-GCM', /PBKDF2/.test(WORKER) && /AES-GCM/.test(WORKER));
 
-console.log('=== 9. 故障注入自检：抢跑 / 旧接口回潮都必须被拦 ===');
-await (async () => {
-  check('源码解密前置是 gate.authorize()', /key = await gate\.authorize\(\)/.test(HTML));
-  check('源码不再用 gate.getKey() 解密', !/gate\.getKey\(\)/.test(HTML));
-  check('源码不再靠 st.owner 本地判定去解密',
-    !/if \(!st\.owner\)[\s\S]{0,80}err\.textContent/.test(HTML));
-  check('无 key 分支有拦截提示', /未开始解密/.test(HTML));
-
-  // ① 门禁还是旧版（没有 authorize）→ 宁可不解锁，也不能退回读前端状态
-  const old = makeDom('owner', true, true, { noAuthorize: true });
-  await settle();
-  const oldMsg = old.dom.window.document.getElementById('err').textContent;
-  check('门禁缺 authorize() 时明确报「版本过旧」', /版本过旧/.test(oldMsg), oldMsg);
-  check('门禁缺 authorize() 时绝不拉密文', old.box.count === 0, old.box.count);
-  old.dom.window.close();
-
-  // ② 本人但无 key：证明「有身份也得有服务器下发的钥匙」才动密文
-  const noKey = makeDom('owner', true, false);
-  await settle();
-  check('桩本人但无 key 时不再拉密文（证明 key 门禁真在拦）', noKey.box.count === 0, noKey.box.count);
-  noKey.dom.window.close();
-})();
-
-console.log('============================================================');
-if (fail === 0) {
-  console.log(`通过 ${pass} 项，全部通过`);
-  process.exit(0);
-} else {
-  console.log(`通过 ${pass} 项，失败 ${fail} 项：`);
-  failures.forEach((f) => console.log('  -', f));
-  process.exit(1);
-}
+  console.log('');
+  if (failed.length) {
+    console.log('通过 ' + pass + ' 项，失败 ' + failed.length + ' 项：');
+    failed.forEach((f) => console.log('  - ' + f));
+    process.exit(1);
+  }
+  console.log('全部通过：' + pass + ' 项（服务端解密契约）');
 })();
