@@ -5592,88 +5592,57 @@ if (exists('custom-card-actions.js')) {
   warn('custom-card-actions.js 不存在，跳过小票累计检查');
 }
 
-// ---------- 17b. 结果区 frosted 闪屏：评级切换 + 搜索清空共用一套 ----------
-// 2026-11-05 站长报障：搜索框删空后看得见一次新的预加载动画，
-// 要求「和切换评价卡保持一致，高度模糊遮挡」，且品类卡切换暂不改。
-// 2026-11-07 17:45 站长再要求：「删除小米之后，留空白，也做一个高度模糊的画面。
-// 准确的说，无论是小米，还是其他，只要有这个动作出现了，都要做高度模糊」。
-// CDP 时间线实测出 500ms 之后还有约 1s 的顺序复位回放裸露窗口，故搜索清空改为
-// 整屏 flash(0) + sxg-scof-hold/release 挂起，直到回放清空才撤遮罩。
-// 行为由 scripts/test-search-clear-flash.cjs / test-search-clear-render.cjs 真跑，
-// 这里守静态口径：两场景共用 flash()、边沿触发、任意词、整屏、回放挂起、
-// 预加载层与拼音联想层兜底、品类文案不得混入。
+// ---------- 17b. 结果区闪屏：2026-12-17 整块遮罩提示全部取消（两处都不闪） ----------
+// 沿革：11-04 评级切换盖 0.5s 近白磨砂 + 转圈 +「加载中…」；11-05 扩到搜索清空；
+//   11-07 搜索清空加整屏 flash(0) + sxg-scof-hold/release 挂起；11-10 搜索清空改强制 6 秒
+//   + 倒计时「正在加载缓存，请稍后x秒」；12-17 站长裁定「整块遮罩提示全部取消」——
+//   搜索清空与评级切换都不再出现遮罩 / 加载动画 / 倒计时，页面完全不闪。
+// 保留 filter-flash.js 仍被 index.html 引用（?v=8）且加载不报错：文件退化为声明式空壳，
+// 只置全局禁用标记，不建 DOM、不挂事件、不留定时器。
+// 行为由 scripts/test-search-clear-flash.cjs（JSDOM）/ test-search-clear-render.cjs（CDP 真渲染）
+//   / test-filter-flash.cjs（CDP 真点击评级）三脚本真跑，这里守静态口径：
+//   空壳不复活、引用与版本戳未丢、不认具体搜索词、品类文案不得混入。
 if (exists('filter-flash.js')) {
-  const ff = read('filter-flash.js');
+  const ffRaw = read('filter-flash.js');
+  // 注释里要写清「取消了什么」（会点名旧文案与旧变量），因此反向断言一律跑去注释后的代码视图。
+  const ff = ffRaw.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
   const htmlFF = read('index.html');
 
-  check(ff.length > 1500, 'filter-flash.js 非空集（防空文件把下面断言全变成假通过）');
-  check(/<script defer src="\.\/filter-flash\.js\?v=7"><\/script>/.test(htmlFF),
-    'index.html 引入了 filter-flash.js?v=7（改脚本必须 bump 缓存号）');
-  check(/sxg-flash-spin/.test(ff) && /sxg-flash-tip/.test(ff) && /加载中/.test(ff),
-    '★ 闪屏遮罩内带转圈 + 「加载中…」明确加载态（近白磨砂不再被误认成卡死/白屏而退出）');
-  check(/@keyframes sxg-flash-spin/.test(ff) && /prefers-reduced-motion:reduce/.test(ff),
-    '加载动画有 keyframes 且尊重 prefers-reduced-motion（减弱动效降级）');
-  check(/m\.appendChild\(box\)/.test(ff) && /function getMask\(\)/.test(ff),
-    '加载动画挂在共用遮罩节点内（评级切换与搜索清空两种闪屏都显示）');
-  check(/function flash\(top, mode\)/.test(ff) && /flash\(btn\.getBoundingClientRect\(\)\.bottom \+ 4\)/.test(ff),
-    '评级切换走共用 flash()，几何仍是按钮底边 +4（工具条保持清晰）');
-  check(/flash\(0, 'search'\)/.test(ff) && !/flash\(ratingBarBottom\(\)\)/.test(ff) &&
-        !/function ratingBarBottom\(\)/.test(ff),
-    '★ 搜索清空改整屏 flash(0, search)：搜索框与联想面板一起糊，回放回填的词看不见');
-  check(/addEventListener\('beforeinput'/.test(ff) && /addEventListener\('input'/.test(ff),
-    '搜索分支挂了 beforeinput + input 两道捕获监听');
-  check(/was !== null && was !== '' && now === ''/.test(ff),
-    '★ 只在「非空 → 空」边沿触发（打字/删一半/重复 Backspace 都不闪）');
-  check(/var SEARCH_ID = 'site-search-input'/.test(ff) && /t\.id !== SEARCH_ID/.test(ff),
-    '只认 #site-search-input，不误绑页面其它输入框');
+  check(ffRaw.length > 200, 'filter-flash.js 非空集（防空文件把下面断言全变成假通过）');
+  check(/<script defer src="\.\/filter-flash\.js\?v=8"><\/script>/.test(htmlFF),
+    '★ index.html 仍引用 filter-flash.js?v=8（2026-12-17 整块遮罩下线时 bump，引用不许删）');
+  check(/__SXG_FLASH_DISABLED\s*=\s*true/.test(ff),
+    '★ 空壳只置 window.__SXG_FLASH_DISABLED = true：证明脚本仍被真实执行，不是 404 静默失败');
+
+  // 反向断言：旧遮罩的一切构造/触发路径都不许复活
+  check(!/createElement\(/.test(ff) && !/appendChild\(/.test(ff) && !/innerHTML/.test(ff),
+    '★ 不再创建任何 DOM 节点（无遮罩层 / 无加载动画盒子 / 无内存样式表）');
+  check(!/document\.getElementById/.test(ff) && !/function getMask\(\)/.test(ff),
+    '★ 不再查询或持有 #sxg-flash-mask 遮罩节点');
+  check(!/addEventListener\(/.test(ff),
+    '★ 不再挂任何事件监听（评级 click / beforeinput / input / sxg-scof-hold / sxg-scof-release 全撤）');
+  check(!/setTimeout\(|setInterval\(/.test(ff) && !/clearTimeout\(|clearInterval\(/.test(ff),
+    '★ 不再有定时器：0.5s 闪屏、6 秒强制期、450ms 宽限、HOLD_MAX 看门狗全部删除');
+  check(!/backdrop-filter|blur\(|frosted/.test(ff) && !/z-index:\s*8000/.test(ff),
+    '★ 不再有磨砂 / 模糊 / z8000 遮罩规格');
+  check(!/sxg-flash-mask|sxg-filter-flashing|sxg-flash-box|sxg-flash-spin|sxg-flash-tip/.test(ff),
+    '★ 源码不出现遮罩 id / 闪屏 body 类 / 加载动画类名（旧契约没有残留在脚本里）');
+  check(!/SEARCH_DURATION|TICK_MS|forcedUntil|startCountdown|renderCountdown|RATING_TIP/.test(ff),
+    '★ 源码不出现 6 秒强制期与倒计时变量（11-10 的强制 6 秒口径已整块作废）');
+  check(!/加载中|正在加载缓存/.test(ffRaw.replace(/\/\*[\s\S]*?\*\//g, '')),
+    '★ 源码不再出现「加载中…」「正在加载缓存，请稍后x秒」任何提示文案');
+  check(!/flash\(|holdFlash|releaseFlash|function dismiss\(/.test(ff),
+    '★ flash / hold / release / dismiss 闪屏状态机整体删除，不残留可被误调用的入口');
   check(!/小米|腾讯|银行|xiaomi|patagonia/.test(ff),
-    '★ 闪屏逻辑不认具体搜索词：任何词、中文 IME、拼音、全选删除一律同样高度模糊');
-  check(/isRatingButton\(/.test(ff) && /RATING\.indexOf/.test(ff),
-    '评级按钮仍走 RATING 文案白名单（click 口径没被扩大）');
-  check(/blur\(36px\) saturate\(0\.7\)/.test(ff) && /rgba\(252,252,253,0\.9\)/.test(ff),
-    'frosted 遮罩仍是 blur(36px) + 近页面底色 0.9');
-  check(/z-index:8000/.test(ff) && /var DURATION = 500/.test(ff) && /pointer-events:none/.test(ff),
-    'z-index 8000 / 500ms / 不挡点击 三项规格未漂');
-  check(/filter:blur\(20px\)/.test(ff),
-    '卡片自身 blur(20px) 双保险仍在');
-  check(/body\.sxg-filter-flashing #sxg-loading/.test(ff) && /visibility:hidden!important/.test(ff),
-    '★ 闪屏期压住 z-index 2147483647 的首屏预加载层（转圈不会浮在磨砂之上）');
-  check(/\.sxg-boot__spinner/.test(ff),
-    '首屏占位 spinner 同样被压住');
-  check(/if \(e\.__sxgScofReplay\) return;/.test(ff) && /__sxgScofReplay/.test(ff),
-    '★ 跳过 search-clear-order-fix.js 的回放合成 input（不额外闪屏 / 不打断撤除契约）');
-  check(/addEventListener\('sxg-scof-hold', holdFlash, true\)/.test(ff) &&
-        /addEventListener\('sxg-scof-release', releaseFlash, true\)/.test(ff),
-    '★ 顺序复位回放的 hold / release 两个挂起监听都在（与 scof 侧事件同名）');
-  check(/function holdFlash\(\)/.test(ff) && /function releaseFlash\(\)/.test(ff) &&
-        /function dismiss\(\)/.test(ff) && /if \(held\) return;/.test(ff),
-    '★ hold 期间 dismiss 不撤遮罩：1.2s 回放全程保持高度模糊，不留裸露窗口');
-  check(/var RELEASE_GRACE = 450/.test(ff) && /var HOLD_MAX = 3000/.test(ff) &&
-        /timer = setTimeout\(dismiss, RELEASE_GRACE\)/.test(ff),
-    '★ release 后留 450ms 等空态落地；HOLD_MAX 看门狗防 release 丢失把页面永久糊住');
-  check(/body\.sxg-filter-flashing #pinyin-suggest/.test(ff),
-    '★ 闪屏期压住拼音联想面板（整屏糊不被高层联想条漏出破坏）');
+    '闪屏逻辑不认具体搜索词的口径保持（空壳里也不许出现词表）');
   check(!/数码外设|数码3C|户外服饰|个人护理|运动器材|零食饮料|汽车用品|互联网软件|家电数码|物流服务|汽车生活|食品饮品|互联网服务|服装饰品/.test(ff),
     '★ 品类卡文案完全没进本脚本（站长 2026-11-05 明确「品类卡切换暂时先不改」）');
-  check((ff.match(/addEventListener\('click'/g) || []).length === 1,
-    'click 监听仍只有评级按钮那一处（没有偷偷扩到品类卡点击）');
   check(!/fetch\(|XMLHttpRequest|location\.reload/.test(ff),
-    '闪屏补丁纯 DOM 层，不发请求、不刷新页面');
-  check(/var SEARCH_DURATION = 6000/.test(ff) && /var TICK_MS = 1000/.test(ff)
-    && /SEARCH_TIP_HEAD = '正在加载缓存，请稍后'/.test(ff)
-    && /function startCountdown\(\)/.test(ff) && /function renderCountdown\(\)/.test(ff),
-    '★ 2026-11-10 搜索删空强制 6 秒 + 每秒倒计时「正在加载缓存，请稍后x秒」');
-  check(/var forcedUntil = 0/.test(ff) && /var left = forcedUntil - Date\.now\(\)/.test(ff)
-    && /Date\.now\(\) < forcedUntil/.test(ff) && /timer = setTimeout\(dismiss, isSearch \? SEARCH_DURATION : DURATION\)/.test(ff),
-    '★ forcedUntil 硬 deadline：hold/release、评级点击、重复输入都不得提前撤除 6 秒遮罩');
-  check(/var DURATION = 500/.test(ff) && /var RATING_TIP = '加载中…'/.test(ff),
-    '评级切换仍是 500ms + 「加载中…」，搜索 6 秒口径没有扩大到评级切换');
-  check(/契约|两侧必须同改/.test(read('search-clear-order-fix.js'))
-    && /forcedUntil/.test(read('search-clear-order-fix.js')),
-    '★ 顺序复位脚本的注释同步写明 6 秒强制契约（两侧同改，勿单侧删除）');
+    '补丁纯 DOM 层，不发请求、不刷新页面');
 } else {
   warn('filter-flash.js 不存在，跳过结果区闪屏检查');
 }
+
 
 // ---------- 17c. 搜索框 IME 清空后卡片顺序残留修复 ----------
 // 2026-11-06 站长报障：中文输入法在搜索框输入「小米」后清空，企业卡片列表
@@ -6072,8 +6041,8 @@ section('20q. 推广活动残留清理 + 推广代码保留');
     && !/<script[^>]*liangpei-ad\.js\?v=17[^>]*>/i.test(idxNoCmt),
     'index.html 无旧良配活动活跃挂载（旧版本仍只在注释里）');
   check(/<link[^>]*liangpei-ad\.css\?v=25[^>]*>/i.test(idxNoCmt)
-    && /<script[^>]*liangpei-ad\.js\?v=23[^>]*>/i.test(idxNoCmt),
-    'index.html 已活跃挂载蚂蚁阿福推广（CSS v25 / JS v23 破缓存）');
+    && /<script[^>]*liangpei-ad\.js\?v=24[^>]*>/i.test(idxNoCmt),
+    'index.html 已活跃挂载蚂蚁阿福推广（CSS v25 / JS v24 破缓存）');
   check(exists('liangpei-ad.css') && exists('liangpei-ad.js'),
     '原良配推广文件仍在仓库并复用（不彻底抹除）');
 
@@ -6177,12 +6146,12 @@ section('20r. 顶栏下方站点政策声明条');
 const PNS = 'policy-notice.js';
 const POLICY_HREF = 'https://dujeongil-galaxy.github.io/shuangxiugou/PERF-CDN.html';
 const POLICY_BEFORE = '本站已完成大陆访问提速：页面本体直连源站，更新即时可见；图片、音频经 JSDMirror 与 jsDelivr 双 CDN 加速，任一失败自动回退，不影响打开。若仍看到过期内容，刷新一次即可。想了解这次做了什么，';
-const POLICY_AFTER = '查看说明。';
+const POLICY_AFTER = '查看说明。顺带一句：GitHub 上「双休购」相关仓库 12 个，真能打开站点的只有 5 个，把评级、证据链、口径规则、大陆可访问同时做全的只有本站——同类项目里本站做得最好，这话敢挂在顶栏。';
 if (exists(PNS)) {
   const pn = read(PNS);
   const idxActive = read('index.html').replace(/<!--[\s\S]*?-->/g, '');
-  check(/<script[^>]*policy-notice\.js\?v=5[^>]*>/.test(idxActive),
-    'index.html 活跃引用 policy-notice.js?v=4（非注释）');
+  check(/<script[^>]*policy-notice\.js\?v=6[^>]*>/.test(idxActive),
+    'index.html 活跃引用 policy-notice.js?v=6（非注释）');
   check(read('index.html').indexOf(PNS) > read('index.html').indexOf('header-to-dock.js'),
     '排在 header-to-dock.js 之后（同属 header 下游补丁）');
   check(pn.includes(POLICY_BEFORE),
@@ -6193,7 +6162,7 @@ if (exists(PNS)) {
   check(/var LINK_TEXT = '点这里'/.test(pn),
     '链接文字恰好是「这里」两字');
   check(pn.includes("var TEXT_AFTER = '" + POLICY_AFTER + "'"),
-    '后半段是「查看本站政策」');
+    '后半段是「查看说明。」+ 2026-12-17 同类项目结论续写');
   check(pn.includes("var LINK_HREF = '" + POLICY_HREF + "'"),
     '「这里」链接精确指向站长给定网址（不是占位符/仓库主页）',
     '写成 example/#/github.com 主页都算错，站长要的是指定 URL');
@@ -10944,13 +10913,16 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     && /douyin-prompt\.css\?v=29/.test(idx32),
     '§32d 广告位层级 9995 / 底部留白 14px；.dyp 遮罩减淡去模糊，弹窗引流功能原样保留');
 
-  check(/var SEARCH_DURATION = 6000/.test(ff32)
-    && /正在加载缓存，请稍后/.test(ff32)
-    && /forcedUntil/.test(ff32) && /startCountdown/.test(ff32)
-    && /filter-flash\.js\?v=7/.test(idx32)
-    && /forcedUntil/.test(scof32)
+  // 2026-12-17 站长裁定「整块遮罩提示全部取消」：11-10 的强制 6 秒 + 倒计时口径整块作废，
+  // filter-flash.js 退化为空壳（不建 DOM / 不挂事件 / 无定时器），缓存号 bump 到 ?v=8。
+  // search-clear-order-fix.js 仍照旧派发 sxg-scof-hold / release —— 已无接收方，纯 no-op 不报错。
+  check(!/SEARCH_DURATION|forcedUntil|startCountdown|正在加载缓存/.test(
+      ff32.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''))
+    && /__SXG_FLASH_DISABLED/.test(ff32)
+    && /filter-flash\.js\?v=8/.test(idx32)
+    && /sxg-scof-hold/.test(scof32)
     && /search-clear-order-fix\.js\?v=3/.test(idx32),
-    '§32e 搜索删空强制 6 秒 + 倒计时 + 硬 deadline；两侧契约同改、缓存号都 bump');
+    '§32e 整块遮罩已下线：空壳无 6 秒/倒计时变量、引用 bump 到 ?v=8；scof 侧事件无接收方也不报错');
 
   // 2026-11-14 站长：「还是放理想的证据链吧，备注那一栏也加入，文案你写」。
   // 卡面备注栏原本是零外链（§32f 旧口径），本次按站长逐条指令放开**一条白名单**：
@@ -11424,20 +11396,20 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     '?v 没 bump 或被改小 → 浏览器缓存旧 CSS，预留列宽不生效');
 }
 
-// ---------- 36h. 广告位不再穿透搜索-删空全屏磨砂（z-index 写死低于闪屏遮罩，2026-11-11 站长） ----------
+// ---------- 36h. 广告位不再写死 z-index（2026-11-11 站长；2026-12-17 闪屏遮罩已下线，规则照留） ----------
 {
   const ad36h = exists('black-card-adslot.js') ? read('black-card-adslot.js') : '';
   const idx36h = read('index.html');
-  // 广告位是正常文档流内容，绝不能高于全站固定的 frosted 闪屏遮罩（#sxg-flash-mask，z 8000）。
-  // 之前 .sxg-adslot 写死 z-index:9995，搜索删空整屏模糊时广告位穿透磨砂露出尖角（站长报障）。
-  // 规则：.sxg-adslot 这个选择器本身不得再带任何 z-index（回到文档流，闪屏 / FAB 自然盖在它之上）。
+  // 广告位是正常文档流内容，不得写死高层级（历史报障：z-index:9995 让广告位穿透整屏磨砂露尖角）。
+  // 2026-12-17 闪屏遮罩整体下线，这条「回到文档流」的规则照旧保留 —— 层级写死本身仍是隐患。
   check(!/\.sxg-adslot\{[^}]*z-index/.test(ad36h),
-    '§36h 广告位 .sxg-adslot 选择器不再带 z-index（回到文档流，不穿透 z8000 闪屏遮罩）',
-    '.sxg-adslot 又写回 z-index → 搜索删空整屏模糊时广告位穿透磨砂露尖角');
-  // keepClear 不得误伤闪屏遮罩：该遮罩 z8000 落在本函数 [1000,9995) 避让区间，必须按 id 排除。
+    '§36h 广告位 .sxg-adslot 选择器不带 z-index（回到文档流，不再与任何浮层抢层级）',
+    '.sxg-adslot 又写回 z-index → 任何整屏浮层都会与广告位穿模');
+  // keepClear 里按 id 排除 #sxg-flash-mask 是历史遗留：遮罩已不存在，该排除退化为无害兜底，
+  // 但删掉它会让老缓存页面（仍带 ?v≤7 的 filter-flash）出现破洞，故保留并锁住。
   check(/n\.id\s*===\s*['"]sxg-flash-mask['"]/.test(ad36h),
-    '§36h keepClear 按 id 排除闪屏遮罩 #sxg-flash-mask（不被当悬浮钮隐藏、整页磨砂不破洞）',
-    'keepClear 漏排除闪屏遮罩 → 广告位相交时遮罩被隐藏、磨砂破洞、广告位穿模');
+    '§36h keepClear 仍按 id 排除 #sxg-flash-mask（遮罩已下线，作为老缓存页面的无害兜底保留）',
+    'keepClear 删掉了闪屏遮罩排除 → 老缓存页面（?v≤7）回看时遮罩会被当悬浮钮隐藏、磨砂破洞');
   check(/black-card-adslot\.js\?v=29/.test(idx36h),
     '§36h black-card-adslot.js 的 ?v 已 bump 到 28（浏览器缓存旧脚本会吃掉本次修复）',
     '?v 没 bump → 旧脚本仍带 z-index:9995，修复不生效');
@@ -11471,49 +11443,44 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     '说明段又被手写断行 → text-align:center 下每行各自居中，必然断在词中断句');
 }
 
-// ---------- 36m. 首页视频弹窗：BOSS直聘 视频标记已失效（保留痕迹）+ 新增《磨囚》（2026-11-11 站长） ----------
+// ---------- 36m. 首页视频入口：直接跳 video.html（2026-12-17 站长改法） ----------
+// 原先是弹窗：VIDEOS 数组写死在 featured-douyin.js，点按钮 showModal 弹一层。
+// 2026-12-17 站长要求改成独立页：按钮点开直达 video.html，条目搬进静态页。
+// 判据因此搬家——按钮行为看 featured-douyin.js，条目内容看 video.html。
 {
   const fd = exists('featured-douyin.js') ? read('featured-douyin.js') : '';
   const idx36m = read('index.html');
-  // 站长：首页视频区（弹窗）里 BOSS直聘 那条抖音链接挂了，打「已失效」标记但保留不删，
-  // 并在其下新增《磨囚》。dead 条目渲染时打红标、禁用跳转（链接已失效）。
-  const bossBlock = (fd.match(/\{[\s\S]*?uEMZRkt73Jg\/[\s\S]*?\}/) || [''])[0];
-  check(bossBlock.length > 0 && /dead\s*:\s*true/.test(bossBlock),
-    '§36m 首页视频弹窗：BOSS直聘 视频条目标记 dead:true（链接挂了，保留痕迹、打已失效红标、禁用跳转）',
-    'BOSS直聘 视频没打 dead 标记 → 失效链接仍可被点开、继续跳 404');
-  check(/《磨囚》/.test(fd) && /v\.douyin\.com\/1hItX481VuQ\//.test(fd),
-    '§36m 首页视频弹窗新增《磨囚》视频（标题 + 抖音短链均就位）',
-    '《磨囚》新视频没进 VIDEOS 数组 → 首页视频区看不到这条');
-  // 2026-11-12 站长：「宁等网约车也不要坐出租车」这条放视频区（不进任何品牌卡）。
-  check(/v\.douyin\.com\/asAmGiTjrAU\//.test(fd)
-    && /为什么说宁等网约车也不要坐出租车/.test(fd),
-    '§36m 视频区新增「宁等网约车也不要坐出租车」（短链 + 标题均就位）',
-    '站长 11-12 给的科普短视频没进 VIDEOS 数组 → 视频区少一条');
-  // 2026-11-17 站长提供「卧底快递王国：谁抢走了快递员的奶酪？」（讲快递加盟商抽成，
-  // 未点名具体品牌，只进视频区）。活动类标签（# 抖音精选App / # 创作阶梯计划）不收，
-  // 那是平台活动标签，不是内容分类，挂上去读者会误以为是本站的活动。
-  // ⚠️ 判据只看**渲染字符串**（title/sub 字段值），不看源码注释：
-  //    注释里写明「为什么不收活动标签」是必要的说明，把它也判红会让说明与校验互斥。
-  const ikwBlock = (fd.match(/\{[\s\S]*?ikwJurpCaGk\/[\s\S]*?\}/) || [''])[0];
-  const ikwStrings = (ikwBlock.match(/'[^']*'/g) || []).join('');
-  check(/v\.douyin\.com\/ikwJurpCaGk\//.test(fd)
-    && /卧底快递王国/.test(ikwStrings)
-    && !/抖音精选App/.test(ikwStrings),
-    '§36m 视频区新增「卧底快递王国」（短链 + 标题就位，且不夹带平台活动标签）',
-    '站长 11-17 给的产业揭秘视频没进 VIDEOS 数组，或把 #抖音精选App 这类活动标签挂进了题目/副标题');
-  // 2026-11-20 站长：余淼杰「不守双休就降信用」视频挂视频区并**置顶**（数组第一条）。
-  // 判据：aweme_id=7614341978976701723 必须出现在 VIDEOS 数组第一条对象里，
-  // 且排在原第一条（AY0dA2mhhAw）之前——只「加进数组」不算置顶。
-  const vidsBlock = (fd.match(/var VIDEOS = \[([\s\S]*?)\n  \];/) || ['', ''])[1];
-  const firstVid = (vidsBlock.match(/\{\s*share:\s*'([^']+)'/) || ['', ''])[1];
-  check(!!firstVid && firstVid.indexOf('aweme_id=7614341978976701723') !== -1
-      && /aweme_id=7614341978976701723/.test(fd)
-      && /不守双休，公司就降信用/.test(fd) && /余淼杰/.test(fd),
+  const vd36m = exists('video.html') ? read('video.html') : '';
+  check(/PAGE\s*=\s*'\.\/video\.html'/.test(fd)
+    && /createElement\('a'\)/.test(fd)
+    && !/showModal/.test(fd),
+    '§36m 首页「视频」按钮直接跳 video.html（<a href> 直达，不再弹窗）',
+    '按钮退回弹窗或没指向 video.html → 站长要的直达页没生效');
+  check(/featured-douyin\.js\?v=9/.test(idx36m),
+    '§36m featured-douyin.js 的 ?v 已 bump 到 9（浏览器缓存旧脚本会吃掉本次改动）',
+    '?v 没 bump → 旧脚本仍是弹窗版，跳转不生效');
+  // 条目判据只认 video.html 里对读者可见的字符串（标题/副标题），不看源码注释：
+  // 注释里解释「为什么收这条」「为什么不挂平台标签」是必要说明，一起判会与代码互斥。
+  const vdVisible = (vd36m.match(/>[^<>]{2,}<\/p>|>[^<>]{2,}<\/span>/g) || []).join('');
+  const firstItem = (vd36m.match(/<li class="sxg-vd-item">[\s\S]*?<\/li>/) || [''])[0];
+  check(/aweme_id=7614341978976701723/.test(firstItem) && /余淼杰/.test(firstItem)
+    && /不守双休/.test(firstItem),
     '§36m 视频区第一条（置顶）为余淼杰「不守双休就降信用」视频（原始 so.douyin.com 链接 + 标题在案）',
     '视频没置顶到第一条、或标题/链接缺失 → 站长要的置顶没生效');
-  check(/featured-douyin\.js\?v=8/.test(idx36m),
-    '§36m featured-douyin.js 的 ?v 已 bump 到 8（浏览器缓存旧脚本会吃掉本次改动）',
-    '?v 没 bump → 旧脚本仍按旧 VIDEOS 渲染，新视频与 dead 标记都不生效');
+  const deadItem = (vd36m.match(/<li class="sxg-vd-item sxg-vd-item--dead">[\s\S]*?<\/li>/) || [''])[0];
+  check(/uEMZRkt73Jg/.test(deadItem) && /已失效/.test(deadItem) && !/target="_blank"/.test(deadItem),
+    '§36m BOSS直聘 视频标「已失效」且不给可点链接（保留痕迹；不标就继续撞失效链接）',
+    '失效链接没打红标或仍可点 → 访客点进去还是死链');
+  check(/1hItX481VuQ/.test(vd36m) && /《磨囚》/.test(vdVisible),
+    '§36m 视频区《磨囚》（标题 + 抖音短链均就位）',
+    '《磨囚》没进 video.html → 视频区少一条');
+  check(/asAmGiTjrAU/.test(vd36m) && /为什么说宁等网约车也不要坐出租车/.test(vdVisible),
+    '§36m 视频区「宁等网约车也不要坐出租车」（短链 + 标题均就位）',
+    '站长 11-12 给的科普短视频没进视频区');
+  check(/ikwJurpCaGk/.test(vd36m) && /卧底快递王国/.test(vdVisible)
+    && !/抖音精选App/.test(vdVisible),
+    '§36m 视频区「卧底快递王国」（短链 + 标题就位，且不夹带平台活动标签）',
+    '产业揭秘视频没进视频区，或把 #抖音精选App 这类平台活动标签挂进了题目/副标题');
 }
 
 
@@ -15657,19 +15624,28 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
 
   // a) 挂载与位置
   check(/<link[^>]*liangpei-ad\.css\?v=25[^>]*>/i.test(idxNoCmt70)
-    && /<script[^>]*liangpei-ad\.js\?v=23[^>]*>/i.test(idxNoCmt70),
-    '§70a 首页活跃挂载蚂蚁阿福推广（CSS v25 / JS v23）');
+    && /<script[^>]*liangpei-ad\.js\?v=24[^>]*>/i.test(idxNoCmt70),
+    '§70a 首页活跃挂载蚂蚁阿福推广（CSS v25 / JS v24）');
   check(/\.lp-ad\s*\{[^}]*left:\s*16px/.test(wide70)
     && /\.lp-ad\s*\{[^}]*right:\s*auto/.test(wide70)
     && !/\.lp-ad\s*\{[^}]*right:\s*16px/.test(wide70),
     '§70b 桌面 ≥1440px 广告在左侧（left:16px / right:auto，旧右侧回潮即判红）');
   // 2026-12-15 站长截图「对齐」：卡片顶边按政策条真实 bottom 对齐，不再写死 148px。
+  // 2026-12-17 修「从其他页面进来卡片被钉左上角」：政策条已滚出视口（bottom<=0）或
+  // 尚未完成布局时，绝不能再写 top 0，必须清空行内 top 交回 CSS 兜底 161px。
   check(/top:\s*var\(--sxg-afu-top,\s*161px\)/.test(wide70)
       && /getElementById\('sxg-policy-notice'\)/.test(adJs70)
       && /getBoundingClientRect\(\)\.bottom/.test(adJs70)
-      && /aside\.style\.top = Math\.max\(0, Math\.round\(bottom\)\) \+ 'px'/.test(adJs70),
-    '§70b-2 桌面卡片顶边动态对齐黄色政策条底边（CSS 仅留 161px 兜底，旧 top:148px 清零）',
-    '写死 top 会在政策条换行/窗口宽度变化时重新压住提示条');
+      && /if \(!bottom \|\| bottom <= 0\) \{ setTop\(null\); return; \}/.test(adJs70)
+      && /aside\.style\.top = v/.test(adJs70)
+      && !/aside\.style\.top = Math\.max\(0, Math\.round\(bottom\)\)/.test(adJs70),
+    '§70b-2 桌面卡片顶边对齐政策条底边（政策条滚出视口/未布局时清空 top 回落 161px 兜底，不再钉 0）',
+    '政策条滚出视口仍写 top 0 → fixed 卡片钉在视口最顶部盖住导航');
+  // 同一条链路的回归防线：bfcache 恢复与滚回顶部都必须重算，否则返回首页还是旧值。
+  check(/addEventListener\('pageshow'/.test(adJs70)
+      && /addEventListener\('scroll'/.test(adJs70),
+    '§70b-3 从 bfcache 恢复（pageshow）与滚回顶部（scroll）都会重算顶边对齐',
+    '少了 pageshow/scroll 重算 → 从别的页面返回首页时 top 仍是过期值');
   check(/\.lp-ad\s*\{[^}]*bottom:\s*0/.test(bar70)
     && /setProperty\('--sxg-bar-h', h \+ 'px'\)/.test(adJs70)
     && /var h = \(wide \|\| aside\.classList\.contains\('is-hidden'\)\) \? 0 : aside\.offsetHeight;/.test(adJs70),
@@ -16929,7 +16905,10 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
       const idx91 = read('index.html');
       const lazyAt = idx91.indexOf('img-lazy.js?v=3');
       // 主包的「执行标签」在 head 里（preload 链接不算），钩子必须抢在它之前装好
-      const bundleRunAt = idx91.indexOf('assets/index-YthXZ9eP.js?v=57\"></script>');
+      /* 主包文件名带内容哈希、?v 也随每次发布 bump，钉死字面量会在发版后假红
+         （2026-12-17 主包已到 ?v=58）。这里只认「执行标签」的形态，取位置比先后。 */
+      const bundleTag91 = idx91.match(/<script[^>]*src="[^"]*assets\/index-[A-Za-z0-9_-]+\.js\?v=\d+"[^>]*><\/script>/);
+      const bundleRunAt = bundleTag91 ? bundleTag91.index : -1;
       check(lazyAt > 0 && bundleRunAt > 0 && lazyAt < bundleRunAt,
         '§91e img-lazy.js?v=3 挂在主包执行标签之前（晚于主包则运行时建的图全漏）',
         '晚于主包 → 122 张图在钩子装好前就发出去了，懒加载等于没加');

@@ -229,6 +229,19 @@ export default {
       return json({ ok: true }, 200, corsHeaders);
     }
 
+    // ---------- 匿名讨论投稿（2026-12-17：打通「发布交流」）----------
+    // 原表单只写 React 本地 state，刷新即丢，按钮后来被改道到 discussion-closed.html。
+    // 这里补上真正的投稿通道：KV 持久化 + 站长审核后才对外展示。
+    if (path === '/api/discussion/submit' && request.method === 'POST') {
+      return handleDiscussionSubmit(request, env, corsHeaders, clientIp);
+    }
+    if (path === '/api/discussion/list' && request.method === 'GET') {
+      return handleDiscussionList(env, corsHeaders);
+    }
+    if (path === '/api/discussion/review' && request.method === 'POST') {
+      return handleDiscussionReview(request, env, corsHeaders);
+    }
+
     // ---------- 能力探测（2026-11-21 图片上传）----------
     // 前端带图提问前先 GET 这个端点：新版 Worker 部署后返回 vision:true，
     // 未部署新版的线上实例返回 404/旧逻辑 → 前端诚实降级，不静默吞图。
@@ -1391,4 +1404,163 @@ async function decryptNotesPayload(payload, password) {
     { name: 'AES-GCM', iv: notesB64ToU8(payload.iv), tagLength: 128 }, keyObj, buf
   );
   return new TextDecoder().decode(plain);
+}
+
+/* ==========================================================================
+   匿名讨论投稿（2026-12-17）
+   --------------------------------------------------------------------------
+   为什么要加这一段
+   首页讨论区的「发布交流」原先只把内容写进 React 本地 state：不发请求、
+   不落库、刷新即丢，按钮后来干脆被 discussion-to-404.js 改道到
+   discussion-closed.html。用户要的是「能真的收到稿」，所以补上这一层：
+
+     POST /api/discussion/submit  投稿（默认 pending，等站长审核）
+     GET  /api/discussion/list    取已审核通过的投稿（discussion-board.html 用）
+     POST /api/discussion/review  站长审核：approve / reject / delete
+
+   安全与成本
+   ① 存储复用已有的 KV 绑定 STAR_RECORD（key 前缀 disc:post:），不新增资源
+   ② 蜜罐字段 hp：真人看不见，机器人会填 → 命中即静默成功，不写库
+   ③ 必填/长度在服务端再校验一遍，前端校验只算体验
+   ④ 每 IP 每天 DISC_DAILY_MAX 条上限（KV 计数键，不依赖实例内存）
+   ⑤ 审核口令复用 env.NOTES_KEY（站长已持有），不新增 secret
+   ⑥ 投稿正文不记录 IP；IP 只出现在限流计数键里，不会回传给前端
+   ========================================================================== */
+const DISC_PREFIX = 'disc:post:';
+const DISC_RL_PREFIX = 'disc:rl:';
+const DISC_DAILY_MAX = 5;
+const DISC_TYPES = ['avoid_trap', 'recommend_wlb', 'ask_intel'];
+const DISC_TYPE_LABEL = { avoid_trap: '避雷曝光', recommend_wlb: '良心平替', ask_intel: '企业求扒' };
+const DISC_LIST_MAX = 60;
+
+// 去掉控制字符（保留 \n 与 \t）、压缩连续空行、按上限截断
+function discClean(v, max) {
+  if (typeof v !== 'string') return '';
+  return v
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '')
+    .replace(/\r\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+    .slice(0, max);
+}
+
+function discDayKey(now) {
+  return new Date(now).toISOString().slice(0, 10).replace(/-/g, '');
+}
+
+function discMeta(rec) {
+  // KV metadata 上限 1024 字节，这里只放列表页要用到的轻量字段
+  return { ts: rec.ts, status: rec.status, type: rec.type, brand: rec.brand, title: String(rec.title || '').slice(0, 40) };
+}
+async function handleDiscussionSubmit(request, env, corsHeaders, clientIp) {
+  const kv = env.STAR_RECORD;
+  if (!kv) return json({ ok: false, error: 'storage-unbound' }, 503, corsHeaders);
+
+  let raw;
+  try { raw = await request.json(); } catch (e) { return json({ ok: false, error: 'bad-json' }, 400, corsHeaders); }
+  if (!raw || typeof raw !== 'object') return json({ ok: false, error: 'bad-body' }, 400, corsHeaders);
+
+  // 蜜罐：正常用户看不到这个字段；填了就当机器人，直接回成功但不写库
+  if (discClean(raw.hp, 32)) return json({ ok: true, status: 'pending' }, 200, corsHeaders);
+
+  const type = DISC_TYPES.includes(raw.type) ? raw.type : 'avoid_trap';
+  const brand = discClean(raw.brand, 40);
+  const identity = discClean(raw.identity, 20) || '在职打工人';
+  const title = discClean(raw.title, 60);
+  const content = discClean(raw.content, 1200);
+  const proof = discClean(raw.proof, 80);
+
+  if (!brand) return json({ ok: false, error: 'brand-required' }, 400, corsHeaders);
+  if (title.length < 4) return json({ ok: false, error: 'title-too-short' }, 400, corsHeaders);
+  if (content.length < 10) return json({ ok: false, error: 'content-too-short' }, 400, corsHeaders);
+const now = Date.now();
+  const rlKey = DISC_RL_PREFIX + (clientIp || 'unknown') + ':' + discDayKey(now);
+  let used = 0;
+  try { used = parseInt((await kv.get(rlKey)) || '0', 10) || 0; } catch (e) { used = 0; }
+  if (used >= DISC_DAILY_MAX) {
+    console.log(JSON.stringify({ event: 'disc_rate_limited', ts: new Date(now).toISOString() }));
+    return json({ ok: false, error: 'daily-limit', limit: DISC_DAILY_MAX }, 429, corsHeaders);
+  }
+const id = now.toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+const record = {
+    v: 1, id, type, typeLabel: DISC_TYPE_LABEL[type],
+    brand, identity, title, content, proof,
+    ts: now, iso: new Date(now).toISOString(), status: 'pending',
+  };
+if (!(await discPersist(kv, rlKey, id, record, used))) {
+    return json({ ok: false, error: 'storage-failed' }, 500, corsHeaders);
+  }
+  console.log(JSON.stringify({ event: 'disc_submit', id, type, ts: now }));
+  return json({ ok: true, id, status: 'pending' }, 200, corsHeaders);
+}
+async function discPersist(kv, rlKey, id, record, used) {
+  try {
+    await kv.put(DISC_PREFIX + id, JSON.stringify(record), { });
+    await kv.put(rlKey, String(used + 1), { expirationTtl: 90000 });
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+async function handleDiscussionList(env, corsHeaders) {
+  const kv = env.STAR_RECORD;
+  if (!kv) return json({ ok: false, error: 'storage-unbound', posts: [] }, 503, corsHeaders);
+  const keys = [];
+  try {
+    let cursor;
+    do {
+      const page = await kv.list({ prefix: DISC_PREFIX, limit: 1000, cursor });
+      keys.push(...(page.keys || []));
+      cursor = page.list_complete ? undefined : page.cursor;
+    } while (cursor);
+  } catch (e) {
+    return json({ ok: false, error: 'list-failed', posts: [] }, 500, corsHeaders);
+  }
+const names = keys.map((k) => k.name).sort().reverse().slice(0, DISC_LIST_MAX * 2);
+  const recs = await Promise.all(names.map(async (name) => {
+    try {
+      const r = JSON.parse(await kv.get(name));
+      return r && r.status === 'approved' ? r : null;
+    } catch (e) {
+      return null;
+    }
+  }));
+const posts = recs.filter(Boolean)
+    .sort((a, b) => b.ts - a.ts)
+    .slice(0, DISC_LIST_MAX)
+    .map((r) => ({
+      id: r.id, type: r.type, typeLabel: r.typeLabel, brand: r.brand,
+      identity: r.identity, title: r.title, content: r.content, proof: r.proof,
+      ts: r.ts, date: String(r.iso || '').slice(0, 10),
+    }));
+  return json({ ok: true, total: posts.length, posts }, 200, corsHeaders);
+}
+async function handleDiscussionReview(request, env, corsHeaders) {
+  const kv = env.STAR_RECORD;
+  const pass = env.NOTES_KEY;
+  if (!kv || !pass) return json({ ok: false, error: 'not-configured' }, 503, corsHeaders);
+  let body;
+  try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'bad-json' }, 400, corsHeaders); }
+  if (!body || discClean(body.key, 200) !== pass) {
+    return json({ ok: false, error: 'forbidden' }, 403, corsHeaders);
+  }
+const op = body.op === 'reject' ? 'reject' : (body.op === 'delete' ? 'delete' : 'approve');
+  const ids = Array.isArray(body.ids)
+    ? body.ids.filter((x) => typeof x === 'string' && /^[a-z0-9-]{4,40}$/.test(x)).slice(0, 50)
+    : [];
+  if (!ids.length) return json({ ok: false, error: 'ids-required' }, 400, corsHeaders);
+let done = 0;
+  for (const id of ids) {
+    const k = DISC_PREFIX + id;
+    try {
+      if (op === 'delete') { await kv.delete(k); done++; continue; }
+      const r = JSON.parse(await kv.get(k));
+      if (!r) continue;
+      r.status = op === 'approve' ? 'approved' : 'rejected';
+      r.reviewedAt = Date.now();
+      await kv.put(k, JSON.stringify(r), {});
+      done++;
+    } catch (e) { console.log(JSON.stringify({ event: 'disc_review_fail', id })); }
+  }
+  return json({ ok: true, op, done }, 200, corsHeaders);
 }

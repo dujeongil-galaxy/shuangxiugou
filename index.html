@@ -38,7 +38,7 @@
     <!-- preload 的 credentials 模式必须与真正的 <script crossorigin> / <link rel=stylesheet crossorigin>
          完全一致，否则浏览器认为是两个不同请求：主包 434KB 和 CSS 53KB 会各下载两遍（实测慢网多花 5 秒）。
          加 crossorigin 前请勿删——verify §33a 有断言。 -->
-    <link rel="preload" as="script" crossorigin href="https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/assets/index-YthXZ9eP.js?v=57" />
+    <link rel="preload" as="script" crossorigin href="https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/assets/index-YthXZ9eP.js?v=58" />
     <link rel="preload" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/assets/index-BgVofs0W.css" />
     <!-- 广告位四张设计图在首屏，提前预热：慢网下广告位被补丁插入时图已在缓存里，
          不会出现「卡片出来了图还是空的」那种半截状态（站长 2026-11-10）。
@@ -124,7 +124,7 @@
 }
     </script>
     <script src="./img-lazy.js?v=3"></script>
-    <script type="module" crossorigin src="https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/assets/index-YthXZ9eP.js?v=57"></script>
+    <script type="module" crossorigin src="https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/assets/index-YthXZ9eP.js?v=58"></script>
     <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/assets/index-BgVofs0W.css">
     <!-- 预加载关键补丁脚本（与 HTML 解析并行下载，减少隐私窗口无缓存时 RTT 等待） -->
     <link rel="preload" href="./custom-card-actions.js?v=24" as="script">
@@ -10966,13 +10966,14 @@
   <script defer src="./header-logo-patch.js?v=1"></script>
   <!-- 讨论广场「发布交流」改为跳转到专属说明页（该表单原为写入本地 state，刷新即丢；功能暂未开放）。
        注意不是 404.html —— 那个是全站兜底，给输错网址的人看的，用错文案等于误导。 -->
-  <script defer src="./discussion-to-404.js?v=2"></script>
+  <script defer src="./discussion-to-404.js?v=4"></script>
   <!-- 良配 · 限时推广广告位：2026-12-03 喜茶 20 元红包活动下线，挂载注释保留。
        小程序 scheme 分环境、口令复制弹窗、底部占位变量发布等代码原样留在
        liangpei-ad.js 里，新活动来了取消本注释 + 改 CONFIG + bump 缓存号即可。 -->
   <!-- <script defer src="./liangpei-ad.js?v=17"></script> -->
   <!-- 2026-12-04 蚂蚁阿福推广已启用：v19 为新活动缓存号；点击广告只弹菜单不跳转。 -->
-  <script defer src="./liangpei-ad.js?v=23"></script>
+  <!-- 2026-12-17 v24：修从其他页面进入时政策条已滚出视口、卡片被钉 top:0（左上角置顶）的错位。 -->
+  <script defer src="./liangpei-ad.js?v=24"></script>
   <!-- 2026-12-15 网易云音乐黑胶会员邀请 · 底部通栏长条（独立脚本，不碰公益广告位/蚂蚁阿福）。
        活动信息集中在脚本 CONFIG；2027-01-01 00:00（+0800）自动失效，到点撤链接与口令、
        点击提示等待站长替换。换活动只改 CONFIG + 把这里 ?v=N 加 1。 -->
@@ -10992,7 +10993,7 @@
   <!-- 全站证据链公示区折叠：h2 作把手，其下内容默认收起、点击展开（不改动生成内容，verify 防漂移不受影响）。2026-10-31 站长反馈「太乱」 -->
   <script defer src="./evidence-collapse.js?v=2"></script>
   <!-- 首页常驻抖音视频卡（专科双非怎么混进钱多事少的红利公司）：封面+播放按钮，点击尽力内嵌播放器，失败降级跳抖音。2026-10-31 站长要求「视频加这里，嵌入式点击可播放」 -->
-  <script defer src="./featured-douyin.js?v=8"></script>
+  <script defer src="./featured-douyin.js?v=9"></script>
   <!-- 打卡引导 + 自定义卡片按钮修复：
        1) 顶部「打卡并生成小票」改为弹窗，引导去品牌档案卡打卡（原来默认给第一家品牌打卡，会误导）
        2) 自定义品牌卡（DOM 克隆）没有 React onClick，补上「打卡」「详情证据」功能 -->
@@ -11105,7 +11106,7 @@
        二次调整 + 加载动画都在模糊下完成，撤遮罩时已是最终态。
        搜索清空那一支只在边沿触发（打字不闪），品类卡切换按站长要求暂不接入。
        必须在 stat-filter.js 之后加载（与口径修正同批卡片，且只做 DOM 层补丁，不碰压缩产物）。 -->
-  <script defer src="./filter-flash.js?v=7"></script>
+  <script defer src="./filter-flash.js?v=8"></script>
   <!-- 白屏崩溃兜底（2026-11-08 站长报「删掉搜索词后整站白屏，怕用户误退出」）：
        filter-flash.js 的整屏磨砂层原先接近纯白，容易被当成卡死；现遮罩内已加
        转圈 + 「加载中…」的明确加载态。本脚本是最后一道防线：盯住 #root，
@@ -11160,7 +11161,7 @@
        其中「这里」两字是可点击链接 → https://dujeongil-galaxy.github.io/。
        不塞进 #site-notice 滚动公告栏（那条有「零超链接」硬约定，移动文字上的链接点不准），
        本脚本在 React 渲染的 <header> 之后另插一条静态条，不改压缩 bundle。 -->
-  <script defer src="./policy-notice.js?v=5"></script>
+  <script defer src="./policy-notice.js?v=6"></script>
   <!-- 首页「劳工友好提醒」弹窗 新版/旧版 转换按钮（2026-11-12 站长指令）：
        顶栏落在 anon-mail 同位置（Login GitHub 之后；≤640px 进 fab-dock），
        默认新版（2 个抖音链接 + 站长随笔、隐藏事实核查），点击切旧版（含事实核查）。
@@ -11318,5 +11319,5 @@
 
 
 
-<span id="site-version" hidden><span class="notice-ver">当前版本号 32c8514</span></span>
+<span id="site-version" hidden><span class="notice-ver">当前版本号 14928bd</span></span>
 

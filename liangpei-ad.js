@@ -280,14 +280,24 @@
     /* 桌面竖排卡顶边对齐黄色政策条底边（2026-12-15 站长截图「对齐」）。
        政策条是 policy-notice.js 等 React header 挂载后才异步插入的，
        写死 top 会随文案换行/窗口宽度漂移；按真实 rect.bottom 对齐才稳。 */
+    function setTop(px) {
+      // 只在数值真的变了才写，避免 200ms 轮询反复写同一个 top 造成抖动
+      var v = (px === null) ? '' : px + 'px';
+      if (aside.style.top !== v) aside.style.top = v;
+    }
+
     function syncDesktopTop() {
       var wide = !!(window.matchMedia && window.matchMedia('(min-width: 1440px)').matches);
-      if (!wide) { aside.style.top = ''; return; }   // 窄屏交回吸底条的 bottom:0
+      if (!wide) { setTop(null); return; }   // 窄屏交回吸底条的 bottom:0
       var bar = document.getElementById('sxg-policy-notice');
       if (!bar || !bar.getBoundingClientRect) return;
       var bottom = bar.getBoundingClientRect().bottom;
-      if (!bottom) return;
-      aside.style.top = Math.max(0, Math.round(bottom)) + 'px';
+      /* 2026-12-17 修「从其他页面进入后卡片被钉在左上角」：
+         政策条已滚出视口（bottom<=0）或尚未完成布局（bottom 为 0/NaN）时，
+         绝不能把 top 写成 0——那会把 fixed 卡片钉在视口最顶部盖住导航。
+         这种情况交回 CSS 默认的 --sxg-afu-top（161px）。 */
+      if (!bottom || bottom <= 0) { setTop(null); return; }
+      setTop(Math.max(0, Math.round(bottom)));
     }
 
     function updateBarVar() {
@@ -308,6 +318,24 @@
     window.addEventListener('resize', function () {
       clearTimeout(_lpResizeTimer);
       _lpResizeTimer = setTimeout(updateBarVar, 150);
+    });
+    /* 2026-12-17 修「从其他页面进入后卡片被钉在左上角」：
+       站内跳转常带滚动位置恢复（history.scrollRestoration / bfcache），
+       首帧时政策条可能已在视口上方或尚未布局，只算一次就定死会留下错位。
+       滚动回顶部时重算一次；页面从 bfcache 恢复时也重算并对齐。 */
+    var _lpScrollTick = false;
+    window.addEventListener('scroll', function () {
+      if (_lpScrollTick) return;
+      _lpScrollTick = true;
+      setTimeout(function () {
+        _lpScrollTick = false;
+        var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+        if (y < 80) syncDesktopTop();
+      }, 120);
+    }, { passive: true });
+    window.addEventListener('pageshow', function () {
+      updateBarVar();
+      if (aside.classList.contains('is-hidden')) reveal();
     });
 
     var wideQuery = window.matchMedia('(min-width: 1440px)');

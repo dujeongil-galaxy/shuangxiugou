@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>站长推荐 · 打工人视频 | 双休购 ShuangxiuGo</title>
+<meta name="description" content="站长挑过的打工人短视频清单：双休与企业信用融资、求职避坑、招聘网站套路。抖音禁止跨域内嵌，点「在抖音打开」直接看。">
+<style>
+  :root{
+    --bg:#0f1115; --panel:#171a21; --panel2:#1e222b; --line:#2a2f3a;
+    --text:#e8eaef; --muted:#9aa1b0; --accent:#e8b339; --accent2:#4caf8d;
+    --danger:#e06a6a; --ink:#111; --radius:16px;
+    /* 视频模块沿用双休购 featured-douyin.js 的暗色口径 */
+    --vd-card:#1e2429; --vd-item:#151b20; --vd-line:#2b333a;
+    --vd-name:#f1f5f9; --vd-sub:#94a3b8; --vd-brand:#0F766E; --vd-brand2:#0d9488;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    background:var(--bg); color:var(--text); line-height:1.75;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:960px;margin:0 auto;padding:0 20px}
+  nav{
+    position:sticky; top:0; z-index:50; background:rgba(15,17,21,.85);
+    backdrop-filter:blur(10px); border-bottom:1px solid var(--line);
+  }
+  nav .wrap{display:flex;align-items:center;justify-content:space-between;height:58px}
+  nav .brand{font-weight:700;letter-spacing:.5px;color:var(--accent)}
+  nav .links{display:flex;gap:18px;font-size:14px}
+  nav .links a{color:var(--muted);text-decoration:none}
+  nav .links a:hover{color:var(--text)}
+  nav .links a.on{color:var(--accent2)}
+  @media(max-width:640px){nav .links{display:none}}
+  header.hero{padding:64px 0 40px}
+  .tag{display:inline-block;font-size:13px;color:var(--accent);border:1px solid var(--accent);
+    border-radius:999px;padding:4px 12px;margin-bottom:20px}
+  h1{font-size:34px;line-height:1.3;font-weight:900;margin-bottom:18px}
+  h1 em{font-style:normal;color:var(--accent)}
+  .lead{color:var(--muted);font-size:17px;max-width:700px}
+  .hero-stats{display:flex;gap:28px;margin-top:32px;flex-wrap:wrap}
+  .stat b{display:block;font-size:26px;color:var(--accent2)}
+  .stat span{font-size:13px;color:var(--muted)}
+  section{padding:44px 0;border-top:1px solid var(--line)}
+  h2{font-size:25px;margin-bottom:10px;font-weight:800}
+  .sub{color:var(--muted);margin-bottom:28px}
+
+  /* ===== 视频卡片：结构与类名沿用 featured-douyin.js ===== */
+  .sxg-vd-card{
+    position:relative; width:100%; max-width:760px; background:var(--vd-card); color:#e2e8f0;
+    border:1px solid var(--vd-line); border-radius:16px; padding:22px 20px 18px;
+  }
+  .sxg-vd-title{margin:0 0 4px; font-size:17px; font-weight:800; color:#5eead4}
+  .sxg-vd-note{margin:0 0 12px; font-size:12px; color:var(--vd-sub); line-height:1.6}
+  .sxg-vd-list{max-height:none; overflow-y:auto; margin:0; padding:0; list-style:none}
+  .sxg-vd-item{
+    border:1px solid var(--vd-line); border-radius:12px; padding:12px 13px;
+    margin-bottom:10px; background:var(--vd-item);
+  }
+  .sxg-vd-name{margin:0 0 5px; font-size:14px; font-weight:700; color:var(--vd-name); line-height:1.5}
+  .sxg-vd-sub{margin:0 0 9px; font-size:12px; color:var(--vd-sub); line-height:1.55}
+  .sxg-vd-open{
+    display:inline-flex; align-items:center; gap:4px;
+    background:linear-gradient(135deg,var(--vd-brand),var(--vd-brand2));
+    color:#fff; text-decoration:none; font-size:13px; font-weight:700;
+    padding:7px 13px; border-radius:999px;
+  }
+  .sxg-vd-open:hover{filter:brightness(1.06)}
+  .sxg-vd-url{display:block;margin:0 0 9px;font:400 11.5px/1.5 ui-monospace,Consolas,Menlo,monospace;
+    color:#6b7a89;word-break:break-all;-webkit-user-select:text;user-select:text}
+  .sxg-vd-item--dead .sxg-vd-url{color:#5c646d}
+  .sxg-vd-item--dead{opacity:.6; filter:grayscale(.35)}
+  .sxg-vd-dead{
+    display:inline-block; margin-left:8px; font-size:11px; font-weight:700; line-height:1;
+    color:#fff; background:#dc2626; border-radius:6px; padding:3px 7px;
+    vertical-align:middle; letter-spacing:.02em;
+  }
+  .sxg-vd-open--dead{background:#2b333a; color:#64748b; cursor:not-allowed; pointer-events:none}
+
+  /* 备注 */
+  .note-box{background:#1a1d15;border:1px solid #3a4220;border-radius:var(--radius);
+    padding:26px;color:#d5dcc4}
+  .note-box h3{font-size:18px;color:var(--accent);margin-bottom:12px}
+  .note-box p{margin-bottom:12px;font-size:14.5px}
+  .note-box p:last-child{margin-bottom:0}
+  .note-box .k{color:var(--accent2);font-weight:700}
+  .cta{display:flex;gap:14px;flex-wrap:wrap;margin-top:20px}
+  .btn{display:inline-block;text-decoration:none;font-size:14.5px;font-weight:700;
+    border-radius:999px;padding:11px 20px;transition:.2s}
+  .btn.primary{background:var(--accent);color:var(--ink)}
+  .btn.primary:hover{background:#f0c552}
+  .btn.ghost{border:1px solid var(--line);color:var(--text)}
+  .btn.ghost:hover{border-color:var(--accent2);color:var(--accent2)}
+  .disclaimer{background:#1d1a14;border:1px solid #3a3220;border-radius:var(--radius);
+    padding:22px;color:#c9bd9a;font-size:13.5px}
+  footer{padding:34px 0 50px;color:var(--muted);font-size:13px;text-align:center}
+  .pill{display:inline-block;background:var(--panel2);border:1px solid var(--line);
+    border-radius:999px;padding:6px 12px;font-size:13px;color:var(--muted);margin:4px}
+</style>
+  <!-- SXG-AISEO:BEGIN -->
+<meta property="og:title" content="站长推荐 · 打工人视频 | 双休购 ShuangxiuGo" />
+<meta property="og:description" content="站长挑过的打工人短视频清单：双休与企业信用融资、求职避坑、招聘网站套路。抖音禁止跨域内嵌，点「在抖音打开」直接看。" />
+<meta property="og:url" content="https://dujeongil-galaxy.github.io/shuangxiugou/video.html" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="双休购 ShuangxiuGo" />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="站长推荐 · 打工人视频 | 双休购 ShuangxiuGo" />
+<meta name="twitter:description" content="站长挑过的打工人短视频清单：双休与企业信用融资、求职避坑、招聘网站套路。抖音禁止跨域内嵌，点「在抖音打开」直接看。" />
+<link rel="canonical" href="https://dujeongil-galaxy.github.io/shuangxiugou/video.html" />
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://dujeongil-galaxy.github.io/shuangxiugou/#organization",
+      "name": "双休购 ShuangxiuGo",
+      "url": "https://dujeongil-galaxy.github.io/shuangxiugou/"
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://dujeongil-galaxy.github.io/shuangxiugou/#website",
+      "url": "https://dujeongil-galaxy.github.io/shuangxiugou/",
+      "name": "双休购 ShuangxiuGo",
+      "publisher": {
+        "@id": "https://dujeongil-galaxy.github.io/shuangxiugou/#organization"
+      },
+      "inLanguage": "zh-CN"
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://dujeongil-galaxy.github.io/shuangxiugou/video.html#webpage",
+      "url": "https://dujeongil-galaxy.github.io/shuangxiugou/video.html",
+      "name": "站长推荐 · 打工人视频 | 双休购 ShuangxiuGo",
+      "description": "站长挑过的打工人短视频清单：双休与企业信用融资、求职避坑、招聘网站套路。抖音禁止跨域内嵌，点「在抖音打开」直接看。",
+      "inLanguage": "zh-CN",
+      "isPartOf": {
+        "@id": "https://dujeongil-galaxy.github.io/shuangxiugou/#website"
+      }
+    }
+  ]
+}
+</script>
+<!-- SXG-AISEO:END -->
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <div class="brand">双休购 · 视频</div>
+    <div class="links">
+      <a href="./">双休购首页</a>
+      <a class="on" href="video.html">视频清单</a>
+      <a href="#remark">站内备注</a>
+      <a href="projects.html">同类项目</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="tag">#视频专区 #双休 #求职避坑 #站长推荐</span>
+    <h1>站长推荐 · <em>打工人视频</em></h1>
+    <p class="lead">首页右侧那个「视频」按钮，点进来就是这一页：抖音链接 + 一句备注 + 原始 URL。抖音禁止跨域内嵌，本站不做站内播放。</p>
+  </div>
+</header>
+
+<section id="videos">
+  <div class="wrap">
+
+    <div class="sxg-vd-card">
+      <h3 class="sxg-vd-title">站长推荐 · 打工人视频</h3>
+      <p class="sxg-vd-note">抖音设置了 X-Frame-Options，禁止跨域内嵌播放，纯静态站无法稳定站内播放。下面是站长挑过的短视频，点「在抖音打开」直接看。</p>
+      <ul class="sxg-vd-list">
+
+        <li class="sxg-vd-item">
+          <p class="sxg-vd-name">不守双休，公司就降信用！全国人大代表余淼杰：建议将双休落实与企业信用融资挂钩</p>
+          <p class="sxg-vd-sub">双休不是福利，是权利！@蓬勃新闻 · 3月7日 #双休 #双休日对打工人来说有多重要</p>
+          <a class="sxg-vd-open" href="https://so.douyin.com/video/detail?aweme_id=7614341978976701723&amp;awemeType=0&amp;search_entrance=360os&amp;traffic_source=BM1122&amp;original_source=1&amp;in_tfs=SL&amp;in_ogs=1&amp;group_id=7614341978976701723&amp;author_id=98678035580&amp;enter_from=general_search" target="_blank" rel="noopener noreferrer">在抖音打开 ↗</a><span class="sxg-vd-url">https://so.douyin.com/video/detail?aweme_id=7614341978976701723&amp;awemeType=0&amp;search_entrance=360os&amp;traffic_source=BM1122&amp;original_source=1&amp;in_tfs=SL&amp;in_ogs=1&amp;group_id=7614341978976701723&amp;author_id=98678035580&amp;enter_from=general_search</span>
+        </li>
+
+        <li class="sxg-vd-item">
+          <p class="sxg-vd-name">专科双非怎么混进钱多事少的红利公司！</p>
+          <p class="sxg-vd-sub">不要抱着招聘软件刷了！#找工作 #求职 #应届生求职 #大学生就业 #失业</p>
+          <a class="sxg-vd-open" href="https://v.douyin.com/AY0dA2mhhAw/" target="_blank" rel="noopener noreferrer">在抖音打开 ↗</a><span class="sxg-vd-url">https://v.douyin.com/AY0dA2mhhAw/</span>
+        </li>
+
+        <li class="sxg-vd-item sxg-vd-item--dead">
+          <p class="sxg-vd-name">BOSS直聘等招聘网站的骗局套路大全<span class="sxg-vd-dead">已失效</span></p>
+          <p class="sxg-vd-sub">诈骗犯在BOSS直聘等招聘网站设下了无数骗局和套路，防不胜防。#BOSS直聘 #boss直聘被骗 #招聘网站 #诈骗 #套路</p>
+          <a class="sxg-vd-open sxg-vd-open--dead">链接已失效</a><span class="sxg-vd-url">https://v.douyin.com/uEMZRkt73Jg/</span>
+        </li>
+
+        <li class="sxg-vd-item">
+          <p class="sxg-vd-name">《磨囚》</p>
+          <p class="sxg-vd-sub">拼命内卷的人，以为赢了同伴，殊不知规则早就不属于底层。#寓言故事 #人性 #小故事大道理 #原创动画</p>
+          <a class="sxg-vd-open" href="https://v.douyin.com/1hItX481VuQ/" target="_blank" rel="noopener noreferrer">在抖音打开 ↗</a><span class="sxg-vd-url">https://v.douyin.com/1hItX481VuQ/</span>
+        </li>
+
+        <li class="sxg-vd-item">
+          <p class="sxg-vd-name">为什么说宁等网约车也不要坐出租车？</p>
+          <p class="sxg-vd-sub">冷知识科普：同样一段路，为什么有人说宁可多等一班网约车。#冷知识 #科普 #奇闻趣事 #有趣的知识又增长了</p>
+          <a class="sxg-vd-open" href="https://v.douyin.com/asAmGiTjrAU/" target="_blank" rel="noopener noreferrer">在抖音打开 ↗</a><span class="sxg-vd-url">https://v.douyin.com/asAmGiTjrAU/</span>
+        </li>
+
+        <li class="sxg-vd-item">
+          <p class="sxg-vd-name">卧底快递王国：谁抢走了快递员的奶酪？</p>
+          <p class="sxg-vd-sub">产业揭秘长片：快递员身上那点钱是怎么一层层被抽走的。#全球100个产业揭秘 #零距离看懂财经</p>
+          <a class="sxg-vd-open" href="https://v.douyin.com/ikwJurpCaGk/" target="_blank" rel="noopener noreferrer">在抖音打开 ↗</a><span class="sxg-vd-url">https://v.douyin.com/ikwJurpCaGk/</span>
+        </li>
+
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="remark">
+  <div class="wrap">
+    <h2>站内备注</h2>
+    <p class="sub">看完一条视频只是开头，能查到具体公司的证据链才算落地。</p>
+
+    <div class="note-box">
+      <h3>为什么这一页不做成新仓库</h3>
+      <p>这份清单原来只藏在首页右侧「视频」按钮的弹窗里，关掉就没了，也搜不到。现在摊成一页，可以直接转发、也能被搜索引擎收录——但每条仍然指回抖音原片，本站不存副本。</p>
+      <p>没有再开一个新仓库，是这个站一贯的取舍：<span class="k">入口可以多，资料只留一处</span>。话题一热就另起一个仓库，本站已经按板块分好的评级口径、品牌档案、证据链就会被切碎，读者只会看到被递到眼前的这一小块，剩下的一辈子点不到。资料留在一起，想看的人才会顺着往下走——从一家公司的评级，走到它背后的裁判文书与劳动监察通报，再走到同类企业的横向对比。</p>
+      <p><span class="k">更多信息，请访问本站专题栏：</span><span class="sxg-vd-url" style="margin-top:6px">https://dujeongil-galaxy.github.io/shuangxiugou/</span>评级口径、品牌详细页、同类项目区分都在那边分板块摆着。</p>
+      <div class="cta">
+        <a class="btn primary" href="https://dujeongil-galaxy.github.io/shuangxiugou/" target="_blank" rel="noopener">进入双休购专题栏</a>
+        <a class="btn ghost" href="./">返回双休购首页</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="disclaimer">
+      <b>免责说明：</b>本页为站外短视频的索引，标题与简介摘自原发布方，观点归原作者所有；本站不做内嵌播放、不存副本。视频内容仅供择业参考，不构成法律意见。
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>看完视频，回首页查公司双休评级 · 资料都在站内各板块</p>
+    <p style="margin-top:8px">
+      <span class="pill">#视频专区</span><span class="pill">#双休</span><span class="pill">#企业信用</span><span class="pill">#求职避坑</span>
+    </p>
+  </div>
+</footer>
+
+</body>
+</html>
