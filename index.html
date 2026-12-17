@@ -10972,7 +10972,8 @@
        liangpei-ad.js 里，新活动来了取消本注释 + 改 CONFIG + bump 缓存号即可。 -->
   <!-- <script defer src="./liangpei-ad.js?v=17"></script> -->
   <!-- 2026-12-04 蚂蚁阿福推广已启用：v19 为新活动缓存号；点击广告只弹菜单不跳转。 -->
-  <script defer src="./liangpei-ad.js?v=23"></script>
+  <!-- 2026-12-17 v24：修从其他页面进入时政策条已滚出视口、卡片被钉 top:0（左上角置顶）的错位。 -->
+  <script defer src="./liangpei-ad.js?v=24"></script>
   <!-- 2026-12-15 网易云音乐黑胶会员邀请 · 底部通栏长条（独立脚本，不碰公益广告位/蚂蚁阿福）。
        活动信息集中在脚本 CONFIG；2027-01-01 00:00（+0800）自动失效，到点撤链接与口令、
        点击提示等待站长替换。换活动只改 CONFIG + 把这里 ?v=N 加 1。 -->
@@ -10992,7 +10993,7 @@
   <!-- 全站证据链公示区折叠：h2 作把手，其下内容默认收起、点击展开（不改动生成内容，verify 防漂移不受影响）。2026-10-31 站长反馈「太乱」 -->
   <script defer src="./evidence-collapse.js?v=2"></script>
   <!-- 首页常驻抖音视频卡（专科双非怎么混进钱多事少的红利公司）：封面+播放按钮，点击尽力内嵌播放器，失败降级跳抖音。2026-10-31 站长要求「视频加这里，嵌入式点击可播放」 -->
-  <script defer src="./featured-douyin.js?v=8"></script>
+  <script defer src="./featured-douyin.js?v=9"></script>
   <!-- 打卡引导 + 自定义卡片按钮修复：
        1) 顶部「打卡并生成小票」改为弹窗，引导去品牌档案卡打卡（原来默认给第一家品牌打卡，会误导）
        2) 自定义品牌卡（DOM 克隆）没有 React onClick，补上「打卡」「详情证据」功能 -->
@@ -11160,7 +11161,7 @@
        其中「这里」两字是可点击链接 → https://dujeongil-galaxy.github.io/。
        不塞进 #site-notice 滚动公告栏（那条有「零超链接」硬约定，移动文字上的链接点不准），
        本脚本在 React 渲染的 <header> 之后另插一条静态条，不改压缩 bundle。 -->
-  <script defer src="./policy-notice.js?v=5"></script>
+  <script defer src="./policy-notice.js?v=6"></script>
   <!-- 首页「劳工友好提醒」弹窗 新版/旧版 转换按钮（2026-11-12 站长指令）：
        顶栏落在 anon-mail 同位置（Login GitHub 之后；≤640px 进 fab-dock），
        默认新版（2 个抖音链接 + 站长随笔、隐藏事实核查），点击切旧版（含事实核查）。

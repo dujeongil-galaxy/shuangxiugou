@@ -6072,8 +6072,8 @@ section('20q. 推广活动残留清理 + 推广代码保留');
     && !/<script[^>]*liangpei-ad\.js\?v=17[^>]*>/i.test(idxNoCmt),
     'index.html 无旧良配活动活跃挂载（旧版本仍只在注释里）');
   check(/<link[^>]*liangpei-ad\.css\?v=25[^>]*>/i.test(idxNoCmt)
-    && /<script[^>]*liangpei-ad\.js\?v=23[^>]*>/i.test(idxNoCmt),
-    'index.html 已活跃挂载蚂蚁阿福推广（CSS v25 / JS v23 破缓存）');
+    && /<script[^>]*liangpei-ad\.js\?v=24[^>]*>/i.test(idxNoCmt),
+    'index.html 已活跃挂载蚂蚁阿福推广（CSS v25 / JS v24 破缓存）');
   check(exists('liangpei-ad.css') && exists('liangpei-ad.js'),
     '原良配推广文件仍在仓库并复用（不彻底抹除）');
 
@@ -6177,12 +6177,12 @@ section('20r. 顶栏下方站点政策声明条');
 const PNS = 'policy-notice.js';
 const POLICY_HREF = 'https://dujeongil-galaxy.github.io/shuangxiugou/PERF-CDN.html';
 const POLICY_BEFORE = '本站已完成大陆访问提速：页面本体直连源站，更新即时可见；图片、音频经 JSDMirror 与 jsDelivr 双 CDN 加速，任一失败自动回退，不影响打开。若仍看到过期内容，刷新一次即可。想了解这次做了什么，';
-const POLICY_AFTER = '查看说明。';
+const POLICY_AFTER = '查看说明。顺带一句：GitHub 上「双休购」相关仓库 12 个，真能打开站点的只有 5 个，把评级、证据链、口径规则、大陆可访问同时做全的只有本站——同类项目里本站做得最好，这话敢挂在顶栏。';
 if (exists(PNS)) {
   const pn = read(PNS);
   const idxActive = read('index.html').replace(/<!--[\s\S]*?-->/g, '');
-  check(/<script[^>]*policy-notice\.js\?v=5[^>]*>/.test(idxActive),
-    'index.html 活跃引用 policy-notice.js?v=4（非注释）');
+  check(/<script[^>]*policy-notice\.js\?v=6[^>]*>/.test(idxActive),
+    'index.html 活跃引用 policy-notice.js?v=6（非注释）');
   check(read('index.html').indexOf(PNS) > read('index.html').indexOf('header-to-dock.js'),
     '排在 header-to-dock.js 之后（同属 header 下游补丁）');
   check(pn.includes(POLICY_BEFORE),
@@ -11469,49 +11469,44 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     '说明段又被手写断行 → text-align:center 下每行各自居中，必然断在词中断句');
 }
 
-// ---------- 36m. 首页视频弹窗：BOSS直聘 视频标记已失效（保留痕迹）+ 新增《磨囚》（2026-11-11 站长） ----------
+// ---------- 36m. 首页视频入口：直接跳 video.html（2026-12-17 站长改法） ----------
+// 原先是弹窗：VIDEOS 数组写死在 featured-douyin.js，点按钮 showModal 弹一层。
+// 2026-12-17 站长要求改成独立页：按钮点开直达 video.html，条目搬进静态页。
+// 判据因此搬家——按钮行为看 featured-douyin.js，条目内容看 video.html。
 {
   const fd = exists('featured-douyin.js') ? read('featured-douyin.js') : '';
   const idx36m = read('index.html');
-  // 站长：首页视频区（弹窗）里 BOSS直聘 那条抖音链接挂了，打「已失效」标记但保留不删，
-  // 并在其下新增《磨囚》。dead 条目渲染时打红标、禁用跳转（链接已失效）。
-  const bossBlock = (fd.match(/\{[\s\S]*?uEMZRkt73Jg\/[\s\S]*?\}/) || [''])[0];
-  check(bossBlock.length > 0 && /dead\s*:\s*true/.test(bossBlock),
-    '§36m 首页视频弹窗：BOSS直聘 视频条目标记 dead:true（链接挂了，保留痕迹、打已失效红标、禁用跳转）',
-    'BOSS直聘 视频没打 dead 标记 → 失效链接仍可被点开、继续跳 404');
-  check(/《磨囚》/.test(fd) && /v\.douyin\.com\/1hItX481VuQ\//.test(fd),
-    '§36m 首页视频弹窗新增《磨囚》视频（标题 + 抖音短链均就位）',
-    '《磨囚》新视频没进 VIDEOS 数组 → 首页视频区看不到这条');
-  // 2026-11-12 站长：「宁等网约车也不要坐出租车」这条放视频区（不进任何品牌卡）。
-  check(/v\.douyin\.com\/asAmGiTjrAU\//.test(fd)
-    && /为什么说宁等网约车也不要坐出租车/.test(fd),
-    '§36m 视频区新增「宁等网约车也不要坐出租车」（短链 + 标题均就位）',
-    '站长 11-12 给的科普短视频没进 VIDEOS 数组 → 视频区少一条');
-  // 2026-11-17 站长提供「卧底快递王国：谁抢走了快递员的奶酪？」（讲快递加盟商抽成，
-  // 未点名具体品牌，只进视频区）。活动类标签（# 抖音精选App / # 创作阶梯计划）不收，
-  // 那是平台活动标签，不是内容分类，挂上去读者会误以为是本站的活动。
-  // ⚠️ 判据只看**渲染字符串**（title/sub 字段值），不看源码注释：
-  //    注释里写明「为什么不收活动标签」是必要的说明，把它也判红会让说明与校验互斥。
-  const ikwBlock = (fd.match(/\{[\s\S]*?ikwJurpCaGk\/[\s\S]*?\}/) || [''])[0];
-  const ikwStrings = (ikwBlock.match(/'[^']*'/g) || []).join('');
-  check(/v\.douyin\.com\/ikwJurpCaGk\//.test(fd)
-    && /卧底快递王国/.test(ikwStrings)
-    && !/抖音精选App/.test(ikwStrings),
-    '§36m 视频区新增「卧底快递王国」（短链 + 标题就位，且不夹带平台活动标签）',
-    '站长 11-17 给的产业揭秘视频没进 VIDEOS 数组，或把 #抖音精选App 这类活动标签挂进了题目/副标题');
-  // 2026-11-20 站长：余淼杰「不守双休就降信用」视频挂视频区并**置顶**（数组第一条）。
-  // 判据：aweme_id=7614341978976701723 必须出现在 VIDEOS 数组第一条对象里，
-  // 且排在原第一条（AY0dA2mhhAw）之前——只「加进数组」不算置顶。
-  const vidsBlock = (fd.match(/var VIDEOS = \[([\s\S]*?)\n  \];/) || ['', ''])[1];
-  const firstVid = (vidsBlock.match(/\{\s*share:\s*'([^']+)'/) || ['', ''])[1];
-  check(!!firstVid && firstVid.indexOf('aweme_id=7614341978976701723') !== -1
-      && /aweme_id=7614341978976701723/.test(fd)
-      && /不守双休，公司就降信用/.test(fd) && /余淼杰/.test(fd),
+  const vd36m = exists('video.html') ? read('video.html') : '';
+  check(/PAGE\s*=\s*'\.\/video\.html'/.test(fd)
+    && /createElement\('a'\)/.test(fd)
+    && !/showModal/.test(fd),
+    '§36m 首页「视频」按钮直接跳 video.html（<a href> 直达，不再弹窗）',
+    '按钮退回弹窗或没指向 video.html → 站长要的直达页没生效');
+  check(/featured-douyin\.js\?v=9/.test(idx36m),
+    '§36m featured-douyin.js 的 ?v 已 bump 到 9（浏览器缓存旧脚本会吃掉本次改动）',
+    '?v 没 bump → 旧脚本仍是弹窗版，跳转不生效');
+  // 条目判据只认 video.html 里对读者可见的字符串（标题/副标题），不看源码注释：
+  // 注释里解释「为什么收这条」「为什么不挂平台标签」是必要说明，一起判会与代码互斥。
+  const vdVisible = (vd36m.match(/>[^<>]{2,}<\/p>|>[^<>]{2,}<\/span>/g) || []).join('');
+  const firstItem = (vd36m.match(/<li class="sxg-vd-item">[\s\S]*?<\/li>/) || [''])[0];
+  check(/aweme_id=7614341978976701723/.test(firstItem) && /余淼杰/.test(firstItem)
+    && /不守双休/.test(firstItem),
     '§36m 视频区第一条（置顶）为余淼杰「不守双休就降信用」视频（原始 so.douyin.com 链接 + 标题在案）',
     '视频没置顶到第一条、或标题/链接缺失 → 站长要的置顶没生效');
-  check(/featured-douyin\.js\?v=8/.test(idx36m),
-    '§36m featured-douyin.js 的 ?v 已 bump 到 8（浏览器缓存旧脚本会吃掉本次改动）',
-    '?v 没 bump → 旧脚本仍按旧 VIDEOS 渲染，新视频与 dead 标记都不生效');
+  const deadItem = (vd36m.match(/<li class="sxg-vd-item sxg-vd-item--dead">[\s\S]*?<\/li>/) || [''])[0];
+  check(/uEMZRkt73Jg/.test(deadItem) && /已失效/.test(deadItem) && !/target="_blank"/.test(deadItem),
+    '§36m BOSS直聘 视频标「已失效」且不给可点链接（保留痕迹；不标就继续撞失效链接）',
+    '失效链接没打红标或仍可点 → 访客点进去还是死链');
+  check(/1hItX481VuQ/.test(vd36m) && /《磨囚》/.test(vdVisible),
+    '§36m 视频区《磨囚》（标题 + 抖音短链均就位）',
+    '《磨囚》没进 video.html → 视频区少一条');
+  check(/asAmGiTjrAU/.test(vd36m) && /为什么说宁等网约车也不要坐出租车/.test(vdVisible),
+    '§36m 视频区「宁等网约车也不要坐出租车」（短链 + 标题均就位）',
+    '站长 11-12 给的科普短视频没进视频区');
+  check(/ikwJurpCaGk/.test(vd36m) && /卧底快递王国/.test(vdVisible)
+    && !/抖音精选App/.test(vdVisible),
+    '§36m 视频区「卧底快递王国」（短链 + 标题就位，且不夹带平台活动标签）',
+    '产业揭秘视频没进视频区，或把 #抖音精选App 这类平台活动标签挂进了题目/副标题');
 }
 
 
@@ -15622,19 +15617,28 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
 
   // a) 挂载与位置
   check(/<link[^>]*liangpei-ad\.css\?v=25[^>]*>/i.test(idxNoCmt70)
-    && /<script[^>]*liangpei-ad\.js\?v=23[^>]*>/i.test(idxNoCmt70),
-    '§70a 首页活跃挂载蚂蚁阿福推广（CSS v25 / JS v23）');
+    && /<script[^>]*liangpei-ad\.js\?v=24[^>]*>/i.test(idxNoCmt70),
+    '§70a 首页活跃挂载蚂蚁阿福推广（CSS v25 / JS v24）');
   check(/\.lp-ad\s*\{[^}]*left:\s*16px/.test(wide70)
     && /\.lp-ad\s*\{[^}]*right:\s*auto/.test(wide70)
     && !/\.lp-ad\s*\{[^}]*right:\s*16px/.test(wide70),
     '§70b 桌面 ≥1440px 广告在左侧（left:16px / right:auto，旧右侧回潮即判红）');
   // 2026-12-15 站长截图「对齐」：卡片顶边按政策条真实 bottom 对齐，不再写死 148px。
+  // 2026-12-17 修「从其他页面进来卡片被钉左上角」：政策条已滚出视口（bottom<=0）或
+  // 尚未完成布局时，绝不能再写 top 0，必须清空行内 top 交回 CSS 兜底 161px。
   check(/top:\s*var\(--sxg-afu-top,\s*161px\)/.test(wide70)
       && /getElementById\('sxg-policy-notice'\)/.test(adJs70)
       && /getBoundingClientRect\(\)\.bottom/.test(adJs70)
-      && /aside\.style\.top = Math\.max\(0, Math\.round\(bottom\)\) \+ 'px'/.test(adJs70),
-    '§70b-2 桌面卡片顶边动态对齐黄色政策条底边（CSS 仅留 161px 兜底，旧 top:148px 清零）',
-    '写死 top 会在政策条换行/窗口宽度变化时重新压住提示条');
+      && /if \(!bottom \|\| bottom <= 0\) \{ setTop\(null\); return; \}/.test(adJs70)
+      && /aside\.style\.top = v/.test(adJs70)
+      && !/aside\.style\.top = Math\.max\(0, Math\.round\(bottom\)\)/.test(adJs70),
+    '§70b-2 桌面卡片顶边对齐政策条底边（政策条滚出视口/未布局时清空 top 回落 161px 兜底，不再钉 0）',
+    '政策条滚出视口仍写 top 0 → fixed 卡片钉在视口最顶部盖住导航');
+  // 同一条链路的回归防线：bfcache 恢复与滚回顶部都必须重算，否则返回首页还是旧值。
+  check(/addEventListener\('pageshow'/.test(adJs70)
+      && /addEventListener\('scroll'/.test(adJs70),
+    '§70b-3 从 bfcache 恢复（pageshow）与滚回顶部（scroll）都会重算顶边对齐',
+    '少了 pageshow/scroll 重算 → 从别的页面返回首页时 top 仍是过期值');
   check(/\.lp-ad\s*\{[^}]*bottom:\s*0/.test(bar70)
     && /setProperty\('--sxg-bar-h', h \+ 'px'\)/.test(adJs70)
     && /var h = \(wide \|\| aside\.classList\.contains\('is-hidden'\)\) \? 0 : aside\.offsetHeight;/.test(adJs70),
@@ -16864,7 +16868,10 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
       const idx91 = read('index.html');
       const lazyAt = idx91.indexOf('img-lazy.js?v=3');
       // 主包的「执行标签」在 head 里（preload 链接不算），钩子必须抢在它之前装好
-      const bundleRunAt = idx91.indexOf('assets/index-YthXZ9eP.js?v=57\"></script>');
+      /* 主包文件名带内容哈希、?v 也随每次发布 bump，钉死字面量会在发版后假红
+         （2026-12-17 主包已到 ?v=58）。这里只认「执行标签」的形态，取位置比先后。 */
+      const bundleTag91 = idx91.match(/<script[^>]*src="[^"]*assets\/index-[A-Za-z0-9_-]+\.js\?v=\d+"[^>]*><\/script>/);
+      const bundleRunAt = bundleTag91 ? bundleTag91.index : -1;
       check(lazyAt > 0 && bundleRunAt > 0 && lazyAt < bundleRunAt,
         '§91e img-lazy.js?v=3 挂在主包执行标签之前（晚于主包则运行时建的图全漏）',
         '晚于主包 → 122 张图在钩子装好前就发出去了，懒加载等于没加');
