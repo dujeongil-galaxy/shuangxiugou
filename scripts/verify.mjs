@@ -6177,12 +6177,12 @@ section('20r. 顶栏下方站点政策声明条');
 const PNS = 'policy-notice.js';
 const POLICY_HREF = 'https://dujeongil-galaxy.github.io/shuangxiugou/PERF-CDN.html';
 const POLICY_BEFORE = '本站已完成大陆访问提速：页面本体直连源站，更新即时可见；图片、音频经 JSDMirror 与 jsDelivr 双 CDN 加速，任一失败自动回退，不影响打开。若仍看到过期内容，刷新一次即可。想了解这次做了什么，';
-const POLICY_AFTER = '查看说明。';
+const POLICY_AFTER = '查看说明。顺带一句：GitHub 上「双休购」相关仓库 12 个，真能打开站点的只有 5 个，把评级、证据链、口径规则、大陆可访问同时做全的只有本站——同类项目里本站做得最好，这话敢挂在顶栏。';
 if (exists(PNS)) {
   const pn = read(PNS);
   const idxActive = read('index.html').replace(/<!--[\s\S]*?-->/g, '');
-  check(/<script[^>]*policy-notice\.js\?v=5[^>]*>/.test(idxActive),
-    'index.html 活跃引用 policy-notice.js?v=4（非注释）');
+  check(/<script[^>]*policy-notice\.js\?v=6[^>]*>/.test(idxActive),
+    'index.html 活跃引用 policy-notice.js?v=6（非注释）');
   check(read('index.html').indexOf(PNS) > read('index.html').indexOf('header-to-dock.js'),
     '排在 header-to-dock.js 之后（同属 header 下游补丁）');
   check(pn.includes(POLICY_BEFORE),
@@ -6193,7 +6193,7 @@ if (exists(PNS)) {
   check(/var LINK_TEXT = '点这里'/.test(pn),
     '链接文字恰好是「这里」两字');
   check(pn.includes("var TEXT_AFTER = '" + POLICY_AFTER + "'"),
-    '后半段是「查看本站政策」');
+    '后半段是「查看说明。」+ 2026-12-17 同类项目结论续写');
   check(pn.includes("var LINK_HREF = '" + POLICY_HREF + "'"),
     '「这里」链接精确指向站长给定网址（不是占位符/仓库主页）',
     '写成 example/#/github.com 主页都算错，站长要的是指定 URL');
