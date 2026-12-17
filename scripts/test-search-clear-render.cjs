@@ -1,23 +1,24 @@
 // 【本机专用 · 不挂 CI】依赖本机无头 Edge 绝对路径，CI runner 无此文件；真渲染验收只在本机跑（verify §21o 咬此标记）。
 const { cacheRoot, cacheDir } = require('./_cache-dir.cjs');
-// 真渲染验收：搜索框删空 → 整屏 frosted 闪屏并覆盖顺序复位回放（2026-11-05 / 11-07）
-// 无头 Edge + CDP；照 test-filter-flash.cjs / dbg-search-clear.cjs 的纪律：
-// 先清抖音弹窗 .dyp；真实键盘事件输入/删除；清空后 120ms 验遮罩规格与层级，
-// 并插一个模拟「首屏预加载层」（z-index 2147483647）确认它被压住、看不见转圈。
-// 2026-11-07 新增：页内 40ms 采样器记录整条时间线，断言 500ms 之后回放窗口
-// 仍全程模糊、搜索框回填词时绝不裸露、撤遮罩时搜索框已是空白且结果已全量。
-// CDP 逐次采样本身有几十毫秒延迟，靠页内日志才能稳定验住这条时间线。
+// 真渲染验收：搜索框删空 + 顺序复位回放，全程不再有任何闪屏（2026-12-17 站长裁定「整块遮罩提示全部取消」）
+// 历史：11-05 删空闪一次整屏 frosted 磨砂 → 11-07 加回放挂起/撤除 → 11-10 改强制 6 秒 + 倒计时
+//   → 12-17 遮罩、加载动画、倒计时、0.5s 评级闪屏全部下线，页面必须完全不闪。
+// 做法：无头 Edge + CDP，先把抖音弹窗 .dyp 清掉，再真键盘输入「银行」→ 删一个 → 删空，
+//   页内 40ms 采样器把整条时间线（含 search-clear-order-fix.js 的合成回放窗口）逐帧记下，
+//   同时在这条时间线里点一次评级「A 级」，确认两处都不闪。
+// 红线：时间线上任意一帧出现 #sxg-flash-mask / body.sxg-filter-flashing / 卡片 blur /
+//   .sxg-flash-box|spin|tip / 「正在加载缓存」→ 判红。故障注入任一处旧逻辑都会被打回。
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
 
-const PORT = 19371;
-const DBG = 19471;
+const PORT = 19332;
+const DBG = 19432;
 const ROOT = path.resolve(__dirname, '..');
 const OUT = path.join(__dirname, 'shot-search-clear-flash.png');
 const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
-const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const PROFILE = path.join(cacheRoot(), 'edgeprof-scr' + Date.now());
 
 const server = http.createServer((req, res) => {
   let p = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]));
@@ -31,13 +32,21 @@ const server = http.createServer((req, res) => {
   });
 });
 
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+let pass = 0, fail = 0;
+const fails = [];
+const check = (label, cond, extra) => {
+  if (cond) { pass++; console.log('  ✓', label); }
+  else { fail++; fails.push(label); console.log('  ✗', label, extra !== undefined ? JSON.stringify(extra) : ''); }
+};
+
 (async () => {
+  console.log('=== 搜索清空不再闪屏：真渲染时间线验收（无头 Edge + CDP）===\n');
   await new Promise(r => server.listen(PORT, r));
-  const prof = path.join(cacheRoot(), 'edgeprof-scf' + Date.now());
   const edge = spawn(EDGE, [
     '--headless=new', '--disk-cache-size=1', `--remote-debugging-port=${DBG}`,
-    '--no-first-run', '--window-size=1280,900', '--force-device-scale-factor=1',
-    '--user-data-dir=' + prof,
+    '--no-first-run', '--window-size=1280,900',
+    '--user-data-dir=' + PROFILE,
     `http://127.0.0.1:${PORT}/?nocache=${Date.now()}`
   ], { stdio: 'ignore' });
 
@@ -50,204 +59,187 @@ const server = http.createServer((req, res) => {
   let mid = 0; const pending = new Map();
   ws.on('message', raw => { const m = JSON.parse(raw); if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); } });
   const call = (method, params) => new Promise(res => { const i = ++mid; pending.set(i, res); ws.send(JSON.stringify({ id: i, method, params: params || {} })); });
-  const ev = async (expr) => { const r = await call('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true }); return r.result && r.result.result && r.result.result.value; };
+  const ev = async (expr) => {
+    const r = await call('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
+    if (r.result && r.result.exceptionDetails) return { __err: String(r.result.exceptionDetails.text) };
+    return r.result && r.result.result ? r.result.result.value : undefined;
+  };
+  const key = async (k, code, vk) => {
+    await call('Input.dispatchKeyEvent', { type: 'keyDown', key: k, code: code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk });
+    await call('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code: code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk });
+  };
 
   await call('Runtime.enable');
-  for (let i = 0; i < 40; i++) {
-    const ready = await ev(`(()=>{const i=document.getElementById('site-search-input');const c=document.querySelector('div.bg-white.rounded-2xl.border');return !!(i&&c);})()`);
+  await call('Page.enable');
+
+  let ready = false;
+  for (let i = 0; i < 30; i++) {
+    ready = await ev(`(()=>{const el=document.getElementById('site-search-input'); return !!(el && document.querySelectorAll('div.bg-white.rounded-2xl.border').length>0);})()`);
     if (ready) break;
     await sleep(500);
   }
+  check('页面挂载完成：搜索框 #site-search-input 与卡片均已渲染', ready === true);
+
   await ev(`(()=>{const d=document.querySelector('.dyp'); if(d) d.remove(); return 'ok';})()`);
-  await ev(`(()=>{const i=document.getElementById('site-search-input'); if(i) i.scrollIntoView({block:'center'}); return 'ok';})()`);
-  await sleep(400);
-  // 预热合成器：headless Edge 首次截图要几百 ms，会把 500ms 闪屏窗口耗掉。
-  await call('Page.captureScreenshot', { format: 'png' });
-  await call('Page.captureScreenshot', { format: 'png' });
 
-  // 模拟「预加载动画又在清空瞬间冒出来」：复刻首屏层的 id / z-index / spinner。
-  // 它比 frosted 遮罩（8000）高得多，只有 CSS 兜底能压住。
-  await ev(`(()=>{if(document.getElementById('sxg-loading'))return 'exists';` +
-    `var d=document.createElement('div');d.id='sxg-loading';` +
-    `d.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#fff;display:flex;align-items:center;justify-content:center';` +
-    `d.innerHTML='<div class="sxg-boot__spinner"></div><p class="sxg-boot__text">页面加载中…</p>';` +
-    `document.body.appendChild(d);return 'injected';})()`);
+  check('★ filter-flash.js 仍被 index.html 引用且版本戳为 ?v=8',
+    await ev(`!!document.querySelector('script[src*="filter-flash.js?v=8"]')`) === true);
+  check('★ filter-flash.js 真被下载执行（禁用标记为 true）',
+    await ev(`window.__SXG_FLASH_DISABLED === true`) === true);
+  check('★ 初始状态就没有 #sxg-flash-mask 遮罩节点',
+    await ev(`!document.getElementById('sxg-flash-mask')`) === true);
 
-  const sample = `(function(){` +
-    `var m=document.getElementById('sxg-flash-mask');` +
-    `var cs=m?getComputedStyle(m):null;var mr=m?m.getBoundingClientRect():null;` +
-    `var card=document.querySelector('div.bg-white.rounded-2xl.border');` +
-    `var rb=[...document.querySelectorAll('button')].find(b=>['全部评级','S 级','A 级','B 级','C 级','D 级','U 级'].indexOf((b.textContent||'').trim())!==-1);` +
-    `var ov=document.getElementById('sxg-loading');` +
-    `/* 只查加载动画相关选择器：全 DOM 逐个 getComputedStyle 在 175 张卡的页面上会把 500ms 闪屏窗口耗光，截图会拍到「闪屏已撤」 */` +
-    `var anim=0;['#sxg-loading .sxg-boot__spinner','.sxg-boot .sxg-boot__spinner','[class*=animate-spin]'].forEach(function(sel){` +
-    `document.querySelectorAll(sel).forEach(function(e){var s=getComputedStyle(e);` +
-    `if(s.animationName&&s.animationName!=='none'&&s.visibility!=='hidden'&&s.display!=='none')anim++;});});` +
-    `return JSON.stringify({flashing:document.body.classList.contains('sxg-filter-flashing'),` +
-    `mask:m?{display:cs.display,backdrop:cs.backdropFilter||cs.webkitBackdropFilter||'',z:cs.zIndex,top:cs.top,bg:cs.backgroundColor,pe:cs.pointerEvents,rectTop:Math.round(mr.top)}:null,` +
-    `cardFilter:card?getComputedStyle(card).filter:'no-card',` +
-    `cards:document.querySelectorAll('div.bg-white.rounded-2xl.border').length,` +
-    `ratingBottom:rb?Math.round(rb.getBoundingClientRect().bottom):null,` +
-    `loadingVisibility:ov?getComputedStyle(ov).visibility:'absent',` +
-    `visibleAnimations:anim,value:document.getElementById('site-search-input').value});})()`;
-  const snap = async () => JSON.parse(await ev(sample));
+  const baseline = await ev(`document.querySelectorAll('div.bg-white.rounded-2xl.border').length`);
+  const kidsBase = await ev(`document.body.children.length`);
+  console.log('基线卡片数:', baseline, '| body 子节点:', kidsBase);
 
-  const results = [];
-  const check = (label, cond, extra) => {
-    results.push({ label, ok: !!cond });
-    console.log(cond ? '  ✓' : '  ✗', label, cond ? '' : JSON.stringify(extra));
-  };
+  // 页内 40ms 采样器：整条时间线逐帧记录遮罩/闪屏类/卡片模糊/加载动画/残留节点
+  await ev(`(()=>{
+    window.__ffLog = []; window.__ffStop = false; window.__ffClicks = 0;
+    document.addEventListener('click', function(){ window.__ffClicks++; }, true);
+    window.__ffTimer = setInterval(function(){
+      if (window.__ffStop) return;
+      var m = document.getElementById('sxg-flash-mask');
+      var cards = [].slice.call(document.querySelectorAll('div.bg-white.rounded-2xl.border'), 0, 40);
+      var blurred = 0;
+      for (var i=0;i<cards.length;i++){ if (/blur/.test(getComputedStyle(cards[i]).filter || '')) blurred++; }
+      var el = document.getElementById('site-search-input');
+      window.__ffLog.push({
+        t: Math.round(performance.now()),
+        flashing: document.body.classList.contains('sxg-filter-flashing'),
+        mask: !!m,
+        maskShown: !!(m && getComputedStyle(m).display !== 'none'),
+        blurred: blurred,
+        anims: document.querySelectorAll('.sxg-flash-box,.sxg-flash-spin,.sxg-flash-tip').length,
+        flashNodes: document.querySelectorAll('[id*="sxg-flash"],[class*="sxg-flash"],[class*="sxg-filter-flashing"]').length,
+        kids: document.body.children.length,
+        value: el ? el.value : null
+      });
+    }, 40);
+    return 'ok';})()`);
 
-  const pre = await snap();
-  check('模拟预加载层在闪屏前是可见的（对照组有效）', pre.loadingVisibility === 'visible', pre.loadingVisibility);
-
-  // focus + 逐字输入中文词（分两次，验证打字过程不闪）
-  await ev(`(()=>{document.getElementById('site-search-input').focus();return 'ok';})()`);
-  await call('Input.insertText', { text: '银' });
+  // 真键盘输入「银行」
+  await ev(`(()=>{const el=document.getElementById('site-search-input'); el.focus(); return 'ok';})()`);
   await sleep(120);
-  const typing = await snap();
-  check('★ 打字过程不闪（输入第一个字）', !typing.flashing && (!typing.mask || typing.mask.display === 'none'), typing);
-  await call('Input.insertText', { text: '行' });
-  await sleep(800);
-  const searching = await snap();
-  check('搜索态卡片确实被过滤（123 张左右，非全量）', searching.cards < 160, searching.cards);
-
-  // 页内高频采样器：从删除动作前开始记录，避免 CDP 往返耗时掩盖时间线
-  await ev(`(()=>{window.__t0=Date.now();window.__flashLog=[];
-    window.__flashTimer=setInterval(function(){var m=document.getElementById('sxg-flash-mask');
-      var i=document.getElementById('site-search-input');
-      window.__flashLog.push({t:Date.now()-window.__t0,
-        flashing:document.body.classList.contains('sxg-filter-flashing'),
-        display:m?getComputedStyle(m).display:'absent',top:m?m.style.top:'',
-        value:i?i.value:null,
-        cards:[].slice.call(document.querySelectorAll('div.bg-white.rounded-2xl.border')).filter(function(c){return c.offsetParent!==null;}).length});},40);
-    return 'started';})()`);
-
-  // 逐字删除：第一次删到「银」不该闪，第二次删空才闪
-  for (let k = 0; k < 2; k++) {
-    await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Backspace', code: 'Backspace', windowsVirtualKeyCode: 8, nativeVirtualKeyCode: 8 });
-    await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Backspace', code: 'Backspace', windowsVirtualKeyCode: 8, nativeVirtualKeyCode: 8 });
-    if (k === 0) {
-      await sleep(70);
-      const half = await snap();
-      check('★ 删到一半（还剩一个字）不闪', !half.flashing, half);
-    }
+  // React 受控输入 + 拼音索引都有异步，输入落地到结果过滤存在抖动，这里轮询等待而不是定长 sleep
+  let v1 = '', c1 = baseline, typed = false;
+  for (let i = 0; i < 24; i++) {
+    v1 = await ev(`document.getElementById('site-search-input').value`);
+    if (v1 !== '银行') { await call('Input.insertText', { text: '银行' }); }
+    c1 = await ev(`document.querySelectorAll('div.bg-white.rounded-2xl.border').length`);
+    if (v1 === '银行' && c1 < baseline) { typed = true; break; }
+    await sleep(250);
   }
-  await ev(`(()=>{window.__clearedAt=Date.now()-window.__t0;return window.__clearedAt;})()`);
-  await sleep(60);
-  const during = await snap();
-  console.log('清空后 ~130ms 采样:', JSON.stringify(during));
+  check('真键盘输入「银行」后搜索生效（卡片被过滤）', typed === true, { value: v1, cards: c1, baseline: baseline });
+  const mid1 = await ev(`(()=>{const l=window.__ffLog; return {n:l.length, bad:l.filter(x=>x.flashing||x.mask||x.blurred||x.anims||x.flashNodes).length};})()`);
+  check('打字过程中不闪（时间线无遮罩 / 无闪屏类 / 无模糊）', mid1.bad === 0, mid1);
 
-  check('★ 清空触发 body.sxg-filter-flashing', during.flashing === true, during);
-  check('★ #sxg-flash-mask 显示（与评级切换同一节点）', during.mask && during.mask.display === 'block', during.mask);
-  check('★ computed backdrop-filter = blur(36px) saturate(0.7)',
-    !!during.mask && /blur\(36px\) saturate\(0\.7\)/.test(during.mask.backdrop), during.mask);
-  check('遮罩 z-index=8000 / 0.9 底色 / pointer-events:none',
-    !!during.mask && during.mask.z === '8000' && /252, 252, 253/.test(during.mask.bg) && during.mask.pe === 'none', during.mask);
-  check('★ 搜索清空遮罩 top=0（整屏糊，搜索框与拼音联想面板一起盖住）',
-    during.mask.top === '0px', { top: during.mask.top });
-  check('★ 卡片区 computed filter=blur(20px)', /blur\(20px\)/.test(during.cardFilter), during.cardFilter);
-  check('★★ 高 z-index 预加载层被压成 visibility:hidden（转圈肉眼不可见）',
-    during.loadingVisibility === 'hidden', during.loadingVisibility);
-  check('★ 闪屏期没有可见的加载动画元素（.dyp 弹窗除外）', during.visibleAnimations === 0, during.visibleAnimations);
+  // 删到一半
+  await key('Backspace', 'Backspace', 8);
+  await sleep(320);
+  const v2 = await ev(`document.getElementById('site-search-input').value`);
+  check('真键盘删除一个字符（删到一半）不闪',
+    await ev(`(()=>{const l=window.__ffLog.slice(-12); return l.every(x=>!x.flashing&&!x.mask&&!x.blurred&&!x.anims);})()`) === true, { value: v2 });
 
-  // 截图：闪屏已挂起到回放结束（约 1.6s），窗口比旧版 500ms 宽得多，
-  // 直接截当前帧即可；不再重新触发一次清空，避免叠加第二次 hold 打乱时间线。
-  const cap = await call('Page.captureScreenshot', { format: 'png' });
-  let shot = cap.result.data;
-  const shotState = await snap();
-  const realFrame = shotState.flashing && shotState.mask.display === 'block';
-  if (!realFrame) {
-    // 极端情况下截图慢于整个挂起窗口：补一张「闪屏态摆拍」肉眼确认磨砂效果。
-    // 摆拍前后必须逐字段恢复现场，否则会污染页内时间线日志。
-    const prev = await ev(`JSON.stringify({f:document.body.classList.contains('sxg-filter-flashing'),` +
-      `top:(document.getElementById('sxg-flash-mask')||{style:{}}).style.top,` +
-      `disp:(document.getElementById('sxg-flash-mask')||{style:{}}).style.display})`);
-    await ev(`(()=>{document.body.classList.add('sxg-filter-flashing');` +
-      `var m=document.getElementById('sxg-flash-mask');` +
-      `if(m){m.style.top='0px';m.style.display='block';}return 'ok';})()`);
-    const posed = await snap();
-    check('★ 闪屏态真渲染：computed backdrop-filter 仍是 blur(36px)（磨砂确实生效）',
-      /blur\(36px\) saturate\(0\.7\)/.test(posed.mask.backdrop) && posed.loadingVisibility === 'hidden',
-      { backdrop: posed.mask.backdrop, loading: posed.loadingVisibility });
-    const cap2 = await call('Page.captureScreenshot', { format: 'png' });
-    shot = cap2.result.data;
-    await ev(`(()=>{var o=JSON.parse(${JSON.stringify(prev)});var m=document.getElementById('sxg-flash-mask');` +
-      `document.body.classList.toggle('sxg-filter-flashing',o.f);` +
-      `if(m){m.style.top=o.top;m.style.display=o.disp;}return 'ok';})()`);
+  // 删空：历史上这一帧要挂 6 秒整屏磨砂 + 倒计时
+  // 注：Input.insertText 后首个 Backspace 可能被输入法组合态吃掉，逐次按到真的为空为止
+  for (let i = 0; i < 8; i++) {
+    const cur = await ev(`document.getElementById('site-search-input').value`);
+    if (cur === '') break;
+    await key('Backspace', 'Backspace', 8);
+    await sleep(140);
   }
-  fs.writeFileSync(OUT, Buffer.from(shot, 'base64'));
-  console.log('截图来源:', realFrame ? '真实清空触发帧' : '闪屏态摆拍（真实触发由上方 DOM 断言验证）');
-  console.log('闪屏中截图:', OUT);
+  await sleep(220);
+  const v3 = await ev(`document.getElementById('site-search-input').value`);
+  check('★ 真键盘删空搜索框（value 归零）', v3 === '', { value: v3 });
+  check('★ 删空瞬间：无 #sxg-flash-mask、无 body.sxg-filter-flashing、无卡片模糊、无加载动画',
+    await ev(`(()=>{const m=document.getElementById('sxg-flash-mask'); return !m
+      && !document.body.classList.contains('sxg-filter-flashing')
+      && document.querySelectorAll('.sxg-flash-box,.sxg-flash-spin,.sxg-flash-tip').length===0
+      && [].slice.call(document.querySelectorAll('div.bg-white.rounded-2xl.border'),0,40).every(function(c){return !/blur/.test(getComputedStyle(c).filter||'');});})()`) === true);
 
-  // 2026-11-10：搜索清空改为强制 6 秒 + 每秒倒计时。旧版等「回放 1200ms +
-  // 宽限 450ms」（合计 2.6s）就收时间线，现在必须等满 6 秒硬 deadline，
-  // 否则后面「自动撤除 / 预加载层恢复 / 品类卡不闪」三条都会误判红。
-  const tipAt = () => ev(`(()=>{var n=document.querySelector('#sxg-flash-mask .sxg-flash-tip');return n?n.textContent:'';})()`);
-  const tipEarly = await tipAt();
-  await sleep(3000);
-  const tipMid = await tipAt();
-  await sleep(3500);
-  await ev(`(()=>{clearInterval(window.__flashTimer);return 'stopped';})()`);
-  const tl = JSON.parse(await ev(`JSON.stringify({clearedAt:window.__clearedAt,log:window.__flashLog})`));
-  const afterClear = tl.log.filter(x => x.t >= tl.clearedAt);
-  const replayed = afterClear.some(x => x.value && x.value.trim() !== '');
-  const leaked = afterClear.filter(x => x.value && x.value.trim() !== '' && !x.flashing);
-  const visibleMasks = afterClear.filter(x => x.display === 'block');
-  console.log('页内时间线:', JSON.stringify({
-    clearedAt: tl.clearedAt, samples: afterClear.length, replayed,
-    first: afterClear[0], at600: afterClear.find(x => x.t >= tl.clearedAt + 600),
-    at1200: afterClear.find(x => x.t >= tl.clearedAt + 1200), last: afterClear[afterClear.length - 1]
-  }));
+  // 清空后（评级过滤之前）必须先确认结果恢复全量：清空逻辑本身仍然工作
+  await sleep(700);
+  const cRestored = await ev(`document.querySelectorAll('div.bg-white.rounded-2xl.border').length`);
+  const vRestored = await ev(`document.getElementById('site-search-input').value`);
+  check('★ 删空后搜索框为空且结果已恢复全量（清空逻辑本身仍然工作）',
+    vRestored === '' && cRestored >= baseline, { value: vRestored, cards: cRestored, baseline: baseline });
 
-  check('★ 清空后立刻进入高度模糊（页内时间线首个样本即 flashing）',
-    afterClear.length > 10 && afterClear[0].flashing && afterClear[0].display === 'block', afterClear[0]);
-  check('★ 整段时间线里遮罩 top 恒为 0px（整屏糊，不退回工具条以下）',
-    visibleMasks.length > 0 && visibleMasks.every(x => x.top === '0px'), visibleMasks.slice(0, 3));
-  check('★ 顺序复位回放确实发生过（搜索框回填过最近词，对照组有效）', replayed,
-    { samples: afterClear.length });
-  check('★★ 回放回填词的每一帧都被高度模糊盖住（删空后不会再看见词冒出来）',
-    replayed && leaked.length === 0, { leaked: leaked.slice(0, 5) });
-  check('★★ 旧版 500ms 就撤的窗口现在仍在模糊（t≥600ms / t≥1200ms 都还 flashing）',
-    afterClear.some(x => x.t >= tl.clearedAt + 600 && x.flashing) &&
-    afterClear.some(x => x.t >= tl.clearedAt + 1200 && x.flashing),
-    { at600: afterClear.find(x => x.t >= tl.clearedAt + 600), at1200: afterClear.find(x => x.t >= tl.clearedAt + 1200) });
-  check('★ 遮罩内是站长指定的「正在加载缓存，请稍后x秒」倒计时',
-    /正在加载缓存，请稍后\d+秒/.test(tipEarly), tipEarly);
-  check('★ 倒计时数字确实递减（不是静态文案）',
-    /正在加载缓存，请稍后\d+秒/.test(tipMid) && tipMid !== tipEarly, { tipEarly, tipMid });
-  check('★★ 强制 6 秒：t≥3000ms 仍在高度模糊（旧版 1.6s 就撤了）',
-    afterClear.some(x => x.t >= tl.clearedAt + 3000 && x.flashing),
-    { at3000: afterClear.find(x => x.t >= tl.clearedAt + 3000) });
+  // 已空后重复按 Backspace（历史上会重复触发）
+  await key('Backspace', 'Backspace', 8);
+  await key('Backspace', 'Backspace', 8);
+  await sleep(260);
 
-  const after = await snap();
-  check('★ 强制 6 秒到期后闪屏自动撤除（class / mask / 卡片模糊全清）',
-    !after.flashing && after.mask.display === 'none' && !/blur/.test(after.cardFilter), after);
-  check('★ 撤遮罩时搜索框留空白（值已为空，不是回填态）', after.value === '', after.value);
-  check('★ 撤遮罩后结果已是全量最终态（>170 张卡）', after.cards > 170, after.cards);
-  check('闪屏结束后预加载层恢复可见（CSS 只在闪屏期生效，不永久隐藏）',
-    after.loadingVisibility === 'visible', after.loadingVisibility);
+  // 在回放窗口里点评级「A 级」，确认评级切换同样不闪
+  const clicked = await ev(`(()=>{const b=[...document.querySelectorAll('button')].find(x=>(x.textContent||'').trim()==='A 级'); if(!b) return {found:false}; b.click(); return {found:true};})()`);
+  check('评级「A 级」点击成功', clicked && clicked.found === true);
 
-  // 品类卡切换：站长明确「暂时先不改」
-  const cat = await ev(`(()=>{const b=[...document.querySelectorAll('button')].find(x=>(x.textContent||'').trim()==='数码外设');if(!b)return 'no-btn';b.click();return 'clicked';})()`);
-  await sleep(90);
-  const afterCat = await snap();
-  check('★ 品类卡「数码外设」点击不闪（暂不接入）', cat === 'clicked' && !afterCat.flashing, { cat, flashing: afterCat.flashing });
+  // 覆盖旧的 6 秒强制期 + 倒计时窗口
+  await sleep(1700);
+  const d1 = await ev(`(()=>{const m=document.getElementById('sxg-flash-mask'); const l=window.__ffLog; return {
+      mask: !!m, flashing: document.body.classList.contains('sxg-filter-flashing'),
+      blurred: [].slice.call(document.querySelectorAll('div.bg-white.rounded-2xl.border'),0,40).filter(function(c){return /blur/.test(getComputedStyle(c).filter||'');}).length,
+      anims: document.querySelectorAll('.sxg-flash-box,.sxg-flash-spin,.sxg-flash-tip').length,
+      samples: l.length, bad: l.filter(x=>x.flashing||x.mask||x.maskShown||x.blurred||x.anims||x.flashNodes).length,
+      maxTop: 0 };})()`);
+  check('★ 删空 + 回放 + 评级点击后 1.7s：仍无遮罩 / 无闪屏类 / 无模糊 / 无加载动画',
+    d1 && d1.mask === false && d1.flashing === false && d1.blurred === 0 && d1.anims === 0, d1);
 
-  // 评级切换回归
-  await sleep(200);
-  const grade = await ev(`(()=>{const b=[...document.querySelectorAll('button')].find(x=>(x.textContent||'').trim()==='A 级');if(!b)return 'no-btn';b.click();return 'clicked';})()`);
-  await sleep(90);
-  const afterGrade = await snap();
-  check('评级按钮「A 级」点击仍然闪（v2 回归）', grade === 'clicked' && afterGrade.flashing && afterGrade.mask.display === 'block', { grade, flashing: afterGrade.flashing });
+  // 再等过旧的 6 秒 hard deadline 与 450ms 宽限，确认没有延迟出现的遮罩
+  await sleep(3600);
+  const d2 = await ev(`(()=>{const m=document.getElementById('sxg-flash-mask'); const l=window.__ffLog; return {
+      mask: !!m, flashing: document.body.classList.contains('sxg-filter-flashing'),
+      anims: document.querySelectorAll('.sxg-flash-box,.sxg-flash-spin,.sxg-flash-tip').length,
+      countdownText: /正在加载缓存/.test(document.body.innerText || ''),
+      ratingText: /加载中…/.test(document.body.innerText || ''),
+      flashNodes: document.querySelectorAll('[id*="sxg-flash"],[class*="sxg-flash"]').length };})()`);
+  check('★ 删空后 5s+（越过旧的 6 秒强制期与 450ms 宽限）：依然无遮罩，没有「延迟出现」',
+    d2 && d2.mask === false && d2.flashing === false && d2.anims === 0 && d2.flashNodes === 0, d2);
+  check('★ 页面不存在「正在加载缓存」倒计时文案', d2 && d2.countdownText === false, d2);
+  check('★ 页面不存在「加载中…」闪屏文案', d2 && d2.ratingText === false, d2);
 
-  await ev(`(()=>{const d=document.getElementById('sxg-loading'); if(d) d.remove(); return 'ok';})()`);
+  // 顺序复位的 hold / release 事件：filter-flash 已不监听，必须退化为 no-op
+  const holdOk = await ev(`(()=>{try{ document.dispatchEvent(new CustomEvent('sxg-scof-hold'));
+      document.dispatchEvent(new CustomEvent('sxg-scof-release')); return 'ok'; }catch(e){ return 'err:'+e.message; }})()`);
+  await sleep(600);
+  const d3 = await ev(`(()=>{const m=document.getElementById('sxg-flash-mask'); return { mask: !!m,
+      flashing: document.body.classList.contains('sxg-filter-flashing'),
+      anims: document.querySelectorAll('.sxg-flash-box,.sxg-flash-spin,.sxg-flash-tip').length };})()`);
+  check('★ sxg-scof-hold / release 事件派发不报错（挂起-撤除状态机已删除）', holdOk === 'ok', holdOk);
+  check('★ hold / release 之后仍无遮罩（含 600ms 后）',
+    d3 && d3.mask === false && d3.flashing === false && d3.anims === 0, d3);
 
-  const fail = results.filter(r => !r.ok);
-  console.log(`\n${results.length - fail.length} 通过, ${fail.length} 失败`);
-  console.log('验收状态:', fail.length ? 'FAIL（' + fail.map(f => f.label).join(' | ') + '）' : 'PASS');
+  // 整条时间线汇总
+  const log = await ev(`(()=>{window.__ffStop=true; clearInterval(window.__ffTimer); const l=window.__ffLog;
+    return { n: l.length, bad: l.filter(x=>x.flashing||x.mask||x.maskShown||x.blurred||x.anims||x.flashNodes).length,
+      badSample: l.filter(x=>x.flashing||x.mask||x.maskShown||x.blurred||x.anims||x.flashNodes)[0] || null,
+      minKids: Math.min.apply(null, l.map(x=>x.kids)), maxKids: Math.max.apply(null, l.map(x=>x.kids)),
+      sawEmpty: l.some(x=>x.value === ''), sawTyped: l.some(x=>x.value === '银行') };})()`);
+  check('页内时间线采样足够密（≥60 帧，40ms 一帧覆盖输入/删空/回放全过程）', log && log.n >= 60, log && log.n);
+  check('★ 整条时间线（输入 → 删半 → 删空 → 回放 → 评级点击）零帧出现遮罩/闪屏类/模糊/加载动画',
+    log && log.bad === 0, log && log.badSample);
+  check('时间线里确实出现「银行」与空值两态（不是没跑起来导致的空时间线）',
+    log && log.sawTyped === true && log.sawEmpty === true, log);
+  check('全程 body 子节点数只增不减（页面内容没被闪屏逻辑删掉）',
+    log && log.minKids >= kidsBase, log && { min: log.minKids, max: log.maxKids, base: kidsBase });
 
-  ws.close(); edge.kill(); server.close();
-  try { fs.rmSync(prof, { recursive: true, force: true }); } catch (e) {}
-  process.exit(fail.length ? 1 : 0);
+  const c2 = await ev(`document.querySelectorAll('div.bg-white.rounded-2xl.border').length`);
+  const v4 = await ev(`document.getElementById('site-search-input').value`);
+  check('评级过滤后页面仍正常渲染（点击真的生效，不是没点中才「不闪」）',
+    v4 === '' && c2 > 0, { value: v4, cards: c2 });
+
+  const r = await call('Page.captureScreenshot', { format: 'png' });
+  const shotOk = !!(r.result && r.result.data);
+  if (shotOk) { fs.writeFileSync(OUT, Buffer.from(r.result.data, 'base64')); console.log('截图已存:', OUT); }
+  check('截图已存证（便于人工肉眼复核页面完全不闪）', shotOk);
+
+  console.log(`\n${pass} 通过, ${fail} 失败`);
+  if (fail) console.log('FAIL:', fails.join(' | '));
+
+  try { ws.close(); } catch (e) {}
+  try { edge.kill(); } catch (e) {}
+  try { server.close(); } catch (e) {}
+  await sleep(300);
+  try { fs.rmSync(PROFILE, { recursive: true, force: true, maxRetries: 3 }); } catch (e) {}
+  process.exit(fail ? 1 : 0);
 })().catch(e => { console.error('ERR', e); process.exit(1); });

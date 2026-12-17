@@ -5592,88 +5592,57 @@ if (exists('custom-card-actions.js')) {
   warn('custom-card-actions.js 不存在，跳过小票累计检查');
 }
 
-// ---------- 17b. 结果区 frosted 闪屏：评级切换 + 搜索清空共用一套 ----------
-// 2026-11-05 站长报障：搜索框删空后看得见一次新的预加载动画，
-// 要求「和切换评价卡保持一致，高度模糊遮挡」，且品类卡切换暂不改。
-// 2026-11-07 17:45 站长再要求：「删除小米之后，留空白，也做一个高度模糊的画面。
-// 准确的说，无论是小米，还是其他，只要有这个动作出现了，都要做高度模糊」。
-// CDP 时间线实测出 500ms 之后还有约 1s 的顺序复位回放裸露窗口，故搜索清空改为
-// 整屏 flash(0) + sxg-scof-hold/release 挂起，直到回放清空才撤遮罩。
-// 行为由 scripts/test-search-clear-flash.cjs / test-search-clear-render.cjs 真跑，
-// 这里守静态口径：两场景共用 flash()、边沿触发、任意词、整屏、回放挂起、
-// 预加载层与拼音联想层兜底、品类文案不得混入。
+// ---------- 17b. 结果区闪屏：2026-12-17 整块遮罩提示全部取消（两处都不闪） ----------
+// 沿革：11-04 评级切换盖 0.5s 近白磨砂 + 转圈 +「加载中…」；11-05 扩到搜索清空；
+//   11-07 搜索清空加整屏 flash(0) + sxg-scof-hold/release 挂起；11-10 搜索清空改强制 6 秒
+//   + 倒计时「正在加载缓存，请稍后x秒」；12-17 站长裁定「整块遮罩提示全部取消」——
+//   搜索清空与评级切换都不再出现遮罩 / 加载动画 / 倒计时，页面完全不闪。
+// 保留 filter-flash.js 仍被 index.html 引用（?v=8）且加载不报错：文件退化为声明式空壳，
+// 只置全局禁用标记，不建 DOM、不挂事件、不留定时器。
+// 行为由 scripts/test-search-clear-flash.cjs（JSDOM）/ test-search-clear-render.cjs（CDP 真渲染）
+//   / test-filter-flash.cjs（CDP 真点击评级）三脚本真跑，这里守静态口径：
+//   空壳不复活、引用与版本戳未丢、不认具体搜索词、品类文案不得混入。
 if (exists('filter-flash.js')) {
-  const ff = read('filter-flash.js');
+  const ffRaw = read('filter-flash.js');
+  // 注释里要写清「取消了什么」（会点名旧文案与旧变量），因此反向断言一律跑去注释后的代码视图。
+  const ff = ffRaw.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
   const htmlFF = read('index.html');
 
-  check(ff.length > 1500, 'filter-flash.js 非空集（防空文件把下面断言全变成假通过）');
-  check(/<script defer src="\.\/filter-flash\.js\?v=7"><\/script>/.test(htmlFF),
-    'index.html 引入了 filter-flash.js?v=7（改脚本必须 bump 缓存号）');
-  check(/sxg-flash-spin/.test(ff) && /sxg-flash-tip/.test(ff) && /加载中/.test(ff),
-    '★ 闪屏遮罩内带转圈 + 「加载中…」明确加载态（近白磨砂不再被误认成卡死/白屏而退出）');
-  check(/@keyframes sxg-flash-spin/.test(ff) && /prefers-reduced-motion:reduce/.test(ff),
-    '加载动画有 keyframes 且尊重 prefers-reduced-motion（减弱动效降级）');
-  check(/m\.appendChild\(box\)/.test(ff) && /function getMask\(\)/.test(ff),
-    '加载动画挂在共用遮罩节点内（评级切换与搜索清空两种闪屏都显示）');
-  check(/function flash\(top, mode\)/.test(ff) && /flash\(btn\.getBoundingClientRect\(\)\.bottom \+ 4\)/.test(ff),
-    '评级切换走共用 flash()，几何仍是按钮底边 +4（工具条保持清晰）');
-  check(/flash\(0, 'search'\)/.test(ff) && !/flash\(ratingBarBottom\(\)\)/.test(ff) &&
-        !/function ratingBarBottom\(\)/.test(ff),
-    '★ 搜索清空改整屏 flash(0, search)：搜索框与联想面板一起糊，回放回填的词看不见');
-  check(/addEventListener\('beforeinput'/.test(ff) && /addEventListener\('input'/.test(ff),
-    '搜索分支挂了 beforeinput + input 两道捕获监听');
-  check(/was !== null && was !== '' && now === ''/.test(ff),
-    '★ 只在「非空 → 空」边沿触发（打字/删一半/重复 Backspace 都不闪）');
-  check(/var SEARCH_ID = 'site-search-input'/.test(ff) && /t\.id !== SEARCH_ID/.test(ff),
-    '只认 #site-search-input，不误绑页面其它输入框');
+  check(ffRaw.length > 200, 'filter-flash.js 非空集（防空文件把下面断言全变成假通过）');
+  check(/<script defer src="\.\/filter-flash\.js\?v=8"><\/script>/.test(htmlFF),
+    '★ index.html 仍引用 filter-flash.js?v=8（2026-12-17 整块遮罩下线时 bump，引用不许删）');
+  check(/__SXG_FLASH_DISABLED\s*=\s*true/.test(ff),
+    '★ 空壳只置 window.__SXG_FLASH_DISABLED = true：证明脚本仍被真实执行，不是 404 静默失败');
+
+  // 反向断言：旧遮罩的一切构造/触发路径都不许复活
+  check(!/createElement\(/.test(ff) && !/appendChild\(/.test(ff) && !/innerHTML/.test(ff),
+    '★ 不再创建任何 DOM 节点（无遮罩层 / 无加载动画盒子 / 无内存样式表）');
+  check(!/document\.getElementById/.test(ff) && !/function getMask\(\)/.test(ff),
+    '★ 不再查询或持有 #sxg-flash-mask 遮罩节点');
+  check(!/addEventListener\(/.test(ff),
+    '★ 不再挂任何事件监听（评级 click / beforeinput / input / sxg-scof-hold / sxg-scof-release 全撤）');
+  check(!/setTimeout\(|setInterval\(/.test(ff) && !/clearTimeout\(|clearInterval\(/.test(ff),
+    '★ 不再有定时器：0.5s 闪屏、6 秒强制期、450ms 宽限、HOLD_MAX 看门狗全部删除');
+  check(!/backdrop-filter|blur\(|frosted/.test(ff) && !/z-index:\s*8000/.test(ff),
+    '★ 不再有磨砂 / 模糊 / z8000 遮罩规格');
+  check(!/sxg-flash-mask|sxg-filter-flashing|sxg-flash-box|sxg-flash-spin|sxg-flash-tip/.test(ff),
+    '★ 源码不出现遮罩 id / 闪屏 body 类 / 加载动画类名（旧契约没有残留在脚本里）');
+  check(!/SEARCH_DURATION|TICK_MS|forcedUntil|startCountdown|renderCountdown|RATING_TIP/.test(ff),
+    '★ 源码不出现 6 秒强制期与倒计时变量（11-10 的强制 6 秒口径已整块作废）');
+  check(!/加载中|正在加载缓存/.test(ffRaw.replace(/\/\*[\s\S]*?\*\//g, '')),
+    '★ 源码不再出现「加载中…」「正在加载缓存，请稍后x秒」任何提示文案');
+  check(!/flash\(|holdFlash|releaseFlash|function dismiss\(/.test(ff),
+    '★ flash / hold / release / dismiss 闪屏状态机整体删除，不残留可被误调用的入口');
   check(!/小米|腾讯|银行|xiaomi|patagonia/.test(ff),
-    '★ 闪屏逻辑不认具体搜索词：任何词、中文 IME、拼音、全选删除一律同样高度模糊');
-  check(/isRatingButton\(/.test(ff) && /RATING\.indexOf/.test(ff),
-    '评级按钮仍走 RATING 文案白名单（click 口径没被扩大）');
-  check(/blur\(36px\) saturate\(0\.7\)/.test(ff) && /rgba\(252,252,253,0\.9\)/.test(ff),
-    'frosted 遮罩仍是 blur(36px) + 近页面底色 0.9');
-  check(/z-index:8000/.test(ff) && /var DURATION = 500/.test(ff) && /pointer-events:none/.test(ff),
-    'z-index 8000 / 500ms / 不挡点击 三项规格未漂');
-  check(/filter:blur\(20px\)/.test(ff),
-    '卡片自身 blur(20px) 双保险仍在');
-  check(/body\.sxg-filter-flashing #sxg-loading/.test(ff) && /visibility:hidden!important/.test(ff),
-    '★ 闪屏期压住 z-index 2147483647 的首屏预加载层（转圈不会浮在磨砂之上）');
-  check(/\.sxg-boot__spinner/.test(ff),
-    '首屏占位 spinner 同样被压住');
-  check(/if \(e\.__sxgScofReplay\) return;/.test(ff) && /__sxgScofReplay/.test(ff),
-    '★ 跳过 search-clear-order-fix.js 的回放合成 input（不额外闪屏 / 不打断撤除契约）');
-  check(/addEventListener\('sxg-scof-hold', holdFlash, true\)/.test(ff) &&
-        /addEventListener\('sxg-scof-release', releaseFlash, true\)/.test(ff),
-    '★ 顺序复位回放的 hold / release 两个挂起监听都在（与 scof 侧事件同名）');
-  check(/function holdFlash\(\)/.test(ff) && /function releaseFlash\(\)/.test(ff) &&
-        /function dismiss\(\)/.test(ff) && /if \(held\) return;/.test(ff),
-    '★ hold 期间 dismiss 不撤遮罩：1.2s 回放全程保持高度模糊，不留裸露窗口');
-  check(/var RELEASE_GRACE = 450/.test(ff) && /var HOLD_MAX = 3000/.test(ff) &&
-        /timer = setTimeout\(dismiss, RELEASE_GRACE\)/.test(ff),
-    '★ release 后留 450ms 等空态落地；HOLD_MAX 看门狗防 release 丢失把页面永久糊住');
-  check(/body\.sxg-filter-flashing #pinyin-suggest/.test(ff),
-    '★ 闪屏期压住拼音联想面板（整屏糊不被高层联想条漏出破坏）');
+    '闪屏逻辑不认具体搜索词的口径保持（空壳里也不许出现词表）');
   check(!/数码外设|数码3C|户外服饰|个人护理|运动器材|零食饮料|汽车用品|互联网软件|家电数码|物流服务|汽车生活|食品饮品|互联网服务|服装饰品/.test(ff),
     '★ 品类卡文案完全没进本脚本（站长 2026-11-05 明确「品类卡切换暂时先不改」）');
-  check((ff.match(/addEventListener\('click'/g) || []).length === 1,
-    'click 监听仍只有评级按钮那一处（没有偷偷扩到品类卡点击）');
   check(!/fetch\(|XMLHttpRequest|location\.reload/.test(ff),
-    '闪屏补丁纯 DOM 层，不发请求、不刷新页面');
-  check(/var SEARCH_DURATION = 6000/.test(ff) && /var TICK_MS = 1000/.test(ff)
-    && /SEARCH_TIP_HEAD = '正在加载缓存，请稍后'/.test(ff)
-    && /function startCountdown\(\)/.test(ff) && /function renderCountdown\(\)/.test(ff),
-    '★ 2026-11-10 搜索删空强制 6 秒 + 每秒倒计时「正在加载缓存，请稍后x秒」');
-  check(/var forcedUntil = 0/.test(ff) && /var left = forcedUntil - Date\.now\(\)/.test(ff)
-    && /Date\.now\(\) < forcedUntil/.test(ff) && /timer = setTimeout\(dismiss, isSearch \? SEARCH_DURATION : DURATION\)/.test(ff),
-    '★ forcedUntil 硬 deadline：hold/release、评级点击、重复输入都不得提前撤除 6 秒遮罩');
-  check(/var DURATION = 500/.test(ff) && /var RATING_TIP = '加载中…'/.test(ff),
-    '评级切换仍是 500ms + 「加载中…」，搜索 6 秒口径没有扩大到评级切换');
-  check(/契约|两侧必须同改/.test(read('search-clear-order-fix.js'))
-    && /forcedUntil/.test(read('search-clear-order-fix.js')),
-    '★ 顺序复位脚本的注释同步写明 6 秒强制契约（两侧同改，勿单侧删除）');
+    '补丁纯 DOM 层，不发请求、不刷新页面');
 } else {
   warn('filter-flash.js 不存在，跳过结果区闪屏检查');
 }
+
 
 // ---------- 17c. 搜索框 IME 清空后卡片顺序残留修复 ----------
 // 2026-11-06 站长报障：中文输入法在搜索框输入「小米」后清空，企业卡片列表
@@ -10944,13 +10913,16 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     && /douyin-prompt\.css\?v=29/.test(idx32),
     '§32d 广告位层级 9995 / 底部留白 14px；.dyp 遮罩减淡去模糊，弹窗引流功能原样保留');
 
-  check(/var SEARCH_DURATION = 6000/.test(ff32)
-    && /正在加载缓存，请稍后/.test(ff32)
-    && /forcedUntil/.test(ff32) && /startCountdown/.test(ff32)
-    && /filter-flash\.js\?v=7/.test(idx32)
-    && /forcedUntil/.test(scof32)
+  // 2026-12-17 站长裁定「整块遮罩提示全部取消」：11-10 的强制 6 秒 + 倒计时口径整块作废，
+  // filter-flash.js 退化为空壳（不建 DOM / 不挂事件 / 无定时器），缓存号 bump 到 ?v=8。
+  // search-clear-order-fix.js 仍照旧派发 sxg-scof-hold / release —— 已无接收方，纯 no-op 不报错。
+  check(!/SEARCH_DURATION|forcedUntil|startCountdown|正在加载缓存/.test(
+      ff32.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''))
+    && /__SXG_FLASH_DISABLED/.test(ff32)
+    && /filter-flash\.js\?v=8/.test(idx32)
+    && /sxg-scof-hold/.test(scof32)
     && /search-clear-order-fix\.js\?v=3/.test(idx32),
-    '§32e 搜索删空强制 6 秒 + 倒计时 + 硬 deadline；两侧契约同改、缓存号都 bump');
+    '§32e 整块遮罩已下线：空壳无 6 秒/倒计时变量、引用 bump 到 ?v=8；scof 侧事件无接收方也不报错');
 
   // 2026-11-14 站长：「还是放理想的证据链吧，备注那一栏也加入，文案你写」。
   // 卡面备注栏原本是零外链（§32f 旧口径），本次按站长逐条指令放开**一条白名单**：
@@ -11424,20 +11396,20 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     '?v 没 bump 或被改小 → 浏览器缓存旧 CSS，预留列宽不生效');
 }
 
-// ---------- 36h. 广告位不再穿透搜索-删空全屏磨砂（z-index 写死低于闪屏遮罩，2026-11-11 站长） ----------
+// ---------- 36h. 广告位不再写死 z-index（2026-11-11 站长；2026-12-17 闪屏遮罩已下线，规则照留） ----------
 {
   const ad36h = exists('black-card-adslot.js') ? read('black-card-adslot.js') : '';
   const idx36h = read('index.html');
-  // 广告位是正常文档流内容，绝不能高于全站固定的 frosted 闪屏遮罩（#sxg-flash-mask，z 8000）。
-  // 之前 .sxg-adslot 写死 z-index:9995，搜索删空整屏模糊时广告位穿透磨砂露出尖角（站长报障）。
-  // 规则：.sxg-adslot 这个选择器本身不得再带任何 z-index（回到文档流，闪屏 / FAB 自然盖在它之上）。
+  // 广告位是正常文档流内容，不得写死高层级（历史报障：z-index:9995 让广告位穿透整屏磨砂露尖角）。
+  // 2026-12-17 闪屏遮罩整体下线，这条「回到文档流」的规则照旧保留 —— 层级写死本身仍是隐患。
   check(!/\.sxg-adslot\{[^}]*z-index/.test(ad36h),
-    '§36h 广告位 .sxg-adslot 选择器不再带 z-index（回到文档流，不穿透 z8000 闪屏遮罩）',
-    '.sxg-adslot 又写回 z-index → 搜索删空整屏模糊时广告位穿透磨砂露尖角');
-  // keepClear 不得误伤闪屏遮罩：该遮罩 z8000 落在本函数 [1000,9995) 避让区间，必须按 id 排除。
+    '§36h 广告位 .sxg-adslot 选择器不带 z-index（回到文档流，不再与任何浮层抢层级）',
+    '.sxg-adslot 又写回 z-index → 任何整屏浮层都会与广告位穿模');
+  // keepClear 里按 id 排除 #sxg-flash-mask 是历史遗留：遮罩已不存在，该排除退化为无害兜底，
+  // 但删掉它会让老缓存页面（仍带 ?v≤7 的 filter-flash）出现破洞，故保留并锁住。
   check(/n\.id\s*===\s*['"]sxg-flash-mask['"]/.test(ad36h),
-    '§36h keepClear 按 id 排除闪屏遮罩 #sxg-flash-mask（不被当悬浮钮隐藏、整页磨砂不破洞）',
-    'keepClear 漏排除闪屏遮罩 → 广告位相交时遮罩被隐藏、磨砂破洞、广告位穿模');
+    '§36h keepClear 仍按 id 排除 #sxg-flash-mask（遮罩已下线，作为老缓存页面的无害兜底保留）',
+    'keepClear 删掉了闪屏遮罩排除 → 老缓存页面（?v≤7）回看时遮罩会被当悬浮钮隐藏、磨砂破洞');
   check(/black-card-adslot\.js\?v=29/.test(idx36h),
     '§36h black-card-adslot.js 的 ?v 已 bump 到 28（浏览器缓存旧脚本会吃掉本次修复）',
     '?v 没 bump → 旧脚本仍带 z-index:9995，修复不生效');
