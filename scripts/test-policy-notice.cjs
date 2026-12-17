@@ -56,7 +56,7 @@ check('公告不再提及乌克兰战争', !before.includes('因乌克兰发生�
 check('原文前半段以「，」结尾（衔接链接）', before.endsWith('，'), before.slice(-8));
 check('链接文字是「点这里」', linkText === '点这里', linkText);
 check('原文后段是「查看说明。」+ 2026-12-17 同类项目结论续写',
-  after.indexOf('查看说明。') === 0 && after.indexOf('同类项目里本站做得最好') > 0, after);
+  after.startsWith('查看说明。') && after.includes('同类项目里本站做得最好'), after);
 check('链接 URL 正确指向优化说明文档',
   href === 'https://dujeongil-galaxy.github.io/shuangxiugou/PERF-CDN.html', href);
 check('链接不是占位符（无 example/placeholder/仓库主页）',

@@ -147,6 +147,10 @@ export default {
     if (path === '/api/verify-owner') {
       return handleVerifyOwner(request, env, url);
     }
+    // 服务端解密读取正文（2026-12-17）：口令与密文都不再进浏览器。
+    if (path === '/api/notes/read') {
+      return handleNotesRead(request, env, url);
+    }
 
     // ---------- Notes APP 授权路由（2026-12-11）----------
     // Webhook 来自 GitHub 服务器（无 Origin、自己验签），必须放在 CORS 之前。
@@ -223,6 +227,19 @@ export default {
         } catch (e) { /* 入库失败不影响响应，日志那份仍在 */ }
       }
       return json({ ok: true }, 200, corsHeaders);
+    }
+
+    // ---------- 匿名讨论投稿（2026-12-17：打通「发布交流」）----------
+    // 原表单只写 React 本地 state，刷新即丢，按钮后来被改道到 discussion-closed.html。
+    // 这里补上真正的投稿通道：KV 持久化 + 站长审核后才对外展示。
+    if (path === '/api/discussion/submit' && request.method === 'POST') {
+      return handleDiscussionSubmit(request, env, corsHeaders, clientIp);
+    }
+    if (path === '/api/discussion/list' && request.method === 'GET') {
+      return handleDiscussionList(env, corsHeaders);
+    }
+    if (path === '/api/discussion/review' && request.method === 'POST') {
+      return handleDiscussionReview(request, env, corsHeaders);
     }
 
     // ---------- 能力探测（2026-11-21 图片上传）----------
@@ -902,6 +919,18 @@ async function resolveEntitlement(token, env) {
   const session = await openSession(token, env.STAR_SESSION_SECRET);
   if (!session) return { ...guest, status: 'invalid-session' };
 
+  // 站长本人豁免（2026-12-16 站长指令「把我解禁一下」）：UID 白名单，
+  // 不受 Star 撤销 / 取消 Star 影响，恒为 full 满档、不限流、模型全解锁。
+  // 判据只用令牌里经服务端加密的 UID（与 verify-owner 同口径），前端伪造不了；
+  // 放在 GitHub 实时查询与 KV 撤销判定之前，避免站长取消过 Star 后被压成 revoked 限流档。
+  if (String(session.uid || '') === OWNER_GITHUB_UID) {
+    return {
+      hasStar: true, quotaTier: 'full', starDays: 30,
+      starredAtDate: '', status: 'starred', starRevoked: false,
+      username: session.u, ownerBypass: true,
+    };
+  }
+
   // 实时问 GitHub：204 = 仍 Star，404 = 已取消
   let hasStar = false;
   try {
@@ -1270,6 +1299,265 @@ async function handleVerifyOwner(request, env, url) {
   // 非本人 / 无效令牌 / 密钥未配置都绝不带 key，与 APP 端 /notes/status 下发口径一致。
   // sat 只在本站域下 localStorage 可取，回显 Origin 不扩大越权面；本人本就持有该口令，
   // 返回给它不构成新泄露。
-  if (isOwner && env.NOTES_KEY) out.key = String(env.NOTES_KEY);
+  // 2026-12-17 站长加固：解密口令一律不再下发到浏览器。
+  // 原实现把 NOTES_KEY 明文回给页面由前端解密，等于把「永久钥匙」交到 JS 内存，
+  // 抓包工具 / 注入脚本读到一次响应体，配上公网 notes.enc 即可永久离线解锁全部随笔。
+  // 现改为 Worker 内部解密（/api/notes/read），本接口只回身份结论。
+  out.serverDecrypt = !!env.NOTES_KEY;
   return json(out, 200, cors);
+}
+
+/* 服务端解密读取随笔正文（2026-12-17 站长指令）
+ * ============================================================
+ * 站长判据：只要解密发生在浏览器里，就一定有窗口 —— 顺序怎么调都防不住，
+ * 因为钥匙必须在场的同一瞬间，密文也在场。
+ * 所以把解密整体搬进 Worker：
+ *   ① 解 sat → GitHub 数字 UID 必须等于站长；
+ *   ② 服务端用 env.NOTES_KEY 现场 PBKDF2-SHA256(iter) + AES-GCM 解开 notes.enc；
+ *   ③ 只把明文 HTML 回给浏览器，且 no-store / noindex / 不缓存。
+ * 结果：浏览器不再请求 notes.enc，也永远拿不到口令。即便有人抓到 notes.enc
+ * 或抓到这一次渲染结果，都无法离线解开历史与将来写入的正文。
+ */
+async function handleNotesRead(request, env, url) {
+  const origin = request.headers.get('Origin') || '';
+  const cors = {
+    'Access-Control-Allow-Origin': origin,
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+  };
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+  if (request.method !== 'POST') return json({ error: 'method-not-allowed' }, 405, cors);
+  // 只接受本站 Pages 域发起的请求（APP 端 file:// 不走这里）。
+  const originOk = origin === 'https://dujeongil-galaxy.github.io' || origin.endsWith('.github.io') || origin.indexOf('http://localhost') === 0 || origin.indexOf('http://127.0.0.1') === 0;
+  if (!originOk) return json({ error: 'origin-not-allowed' }, 403, cors);
+  if (!env.STAR_SESSION_SECRET) return json({ error: 'session-unavailable' }, 503, cors);
+  if (!env.NOTES_KEY) return json({ error: 'not-configured' }, 503, cors);
+
+  let token = '';
+  try { token = (await request.json()).sat || ''; } catch (e) { token = ''; }
+  if (!token) return json({ error: 'invalid-session' }, 401, cors);
+
+  const session = await openSession(token, env.STAR_SESSION_SECRET);
+  if (!session) return json({ error: 'invalid-session' }, 401, cors);
+  if (String(session.uid || '') !== OWNER_GITHUB_UID) return json({ error: 'not-owner' }, 403, cors);
+
+  // 密文容器仍放在 Pages 静态目录（公开可见无妨：钥匙只在 Worker secret 里）。
+  const encUrl = env.NOTES_ENC_URL || 'https://dujeongil-galaxy.github.io/shuangxiugou/notes.enc';
+  let payload = null;
+  try {
+    const r = await fetch(encUrl, { cf: { cacheTtl: 300, cacheEverything: true } });
+    if (!r.ok) return json({ error: 'payload-unavailable', status: r.status }, 502, cors);
+    payload = await r.json();
+  } catch (e) {
+    return json({ error: 'payload-unavailable' }, 502, cors);
+  }
+
+  let html = '';
+  try {
+    html = await decryptNotesPayload(payload, String(env.NOTES_KEY));
+  } catch (e) {
+    return json({ error: 'decrypt-failed' }, 500, cors);
+  }
+
+  return new Response(html, {
+    status: 200,
+    headers: {
+      ...cors,
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0, private',
+      'Pragma': 'no-cache',
+      'Referrer-Policy': 'no-referrer',
+      'X-Content-Type-Options': 'nosniff',
+      'X-Robots-Tag': 'noindex, nofollow, noarchive',
+    },
+  });
+}
+
+function notesB64ToU8(b64) {
+  const bin = atob(String(b64 || ''));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+// 与 notes.html 原前端 derive/decrypt 完全同参数：PBKDF2-SHA256(iter, 256bit) → AES-GCM(128 tag)
+async function decryptNotesPayload(payload, password) {
+  const iter = Number(payload && payload.iter) || 0;
+  if (!iter || !payload.salt || !payload.iv || !payload.data) throw new Error('payload-shape');
+  const base = await crypto.subtle.importKey(
+    'raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt: notesB64ToU8(payload.salt), iterations: iter, hash: 'SHA-256' },
+    base, 256
+  );
+  const keyObj = await crypto.subtle.importKey('raw', bits, 'AES-GCM', false, ['decrypt']);
+  const body = notesB64ToU8(payload.data);
+  const tag = payload.tag ? notesB64ToU8(payload.tag) : new Uint8Array(0);
+  const buf = new Uint8Array(body.length + tag.length);
+  buf.set(body, 0);
+  buf.set(tag, body.length);
+  const plain = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: notesB64ToU8(payload.iv), tagLength: 128 }, keyObj, buf
+  );
+  return new TextDecoder().decode(plain);
+}
+
+/* ==========================================================================
+   匿名讨论投稿（2026-12-17）
+   --------------------------------------------------------------------------
+   为什么要加这一段
+   首页讨论区的「发布交流」原先只把内容写进 React 本地 state：不发请求、
+   不落库、刷新即丢，按钮后来干脆被 discussion-to-404.js 改道到
+   discussion-closed.html。用户要的是「能真的收到稿」，所以补上这一层：
+
+     POST /api/discussion/submit  投稿（默认 pending，等站长审核）
+     GET  /api/discussion/list    取已审核通过的投稿（discussion-board.html 用）
+     POST /api/discussion/review  站长审核：approve / reject / delete
+
+   安全与成本
+   ① 存储复用已有的 KV 绑定 STAR_RECORD（key 前缀 disc:post:），不新增资源
+   ② 蜜罐字段 hp：真人看不见，机器人会填 → 命中即静默成功，不写库
+   ③ 必填/长度在服务端再校验一遍，前端校验只算体验
+   ④ 每 IP 每天 DISC_DAILY_MAX 条上限（KV 计数键，不依赖实例内存）
+   ⑤ 审核口令复用 env.NOTES_KEY（站长已持有），不新增 secret
+   ⑥ 投稿正文不记录 IP；IP 只出现在限流计数键里，不会回传给前端
+   ========================================================================== */
+const DISC_PREFIX = 'disc:post:';
+const DISC_RL_PREFIX = 'disc:rl:';
+const DISC_DAILY_MAX = 5;
+const DISC_TYPES = ['avoid_trap', 'recommend_wlb', 'ask_intel'];
+const DISC_TYPE_LABEL = { avoid_trap: '避雷曝光', recommend_wlb: '良心平替', ask_intel: '企业求扒' };
+const DISC_LIST_MAX = 60;
+
+// 去掉控制字符（保留 \n 与 \t）、压缩连续空行、按上限截断
+function discClean(v, max) {
+  if (typeof v !== 'string') return '';
+  return v
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '')
+    .replace(/\r\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+    .slice(0, max);
+}
+
+function discDayKey(now) {
+  return new Date(now).toISOString().slice(0, 10).replace(/-/g, '');
+}
+
+function discMeta(rec) {
+  // KV metadata 上限 1024 字节，这里只放列表页要用到的轻量字段
+  return { ts: rec.ts, status: rec.status, type: rec.type, brand: rec.brand, title: String(rec.title || '').slice(0, 40) };
+}
+async function handleDiscussionSubmit(request, env, corsHeaders, clientIp) {
+  const kv = env.STAR_RECORD;
+  if (!kv) return json({ ok: false, error: 'storage-unbound' }, 503, corsHeaders);
+
+  let raw;
+  try { raw = await request.json(); } catch (e) { return json({ ok: false, error: 'bad-json' }, 400, corsHeaders); }
+  if (!raw || typeof raw !== 'object') return json({ ok: false, error: 'bad-body' }, 400, corsHeaders);
+
+  // 蜜罐：正常用户看不到这个字段；填了就当机器人，直接回成功但不写库
+  if (discClean(raw.hp, 32)) return json({ ok: true, status: 'pending' }, 200, corsHeaders);
+
+  const type = DISC_TYPES.includes(raw.type) ? raw.type : 'avoid_trap';
+  const brand = discClean(raw.brand, 40);
+  const identity = discClean(raw.identity, 20) || '在职打工人';
+  const title = discClean(raw.title, 60);
+  const content = discClean(raw.content, 1200);
+  const proof = discClean(raw.proof, 80);
+
+  if (!brand) return json({ ok: false, error: 'brand-required' }, 400, corsHeaders);
+  if (title.length < 4) return json({ ok: false, error: 'title-too-short' }, 400, corsHeaders);
+  if (content.length < 10) return json({ ok: false, error: 'content-too-short' }, 400, corsHeaders);
+const now = Date.now();
+  const rlKey = DISC_RL_PREFIX + (clientIp || 'unknown') + ':' + discDayKey(now);
+  let used = 0;
+  try { used = parseInt((await kv.get(rlKey)) || '0', 10) || 0; } catch (e) { used = 0; }
+  if (used >= DISC_DAILY_MAX) {
+    console.log(JSON.stringify({ event: 'disc_rate_limited', ts: new Date(now).toISOString() }));
+    return json({ ok: false, error: 'daily-limit', limit: DISC_DAILY_MAX }, 429, corsHeaders);
+  }
+const id = now.toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+const record = {
+    v: 1, id, type, typeLabel: DISC_TYPE_LABEL[type],
+    brand, identity, title, content, proof,
+    ts: now, iso: new Date(now).toISOString(), status: 'pending',
+  };
+if (!(await discPersist(kv, rlKey, id, record, used))) {
+    return json({ ok: false, error: 'storage-failed' }, 500, corsHeaders);
+  }
+  console.log(JSON.stringify({ event: 'disc_submit', id, type, ts: now }));
+  return json({ ok: true, id, status: 'pending' }, 200, corsHeaders);
+}
+async function discPersist(kv, rlKey, id, record, used) {
+  try {
+    await kv.put(DISC_PREFIX + id, JSON.stringify(record), { });
+    await kv.put(rlKey, String(used + 1), { expirationTtl: 90000 });
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+async function handleDiscussionList(env, corsHeaders) {
+  const kv = env.STAR_RECORD;
+  if (!kv) return json({ ok: false, error: 'storage-unbound', posts: [] }, 503, corsHeaders);
+  const keys = [];
+  try {
+    let cursor;
+    do {
+      const page = await kv.list({ prefix: DISC_PREFIX, limit: 1000, cursor });
+      keys.push(...(page.keys || []));
+      cursor = page.list_complete ? undefined : page.cursor;
+    } while (cursor);
+  } catch (e) {
+    return json({ ok: false, error: 'list-failed', posts: [] }, 500, corsHeaders);
+  }
+const names = keys.map((k) => k.name).sort().reverse().slice(0, DISC_LIST_MAX * 2);
+  const recs = await Promise.all(names.map(async (name) => {
+    try {
+      const r = JSON.parse(await kv.get(name));
+      return r && r.status === 'approved' ? r : null;
+    } catch (e) {
+      return null;
+    }
+  }));
+const posts = recs.filter(Boolean)
+    .sort((a, b) => b.ts - a.ts)
+    .slice(0, DISC_LIST_MAX)
+    .map((r) => ({
+      id: r.id, type: r.type, typeLabel: r.typeLabel, brand: r.brand,
+      identity: r.identity, title: r.title, content: r.content, proof: r.proof,
+      ts: r.ts, date: String(r.iso || '').slice(0, 10),
+    }));
+  return json({ ok: true, total: posts.length, posts }, 200, corsHeaders);
+}
+async function handleDiscussionReview(request, env, corsHeaders) {
+  const kv = env.STAR_RECORD;
+  const pass = env.NOTES_KEY;
+  if (!kv || !pass) return json({ ok: false, error: 'not-configured' }, 503, corsHeaders);
+  let body;
+  try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'bad-json' }, 400, corsHeaders); }
+  if (!body || discClean(body.key, 200) !== pass) {
+    return json({ ok: false, error: 'forbidden' }, 403, corsHeaders);
+  }
+const op = body.op === 'reject' ? 'reject' : (body.op === 'delete' ? 'delete' : 'approve');
+  const ids = Array.isArray(body.ids)
+    ? body.ids.filter((x) => typeof x === 'string' && /^[a-z0-9-]{4,40}$/.test(x)).slice(0, 50)
+    : [];
+  if (!ids.length) return json({ ok: false, error: 'ids-required' }, 400, corsHeaders);
+let done = 0;
+  for (const id of ids) {
+    const k = DISC_PREFIX + id;
+    try {
+      if (op === 'delete') { await kv.delete(k); done++; continue; }
+      const r = JSON.parse(await kv.get(k));
+      if (!r) continue;
+      r.status = op === 'approve' ? 'approved' : 'rejected';
+      r.reviewedAt = Date.now();
+      await kv.put(k, JSON.stringify(r), {});
+      done++;
+    } catch (e) { console.log(JSON.stringify({ event: 'disc_review_fail', id })); }
+  }
+  return json({ ok: true, op, done }, 200, corsHeaders);
 }

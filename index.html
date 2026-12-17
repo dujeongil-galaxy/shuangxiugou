@@ -10966,7 +10966,7 @@
   <script defer src="./header-logo-patch.js?v=1"></script>
   <!-- 讨论广场「发布交流」改为跳转到专属说明页（该表单原为写入本地 state，刷新即丢；功能暂未开放）。
        注意不是 404.html —— 那个是全站兜底，给输错网址的人看的，用错文案等于误导。 -->
-  <script defer src="./discussion-to-404.js?v=2"></script>
+  <script defer src="./discussion-to-404.js?v=4"></script>
   <!-- 良配 · 限时推广广告位：2026-12-03 喜茶 20 元红包活动下线，挂载注释保留。
        小程序 scheme 分环境、口令复制弹窗、底部占位变量发布等代码原样留在
        liangpei-ad.js 里，新活动来了取消本注释 + 改 CONFIG + bump 缓存号即可。 -->
@@ -11106,7 +11106,7 @@
        二次调整 + 加载动画都在模糊下完成，撤遮罩时已是最终态。
        搜索清空那一支只在边沿触发（打字不闪），品类卡切换按站长要求暂不接入。
        必须在 stat-filter.js 之后加载（与口径修正同批卡片，且只做 DOM 层补丁，不碰压缩产物）。 -->
-  <script defer src="./filter-flash.js?v=7"></script>
+  <script defer src="./filter-flash.js?v=8"></script>
   <!-- 白屏崩溃兜底（2026-11-08 站长报「删掉搜索词后整站白屏，怕用户误退出」）：
        filter-flash.js 的整屏磨砂层原先接近纯白，容易被当成卡死；现遮罩内已加
        转圈 + 「加载中…」的明确加载态。本脚本是最后一道防线：盯住 #root，
@@ -11137,7 +11137,7 @@
        撤掉 2026-11-09 起的「菜单▼」折叠，Star on GitHub / 赞助 / Login /
        提交数据在 ≤640px 由 mobile-fixes.css 换行铺满、一枚不藏；本脚本只做
        「不许隐藏」兜底与旧菜单残留清理，下半段 GitHub 登录逻辑原样保留。 -->
-  <script defer src="./header-menu-patch.js?v=25"></script>
+  <script defer src="./header-menu-patch.js?v=26"></script>
   <!-- 悬浮层统一容器（2026-11-12 §36q，§36s 改为全部撑开）：必须排在所有
        悬浮脚本之后，defer 保证 DOMContentLoaded 监听器在它们的 build() 之后
        执行。只在 ≤640px 收编按钮；桌面端完全不启用，六枚原位。 -->
@@ -11319,5 +11319,5 @@
 
 
 
-<span id="site-version" hidden><span class="notice-ver">当前版本号 1df8208</span></span>
+<span id="site-version" hidden><span class="notice-ver">当前版本号 72210a4</span></span>
 

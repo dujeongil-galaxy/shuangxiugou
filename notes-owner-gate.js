@@ -8,10 +8,14 @@
  *   本站是静态站，localStorage 里的登录快照（sxg_github_logged_in / username）
  *   改一下就能伪造；真正可信的判据是首页 OAuth 回调签发的加密会话令牌 sat
  *   （sxg_star_session）。本脚本把 sat 发给 Worker /api/verify-owner，
- *   服务端解密后比对白名单 UID，回 { owner, username, uid } 结论；确认本人时
- *   额外回带解密口令 key（Worker secret NOTES_KEY，仓库纪律禁止入库）。前端
- *   把 key 只存内存、绝不写 localStorage，notes.html 解开正文后立即用不到。
- *   令牌缺失 / 无效 / 过期 / 不是本人 → owner=false 且不带 key。
+ *   服务端解密后比对白名单 UID，回 { owner, username, uid } 结论。确认本人时
+ *   也不回带任何口令（2026-12-17 起 NOTES_KEY 只在 Worker 里用，永不下发浏览器）。
+ *   令牌缺失 / 无效 / 过期 / 不是本人 → owner=false。
+ *
+ * 正文怎么拿（2026-12-17 站长加固）：只有 read() 一条路 ——
+ *   POST /api/notes/read { sat }，Worker 内部确认站长 UID 后用 NOTES_KEY
+ *   解 PBKDF2 + AES-GCM，只把明文 HTML 回给本站（no-store，不落缓存）。
+ *   浏览器侧既没有钥匙，也不再请求 notes.enc，抓包拿不到可离线解密的东西。
  *
  * 防「点了没反应」（2026-12-14 故障复盘）：
  *   Worker 偶发不可达时，fetch 若一直挂起，提交处理器会永久 await，按钮看起来
@@ -30,23 +34,40 @@
  * 探活只用于「进站已有旧令牌」的预览判断（2.5 秒），绝不插在登录点击之前；
  *   点击登录必须即时开新标签页，网络通不通让新标签页自己呈现。
  *
- * 流程（纯前端编排；确认本人后 notes.html 用 key 自动解密，不再有密码框）：
- *   1. 页面加载：读 localStorage 里的 sat，有就向 Worker 复核当前登录身份；
+ * 流程（纯前端编排；确认本人后 notes.html 通过 gate.read() 取服务端解好的正文）：
+ *   1. 进页面：只读本标签页 sessionStorage 的 sat（同标签页刷新才免重复）；新标签页 /
+ *      关掉再进都没有历史 sat → 必须点登录按钮走一次 OAuth（取消自动登录）；
  *   2. 未登录 / 不是本人 / 复核中 → 登录按钮始终可见，点它在新标签页授权；
- *   3. 已是本人 → 该栏显示「已确认站长本人」，key 留在内存供 notes.html 自动解锁。
+ *   3. 回调页把 sat 经 postMessage 带回，本页写进自己 sessionStorage 再复核；
+ *      已是本人 → 该栏显示「已确认站长本人」，正文由 read() 向服务端要来。
+ *      关标签页 → sessionStorage 即失效，下次进页重新登录。与 labor-ai 各自独立。
  *
  * 与 notes-mobile-guard.js 的关系：
  *   移动端/APP 门禁继续由它负责；本脚本只在 PC 网页解锁面板里加 GitHub 因子，
  *   不拦截、不重定向本页，不影响 APP 内置版与 owner 隐藏入口的既有放行路径。
  *
- * 暴露：window.SXGNotesOwnerGate = { getState, isBusy, check, loginUrl, getKey }
+ * 2026-12-17 站长加固（前端不再有「解密能力」这件事）：
+ *   上一版仍是「先确认、再在前端解密」，本质没变：Worker 把 NOTES_KEY 明文
+ *   下发给浏览器，key 一旦进 JS 内存，就存在被读走 → 配合公网 notes.enc
+ *   永久离线解开的窗口（登录后那几秒正是抓包/注入的黄金窗口）。
+ *   现在彻底断掉这条路：
+ *   ① 本脚本不再持有、也不请求任何口令；/api/verify-owner 不再返回 key；
+ *   ② 取正文唯一入口是 read()：把本标签页 sat 发给 Worker /api/notes/read，
+ *      Worker 解 sat → UID 必须等于站长 UID → 自己用 NOTES_KEY 做
+ *      PBKDF2 + AES-GCM 解密 → 只回明文 HTML（no-store）；
+ *   ③ 任何一步不过（无 sat / sat 过期 / 非本人 / 服务未升级 / 网络错）就直接
+ *      reject，浏览器拿不到一个字节正文，也拿不到任何能解密 notes.enc 的东西；
+ *   ④ epoch 代际号仍然生效：离开页面/换账号后回来的旧响应一律作废；
+ *   ⑤ 前端不再派发 sxg-notes-owner-ready 之类「可以开始解密」的信号。
+ *
+ * 暴露：window.SXGNotesOwnerGate = { getState, isBusy, check, loginUrl, read, wipe }
  */
 (function () {
   'use strict';
 
   var WORKER = 'https://shuangxiugou-ai-worker.ovpj01-hk.workers.dev';
-  var SESSION_KEY = 'sxg_star_session';      // 与首页回调 / labor-ai 页一致
-  var LOGIN_MARKER = 'sxg_notes_login_inflight'; // 本页发起的新标签页授权标记
+  var SESSION_KEY = 'sxg_notes_session';     // 会话级：只存本标签页 sessionStorage，关标签页即失效；与 AI 页独立
+  var LOGIN_MARKER = 'sxg_notes_login_inflight'; // 本页发起的新标签页授权标记（一次性信号，回调后即删，非登录态）
   var SITE_ORIGIN = 'https://dujeongil-galaxy.github.io';
   var OWNER_LOGIN = 'dujeongil-galaxy';
   var VERIFY_TIMEOUT_MS = 8000;             // 单次身份复核超时，避免永久挂起
@@ -57,17 +78,27 @@
     status: 'checking',
     username: '',
     uid: '',
-    owner: false,
-    // 解密口令：仅确认本人时由 Worker 随结论下发，只存内存，绝不写 localStorage。
-    key: ''
+    // 2026-12-17：state 里不再有任何口令字段 —— 前端根本没有可解密的钥匙。
+    owner: false
   };
 
   // 进行中的复核请求 Promise：focus / visibilitychange / 提交处理器复用同一份，
   // 不并发打多个 Worker 请求，也不会出现一个挂起把后续状态覆盖掉。
   var inflight = null;
 
+  // 代际 / 触发戳（2026-12-16 站长加固：必须先检测到是站长，才开始解密）：
+  //   epoch —— wipe() 或换 sat 时 ++，上一代还没回来的 verify 响应一律作废，
+  //            绝不让「已经作废的会话」把 owner 结论又写回面板。
+  //   stamp —— 每一次「回到本页」的外部信号（focus / visibilitychange /
+  //            storage / message）都 ++，同时清掉内存里的解密口令。这样
+  //            「上一轮留下的身份结论」不能拿去当取正文的依据：取正文必须现场问服务端。
+  var epoch = 0;
+  var stamp = 0;
+
   function readSession() {
-    try { return localStorage.getItem(SESSION_KEY) || ''; } catch (e) { return ''; }
+    // 会话级登录态（2026-12-16 站长指令）：只读本标签页 sessionStorage，
+    // 不读 localStorage 历史 sat —— 关标签页即失效，进新标签页必须重新登录一次。
+    try { return sessionStorage.getItem(SESSION_KEY) || ''; } catch (e) { return ''; }
   }
 
   function loginUrl() {
@@ -129,14 +160,97 @@
       state.username = d.username || '';
       state.uid = d.uid || '';
       // 解密口令只在内存里供 notes.html 用一次；绝不写 localStorage / sessionStorage。
-      state.key = d.key || '';
     } else {
       state.status = 'not-owner';
       state.owner = false;
       state.username = (d && d.username) || '';
       state.uid = (d && d.uid) || '';
-      state.key = '';
     }
+  }
+
+  // 作废当前授权（2026-12-16 站长加固）：任何「回到本页」的外部信号都说明
+  // 会话可能已经变了（换了 GitHub 账号、sat 过期或被撤销），此时必须把内存里的
+  // 解密口令立刻清掉、并把触发戳推进一代，让「上一轮确认过的结论」失效。
+ // 效果：身份结论永远不能用旧的回放，取正文必须现场由服务端确认是站长本人才放行。
+  function invalidate() {
+    stamp += 1;
+    try { render(); } catch (e) {}
+  }
+
+  // 授权失败的错误码（notes.html 据此给准确文案，不猜）
+  function authError(code) {
+    var e = new Error(code);
+    e.code = code;
+    return e;
+  }
+
+  /* 取正文（2026-12-17 站长加固：唯一入口，前端不再拥有解密能力）
+   * ============================================================
+   * 旧实现的死结：NOTES_KEY 明文下发到浏览器，key 一进 JS 内存，
+   * 「先确认再解密」只是把窗口从永久缩到几秒 —— 抓包/注入读到一次响应体，
+   * 配上公网 notes.enc 就能永久离线解开全部随笔。
+   *
+   * 现在前端彻底不碰钥匙、也不请求 notes.enc：
+   *   read() → POST /api/notes/read（带本标签页 sat）
+   *   Worker 内部：解 sat → UID 必须是站长 → 服务端 PBKDF2+AES-GCM 解密
+   *                → 只回明文 HTML（no-store）。
+   * 任何一步不过就 reject，一个字节正文都不会返回；浏览器侧无法自行解密任何东西。
+   */
+  function read() {
+    var sat = readSession();
+    if (!sat) { return Promise.reject(authError('no-session')); }
+    var reqEpoch = epoch;
+    var controller = new AbortController();
+    var timer = setTimeout(function () { controller.abort(); }, VERIFY_TIMEOUT_MS * 3);
+    return fetch(WORKER + '/api/notes/read', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sat: sat }),
+      signal: controller.signal,
+      credentials: 'omit',
+      cache: 'no-store'
+    }).then(function (res) {
+      clearTimeout(timer);
+      return res.text().then(function (text) {
+        if (reqEpoch !== epoch || readSession() !== sat) { throw authError('session-changed'); }
+        var ct = res.headers.get('Content-Type') || '';
+        if (res.ok && ct.indexOf('text/html') === 0) {
+          if (!state.owner) { settle({ owner: true, username: state.username, uid: state.uid }); }
+          try { render(); } catch (e) {}
+          return text;
+        }
+        var code = 'network';
+        try { code = JSON.parse(text).error || 'network'; } catch (e) {}
+        if (code === 'not-owner' || code === 'invalid-session') {
+          settle({ owner: false, username: state.username, uid: state.uid });
+          try { render(); } catch (e) {}
+          if (code === 'invalid-session') { throw authError('no-session'); }
+        }
+        throw authError(code);
+      });
+    }).catch(function (e) {
+      clearTimeout(timer);
+      if (e && e.code) { throw e; }
+      throw authError('network');
+    });
+  }
+
+  // 一次性会话（2026-12-16 站长指令）：sat 只覆盖「本次进入页面的一次授权链路」，
+  // 解密完成或页面一离开就销毁。离开页面（哪怕标签页没关、只是跳回首页）再进来，
+  // 必须重新走 GitHub 登录，不再用旧 sat 自动解密。
+  // 刻意不动 LOGIN_MARKER：「新标签页授权 → postMessage 回传 sat」这条路径还要用它。
+  function wipe() {
+    try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+    clearProbe();
+    inflight = null;
+    // 代际推进：本次会话已销毁，上一代（以及正在飞的那一个）verify 响应一律作废。
+    epoch += 1;
+    stamp += 1;
+    state.status = 'no-session';
+    state.owner = false;
+    state.username = '';
+    state.uid = '';
+    try { render(); } catch (e) {}
   }
 
   async function check() {
@@ -144,7 +258,6 @@
     if (!sat) {
       state.status = 'no-session';
       state.owner = false;
-      state.key = '';
       render();
       return state;
     }
@@ -153,7 +266,6 @@
     if (probeCache.ok === false && Date.now() - probeCache.at < 60000) {
       state.status = 'unreachable';
       state.owner = false;
-      state.key = '';
       render();
       return state;
     }
@@ -163,14 +275,21 @@
     }
     state.status = 'checking';
     render();
+    // 记下发起请求那一刻的代际与 sat：响应回来时若两者有变化，说明这份结论已过期，
+    // 不能写回 state、更不能拿它去解密（否则就是「解密抢在认证结果之前」）。
+    var reqEpoch = epoch;
+    var reqStamp = stamp;
     inflight = verify(sat).then(function (d) {
+      if (reqEpoch !== epoch || readSession() !== sat) { return; }
       settle(d);
     }).catch(function () {
+      if (reqEpoch !== epoch || readSession() !== sat) { return; }
       state.status = 'error';
       state.owner = false;
-      state.key = '';
     }).finally(function () {
       inflight = null;
+      // 上一代的响应不许影响本代面板（例如已经离开页面 / 换了账号）。
+      if (reqEpoch !== epoch) { return; }
       // 关键（2026-12-16）：settle()/catch() 只改 state，原先不重绘，
       // 面板永远停在「正在复核身份…」，非本人的错误文案根本显示不出来。
       // 复核一落定就重绘，未登录→请登录、非本人→明确报错才会真正上屏。
@@ -234,6 +353,8 @@
     // 2026-12-16：未登录态文案统一「请登录」，不再写「正在复核身份…」吓人；
     // 已登录但非本人明确报「不是站长本人」，不再含糊成「未确认」。
     if (s === 'owner') {
+      // 服务端已确认站长本人（2026-12-17：正文由服务端解密后下发，前端不留任何口令，
+      // 因此这里不再是「确认了但key被作废」的中间态）。
       els.status.textContent = '✅ 已确认站长本人（' + (state.username || OWNER_LOGIN) + '）';
       els.status.className = 'gh-gate__status is-owner';
       els.login.hidden = true;
@@ -289,7 +410,6 @@
         if (!ok) {
           state.status = 'unreachable';
           state.owner = false;
-          state.key = '';
           render();
           return;
         }
@@ -298,17 +418,29 @@
     }
     // 三条回到本页的信号通道：新标签页关掉后的 focus、同时开着的 visibility、
     // 以及同源 localStorage 变化（回调页写 sat / 清标记的瞬间）。任一触发都复核。
-    window.addEventListener('focus', function () { check(); });
+    // 2026-12-16 站长加固：触发时先 invalidate() —— 作废内存里的解密口令并推进
+    // 触发戳，保证「回到本页之前那一轮的确认结论」不能直接拿去解密；解密必须
+    // 等这一轮服务端确认回来（见 authorize()）。
+    window.addEventListener('focus', function () { invalidate(); check(); });
     document.addEventListener('visibilitychange', function () {
-      if (!document.hidden) check();
+      if (!document.hidden) { invalidate(); check(); }
     });
     window.addEventListener('storage', function (e) {
-      if (!e || e.key === SESSION_KEY || e.key === LOGIN_MARKER) check();
+      if (!e || e.key === SESSION_KEY || e.key === LOGIN_MARKER) { invalidate(); check(); }
     });
     window.addEventListener('message', function (e) {
       if (e.origin !== SITE_ORIGIN) return;
-      if (e.data && e.data.type === 'sxg-notes-login-done') check();
+      if (!e.data || e.data.type !== 'sxg-notes-login-done') return;
+      // 会话级登录态（2026-12-16）：回调页在另一个标签页，无法直接写本页 sessionStorage，
+      // 只能把 sat 随 postMessage 带回，由本页写入自己的 sessionStorage 再复核。sat 只存内存会话，
+      // 关标签页即消失；不写 localStorage，避免"记住登录状态"。
+      if (e.data.sat) { try { sessionStorage.setItem(SESSION_KEY, e.data.sat); } catch (err) {} }
+      invalidate();
+      check();
     });
+ // 离开即失效（2026-12-16 站长指令）：跳转 / 关闭标签页 / 进 bfcache 一律销毁 sat。
+    // 新标签页授权不会触发本页 pagehide，所以不影响「授权完回到本页」这条路径。
+    window.addEventListener('pagehide', function () { wipe(); });
   }
 
   if (document.readyState === 'loading') {
@@ -318,11 +450,22 @@
   }
 
   window.SXGNotesOwnerGate = {
-    getState: function () { return state; },
+    // 只给快照：外部脚本改这个对象改不到内部 state，更不能靠改 owner 骗过解密。
+    getState: function () {
+      return {
+        status: state.status,
+        username: state.username,
+        uid: state.uid,
+        owner: state.owner === true,
+      };
+    },
     isBusy: function () { return !!inflight; },
     check: check,
     loginUrl: loginUrl,
-    // 解密口令只在内存：确认本人时由 Worker 下发，未确认/网络错一律空串。
-    getKey: function () { return state.owner ? (state.key || '') : ''; }
+    // ★ 取正文唯一入口（2026-12-17 站长加固）：把 sat 发给 Worker，
+    // 服务端确认站长本人后自己解密、只回明文 HTML；前端拿不到任何密钥。
+    read: read,
+    // 一次性会话销毁：notes.html 写入正文后、页面离开时都会调，清 sat。
+    wipe: wipe
   };
 })();

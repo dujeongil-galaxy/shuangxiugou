@@ -40,8 +40,8 @@
   'use strict';
 
   var WORKER = 'https://shuangxiugou-ai-worker.ovpj01-hk.workers.dev';
-  var SESSION_KEY = 'sxg_star_session';          // OAuth 回调写入的加密令牌，唯一凭据
-  var LOGIN_MARKER = 'sxg_notes_login_inflight';  // 与 notes / 回调页共用
+  var SESSION_KEY = 'sxg_ai_session';            // 会话级令牌：只存本标签页 sessionStorage，关标签页即失效
+  var LOGIN_MARKER = 'sxg_ai_login_inflight';     // AI 页独立授权标记（与 notes 分开，各自登录一次）
   var SITE_ORIGIN = 'https://dujeongil-galaxy.github.io';
   var VERIFY_TIMEOUT_MS = 8000;
   var PROBE_TIMEOUT_MS = 2500;
@@ -60,7 +60,9 @@
   var probeCache = { at: 0, ok: null };
 
   function readSession() {
-    try { return localStorage.getItem(SESSION_KEY) || ''; } catch (e) { return ''; }
+    // 会话级登录态（2026-12-16 站长指令）：只读本标签页 sessionStorage，
+    // 取消自动登录——不再读 localStorage 历史 sat，进新标签页必须重新登录一次。
+    try { return sessionStorage.getItem(SESSION_KEY) || ''; } catch (e) { return ''; }
   }
 
   function loginUrl() {
@@ -207,7 +209,12 @@
     }
     window.addEventListener('message', function (e) {
       if (e && e.origin === SITE_ORIGIN && e.data
-          && (e.data.type === 'sxg-login-done' || e.data.type === 'sxg-notes-login-done')) check();
+          && (e.data.type === 'sxg-login-done' || e.data.type === 'sxg-ai-login-done')) {
+        // 会话级登录态（2026-12-16）：回调页带 sat 回来，写入本页 sessionStorage 再复核。
+        // sat 只存内存会话，关标签页即消失，不写 localStorage。
+        if (e.data.sat) { try { sessionStorage.setItem(SESSION_KEY, e.data.sat); } catch (err) {} }
+        check();
+      }
     });
     window.addEventListener('storage', function (e) {
       if (!e || !e.key) return;

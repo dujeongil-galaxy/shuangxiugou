@@ -242,7 +242,7 @@
 <script src="./notes-mobile-guard.js?v=5"></script>
 <!-- 站长本人 GitHub 身份门禁（2026-12-14）：只认站长本人 UID。
      2026-12-15：登录改「点按钮 → 新标签页授权」(v5)；同日去掉密码框改登录即自动解锁(v6)。 -->
-<script src="./notes-owner-gate.js?v=7"></script>
+<script src="./notes-owner-gate.js?v=12"></script>
 </head>
 <body>
 <div class="box">
@@ -280,122 +280,105 @@
 <script src="./top-button.js?v=4" data-bottom="28"></script>
 
 <script>
-  // 正文是密文；解密口令由 Worker 在确认站长本人时下发，只在内存里用一次，
-  // 不进 URL、不进 localStorage、不写回任何地方。
-  //
-  // 2026-12-15 站长指令：删掉密码框，登录确认本人后自动解锁、直接读全文。
-  // 身份结论由 Worker /api/verify-owner 复核 sat 给出（前端改不出 owner=true）；
-  // 不是本人 / 未登录 / 网络异常只报错，绝不fetch密文、绝不尝试解密。
+  // 正文不再由浏览器解密：2026-12-17 起密文只在 Worker 里解，前端拿不到钥匙。
+  // 唯一取正文入口是 gate.read() → POST /api/notes/read，Worker 复核 sat 的
+  // 站长 UID 后自己解 PBKDF2 + AES-GCM，只回明文 HTML（no-store）。
+  // 不是本人 / 未登录 / 令牌失效 / 网络异常 → 直接报错，正文一个字节都不下发。
   (function () {
     // 站长 2026-11-10：进来默认从顶部开始，禁止浏览器滚动恢复把人带到文章中部
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     window.scrollTo(0, 0);
-    // 随笔密文容器外移到 notes.enc（原内联 1.23MB 拖慢整页）；确认本人后才按需取。
-    var PAYLOAD = null;
-    var KDF_ITER = 0;
-    var unlocking = false;   // 防重入：解密只跑一次
+// 2026-12-17 站长加固：这里不再有 notes.enc 请求、不再有 PBKDF2、不再有 AES-GCM。
+    // 密文只在 Worker 里解，浏览器拿到的就是服务端解好的明文 HTML。
+    // 抓包者能看到的只有「一次需要站长 sat 才能通过的请求」，拿不到钥匙、
+    // 也拿不到可离线解密的材料（notes.enc 公开也解不开）。
 
-    async function loadPayload() {
-      if (PAYLOAD) return PAYLOAD;
-      var res = await fetch('./notes.enc');
-      if (!res.ok) throw new Error('密文容器 HTTP ' + res.status);
-      PAYLOAD = await res.json();
-      KDF_ITER = PAYLOAD.iter;
-      return PAYLOAD;
+// 授权失败 → 给准确文案；任何一种失败都意味着「没有开始解密」，不猜口令。
+function authErrText(code, st) {
+      if (code === 'not-owner') {
+        return '当前 GitHub 账号不是站长本人，本站随笔仅站长本人可读；服务端未放行正文。请点上方按钮换本人账号登录。';
+      }
+      if (code === 'no-session' || code === 'invalid-session') {
+        return '本页没有有效登录态（未登录 / 已离开过页面 / 令牌过期），服务端未放行正文。请先点上方按钮用站长本人 GitHub 账号登录。';
+      }
+      if (code === 'not-configured') {
+        return '服务端未配置解密能力（NOTES_KEY），请求被拒绝，正文未下发；请联系站长检查 WORKER 配置。';
+      }
+      if (code === 'payload-unavailable' || code === 'decrypt-failed') {
+        return '服务端读取或解密正文失败，正文未下发；请稍后重试。';
+      }
+      if (code === 'session-changed') {
+        return '确认身份的过程中登录态已失效（换号或离开了页面），请求已作废；请重新登录后再试。';
+      }
+      if (code === 'network' || (st && (st.status === 'error' || st.status === 'unreachable'))) {
+        return '登录服务连不上（网络不可达），身份未确认，没有任何正文被下发；请先开启代理 / 换个网络后重试。';
+      }
+      return '身份未确认，服务端未放行正文；请重试登录。';
     }
 
+// ── 解锁正文（2026-12-17 站长加固：先等服务端确认，再要正文）──────────
+    // 顺序在代码层面就被钉死，不存在「先解密、后确认再拦截」的中间态：
+    //   ① 调 gate.read() → 脚本把本标签页 sat POST 给 Worker /api/notes/read；
+    //   ② Worker 解 sat → UID 必须等于站长 UID → 在服务端用 NOTES_KEY 做
+    //      PBKDF2 + AES-GCM 解密 → 只回明文 HTML；任何一步不过直接 reject；
+    //   ③ 只有拿到这坨 HTML（等价于「服务端已经确认过身份」）才 document.write。
+    // 浏览器端没有钥匙、没有密文、没有 KDF 代码：抓包看到的那几秒里也不存在
+    // 任何可离线解密的材料，所以「登录成功后几秒能抓出正文」这条路被物理拆掉。
+    var unlocking = false;
     var err = document.getElementById('err');
 
-    function b64ToBytes(b64) {
-      var bin = atob(b64);
-      var out = new Uint8Array(bin.length);
-      for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-      return out;
-    }
-
-    async function derive(password, salt) {
-      // WebCrypto 的 PBKDF2 有迭代次数上限，用它推导 SHA-256
-      var base = await crypto.subtle.importKey(
-        'raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']
-      );
-      var bits = await crypto.subtle.deriveBits(
-        { name: 'PBKDF2', salt: salt, iterations: KDF_ITER, hash: 'SHA-256' },
-        base, 256
-      );
-      return crypto.subtle.importKey('raw', bits, 'AES-GCM', false, ['decrypt']);
-    }
-
-    function netErr(st) {
-      return st.status === 'error' || st.status === 'unreachable'
-        ? '登录服务连不上（网络不可达）：请先开启代理 / 换个网络，再点登录按钮重试。'
-        : '当前 GitHub 账号不是站长本人，本站随笔仅站长本人可读；请点上方按钮换本人账号登录。';
-    }
-
-    // 确认本人 → 拿内存里的 key → 自动解密进正文。非本人 / 未完成校验一律不动密文。
     async function tryUnlock() {
       if (unlocking) return;
       var gate = window.SXGNotesOwnerGate;
-      if (!gate) { err.textContent = '身份校验组件未加载，请刷新后重试。'; return; }
-
-      var st = gate.getState();
-      // 复核中 / 未登录：交给门禁面板展示，不在这里报「身份不对」吓人。
-      if (st.status === 'checking' || st.status === 'no-session') return;
-      if (!st.owner) { err.textContent = netErr(st); return; }
-
-      var key = gate.getKey();
-      if (!key) {
-        // 本人但没拿到 key：密钥未配置 / 下发失败，明确报错，绝不猜密码。
-        err.textContent = '身份已确认，但服务端未返回解密密钥，请联系站长检查 WORKER 的 NOTES_KEY 配置。';
+      if (!gate || typeof gate.read !== 'function' || typeof gate.getState !== 'function') {
+        if (err) { err.hidden = false; err.textContent = '门禁脚本版本过旧（需 v12 及以上），请按 Ctrl+F5 强制刷新后重试。'; }
         return;
       }
+      var st = gate.getState();
+      if (!st) return;
+      // 复核中 / 无会话：连一个请求都不发，等下一次触发再说。
+      if (st.status === 'checking' || st.status === 'no-session') return;
 
       unlocking = true;
       try {
-        // 只有确认本人且拿到 key 才拉密文容器（首屏不下载 1.23MB）。
-        await loadPayload();
-        var keyObj = await derive(key, b64ToBytes(PAYLOAD.salt));
-        // ⚠️ data 和 tag 必须**分别解码再拼接**（两段各自 '=' 填充会让字节错位）。
-        var body = b64ToBytes(PAYLOAD.data);
-        var tag = b64ToBytes(PAYLOAD.tag);
-        var buf = new Uint8Array(body.length + tag.length);
-        buf.set(body, 0);
-        buf.set(tag, body.length);
-
-        var plain = await crypto.subtle.decrypt(
-          { name: 'AES-GCM', iv: b64ToBytes(PAYLOAD.iv), tagLength: 128 },
-          keyObj,
-          buf
-        );
-        // 认证通过（GCM 自带完整性校验，key 错会抛错）。直接换页进全文，不停中间页。
-        var decrypted = new TextDecoder().decode(plain);
+        // 这一行是唯一能拿到正文的地方：身份没通过就 reject，正文一个字节都没有。
+        var html = await gate.read();
+        if (typeof html !== 'string' || !html) throw { code: 'payload-unavailable' };
         document.open();
-        document.write(decrypted);
+        document.write(html);
         document.close();
-      } catch (err2) {
-        err.textContent = !PAYLOAD
-          ? '密文容器加载失败，请检查网络后重试。'
-          : '解密失败：' + (err2 && err2.message ? err2.message : '密钥无效');
-      } finally {
+        try { gate.wipe(); } catch (e2) {}
+      } catch (e) {
         unlocking = false;
+        var code = e && e.code;
+        if (code === 'session-changed' || code === 'no-session') return;
+        if (err) { err.hidden = false; err.textContent = authErrText(code, st); }
       }
     }
 
-    // 门禁脚本加载可能晚于本段：DOMContentLoaded 后先主动查一次，
-    // 再挂 storage / focus / message 监听，覆盖「新标签页授权完回来」这条路径。
+    // bfcache（浏览器后退键）恢复的页面可能还留着上次的明文：强制重载，
+    // 重载后无 sat，只能重新登录，杜绝"退回来直接明文"。
     function boot() {
       var gate = window.SXGNotesOwnerGate;
       if (!gate) { err.textContent = '身份校验组件未加载，请刷新后重试。'; return; }
       tryUnlock();
+      // 这几个信号只是「情况可能有变化，再试一次」的提示，不是取正文的凭据：
+      // 每次重试都会重新走 read()，正文永远要服务端现场确认过才会给。
       window.addEventListener('focus', tryUnlock);
       document.addEventListener('visibilitychange', function () {
         if (!document.hidden) tryUnlock();
       });
       window.addEventListener('storage', function (e) {
-        if (!e || e.key === 'sxg_star_session' || e.key === 'sxg_notes_login_inflight') tryUnlock();
+        if (!e || e.key === 'sxg_notes_session' || e.key === 'sxg_notes_login_inflight') tryUnlock();
       });
       window.addEventListener('message', function (e) {
         if (e.origin === 'https://dujeongil-galaxy.github.io'
           && e.data && e.data.type === 'sxg-notes-login-done') tryUnlock();
+      });
+      // bfcache（浏览器后退键）恢复的页面可能还留着上次的明文：强制重载，
+      // 重载后无 sat，只能重新登录，杜绝"退回来直接明文"。
+      window.addEventListener('pageshow', function (e) {
+        if (e.persisted) window.location.reload();
       });
     }
     if (document.readyState === 'loading') {

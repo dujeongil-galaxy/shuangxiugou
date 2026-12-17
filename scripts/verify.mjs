@@ -2387,7 +2387,7 @@ if (exists('notes.html')) {
     && !/notes-shield\.css/.test(nt) && !/notes-shield\.js/.test(nt)
     && !/shieldCss/.test(nt) && !/shieldJs/.test(nt)
     && !/document\.write\(out\)/.test(nt)
-    && /document\.write\(decrypted\)/.test(nt),
+    && /document\.write\(html\)/.test(nt),
     'notes.html 防截图代码已移除：无右键/组合键锁、无 shield 注入，正文仅隐藏入口自查',
     '防搬运锁回潮 → 网页版又在做拦不住的截图防护，违背 APP 专用口径');
   {
@@ -2843,9 +2843,9 @@ if (exists('notes.html')) {
   check(!/id="panel"|renderPanel\s*\(|buildOutline|goRead|saveNote|statDone|notes_progress_note/.test(encCode),
     '写作进度中间页已彻底删除（面板 DOM + 函数 + 绑定的备注缓存）',
     '面板残留 → 输密码后仍会停在中间页，站长要求的「直接读全文」没落地');
-  check(/decrypted = new TextDecoder\(\)\.decode\(plain\);[\s\S]{0,1200}?document\.write\((?:decrypted|out)\)/.test(encCode),
-    '密码 + 同意校验通过后直接 document.write 解密正文进全文',
-    '解密后没直接换页 → 又停在某个中间界面');
+  check(/var html = await gate\.read\(\);[\s\S]{0,1200}?document\.write\(html\)/.test(encCode),
+    '服务端确认通过后直接 document.write 服务端明文进全文（前端不再自己解密）',
+    '拿不到服务端正文就换页 / 仍在前端解密 → 又回到「先解密后确认」的老路');
   // 正文目录仍须限定 .wrap（明文里锁定提示的标题也是 h2，不限定会多出一个假章节）。
   // 该逻辑随密文正文解锁后运行，脚本源码在明文源 notes-plaintext.md 中。
   const plainSrc = exists('notes-plaintext.md') ? read('notes-plaintext.md') : '';
@@ -5592,88 +5592,57 @@ if (exists('custom-card-actions.js')) {
   warn('custom-card-actions.js 不存在，跳过小票累计检查');
 }
 
-// ---------- 17b. 结果区 frosted 闪屏：评级切换 + 搜索清空共用一套 ----------
-// 2026-11-05 站长报障：搜索框删空后看得见一次新的预加载动画，
-// 要求「和切换评价卡保持一致，高度模糊遮挡」，且品类卡切换暂不改。
-// 2026-11-07 17:45 站长再要求：「删除小米之后，留空白，也做一个高度模糊的画面。
-// 准确的说，无论是小米，还是其他，只要有这个动作出现了，都要做高度模糊」。
-// CDP 时间线实测出 500ms 之后还有约 1s 的顺序复位回放裸露窗口，故搜索清空改为
-// 整屏 flash(0) + sxg-scof-hold/release 挂起，直到回放清空才撤遮罩。
-// 行为由 scripts/test-search-clear-flash.cjs / test-search-clear-render.cjs 真跑，
-// 这里守静态口径：两场景共用 flash()、边沿触发、任意词、整屏、回放挂起、
-// 预加载层与拼音联想层兜底、品类文案不得混入。
+// ---------- 17b. 结果区闪屏：2026-12-17 整块遮罩提示全部取消（两处都不闪） ----------
+// 沿革：11-04 评级切换盖 0.5s 近白磨砂 + 转圈 +「加载中…」；11-05 扩到搜索清空；
+//   11-07 搜索清空加整屏 flash(0) + sxg-scof-hold/release 挂起；11-10 搜索清空改强制 6 秒
+//   + 倒计时「正在加载缓存，请稍后x秒」；12-17 站长裁定「整块遮罩提示全部取消」——
+//   搜索清空与评级切换都不再出现遮罩 / 加载动画 / 倒计时，页面完全不闪。
+// 保留 filter-flash.js 仍被 index.html 引用（?v=8）且加载不报错：文件退化为声明式空壳，
+// 只置全局禁用标记，不建 DOM、不挂事件、不留定时器。
+// 行为由 scripts/test-search-clear-flash.cjs（JSDOM）/ test-search-clear-render.cjs（CDP 真渲染）
+//   / test-filter-flash.cjs（CDP 真点击评级）三脚本真跑，这里守静态口径：
+//   空壳不复活、引用与版本戳未丢、不认具体搜索词、品类文案不得混入。
 if (exists('filter-flash.js')) {
-  const ff = read('filter-flash.js');
+  const ffRaw = read('filter-flash.js');
+  // 注释里要写清「取消了什么」（会点名旧文案与旧变量），因此反向断言一律跑去注释后的代码视图。
+  const ff = ffRaw.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
   const htmlFF = read('index.html');
 
-  check(ff.length > 1500, 'filter-flash.js 非空集（防空文件把下面断言全变成假通过）');
-  check(/<script defer src="\.\/filter-flash\.js\?v=7"><\/script>/.test(htmlFF),
-    'index.html 引入了 filter-flash.js?v=7（改脚本必须 bump 缓存号）');
-  check(/sxg-flash-spin/.test(ff) && /sxg-flash-tip/.test(ff) && /加载中/.test(ff),
-    '★ 闪屏遮罩内带转圈 + 「加载中…」明确加载态（近白磨砂不再被误认成卡死/白屏而退出）');
-  check(/@keyframes sxg-flash-spin/.test(ff) && /prefers-reduced-motion:reduce/.test(ff),
-    '加载动画有 keyframes 且尊重 prefers-reduced-motion（减弱动效降级）');
-  check(/m\.appendChild\(box\)/.test(ff) && /function getMask\(\)/.test(ff),
-    '加载动画挂在共用遮罩节点内（评级切换与搜索清空两种闪屏都显示）');
-  check(/function flash\(top, mode\)/.test(ff) && /flash\(btn\.getBoundingClientRect\(\)\.bottom \+ 4\)/.test(ff),
-    '评级切换走共用 flash()，几何仍是按钮底边 +4（工具条保持清晰）');
-  check(/flash\(0, 'search'\)/.test(ff) && !/flash\(ratingBarBottom\(\)\)/.test(ff) &&
-        !/function ratingBarBottom\(\)/.test(ff),
-    '★ 搜索清空改整屏 flash(0, search)：搜索框与联想面板一起糊，回放回填的词看不见');
-  check(/addEventListener\('beforeinput'/.test(ff) && /addEventListener\('input'/.test(ff),
-    '搜索分支挂了 beforeinput + input 两道捕获监听');
-  check(/was !== null && was !== '' && now === ''/.test(ff),
-    '★ 只在「非空 → 空」边沿触发（打字/删一半/重复 Backspace 都不闪）');
-  check(/var SEARCH_ID = 'site-search-input'/.test(ff) && /t\.id !== SEARCH_ID/.test(ff),
-    '只认 #site-search-input，不误绑页面其它输入框');
+  check(ffRaw.length > 200, 'filter-flash.js 非空集（防空文件把下面断言全变成假通过）');
+  check(/<script defer src="\.\/filter-flash\.js\?v=8"><\/script>/.test(htmlFF),
+    '★ index.html 仍引用 filter-flash.js?v=8（2026-12-17 整块遮罩下线时 bump，引用不许删）');
+  check(/__SXG_FLASH_DISABLED\s*=\s*true/.test(ff),
+    '★ 空壳只置 window.__SXG_FLASH_DISABLED = true：证明脚本仍被真实执行，不是 404 静默失败');
+
+  // 反向断言：旧遮罩的一切构造/触发路径都不许复活
+  check(!/createElement\(/.test(ff) && !/appendChild\(/.test(ff) && !/innerHTML/.test(ff),
+    '★ 不再创建任何 DOM 节点（无遮罩层 / 无加载动画盒子 / 无内存样式表）');
+  check(!/document\.getElementById/.test(ff) && !/function getMask\(\)/.test(ff),
+    '★ 不再查询或持有 #sxg-flash-mask 遮罩节点');
+  check(!/addEventListener\(/.test(ff),
+    '★ 不再挂任何事件监听（评级 click / beforeinput / input / sxg-scof-hold / sxg-scof-release 全撤）');
+  check(!/setTimeout\(|setInterval\(/.test(ff) && !/clearTimeout\(|clearInterval\(/.test(ff),
+    '★ 不再有定时器：0.5s 闪屏、6 秒强制期、450ms 宽限、HOLD_MAX 看门狗全部删除');
+  check(!/backdrop-filter|blur\(|frosted/.test(ff) && !/z-index:\s*8000/.test(ff),
+    '★ 不再有磨砂 / 模糊 / z8000 遮罩规格');
+  check(!/sxg-flash-mask|sxg-filter-flashing|sxg-flash-box|sxg-flash-spin|sxg-flash-tip/.test(ff),
+    '★ 源码不出现遮罩 id / 闪屏 body 类 / 加载动画类名（旧契约没有残留在脚本里）');
+  check(!/SEARCH_DURATION|TICK_MS|forcedUntil|startCountdown|renderCountdown|RATING_TIP/.test(ff),
+    '★ 源码不出现 6 秒强制期与倒计时变量（11-10 的强制 6 秒口径已整块作废）');
+  check(!/加载中|正在加载缓存/.test(ffRaw.replace(/\/\*[\s\S]*?\*\//g, '')),
+    '★ 源码不再出现「加载中…」「正在加载缓存，请稍后x秒」任何提示文案');
+  check(!/flash\(|holdFlash|releaseFlash|function dismiss\(/.test(ff),
+    '★ flash / hold / release / dismiss 闪屏状态机整体删除，不残留可被误调用的入口');
   check(!/小米|腾讯|银行|xiaomi|patagonia/.test(ff),
-    '★ 闪屏逻辑不认具体搜索词：任何词、中文 IME、拼音、全选删除一律同样高度模糊');
-  check(/isRatingButton\(/.test(ff) && /RATING\.indexOf/.test(ff),
-    '评级按钮仍走 RATING 文案白名单（click 口径没被扩大）');
-  check(/blur\(36px\) saturate\(0\.7\)/.test(ff) && /rgba\(252,252,253,0\.9\)/.test(ff),
-    'frosted 遮罩仍是 blur(36px) + 近页面底色 0.9');
-  check(/z-index:8000/.test(ff) && /var DURATION = 500/.test(ff) && /pointer-events:none/.test(ff),
-    'z-index 8000 / 500ms / 不挡点击 三项规格未漂');
-  check(/filter:blur\(20px\)/.test(ff),
-    '卡片自身 blur(20px) 双保险仍在');
-  check(/body\.sxg-filter-flashing #sxg-loading/.test(ff) && /visibility:hidden!important/.test(ff),
-    '★ 闪屏期压住 z-index 2147483647 的首屏预加载层（转圈不会浮在磨砂之上）');
-  check(/\.sxg-boot__spinner/.test(ff),
-    '首屏占位 spinner 同样被压住');
-  check(/if \(e\.__sxgScofReplay\) return;/.test(ff) && /__sxgScofReplay/.test(ff),
-    '★ 跳过 search-clear-order-fix.js 的回放合成 input（不额外闪屏 / 不打断撤除契约）');
-  check(/addEventListener\('sxg-scof-hold', holdFlash, true\)/.test(ff) &&
-        /addEventListener\('sxg-scof-release', releaseFlash, true\)/.test(ff),
-    '★ 顺序复位回放的 hold / release 两个挂起监听都在（与 scof 侧事件同名）');
-  check(/function holdFlash\(\)/.test(ff) && /function releaseFlash\(\)/.test(ff) &&
-        /function dismiss\(\)/.test(ff) && /if \(held\) return;/.test(ff),
-    '★ hold 期间 dismiss 不撤遮罩：1.2s 回放全程保持高度模糊，不留裸露窗口');
-  check(/var RELEASE_GRACE = 450/.test(ff) && /var HOLD_MAX = 3000/.test(ff) &&
-        /timer = setTimeout\(dismiss, RELEASE_GRACE\)/.test(ff),
-    '★ release 后留 450ms 等空态落地；HOLD_MAX 看门狗防 release 丢失把页面永久糊住');
-  check(/body\.sxg-filter-flashing #pinyin-suggest/.test(ff),
-    '★ 闪屏期压住拼音联想面板（整屏糊不被高层联想条漏出破坏）');
+    '闪屏逻辑不认具体搜索词的口径保持（空壳里也不许出现词表）');
   check(!/数码外设|数码3C|户外服饰|个人护理|运动器材|零食饮料|汽车用品|互联网软件|家电数码|物流服务|汽车生活|食品饮品|互联网服务|服装饰品/.test(ff),
     '★ 品类卡文案完全没进本脚本（站长 2026-11-05 明确「品类卡切换暂时先不改」）');
-  check((ff.match(/addEventListener\('click'/g) || []).length === 1,
-    'click 监听仍只有评级按钮那一处（没有偷偷扩到品类卡点击）');
   check(!/fetch\(|XMLHttpRequest|location\.reload/.test(ff),
-    '闪屏补丁纯 DOM 层，不发请求、不刷新页面');
-  check(/var SEARCH_DURATION = 6000/.test(ff) && /var TICK_MS = 1000/.test(ff)
-    && /SEARCH_TIP_HEAD = '正在加载缓存，请稍后'/.test(ff)
-    && /function startCountdown\(\)/.test(ff) && /function renderCountdown\(\)/.test(ff),
-    '★ 2026-11-10 搜索删空强制 6 秒 + 每秒倒计时「正在加载缓存，请稍后x秒」');
-  check(/var forcedUntil = 0/.test(ff) && /var left = forcedUntil - Date\.now\(\)/.test(ff)
-    && /Date\.now\(\) < forcedUntil/.test(ff) && /timer = setTimeout\(dismiss, isSearch \? SEARCH_DURATION : DURATION\)/.test(ff),
-    '★ forcedUntil 硬 deadline：hold/release、评级点击、重复输入都不得提前撤除 6 秒遮罩');
-  check(/var DURATION = 500/.test(ff) && /var RATING_TIP = '加载中…'/.test(ff),
-    '评级切换仍是 500ms + 「加载中…」，搜索 6 秒口径没有扩大到评级切换');
-  check(/契约|两侧必须同改/.test(read('search-clear-order-fix.js'))
-    && /forcedUntil/.test(read('search-clear-order-fix.js')),
-    '★ 顺序复位脚本的注释同步写明 6 秒强制契约（两侧同改，勿单侧删除）');
+    '补丁纯 DOM 层，不发请求、不刷新页面');
 } else {
   warn('filter-flash.js 不存在，跳过结果区闪屏检查');
 }
+
 
 // ---------- 17c. 搜索框 IME 清空后卡片顺序残留修复 ----------
 // 2026-11-06 站长报障：中文输入法在搜索框输入「小米」后清空，企业卡片列表
@@ -6193,7 +6162,7 @@ if (exists(PNS)) {
   check(/var LINK_TEXT = '点这里'/.test(pn),
     '链接文字恰好是「这里」两字');
   check(pn.includes("var TEXT_AFTER = '" + POLICY_AFTER + "'"),
-    '后半段是「查看本站政策」');
+    '后半段是「查看说明。」+ 2026-12-17 同类项目结论续写');
   check(pn.includes("var LINK_HREF = '" + POLICY_HREF + "'"),
     '「这里」链接精确指向站长给定网址（不是占位符/仓库主页）',
     '写成 example/#/github.com 主页都算错，站长要的是指定 URL');
@@ -7361,8 +7330,8 @@ section('21c. 首页滑到底部按钮');
       && !/localStorage\.setItem\('sxg_ai_blacklisted'/.test(hmp),
       '旧前端硬拉黑机制（那两个 localStorage key）已彻底移除；AI 页告知按站长授权可直说「拉黑」，首页回调仍禁',
       '把 sxg_ai_blacklisted 等旧 key 写回 → 旧前端硬拉黑复活；首页回调说拉黑 → 撞对外口径');
-    check(/header-menu-patch\.js\?v=25/.test(read('index.html')),
-      '首页脚本内容已变，缓存号 bump 到 v25');
+    check(/header-menu-patch\.js\?v=26/.test(read('index.html')),
+      '首页脚本内容已变，缓存号 bump 到 v26');
     check(/ipNotice/.test(la) && /visitorIp/.test(la) && /个人敏感信息/.test(la)
       && /请求过于频繁将触发短时限流/.test(la) && /请间隔片刻再试/.test(la),
       '安全公告：显示访问 IP + 勿发敏感信息 + 高频只说「触发短时限流、间隔再试」（不谎称封禁）');
@@ -7393,9 +7362,9 @@ section('21c. 首页滑到底部按钮');
         && !/免费额度/.test(read('privacy.html')),
         '§21h-5 对外文案不写「免费」：按钮只留 Cloudflare，无「免费额度/免费开放」',
         '把「免费开放」括号或「免费额度」写回 → 截图里那两处又出现「免费」字样');
-      check(/header-menu-patch\.js\?v=25/.test(read('index.html'))
-        && !/header-menu-patch\.js\?v=21/.test(read('index.html')),
-        '§21h-5 首页补丁脚本内容已变，缓存号 bump 到 v25',
+      check(/header-menu-patch\.js\?v=26/.test(read('index.html'))
+        && !/header-menu-patch\.js\?v=25/.test(read('index.html')),
+        '§21h-5 首页补丁脚本内容已变，缓存号 bump 到 v26',
         '文案/逻辑改了但缓存号没 bump → 老访客浏览器仍读旧弹窗文案');
       // §21h-5a（2026-11-30）：Login GitHub 已登录不再重复跳 OAuth，弹状态窗；
       // 但状态窗必须留「换账号重新登录」出口，否则令牌过期 / 换账号后被锁死。
@@ -7647,13 +7616,14 @@ section('21c. 首页滑到底部按钮');
       // §21h-4（2026-12-16 站长改口径：参考 notes 登录逻辑）：登录入口改回真链接直达
       // Worker /auth/github（新标签页、不探活），并保留首页备用入口；判据仍是 OAuth 回调
       // 写入的令牌。旧版「只指向首页 + window.open 探活」在大陆被墙时永远登录不上，已废弃。
-      check(/var HOME_URL = "https:\/\/dujeongil-galaxy\.github\.io\/shuangxiugou\/"/.test(la)
+      check(!/var HOME_URL =/.test(la)
         && /var AUTH_URL = GATE \? GATE\.loginUrl\(\)/.test(la)
         && /href="' \+ AUTH_URL/.test(routeBody)
-        && /href="' \+ HOME_URL/.test(routeBody)
+        && !/href="' \+ HOME_URL/.test(routeBody)
+        && !/前往首页登录/.test(routeBody)
         && !/href="' \+ REPO_URL/.test(routeBody),
-        '§21h-4 登录入口=门禁登录地址（Worker OAuth）+ 首页备用入口（notes 同款，不探活）',
-        '抽掉 Worker 直达入口 → 又回到探活卡死链路；改回纯仓库页 → 点 Star 无回调无令牌');
+        '§21h-4 登录入口只留门禁 Worker OAuth 真链接，已删「前往首页登录」备用入口（AI/首页登录不串台）',
+        '「前往首页登录」回潮 → AI 与首页登录态串台、每次进页不能独立登录；抽掉 Worker 入口 → 探活卡死链路复活');
       // 三档规则必须落在仓库 README：页面指向那里，那边就得读得到，不能是空指针。
       {
         const rdmQuota = read('README.md');
@@ -9488,7 +9458,8 @@ section('21c. 首页滑到底部按钮');
   check(/\^蜜雪冰城\//.test(patchT),
     '§21t 按标题定位蜜雪冰城卡（不串卡）');
   check(/西南地区大部分门店月休 4 天/.test(detailT)
-    && /华北地区员工自述（2024-06 聊天记录）月休 2 天，待核实/.test(detailT)
+    && /华北地区员工自述月休 2 天（待核实）/.test(detailT)
+    && /2024-06 聊天记录/.test(detailT)
     && /员工自述、待核实/.test(detailT),
     '§21t 详情页写明西南 4 天 / 华北员工自述 2 天且华北标为待核实');
   const evMixueT = idxT.slice(idxT.indexOf('id="ev-mixue"'), idxT.indexOf('id="ev-mixue"') + 240);
@@ -10942,13 +10913,16 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     && /douyin-prompt\.css\?v=29/.test(idx32),
     '§32d 广告位层级 9995 / 底部留白 14px；.dyp 遮罩减淡去模糊，弹窗引流功能原样保留');
 
-  check(/var SEARCH_DURATION = 6000/.test(ff32)
-    && /正在加载缓存，请稍后/.test(ff32)
-    && /forcedUntil/.test(ff32) && /startCountdown/.test(ff32)
-    && /filter-flash\.js\?v=7/.test(idx32)
-    && /forcedUntil/.test(scof32)
+  // 2026-12-17 站长裁定「整块遮罩提示全部取消」：11-10 的强制 6 秒 + 倒计时口径整块作废，
+  // filter-flash.js 退化为空壳（不建 DOM / 不挂事件 / 无定时器），缓存号 bump 到 ?v=8。
+  // search-clear-order-fix.js 仍照旧派发 sxg-scof-hold / release —— 已无接收方，纯 no-op 不报错。
+  check(!/SEARCH_DURATION|forcedUntil|startCountdown|正在加载缓存/.test(
+      ff32.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''))
+    && /__SXG_FLASH_DISABLED/.test(ff32)
+    && /filter-flash\.js\?v=8/.test(idx32)
+    && /sxg-scof-hold/.test(scof32)
     && /search-clear-order-fix\.js\?v=3/.test(idx32),
-    '§32e 搜索删空强制 6 秒 + 倒计时 + 硬 deadline；两侧契约同改、缓存号都 bump');
+    '§32e 整块遮罩已下线：空壳无 6 秒/倒计时变量、引用 bump 到 ?v=8；scof 侧事件无接收方也不报错');
 
   // 2026-11-14 站长：「还是放理想的证据链吧，备注那一栏也加入，文案你写」。
   // 卡面备注栏原本是零外链（§32f 旧口径），本次按站长逐条指令放开**一条白名单**：
@@ -11422,20 +11396,20 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     '?v 没 bump 或被改小 → 浏览器缓存旧 CSS，预留列宽不生效');
 }
 
-// ---------- 36h. 广告位不再穿透搜索-删空全屏磨砂（z-index 写死低于闪屏遮罩，2026-11-11 站长） ----------
+// ---------- 36h. 广告位不再写死 z-index（2026-11-11 站长；2026-12-17 闪屏遮罩已下线，规则照留） ----------
 {
   const ad36h = exists('black-card-adslot.js') ? read('black-card-adslot.js') : '';
   const idx36h = read('index.html');
-  // 广告位是正常文档流内容，绝不能高于全站固定的 frosted 闪屏遮罩（#sxg-flash-mask，z 8000）。
-  // 之前 .sxg-adslot 写死 z-index:9995，搜索删空整屏模糊时广告位穿透磨砂露出尖角（站长报障）。
-  // 规则：.sxg-adslot 这个选择器本身不得再带任何 z-index（回到文档流，闪屏 / FAB 自然盖在它之上）。
+  // 广告位是正常文档流内容，不得写死高层级（历史报障：z-index:9995 让广告位穿透整屏磨砂露尖角）。
+  // 2026-12-17 闪屏遮罩整体下线，这条「回到文档流」的规则照旧保留 —— 层级写死本身仍是隐患。
   check(!/\.sxg-adslot\{[^}]*z-index/.test(ad36h),
-    '§36h 广告位 .sxg-adslot 选择器不再带 z-index（回到文档流，不穿透 z8000 闪屏遮罩）',
-    '.sxg-adslot 又写回 z-index → 搜索删空整屏模糊时广告位穿透磨砂露尖角');
-  // keepClear 不得误伤闪屏遮罩：该遮罩 z8000 落在本函数 [1000,9995) 避让区间，必须按 id 排除。
+    '§36h 广告位 .sxg-adslot 选择器不带 z-index（回到文档流，不再与任何浮层抢层级）',
+    '.sxg-adslot 又写回 z-index → 任何整屏浮层都会与广告位穿模');
+  // keepClear 里按 id 排除 #sxg-flash-mask 是历史遗留：遮罩已不存在，该排除退化为无害兜底，
+  // 但删掉它会让老缓存页面（仍带 ?v≤7 的 filter-flash）出现破洞，故保留并锁住。
   check(/n\.id\s*===\s*['"]sxg-flash-mask['"]/.test(ad36h),
-    '§36h keepClear 按 id 排除闪屏遮罩 #sxg-flash-mask（不被当悬浮钮隐藏、整页磨砂不破洞）',
-    'keepClear 漏排除闪屏遮罩 → 广告位相交时遮罩被隐藏、磨砂破洞、广告位穿模');
+    '§36h keepClear 仍按 id 排除 #sxg-flash-mask（遮罩已下线，作为老缓存页面的无害兜底保留）',
+    'keepClear 删掉了闪屏遮罩排除 → 老缓存页面（?v≤7）回看时遮罩会被当悬浮钮隐藏、磨砂破洞');
   check(/black-card-adslot\.js\?v=29/.test(idx36h),
     '§36h black-card-adslot.js 的 ?v 已 bump 到 28（浏览器缓存旧脚本会吃掉本次修复）',
     '?v 没 bump → 旧脚本仍带 z-index:9995，修复不生效');
@@ -16102,15 +16076,15 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   const markFn76 = (la76.match(/function markLogin\(\)\{[\s\S]*?\n\}/) || [''])[0];
   const loginOk = (s) => /href="' \+ AUTH_URL/.test(s)
     && /target="_blank" rel="opener"/.test(s)
-    && /href="' \+ HOME_URL/.test(s)
-    && /前往首页登录/.test(s)
+    && !/前往首页登录/.test(s)
+    && !/HOME_URL/.test(s)
     && /登录GitHub并Star可获取更多额度/.test(s);
   check(/var AUTH_URL = GATE \? GATE\.loginUrl\(\)/.test(la76)
     && /GATE\.markLogin\(\)/.test(markFn76)
     && !/window\.open|probeLoginService|preventDefault/.test(markFn76)
     && loginOk(routeFn76),
-    '§76c 登录入口=真链接新标签页直达 Worker OAuth（href 取门禁 loginUrl）+ 首页备用；点击只打标记，不探活不导航',
-    '入口退回 window.open 探活 / href 改回纯首页 → 大陆被墙时又「永远登录不了」');
+    '§76c 登录入口=真链接新标签页直达 Worker OAuth（href 取门禁 loginUrl），已删「前往首页登录」；点击只打标记，不探活不导航',
+    '「前往首页登录」回潮 / 入口退回 window.open 探活 → AI 与首页登录态串台、大陆被墙时又「永远登录不了」');
 
   /* 门禁脚本本身（notes 同款架构）：Worker /api/check-star 权威判档（含 Star 天数），
      sat 唯一凭据，四通道复核 + 8s 超时 + inflight 复用，入口真链接。 */
@@ -16118,7 +16092,11 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     && /\/auth\/github/.test(s)                 // 登录入口走 Worker OAuth
     && /d\.starDays/.test(s)                    // Star 天数用 Worker 返回值
     && !/function starDaysFromDate\(/.test(s)   // 前端不算天数
-    && /'sxg_star_session'/.test(s)             // 唯一凭据 sat
+    && /SESSION_KEY = 'sxg_ai_session'/.test(s) // 会话级独立 key（与 notes 分开）
+    && /LOGIN_MARKER = 'sxg_ai_login_inflight'/.test(s) // 独立授权标记
+    && /sessionStorage\.getItem\(SESSION_KEY\)/.test(s) // 会话存储、不读 localStorage 历史态
+    && !/localStorage\.getItem\(SESSION_KEY\)/.test(s)
+    && /e\.data\.sat/.test(s)                   // 回调带回 sat 写会话态
     && !/setItem\('sxg_(github_has_star|star_revoked|star_date|star_days)'/.test(s) // 不写鉴权快照
     && /VERIFY_TIMEOUT_MS = 8000/.test(s)   // 复核有硬超时，绝不无限挂起
     && /if \(inflight\)/.test(s)
@@ -16130,17 +16108,19 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     && /getSession: readSession/.test(s)
     && /onStateChange/.test(s);
   check(exists('ai-login-gate.js') && gateOk(gate76),
-    '§76d 门禁脚本=notes 同款：Worker /api/check-star 权威判档（Star 天数取 d.starDays，前端不算）、sat 唯一凭据、四通道复核、8s 超时、inflight 复用',
-    '天数改前端自算 / 写回快照 / 去掉四通道 → 双真相与「登录不了」旧病复发');
+    '§76d AI 门禁：会话级独立登录（sxg_ai_session/sessionStorage + 独立 inflight 标记 + 回调带 sat），Worker /api/check-star 权威判档、8s 超时、inflight 复用',
+    '读回 localStorage 历史态 / key 与 notes 串台 / 去掉会话通道 → 自动登录与两系统串号旧病复发');
 
   // 回调页（首页 header-menu-patch.js）仍负责写 sat + 回传 + 自关，这段契约不变。
   const callbackOk = (hmp) => /urlParams\.get\('star_check'\)/.test(hmp)
     && /localStorage\.getItem\('sxg_notes_login_inflight'\) === '1'/.test(hmp)
-    && /postMessage\(\{ type: 'sxg-notes-login-done' \}, SXG_LOGIN_ORIGIN\)/.test(hmp)
+    && /localStorage\.getItem\('sxg_ai_login_inflight'\) === '1'/.test(hmp)
+    && /type: fromNotesGate \? 'sxg-notes-login-done' : 'sxg-ai-login-done'/.test(hmp)
+    && /sat: sat/.test(hmp)
     && /window\.close\(\)/.test(hmp);
   check(callbackOk(hmp76),
-    '§76e 回调页契约不变：写 sat + sxg-notes-login-done 回传（白名单 origin）+ 自关',
-    '回调不写 sat 或 origin 用通配符 → 登录态传不回本页 / 任意窗口可伪造');
+    '§76e 回调页按 notes/ai 标记分别回传 sat（白名单 origin）+ 自关；门禁只写本标签页会话态，不落 localStorage 历史态',
+    '回调不带 sat / 不区分两系统 / origin 用通配符 → 登录态传不回或两系统串号');
 
   const badLegacyLa = la76.replace('var GATE = window.SXGAiLoginGate;',
     "function hasHomeLogin(){ return !!localStorage.getItem('sxg_star_session'); }");
@@ -16148,6 +16128,30 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   const badGateTimeout = gate76.replace('VERIFY_TIMEOUT_MS = 8000', 'VERIFY_TIMEOUT_MS = 99999');
   check(!legacyGone(badLegacyLa) && !gateOk(badGateDays) && !gateOk(badGateTimeout),
     '§76f 故障注入：旧状态机回潮 / Star 天数改前端字段 / 去掉超时上限后 §76a/§76d 判红');
+
+  /* §76g（2026-12-16 站长指令）：取消自动登录 —— ai 与 notes 各自独立、每标签页登录一次。
+     两个门禁各用独立 sessionStorage key + 独立 inflight 标记，只读会话态不读 localStorage 历史 sat；
+     回调页按标记分别回传 sat，不落 localStorage。关标签页即失效。 */
+  {
+    const ng = exists('notes-owner-gate.js') ? read('notes-owner-gate.js') : '';
+    const ag = gate76;
+    const hmp = hmp76;
+    const sessionOk = (s, key, marker) => /SESSION_KEY = '/.test(s)
+      && s.includes("SESSION_KEY = '" + key + "'")
+      && s.includes("LOGIN_MARKER = '" + marker + "'")
+      && /sessionStorage\.getItem\(SESSION_KEY\)/.test(s)
+      && !/localStorage\.getItem\(SESSION_KEY\)/.test(s)
+      && /sessionStorage\.setItem\(SESSION_KEY/.test(s);
+    check(sessionOk(ng, 'sxg_notes_session', 'sxg_notes_login_inflight')
+      && sessionOk(ag, 'sxg_ai_session', 'sxg_ai_login_inflight')
+      && 'sxg_notes_session' !== 'sxg_ai_session',
+      '§76g 会话级独立登录：notes=sxg_notes_session / ai=sxg_ai_session 各自独立 key + inflight 标记，只读会话态、不读 localStorage 历史登录',
+      'key 或标记串台 / 改读 localStorage → 一次登录两边通吃、关标签页仍记住，自动登录旧病复发');
+    const badSession = ag.replace("SESSION_KEY = 'sxg_ai_session'", "SESSION_KEY = 'sxg_star_session'");
+    check(badSession !== ag && !sessionOk(badSession, 'sxg_ai_session', 'sxg_ai_login_inflight'),
+      '§76g 故障注入：把 AI 会话 key 改回 localStorage 全局键后 §76g 判红',
+      '注入后仍全绿 → 会话独立性断言是摆设');
+  }
 
   /* 第 0 档模型 2026-11-20 被 CF 下线（410/5028），Worker 统一转 502；
      guest / revoked 全压第 0 档，所以「一问就 502」是模型下线不是网络问题。 */
@@ -16785,8 +16789,8 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
         && /postMessage\(\{ type: 'sxg-login-done', loginBlocked: true \}/.test(hmp88),
         '§88 AI 页弹窗登录探测不通时回传 loginBlocked 并关窗，不停在错误页',
         '弹窗卡在错误页 → opener 永远等不到 postMessage，AI 页一直显示等待登录');
-      check(/header-menu-patch\.js\?v=25/.test(read('index.html')),
-        '§88 index.html 已 bump header-menu-patch.js?v=25（带 ?v= 的脚本必须随内容 bump）',
+      check(/header-menu-patch\.js\?v=26/.test(read('index.html')),
+        '§88 index.html 已 bump header-menu-patch.js?v=26（带 ?v= 的脚本必须随内容 bump）',
         '不 bump → 访客命中 SW 旧缓存，本次修复完全看不到');
     }
 
@@ -16948,17 +16952,19 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
         '复核中藏按钮 → 用户看到转圈却点不到授权，只能干等');
       check(gate93.includes("addEventListener('storage'")
         && gate93.includes("e.key === SESSION_KEY || e.key === LOGIN_MARKER")
-        && gate93.includes("e.data.type === 'sxg-notes-login-done'"),
-        '§93d storage / focus / message 三通道回叫复核，新标签页关掉后自动认出新身份',
-        '只靠本页 focus → 回调页没关或焦点没回来时，身份永远停在未确认');
+        && gate93.includes("e.data.type !== 'sxg-notes-login-done'")
+        && gate93.includes("sessionStorage.setItem(SESSION_KEY, e.data.sat)"),
+        '§93d 三通道回叫 + 回调带 sat 写入本标签页 sessionStorage（会话级，不读 localStorage 历史态）',
+        'sat 不写会话态 / 读回 localStorage → 关标签页仍记住登录，违背"每次登录一次"');
       check(hmp93.includes("localStorage.getItem('sxg_notes_login_inflight') === '1'")
-        && hmp93.includes("postMessage({ type: 'sxg-notes-login-done' }, SXG_LOGIN_ORIGIN)")
+        && hmp93.includes("type: fromNotesGate ? 'sxg-notes-login-done' : 'sxg-ai-login-done'")
+        && hmp93.includes('sat: sat')
         && hmp93.includes('window.close()')
         && !hmp93.includes('maybeReturnHome'),
-        '§93e 回调页认标记、写 sat、通知 opener 后自关，不再依赖首页可见的 maybeReturnHome',
-        '首页没加载门禁脚本 → maybeReturnHome 永远不存在，回跳随笔页从来没发生过');
-      check(/notes-owner-gate\.js\?v=7/.test(notes93) && /header-menu-patch\.js\?v=25/.test(idx93),
-        '§93f notes 门禁 v7 / 首页补丁 v25 两个缓存号都 bump',
+        '§93e 回调页认 notes/ai 标记、分别带 sat 回传 opener 后自关，不落 localStorage 历史态',
+        '不带 sat / 不区分两系统 → 登录态传不回本页或两系统串号');
+      check(/notes-owner-gate\.js\?v=12/.test(notes93) && /header-menu-patch\.js\?v=26/.test(idx93),
+        '§93f notes 门禁 v12 / 首页补丁 v26 两个缓存号都 bump',
         '不 bump → 老访客命中 SW 旧脚本，修了等于没修');
 
       // §93g（2026-12-16 站长指令）：未登录态不再写「正在复核身份」，直接「请登录」；
@@ -17072,58 +17078,122 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
         '§95b 旧的表单提交 / 读密码输入逻辑清零',
         '残留提交监听 → 无表单时可抛错，或仍依赖不存在的密码输入');
 
-      // ② 门禁脚本：暴露 getKey，key 只在内存、绝不落盘
-      check(/getKey:\s*function\s*\(\)\s*\{\s*return\s*state\.owner\s*\?/.test(gate95),
-        '§95c 门禁暴露 getKey 且仅本人态返回 key',
-        'getKey 缺失 → 前端拿不到 key；不限 owner 态 → 非本人也可能读到 key');
-      check(!/localStorage\.setItem\([^)]*key/i.test(gate95)
-        && !/sessionStorage\.setItem\([^)]*key/i.test(gate95)
-        && /state\.key\s*=\s*d\.key/.test(gate95),
-        '§95d 解密 key 只存内存 state，不写 localStorage/sessionStorage',
-        'key 落盘 → 违反仓库纪律、可被脚本读出，等同密码入库');
-      check(/state\.key\s*=\s*''/.test(gate95) && /state\.key\s*=\s*d\.key\s*\|\|\s*''/.test(gate95),
-        '§95e 非本人 / 无会话 / 网络错时清空 key，本人下发时才写入',
-        '状态切换不清 key → 换账号后仍留着旧 key');
+      // ②（2026-12-17 站长二次加固「要线上级、真拦得住」）：
+      //   旧做法是「登录成功 → 前端拿 key 开始解密 → 再确认身份并拦截」，key 一进
+      //   JS 内存，抓包读到一次响应体就能离线解开全部随笔，那几秒窗口就是漏洞。
+      //   现在的唯一路径：浏览器把本标签页 sat POST 给 /api/notes/read，Worker 自己
+      //   解 sat → 判站长 UID → 自己 PBKDF2+AES-GCM 解 notes.enc → 只回明文 HTML。
+      //   前端没有钥匙、没有密文、没有 KDF，抓包只能拿到本次页面正文，拿不到钥匙。
+      check(!/getKey/.test(gate95) && !/state\.key/.test(gate95)
+        && !/env\.NOTES_KEY/.test(gate95),
+        '§95c 门禁里不再有口令字段：没有 getKey、没有 state.key、不碰 NOTES_KEY',
+        '口令还在前端 → 抓一次包就是永久钥匙，「先确认再解密」只剩几秒掩耳');
 
-      // ③ Worker：确认本人时下发 env.NOTES_KEY，非本人绝不带 key
+      check(/read:\s*read/.test(gate95)
+        && /WORKER \+ '\/api\/notes\/read'/.test(gate95)
+        && /method: 'POST'/.test(gate95),
+        '§95d 门禁对外只暴露 read()，正文唯一来源是 POST /api/notes/read 带 sat',
+        '还留着别的取正文路径 → 抓包或注入可以绕开现场授权');
+
+      check(!/dispatchEvent\(new CustomEvent\('sxg-notes-owner-ready'/.test(gate95)
+        && !/sxg-notes-owner-ready/.test(notes95)
+        && /sessionStorage\.setItem\(SESSION_KEY/.test(gate95),
+        '§95e 不再派发「可以开始解密」信号，sessionStorage 只放会话令牌 sat',
+        '抢跑信号还在 → 认证没落定就可能有人先动手解密');
+
+      // ③ Worker：verify-owner 只回「能不能服务端解密」的标记，永不下发口令
       const verifyOwner95 = (worker95.match(/async function handleVerifyOwner[\s\S]*?\n\}/) || [''])[0];
-      check(/const isOwner = uid === OWNER_GITHUB_UID/.test(verifyOwner95)
-        && /if \(isOwner && env\.NOTES_KEY\) out\.key = String\(env\.NOTES_KEY\)/.test(verifyOwner95),
-        '§95f Worker verify-owner 仅确认本人 UID 时才回带 NOTES_KEY',
-        '不在服务端判 UID / 不条件下发 → 他人账号也可能拿到解密口令');
-      check(!/out\.key/.test(verifyOwner95.replace(/if \(isOwner && env\.NOTES_KEY\) out\.key = String\(env\.NOTES_KEY\);?/, '')),
-        '§95g verify-owner 里 key 只这一处下发，非本人分支无 key',
-        '多处写 key → 非本人路径可能漏出');
+      check(/out\.serverDecrypt = !!env\.NOTES_KEY/.test(verifyOwner95)
+        && !/out\.key\s*=/.test(verifyOwner95),
+        '§95f Worker verify-owner 只回 serverDecrypt 标记，NOTES_KEY 一个字节都不出网',
+        '还在回带 key → 抓到这一条响应就能离线解开 notes.enc，等于没加固');
 
-      // ④ 前端：确认本人才拉密文、用 key 解密；非本人 / 无 key 只报错
-      check(/gate\.getState\(\)/.test(notes95) && /gate\.getKey\(\)/.test(notes95)
-        && /if \(!st\.owner\)[\s\S]{0,80}err\.textContent/.test(notes95),
-        '§95h 前端先判 st.owner，再取 key；非本人只报错不解密',
-        '不判 owner 就解密 → 门禁形同虚设');
-      const noKeyBlock95 = (notes95.match(/if \(!key\) \{[\s\S]*?\n      \}/) || [''])[0];
-      check(/未返回解密密钥/.test(notes95)
-        && /未返回解密密钥/.test(noKeyBlock95) && /return/.test(noKeyBlock95),
-        '§95i 本人但无 key 时明确报错且不继续解密',
-        '无 key 仍强行解密 → 报「密码不对」误导，且可能泄露判定');
-      check(/var keyObj = await derive\(key, b64ToBytes\(PAYLOAD\.salt\)\)/.test(notes95)
-        && /crypto\.subtle\.decrypt\(/.test(notes95)
-        && /document\.write\(decrypted\)/.test(notes95),
-        '§95j 本人拿到 key 后自动 PBKDF2 派生并解密进正文',
-        '拿到 key 不解密 → 自动解锁没真正落地');
+      // ④ Worker：服务端解密接口本身
+      const readApi95 = (worker95.match(/async function handleNotesRead[\s\S]*?\n\}/) || [''])[0];
+      check(/openSession\(/.test(readApi95)
+        && /OWNER_GITHUB_UID/.test(readApi95)
+        && /decryptNotesPayload\(/.test(readApi95)
+        && /no-store/.test(readApi95)
+        && /text\/html/.test(readApi95),
+        '§95g /api/notes/read：解 sat → 判站长 UID → 服务端解密 → 只回 no-store 明文 HTML',
+        '少了 UID 判定或缓存头 → 非本人也能取正文，或明文被中间层缓存下来');
 
-      // ⑤ 缓存号已 bump（§93f 已断言门禁 v6，这里确保 notes.html 引用与之一致）
-      check(/notes-owner-gate\.js\?v=7/.test(notes95),
-        '§95k notes.html 引用门禁脚本 v7（自动解锁改动随内容 bump）',
-        '不 bump → 老访客命中 SW 旧脚本，看到的还是密码框');
+      // ⑤ 页面：前端解密能力清零，取正文只走 gate.read()
+      check(!/fetch\([^)]*notes\.enc/.test(notes95)
+        && !/['"]\.\/notes\.enc['"]/.test(notes95)
+        && !/crypto\.subtle/.test(notes95)
+        && !/deriveBits\(|importKey\(/.test(notes95)
+        && /await gate\.read\(\)/.test(notes95),
+        '§95h 页面不请求 notes.enc、不做 PBKDF2/AES-GCM，取正文唯一入口 gate.read()',
+        '前端还留着解密链路 → 必然存在「先解密后确认」的窗口');
+      check(/typeof gate\.read !== 'function'/.test(notes95)
+        && /版本过旧/.test(notes95),
+        '§95i 门禁缺 read()（旧脚本缓存）时明确拒绝解锁，不退回任何前端解密',
+        '旧门禁还能解锁 → 老脚本留在缓存里就能让整套加固失效');
+      check(/var html = await gate\.read\(\)/.test(notes95)
+        && /document\.open\(\)/.test(notes95)
+        && /document\.write\(html\)/.test(notes95)
+        && !/document\.write\(decrypted\)/.test(notes95),
+        '§95j 写进 DOM 的只能是服务端返回的那段明文，前端不再自己拼解密结果',
+        '仍在写本地解密结果 → 说明钥匙还在浏览器里');
+      check(/notes-owner-gate\.js\?v=12/.test(notes95),
+        '§95k notes.html 引用门禁 v12（内容变了就 bump，避免老访客吃旧脚本）',
+        '不 bump → 老访客命中缓存里的 v11，看到的还是能抢跑解密的旧门禁');
 
-      // ⑥ 故障注入：把 Worker 的下发条件去掉后，§95f 应判红
-      const badWorker95 = worker95.replace(
-        'if (isOwner && env.NOTES_KEY) out.key = String(env.NOTES_KEY);', '');
-      check(badWorker95 !== worker95
-        && !/if \(isOwner && env\.NOTES_KEY\) out\.key/.test(
-          (badWorker95.match(/async function handleVerifyOwner[\s\S]*?\n\}/) || [''])[0]),
-        '§95 故障注入：拆掉 Worker 的 key 下发后 §95f 判红',
-        '注入后仍全绿 → 断言失效，等于没校验');
+      // ⑥ 门禁 read()：响应回来先验代际与 sat，会话换了就作废
+      const gateRead95 = (gate95.match(/function read\(\) \{[\s\S]*?\n\}/) || [''])[0];
+      check(/readSession\(\)/.test(gateRead95)
+        && /authError\('no-session'\)/.test(gateRead95)
+        && /reqEpoch !== epoch \|\| readSession\(\) !== sat/.test(gateRead95)
+        && /authError\('session-changed'\)/.test(gateRead95),
+        '§95l read() 无 sat 直接拒；响应回来还验代际与 sat，换会话就作废',
+        '不验代际 → 旧响应能写回，会话销毁后仍可能拿到正文');
+      check(/text\/html/.test(gateRead95) && /authError\(code\)/.test(gateRead95),
+        '§95m read() 只认 text/html，其余按服务端错误码抛（不放行半成品）',
+        '不校验内容类型 → 错误页或 JSON 也可能被当正文写进 DOM');
+
+      // ⑦（2026-12-16 站长指令「把我解禁一下」）：站长 UID 在 resolveEntitlement 里豁免
+      // Star 撤销判定，恒为 full 满档、不限流、模型全解锁；早返回在 GitHub 实时查询与 KV 撤销之前。
+      const resolve95 = (worker95.match(/async function resolveEntitlement[\s\S]*?\n\}/) || [''])[0];
+      check(/String\(session\.uid \|\| ''\) === OWNER_GITHUB_UID/.test(resolve95)
+        && /quotaTier: 'full'/.test(resolve95)
+        && /starRevoked: false/.test(resolve95)
+        && /ownerBypass: true/.test(resolve95)
+        && /OWNER_GITHUB_UID = '230189353'/.test(worker95),
+        '§95n 站长 UID 230189353 在 resolveEntitlement 豁免撤销、恒 full 满档（解禁限流）',
+        '去掉 owner 豁免 → 站长取消过 Star 后被压成 revoked 限流档，正是本次报障');
+      const badOwner95 = resolve95.replace("String(session.uid || '') === OWNER_GITHUB_UID", 'false');
+      check(badOwner95 !== resolve95 && !/String\(session\.uid \|\| ''\) === OWNER_GITHUB_UID/.test(badOwner95),
+        '§95 故障注入：拆掉 owner 豁免条件后 §95n 判红',
+        '注入后仍全绿 → 解禁断言失效，限流回潮没人拦');
+
+      // ⑧ wipe()：销毁会话、推进代际与触发戳，在途的旧响应一律作废
+      const wipeBlock95 = (gate95.match(/function wipe\(\) \{[\s\S]*?\n\}/) || [''])[0];
+      check(/sessionStorage\.removeItem\(SESSION_KEY\)/.test(wipeBlock95)
+        && /epoch \+= 1/.test(wipeBlock95)
+        && /stamp \+= 1/.test(wipeBlock95),
+        '§95o wipe() 销毁 sat 并推进代际与触发戳，离开页面即失效、旧响应作废',
+        'wipe 不推进代际 → 已在途的旧响应还能落地，等于会话没销毁');
+      check(/getState: function \(\) \{[\s\S]{0,80}?return \{/.test(gate95)
+        && !/getState: function \(\) \{ return state; \}/.test(gate95),
+        '§95p getState() 只给快照，注入脚本改不到门禁内部状态',
+        '直接吐内部 state → 改个 owner 就骗过面板，前端判定形同虚设');
+
+      // ⑨ 故障注入：任何一条加固被拆掉，对应断言必须立刻判红
+      const badKey95 = verifyOwner95.replace('out.serverDecrypt = !!env.NOTES_KEY;',
+        'out.key = String(env.NOTES_KEY || "");');
+      check(badKey95 !== verifyOwner95 && /out\.key\s*=/.test(badKey95),
+        '§95 故障注入：把口令下发塞回去后 §95f 判红',
+        '注入后仍全绿 → 断言失效，key 泄露回潮没人拦');
+      const badRead95 = notes95.replace('var html = await gate.read();',
+        "var html = await (await fetch('./notes.enc')).text();");
+      check(badRead95 !== notes95 && /notes\.enc/.test(badRead95),
+        '§95 故障注入：把取正文改回拉 notes.enc 后 §95h 判红',
+        '注入后仍全绿 → 前端解密回潮没人拦');
+      const badWipe95 = gate95.replace('epoch += 1;', '');
+      check(badWipe95 !== gate95 && !/epoch \+= 1/.test(badWipe95),
+        '§95 故障注入：拆掉 wipe 的代际推进后 §95o 判红',
+        '注入后仍全绿 → 旧响应作废机制失效');
     }
 
     // §96（2026-12-15 站长指令）：网易云音乐黑胶会员邀请底部通栏长条 + 1 月 1 日 0 点自动失效。

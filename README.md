@@ -252,12 +252,12 @@ Star 只认第一次点亮。系统检测到取消后，即便重新点亮也不
 
 ### 近期 bug 根因（摘要）
 
-**64 条完整根因（现象 / 根因 / 修法 / 验证 / 真实提交哈希）见 [BUG-ROOT-CAUSES.md](./BUG-ROOT-CAUSES.md)**，按时间倒序；README 只留最近三条。
+**65 条完整根因（现象 / 根因 / 修法 / 验证 / 真实提交哈希）见 [BUG-ROOT-CAUSES.md](./BUG-ROOT-CAUSES.md)**，按时间倒序；README 只留最近三条。
 
 **修 bug 三处留痕（§21n 机器反查）**：`README.md` 本节摘要、`BUG-ROOT-CAUSES.md` 新增章节、`最近更新.md` 顶部条目，都要带真实提交哈希与 commit 时间；verify 按 `git log` 最近一次 `fix:` 提交反查，缺一处判红。最近三条：
-- **2026-12-16 · `f7ae85a2`**（fix）：随笔正文公告去掉与顶部进度说明的复读收尾打磨/休整一周/12月22日，只留独有的定稿即撤密公开 + 授权方式；顶部 gate-upd 保留完整进度。verify §32i-b + 故障注入、test-notes-agree 加防复读断言。
-- **2026-12-16 · `428146b6`**（fix）：随笔门禁未登录不再显示复核中提示，改为请登录（登录成功自动跳回解密）；非本人明确报错并给出换号入口。根因是 settle() 只改 state 不重绘、面板卡在复核态，.finally() 补 render()；门禁 bump v7。verify §93g + 故障注入。
-- **2026-12-16 · `8f167635`**（fix）：首页小米汽车卡备注整段替换——旧两则（召回短信辟谣、SU7 虚假测评案）全清，改为中国经济网 2026-12-15 的 SU7 智驾事故与律师回应报道线索；文案自行改写，保留「不进证据链、不改评级、不作责任定性」口径，B 级不变。verify §51 重写含故障注入，全量 2961 项全绿；浏览器实测新链接可点、旧两则无残留。
+- **2026-12-17 · `5a8f592`**（fix）：随笔解密曾抢在服务端认证返回前。门禁新增 `authorize()` 作唯一解密入口，现场发 sat 交 Worker 复核，本人且回带 key 才给口令；回页先 `invalidate()` 清内存 key，响应带 epoch+sat 指纹废旧响应。notes.html 改为 authorize 成功后才拉密文，缺则报版本过旧，门禁 bump v11。verify 2978 项全绿。
+- **2026-12-16 · `a8719f2`**（fix）：notes 门禁改一次性会话——sat 只存本标签页 sessionStorage，离开页面（pagehide）即 wipe 清态，解密后再 wipe；bfcache 后退由 pageshow.persisted 强制 reload 防明文复活；门禁 bump v10。同批修红苹果页 SEO 与蜜雪自述两条断言。verify 2973 项全绿，`verify-notes-gate.cjs` 自证 14/14。
+- **2026-12-16 · `f97e09e`**（fix）：取消自动登录，notes/ai 改会话级独立登录——各自 sessionStorage + 独立标记，进新标签页须登录一次、关标签页即失效，回调只回传 sat 不落盘；AI 删「前往首页登录」，仍走 Worker /auth/github。Worker 对站长 UID 豁免撤销、恒 full 解禁限流（源码入库，部署待授权）。verify §76g/§95n + 故障注入，2973 项全绿。
 
 > 首屏加载遮罩是**设计行为、不是 bug**（见上一节），别照着「修」它。
 
@@ -363,9 +363,9 @@ U 级 = 证据缺失级：必须附「证据缺失说明」、不得自相矛盾
 
 > 完整版单独放在 **[最近更新.md](./最近更新.md)**（每条附改动时间 + 真实提交哈希，按时间倒序），全量事实记录见 [CHANGELOG.md](./CHANGELOG.md)。这里只留最近三条，避免 README 过长影响观感。
 
+- **2026-12-16 · 提交 `f97e09e`**（fix）：取消自动登录，notes/ai 改为会话级独立登录。此前两页都读 localStorage 历史 sat 自动放行、且共用一个令牌，等于一次登录两边通吃、关标签页仍记住。改为各自 sessionStorage（notes=sxg_notes_session / ai=sxg_ai_session）+ 独立 inflight 标记，进新标签页必须登录一次、关标签页即失效；回调页按标记分别回传 sat，门禁写本页会话态不落盘；AI 页删「前往首页登录」，登录仍走 Worker /auth/github。另在 Worker resolveEntitlement 对站长 UID 230189353 豁免撤销、恒 full 满档解禁限流（源码已入库，部署待授权）。verify 新增 §76g（会话独立）/§95n（owner 豁免）+ 故障注入，全量 2973 项全绿。
+- **2026-12-16 · 提交 `e2537a64`**（fix）：随笔页卡在「✅ 已确认站长本人」却不解密正文——12-15 删密码框改自动解锁后埋的竞态：门禁 verify 异步落定只重绘面板、不通知解密，而 tryUnlock 被 focus/storage/message 抢先在 checking 态触发就 return，之后再无触发点，于是永远停在锁屏。修复：门禁确认本人且 key 就绪即派发 `sxg-notes-owner-ready`，随笔页监听即刻解密，门禁 bump v8。verify 新增 §95l/§95m + 故障注入，全量 2969 项全绿。
 - **2026-12-16 · 提交 `ae17e8e`**（test）：补 `scripts/test-ai-reply-depth.cjs` 的 GATE 门禁桩，修复登录架构重写后 `askCF` 从全局 `GATE` 取 sat、测试桩未注入导致 CI「拼音搜索测试」job 抛 GATE is not defined 而爆红；桩补 `getSession()` 后 17 项全过、全量 verify 2966 项全绿。
-- **2026-12-16 · 提交 `f7ae85a2`**（fix）：`notes.html` 正文 `lock__launch-note` 原文把顶部 `gate-upd` 的进度说明逐字复读了一遍（收尾打磨/休整一周/12月22日恢复开发），同一页两次出现像复读机。去重：正文只留独有的定稿即撤密公开与授权方式，进度只在顶部说一次。verify 新增 §32i-b（含故障注入）、test-notes-agree 断言 7 加防复读检查，全量 3020 项全绿。
-- **2026-12-16 · 提交 `428146b6`**（fix）：`notes.html` 随笔门禁未登录态由复核提示改为请登录提示（登录成功会自动跳回本页解密）；登录账号非本人时明确报错并给出换号登录入口。修了复核落定后 settle() 只改 state 不重绘、面板卡在复核态的根因（.finally() 补 render()），门禁脚本 bump v7。verify §93g + 故障注入，全量 3018 项全绿；无头浏览器与 jsdom 双验两态文案上屏。
 **更早的逐条记录（含根因、文件与验证方式、真实哈希）见 [最近更新.md](./最近更新.md)。**
 
 ---

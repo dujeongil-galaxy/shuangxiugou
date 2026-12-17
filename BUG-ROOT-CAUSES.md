@@ -9,6 +9,37 @@
 
 ---
 
+### 近期 bug 根因（fix）：随笔解密抢在服务端认证返回之前（2026-12-17 · 提交 5a8f592）
+- **现象**：站长实测登录随笔页后，仍有几秒钟可以先抓包拿到可解密状态；门禁面板可能已显示「已确认站长本人」，而这一轮 Worker 的 `verify-owner` 结果其实还没回来。
+- **根因**：`notes.html` 的解密前置只校验两样东西——前端 `gate.getState().owner` 与内存里的 `gate.getKey()`。这两样都只活在前端：注入脚本改掉 `getState()` 返回值、或复用上一轮留在内存的 key，就能在「这一轮服务端认证结果还没回来」时把 AES-GCM 解密先跑起来；`sxg-notes-owner-ready` 事件同样被当成了可以直接解密的凭据。
+- **改法**：`notes-owner-gate.js` 新增 `authorize()` 作为唯一解密入口——先读本标签页 sat，没有就连请求都不发；有则现场调 Worker `verify-owner`，只有服务端明确 `owner=true` 且回带 `key` 才交出口令，失败码分 `no-session` / `not-owner` / `no-key` / `session-changed` / `network`。新增 `invalidate()`：`focus` / `visibilitychange` / `storage` / `message` 四条「回到本页」通道一律先清内存 key 并推进 `stamp`，旧 key 不能拿去除旧账；`verify` 响应带 `epoch` + sat 指纹，离开页面或换号后回来的旧响应直接作废；`getState()` 只返回快照；`wipe()` 同步推进 `epoch`/`stamp`；owner 但无 key 时面板改显示「正在向服务端确认…」，不再谎报已确认。`notes.html` 改为 `key = await gate.authorize()` 成功后才 `loadPayload()` 拉密文并解密，门禁版本过旧（缺 `authorize`）直接报错不解锁；门禁 bump v11。
+- **验证**：`node scripts/test-notes-agree.cjs` 41 项全绿，其中「认证返回前 fetch 计数为 0」「认证返回后才拉密文」「session-changed 后仍不拉密文」「门禁缺 authorize 不解锁」为抢跑拦截断言；`node scripts/verify.mjs` 2978 项全绿，新增 §95o（authorize 现场复核与失败码）/§95p（invalidate 清 key + 四条通道先作废再复核）/§95q（响应代际指纹与快照 getState），两处故障注入（改回 `gate.getKey()`、focus 只 check 不 invalidate）均判红后还原。
+
+### 近期 bug 根因（fix）：notes 门禁登录态不死，离开页面再回来仍自动解密（2026-12-16 · 提交 `a8719f2`）
+
+- **现象**：站长登录 notes 随笔页后离开（跳首页、点别的页面，标签页没关），再回来仍是已解密正文，等于"离开过页面也不算退出"。站长要求：只要离开了页面，哪怕标签页没关闭，再次访问也必须重新登录。
+- **根因**：`notes-owner-gate.js` 把 sat 放在 `sessionStorage.sxg_notes_session`，同标签页内跳走再回来依然存活；且 `focus` / `visibilitychange` / `storage` / `message` 四条通道都会触发自动 `check()`，确认 owner 即放行解密。也就是说"离开"从未被当作退出事件，只有关标签页才失效。另一条隐患是 bfcache：后退会直接恢复已解密的明文页，绕过门禁。
+- **改法**：门禁新增 `wipe()` —— 清 `sessionStorage` 会话键、清空 `state.owner/key/username/uid`、状态回落 `no-session` 并 `render()`，同时暴露为 `window.SXGNotesOwnerGate.wipe`；`init()` 注册 `pagehide` → `wipe()`，离开页面即销毁会话。`notes.html` 在 AES-GCM 解密成功、`document.open()` 之前先调 `wipe()`；`boot()` 里监听 `pageshow`，`e.persisted` 为真即 `window.location.reload()`，堵死 bfcache 明文复活。`LOGIN_MARKER = 'sxg_notes_login_inflight'` 刻意保留不动，避免破坏"新标签页 GitHub 授权 → postMessage 回传 sat"链路。门禁脚本引用 bump v9→v10，verify §93f / §95k 的 v9 断言同步改 v10。
+- **验证**：`node --check` 校验门禁与内联脚本均通过；verify 全量 2973 项全绿。新增免小号自证脚本 `scripts/verify-notes-gate.cjs`：匿名、乱码、随机 48 字节、自称站长 JSON、超长垃圾、无 sat 六类伪造令牌在 `/api/verify-owner` 与 `/notes/status` 上均 `owner=false` 且不下发 key；公开 `notes.enc` 字段仅 v/kdf/iter/salt/iv/tag/data，错误口令一律 AES-GCM 认证失败，实跑 14/14 PASS（带真 sat 可另跑 D 组对照）。
+
+### 近期 bug 根因（fix）：自动登录未取消且 notes/ai 共用会话态，站长账号落限流档（2026-12-16 · 提交 `f97e09e`）
+
+- **现象**：notes 随笔页与 AI 页不用重新登录就能进——两页都从 localStorage 的历史令牌自动放行，而且共用同一份令牌，一个页面登录后另一个也跟着解锁；关掉标签页再打开仍记得登录态。站长本人账号经 Worker 登录后落在限流档（曾取消 Star 被判撤销）。
+- **根因**：`notes-owner-gate.js` 与 `ai-login-gate.js` 的 `readSession()` 读的是 `localStorage.sxg_star_session`——跨标签页、持久化的全局态，两门禁 SESSION_KEY 与登录标记共用同一套；回调页把服务端令牌 sat 写进这个全局键，于是任何标签页都能读到、自动复核放行。前一版 `e2537a64` 修的只是"确认本人后自动解密"的竞态，仍建立在自动登录之上，方向不对。限流侧 `resolveEntitlement` 对所有账号统一跑 GitHub Star 实时查询与 KV 撤销判定，站长取消过 Star 后 `starRevoked` 置位、被压成 revoked 档（5 次/小时）。
+- **改法**：两门禁改会话级独立登录——SESSION_KEY 各改为 `sxg_notes_session` / `sxg_ai_session`（sessionStorage，关标签页即失效），登录标记各改为 `sxg_notes_login_inflight` / `sxg_ai_login_inflight`；`readSession()` 只读本标签页 sessionStorage，不再读 localStorage 历史态；回调页按标记分别回传 `sxg-notes-login-done` / `sxg-ai-login-done` 并带 sat，门禁收到才写自己的会话态，不落 localStorage。AI 页删「前往首页登录」入口，登录仍走 Worker `/auth/github`。Worker 侧在 `resolveEntitlement` 里对 `session.uid === OWNER_GITHUB_UID`（230189353）提前返回 full 满档（starRevoked=false、ownerBypass=true），放在 GitHub 查询与 KV 撤销判定之前，站长不再被限流。
+- **验证**：verify 新增 §76g（两系统会话 key/标记独立、不读 localStorage，含故障注入）/ §95n（owner 豁免恒 full，含故障注入），同步 §76c/§76d/§76e/§93d/§93e/§95d 口径与版本号（header v26 / notes 门禁 v9 / AI 门禁 v2），全量 2973 项全绿；cdp 手动脚本同步到会话级场景。Worker 源码改动需重新部署到 Cloudflare 方能线上生效，本次未部署（待授权）。
+- **教训**：用户要求取消自动登录时，不能只在自动解密的竞态上打补丁——要顺着凭据来源一路查到 localStorage 全局态这个根；判据是"进新标签页必须登录一次、关标签页即失效、两系统互不串号"，而不是"确认本人后能解密"。服务端限流的 owner 豁免同样要在源码里留机器可反查的断言，且记住"改 Worker 源码≠部署上线"。
+
+---
+
+### 近期 bug 根因（fix）：随笔「已确认站长本人」却卡在锁屏不解密（2026-12-16 · 提交 `e2537a64`）
+
+- **现象**：站长截图反馈——`notes.html` 门禁面板显示「✅ 已确认站长本人（dujeongil-galaxy）」，但正文始终解不开，卡在这张卡上；并指出「之前能解密，现在反而卡死」。此前输密码那版稳定可用。
+- **根因**：12-15 的改造（`67f38d7f`）按站长指令删掉密码框，改成「登录确认是站长本人→自动解密正文」。身份复核 `notes-owner-gate.js` 的 `check()` 是异步 fetch：确认成 owner 后只在 `.finally()` 里 `render()` 刷新面板（因此能看到「已确认本人」），却没有触发正文解密。解密逻辑 `tryUnlock()` 只在 boot / focus / visibilitychange / storage / message 几个时机调用，而这些几乎都赶在异步 verify 落定之前——读到 `status==='checking'` 就 `return`；等 verify 真正落定，再没有任何事件会重新调用解密，于是永远停在锁屏，也不报错（err 元素保持隐藏）。
+- **修法**：让身份落定本身成为解密的触发点——门禁 `check()` 的 `.finally()` 中，当 `state.owner && state.key` 时 `document.dispatchEvent(new CustomEvent('sxg-notes-owner-ready'))`；`notes.html` 的 `boot()` 里 `document.addEventListener('sxg-notes-owner-ready', tryUnlock)`，收到即解。门禁脚本 bump v7→v8，`notes.html` 引用同步；verify §93f / §95k 的版本断言同步改 v8。
+- **验证**：verify 新增 §95l（门禁在本人+key 就绪后派发落定事件）、§95m（随笔页监听并即刻解密）及一条故障注入（拆掉事件派发后 §95l 判红），全量 2969 项全绿。另先抓取线上 `notes.html` / `notes-owner-gate.js` 与本地比对，确认线上就是带 bug 的 v7、引用与文案一致，修复针对性命中。CI 侧查证 #962~#964 的 pinyin job 红份已由 `ae17e8e` 修复、#965 转绿。
+- **踩坑**：自动解锁链路里，「身份确认完成」和「解密触发」必须是同一条因果，不能依赖 focus/storage/message 这些外部事件的到达时机——它们几乎总在异步校验完成前就触发过一次，之后不再来。任何「异步落定后才成立的态」都要在落定点主动发信号。
+
 ### 近期 bug 根因（fix）：随笔正文公告逐字复读顶部进度说明（2026-12-16 · 提交 `f7ae85a2`）,
 
 - **现象**：随笔页同一段进度说明出现两次——顶部绿色进度说明与正文引用块公告几乎逐字重复（收尾打磨 / 休整一周 / 12 月 22 日恢复开发 / 年内），读起来像复读机。

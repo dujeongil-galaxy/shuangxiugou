@@ -255,28 +255,34 @@
     // labor-ai 页打开时用它实时复核 Star 状态，取消 Star 后自动失效。
     const sat = urlParams.get('sat') || '';
 
-    if (starCheck) {
-      if (sat) localStorage.setItem('sxg_star_session', sat);
+    // 2026-12-16 会话级独立登录：notes / ai 各自在新标签页 OAuth。回调只把 sat 经
+    // postMessage 回传 opener，由 opener 门禁写入自己标签页的 sessionStorage；不写
+    // localStorage、不记录登录状态，关标签页即失效。两者用各自的 inflight 标记区分，
+    // 必须分别登录一次。首页 login 按钮（无门禁标记）维持原样：写 localStorage + 弹窗。
+    const fromNotesGate = localStorage.getItem('sxg_notes_login_inflight') === '1';
+    const fromAiGate = localStorage.getItem('sxg_ai_login_inflight') === '1';
 
-      // 2026-12-15：随笔门禁的登录现在在新标签页完成。这个回调页只负责把 sat
-      // 落到同源 localStorage、通知原标签页、然后自己关掉；原页面靠 storage /
-      // focus / message 任一通道复核身份，不再把用户从随笔页导航走。
-      const fromNotesGate = localStorage.getItem('sxg_notes_login_inflight') === '1';
-      if (fromNotesGate) {
-        try { localStorage.removeItem('sxg_notes_login_inflight'); } catch (e) {}
-        localStorage.setItem('sxg_github_logged_in', '1');
-        localStorage.setItem('sxg_github_has_star', starCheck === 'success' ? '1' : '0');
-        localStorage.setItem('sxg_star_days', starDays.toString());
-        localStorage.setItem('sxg_star_date', starDate);
+    if (starCheck) {
+      if (fromNotesGate || fromAiGate) {
+        try {
+          if (fromNotesGate) localStorage.removeItem('sxg_notes_login_inflight');
+          if (fromAiGate) localStorage.removeItem('sxg_ai_login_inflight');
+        } catch (e) {}
         try {
           if (window.opener && window.opener !== window) {
-            window.opener.postMessage({ type: 'sxg-notes-login-done' }, SXG_LOGIN_ORIGIN);
+            window.opener.postMessage({
+              type: fromNotesGate ? 'sxg-notes-login-done' : 'sxg-ai-login-done',
+              sat: sat
+            }, SXG_LOGIN_ORIGIN);
           }
         } catch (e) {}
         try { history.replaceState({}, document.title, window.location.pathname); } catch (e) {}
         setTimeout(function () { try { window.close(); } catch (e) {} }, 200);
         return;
       }
+
+      // 首页 login 按钮发起：保持原有行为——写 localStorage 快照 + 弹窗 + 回传 opener。
+      if (sat) localStorage.setItem('sxg_star_session', sat);
 
       let title = '';
       let message = '';
