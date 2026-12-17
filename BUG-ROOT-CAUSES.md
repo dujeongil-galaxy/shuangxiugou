@@ -9,6 +9,20 @@
 
 ---
 
+### 近期 bug 根因（fix）：AI 法律咨询没有上下文，不管后面问什么永远只答第一句（2026-12-17 · 提交 `08a719a`）
+- **现象**：站长实测 `labor-ai.html`——第一轮问「老板拒发工资还打了我一拳怎么办」，之后无论追问什么（换问题、追问细节、问另一件事），AI 的回答始终绕回第一轮那句「打了老板一拳」展开，像完全没有上下文。
+- **根因**（三处叠加，缺一不可）：
+  1. **法条正文把对话历史淹了**：`withLegalCorpus()` 每轮固定把 6 块劳动法全文（每块 ≤4000 字，合计约 2.4 万字）插进 `parts`，实测单轮 `prompt_tokens` 已到 15332；而 `history` 每条只截 200 字、仅 8 条（约 1600 字）。历史在 prompt 里占比不到 1/10，模型注意力被前面巨量法条吸走，最先出现的用户提问就成了「唯一显眼的问题」。
+  2. **没有任何一句告诉模型「哪条才是这次要答的」**：`withReplyDirective()` 只注入「回答要完整」的完整度指令，没区分「历史问题」与「当前问题」；Worker 提示词里也没有多轮规则。模型每轮看到一堆 user/assistant 历史 + 一个 parts 提问，无法判断该答哪个。
+  3. **历史被砍得太狠**：前端 `chatLog.slice(0,-1).slice(-8)` + `slice(0,200)`、Worker 端再 `.slice(-8)` + `slice(0,200)`。AI 的长回答被砍到只剩开头一两百字，而开头恰恰在复述用户第一句——等于每轮都在给模型强化第一句。
+- **改法**：
+  - `labor-ai.html`：新增 `corpusBlocksForRound()`——首轮给满 6 块，进入多轮（`chatLog.length > 2`）后只留 1 块；`withLegalCorpus()` 改用 `Math.min(corpus.length, room, corpusBlocksForRound())`。法条依据仍在，把上下文空间还给对话历史。
+  - `labor-ai.html`：新增 `SXG_TURN_DIRECTIVE`（【多轮对话规则】历史只作背景 +【当前问题】标记），由 `withReplyDirective()` 拼在完整度指令之后、用户正文之前；仍走 `parts.slice()` 副本，不污染气泡与 `chatLog`。
+  - `labor-ai.html`：历史放宽到 `slice(-12)`（6 轮）、每条 `slice(0,800)`。
+  - `ai-worker/src/worker.js`：history 同步放宽到 `.slice(-12)` / `slice(0,800)`（不部署 Worker 的话前端放宽会被 Worker 砍回 200 字）；`systemPrompt` 新增 `3.5 【多轮对话·2026-12-17】` 条目——只答最后一条用户消息、追问接着前文答、历史说过的处境直接沿用不要反问。
+- **验证**：`wrangler deploy --dry-run` 打包通过（112.10 KiB / gzip 30.23 KiB），`wrangler deploy` 已上线（Version ID `0bfe0970-d6a8-45fc-9954-ae651c19fb00`）；`verify.mjs` 新增 §68h（锚定指令注入）、§68i（拆掉锚定后判红）、§68j（语料按轮次收缩）、§68k（撤掉收缩后判红）、§68l（前端 6 轮/800 字）、§68m（Worker 同步放宽 + 提示词多轮条目），§68b 正则同步新拼接式。
+- **教训**：用户说「AI 没有上下文」，不要只盯着 `history` 有没有传——先量 prompt 构成。这次 history 一直是通的（实测带/不带 history 的 `prompt_tokens` 差 810，证明 Worker 确实拼进了模型），问题在于历史被 2.4 万字静态语料稀释到看不见，叠加「没有当前问题锚点」和「回答被砍成第一句复述」。语料注入这类「每轮都塞固定大块」的设计必须按轮次收缩，否则越到后面越听不见用户。
+
 ### 近期 bug 根因（fix）：随笔解密抢在服务端认证返回之前（2026-12-17 · 提交 5a8f592）
 - **现象**：站长实测登录随笔页后，仍有几秒钟可以先抓包拿到可解密状态；门禁面板可能已显示「已确认站长本人」，而这一轮 Worker 的 `verify-owner` 结果其实还没回来。
 - **根因**：`notes.html` 的解密前置只校验两样东西——前端 `gate.getState().owner` 与内存里的 `gate.getKey()`。这两样都只活在前端：注入脚本改掉 `getState()` 返回值、或复用上一轮留在内存的 key，就能在「这一轮服务端认证结果还没回来」时把 AES-GCM 解密先跑起来；`sxg-notes-owner-ready` 事件同样被当成了可以直接解密的凭据。

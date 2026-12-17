@@ -15518,7 +15518,7 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
 
   check(/var SXG_REPLY_DEPTH_DIRECTIVE = '【回答完整度要求】[^']*回答要完整、给足依据和可操作的步骤[^']*不要为了短只丢一句结论/.test(ai68),
     '§68a 前端声明完整作答指令，口径与 Worker 一致（回答要完整/不丢一句结论）');
-  check(/function withReplyDirective\(parts\)\{[\s\S]{0,500}?out\[i\] = \{ type:'text', text: SXG_REPLY_DEPTH_DIRECTIVE \+ '\\n\\n' \+ String\(out\[i\]\.text \|\| ''\) \}/.test(ai68)
+  check(/function withReplyDirective\(parts\)\{[\s\S]{0,500}?out\[i\] = \{ type:'text', text: SXG_REPLY_DEPTH_DIRECTIVE \+ '\\n\\n' \+ SXG_TURN_DIRECTIVE \+ '\\n' \+ String\(out\[i\]\.text \|\| ''\) \}/.test(ai68)
     && /var out = parts\.slice\(\)/.test(ai68),
     '§68b 指令注入走副本（parts.slice），不原地改写入参数组');
   check(/parts: withReplyDirective\(parts\), \/\/ 仅模型正文加完整度指令/.test(ai68)
@@ -15541,6 +15541,39 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     "function withReplyDirective(parts){\n  if (!Array.isArray(parts) || !parts.length) return parts;\n  var out = parts;");
   check(!/function withReplyDirective\(parts\)\{[\s\S]{0,120}?var out = parts\.slice\(\)/.test(ai68Mutate),
     '§68g 故障注入：原地改写数组后 §68b 断言判红');
+
+  // ---------- §68h-§68m 多轮对话丢上下文（2026-12-17 · 提交 08a719a）----------
+  // 站长实测：「这个 AI 没有上下文，一直拿着第一句说事，无论后面问什么，永远只读第一句」。
+  // 根因是三处叠加：① 每轮都塞 6 块 × 4000 字法条，prompt 顶到 1.5 万 token，
+  // 历史每条才 200 字，等于不存在；② 没有任何一句告诉模型「哪条才是这次要答的」；
+  // ③ 历史只带 4 轮、每条 200 字，AI 的长回答被砍成开头一小段，而开头恰好在复述用户第一句。
+  check(/var SXG_TURN_DIRECTIVE = '【多轮对话规则】[^']*只回答下面这条【当前问题】/.test(ai68)
+    && /SXG_REPLY_DEPTH_DIRECTIVE \+ '\\n\\n' \+ SXG_TURN_DIRECTIVE/.test(ai68),
+    '§68h 前端注入多轮锚定指令：历史只作背景、只答最后一条提问',
+    '缺锚定指令 → 模型没有「哪条是这次要答的」的指引，会退回第一轮提问反复回答');
+  {
+    const ai68NoTurn = ai68.replace(
+      "SXG_REPLY_DEPTH_DIRECTIVE + '\\n\\n' + SXG_TURN_DIRECTIVE + '\\n' + String(out[i].text || '')",
+      "SXG_REPLY_DEPTH_DIRECTIVE + '\\n\\n' + String(out[i].text || '')");
+    check(!/SXG_REPLY_DEPTH_DIRECTIVE \+ '\\n\\n' \+ SXG_TURN_DIRECTIVE/.test(ai68NoTurn),
+      '§68i 故障注入：拆掉锚定指令后 §68h 断言判红');
+  }
+  check(/function corpusBlocksForRound\(\)\{[\s\S]{0,120}?chatLog\.length > 2[\s\S]{0,40}?\? 1 : 6/.test(ai68)
+    && /Math\.min\(corpus\.length, room, corpusBlocksForRound\(\)\)/.test(ai68),
+    '§68j 多轮时法条语料收缩到 1 块，不再用 2.4 万字正文把对话历史挤成噪声',
+    '语料恢复成满 6 块 → 历史又被淹掉，AI 会重新只盯第一句');
+  {
+    const ai68NoShrink = ai68.replace('Math.min(corpus.length, room, corpusBlocksForRound())', 'Math.min(corpus.length, room)');
+    check(!/Math\.min\(corpus\.length, room, corpusBlocksForRound\(\)\)/.test(ai68NoShrink),
+      '§68k 故障注入：撤掉语料收缩后 §68j 断言判红');
+  }
+  check(/chatLog\.slice\(0, -1\)\.slice\(-12\)\.map\([\s\S]{0,200}?slice\(0, 800\)/.test(ai68),
+    '§68l 前端历史带 6 轮、每条 800 字（原 4 轮/200 字把长回答砍成第一句复述）',
+    '历史被砍回 200 字 → AI 每轮只看到第一句的复述');
+  check(/\.slice\(-12\) \/\/ 6 轮 = 12 条[\s\S]{0,160}?content: m\.content\.slice\(0, 800\)/.test(wk68)
+    && wk68.includes('3.5 【多轮对话·2026-12-17】'),
+    '§68m Worker 侧 history 同步放宽到 12 条/800 字，并在提示词里写明多轮规则',
+    'Worker 把前端放宽的历史砍回 200 字/8 条 → 前端改了半天等于没改');
 }
 
 // ---------- §69 劳动法全文喂给 AI + 删除「为什么不买」公告段（2026-12-04）----------

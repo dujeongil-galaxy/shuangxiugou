@@ -1,3 +1,10 @@
+### fix(ai)：修 AI 法律咨询丢上下文、永远只答第一句（法条按轮次收缩 + 多轮锚定）（2026-12-17 · 提交 `08a719a`）
+
+- 现象：站长实测 `labor-ai.html`，第一轮问「老板拒发工资还打了我一拳怎么办」之后，后续无论问什么，AI 回答都绕回第一轮那句展开，等于没有上下文。
+- 根因：① `withLegalCorpus()` 每轮固定注入 6 块劳动法全文（约 2.4 万字），实测 prompt_tokens 15332，而 history 每条仅 200 字、共 8 条，历史被稀释到看不见；② 前端只注入「回答要完整」的完整度指令、Worker 提示词无多轮规则，模型无法分辨哪条是当前问题；③ 前端与 Worker 双重 `slice(-8)` + `slice(0,200)`，把 AI 长回答砍成开头一两百字，而开头正在复述用户第一句。
+- 改法：`labor-ai.html` 新增 `corpusBlocksForRound()`（首轮 6 块 / 多轮 1 块）并接入 `withLegalCorpus()`；新增 `SXG_TURN_DIRECTIVE` 由 `withReplyDirective()` 注入（仍走 `parts.slice()` 副本）；history 放宽为 6 轮 / 每条 800 字。`ai-worker/src/worker.js` history 同步放宽为 `.slice(-12)` / `slice(0,800)`，systemPrompt 增补 `3.5 【多轮对话·2026-12-17】` 多轮规则。
+- 验证：`wrangler deploy --dry-run` 通过（112.10 KiB / gzip 30.23 KiB），`wrangler deploy` 已上线（Version ID `0bfe0970-d6a8-45fc-9954-ae651c19fb00`）；`verify.mjs` 新增 §68h-§68m 六条断言与两处故障注入（拆掉锚定指令、撤掉语料收缩均判红），同步修订 §68b 正则。
+
 ### fix(notes)：门禁 sat 改一次性会话，离开页面即重新登录（v10）（2026-12-16 · 提交 `a8719f2`）
 
 - 现象：站长登录 notes 随笔页后离开（跳首页、点别的页面，标签页未关），再回来仍是已解密正文；站长要求只要离开页面就必须重新登录。
