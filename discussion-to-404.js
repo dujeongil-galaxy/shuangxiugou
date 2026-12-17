@@ -15,8 +15,22 @@
   var WORKER = 'https://shuangxiugou-ai-worker.ovpj01-hk.workers.dev';
   var SUBMIT_URL = WORKER + '/api/discussion/submit';
   var FALLBACK = 'discussion-closed.html';
-  var TYPE_MAP = { '避雷曝光': 'avoid_trap', '良心平替': 'recommend_wlb', '企业求扒': 'ask_intel' };
+  var TYPE_MAP = { '避雷曝光': 'avoid_trap', '良心平替': 'recommend_wlb', '企业求扒': 'ask_intel',
+    '避雷单休曝光': 'avoid_trap', '良心双休平替': 'recommend_wlb', '求扒企业工时': 'ask_intel' };
+  var TYPE_KEYS = [['避雷', '单休', '曝光'], ['平替', '良心', '双休'], ['求扒', '扒', '工时']];
+  var TYPE_ORDER = ['avoid_trap', 'recommend_wlb', 'ask_intel'];
   var chosenType = 'avoid_trap';
+  function typeOf(txt) {
+    var t = String(txt || '').replace(/\s+/g, '');
+    if (!t) return '';
+    if (TYPE_MAP[t]) return TYPE_MAP[t];
+    for (var i = 0; i < TYPE_KEYS.length; i++) {
+      for (var j = 0; j < TYPE_KEYS[i].length; j++) {
+        if (t.indexOf(TYPE_KEYS[i][j]) >= 0) return TYPE_ORDER[i];
+      }
+    }
+    return '';
+  }
 function formEl() { return document.querySelector('form.p-6.space-y-4'); }
 
   function val(root, sel) {
@@ -24,14 +38,17 @@ function formEl() { return document.querySelector('form.p-6.space-y-4'); }
     return el ? String(el.value || '').trim() : '';
   }
 
+  function child(f, i) { return f && f.children ? (f.children[i] || null) : null; }
+
   function readForm(f) {
+    var two = child(f, 1);
     return {
       type: chosenType,
-      brand: val(f, 'div:nth-child(2) > div:nth-child(1) input'),
-      identity: val(f, 'div:nth-child(2) > div:nth-child(2) input'),
-      title: val(f, 'div:nth-child(3) input'),
-      content: val(f, 'div:nth-child(4) textarea'),
-      proof: val(f, 'div:nth-child(5) input'),
+      brand: val(child(two, 0), 'input'),
+      identity: val(child(two, 1), 'input'),
+      title: val(child(f, 2), 'input'),
+      content: val(child(f, 3), 'textarea'),
+      proof: val(child(f, 4), 'input'),
       hp: ''
     };
   }
@@ -45,7 +62,7 @@ function toast(msg, bad) {
     setTimeout(function () { d.remove(); }, 4200);
   }
 function closeModal(f) {
-    var cancel = f.querySelector('div:nth-child(6) button');
+    var cancel = child(f, 5) ? child(f, 5).querySelector('button') : null;
     if (cancel) { cancel.click(); return; }
     var box = f.closest('div[class*="fixed inset-0"]');
     if (box) box.style.display = 'none';
@@ -86,7 +103,8 @@ document.addEventListener('click', function (e) {
     while (t && t !== document.body) {
       if (t.tagName === 'BUTTON') {
         var txt = String(t.textContent || '').trim();
-        if (TYPE_MAP[txt]) chosenType = TYPE_MAP[txt];
+        var ty = typeOf(txt);
+        if (ty) chosenType = ty;
         break;
       }
       t = t.parentNode;
