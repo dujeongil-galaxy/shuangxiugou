@@ -1,3 +1,10 @@
+### fix(ad)+feat(video)：修阿福推广卡进首页被钉左上角 + 首页视频入口改跳 video.html（2026-12-17 · 提交 `0853bce`）
+
+- 现象：从别的页面（后退 / bfcache 恢复、或中途回到首页）进入时，蚂蚁阿福推广卡被钉在视口最上方盖住导航；首页「视频」按钮仍为弹窗。
+- 根因：卡片行内 `top` 用 `Math.max(0, bottom)` 推算，政策条滚出视口（`bottom` 为负）或尚未布局时被夹到 `0`，`position:fixed` 的卡等于钉到 `top:0`，且没有在页面恢复时重算；视频入口是纯 JS 弹窗，条目与原始 URL 埋在脚本里，不可抓取、难以维护。
+- 改法：`liangpei-ad.js` v24 —— `bottom<=0` 或尚未布局时清空行内 `top`、回落 CSS 兜底 `161px`，补 `pageshow` 与滚回顶部的重算；`featured-douyin.js` v9 —— 首页视频按钮改 `<a href="./video.html">` 直达，新增 `video.html`（6 条视频 + 原始 URL + 已失效标记）并补 gen-ai-seo 三要素；`policy-notice.js` v6 续写政策条文案。
+- 验证：`scripts/verify.mjs` 断言随实现搬家（视频条目判据迁到 `video.html`、主包执行标签不再钉死 hash），`scripts/test-policy-notice.cjs` 与 `PERF-CDN.html` 版本戳同步。
+
 ### fix(ai)：修 AI 法律咨询丢上下文、永远只答第一句（法条按轮次收缩 + 多轮锚定）（2026-12-17 · 提交 `08a719a`）
 
 - 现象：站长实测 `labor-ai.html`，第一轮问「老板拒发工资还打了我一拳怎么办」之后，后续无论问什么，AI 回答都绕回第一轮那句展开，等于没有上下文。

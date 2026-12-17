@@ -252,12 +252,12 @@ Star 只认第一次点亮。系统检测到取消后，即便重新点亮也不
 
 ### 近期 bug 根因（摘要）
 
-**66 条完整根因（现象 / 根因 / 修法 / 验证 / 真实提交哈希）见 [BUG-ROOT-CAUSES.md](./BUG-ROOT-CAUSES.md)**，按时间倒序；README 只留最近三条。
+**67 条完整根因（现象 / 根因 / 修法 / 验证 / 真实提交哈希）见 [BUG-ROOT-CAUSES.md](./BUG-ROOT-CAUSES.md)**，按时间倒序；README 只留最近三条。
 
 **修 bug 三处留痕（§21n 机器反查）**：`README.md` 本节摘要、`BUG-ROOT-CAUSES.md` 新增章节、`最近更新.md` 顶部条目，都要带真实提交哈希与 commit 时间；verify 按 `git log` 最近一次 `fix:` 提交反查，缺一处判红。最近三条：
+- **2026-12-17 · `0853bce`**（fix）：阿福推广卡从别的页面进首页时被钉到 `top:0` 盖住导航。根因是政策条已滚出视口或尚未布局时，`Math.max(0, bottom)` 把行内 `top` 夹到 0。改为 `bottom<=0` 时清空行内 `top`、回落 CSS 兜底 161px，并补 `pageshow` 与滚回顶部的重算。同批视频按钮改直达 `video.html`、政策条文案续写、verify 断言随实现搬家。
 - **2026-12-17 · `08a719a`**（fix）：AI 法律咨询没有上下文，永远只答第一句。根因是每轮塞 6 块×4000 字法条把 200 字/条的历史淹掉、缺「哪条是当前问题」的锚定、长回答被砍成第一句复述。改为首轮 6 块、多轮只留 1 块，前端注入多轮锚定指令，前后端 history 放宽到 6 轮/800 字，Worker 提示词加多轮规则（已 deploy 上线）。verify 新增 §68h-§68m 与两处故障注入。
 - **2026-12-17 · `5a8f592`**（fix）：随笔解密曾抢在服务端认证返回前。门禁新增 `authorize()` 作唯一解密入口，现场发 sat 交 Worker 复核，本人且回带 key 才给口令；回页先 `invalidate()` 清内存 key，响应带 epoch+sat 指纹废旧响应。notes.html 改为 authorize 成功后才拉密文，缺则报版本过旧，门禁 bump v11。verify 2978 项全绿。
-- **2026-12-16 · `a8719f2`**（fix）：notes 门禁改一次性会话——sat 只存本标签页 sessionStorage，离开页面（pagehide）即 wipe 清态，解密后再 wipe；bfcache 后退由 pageshow.persisted 强制 reload 防明文复活；门禁 bump v10。同批修红苹果页 SEO 与蜜雪自述两条断言。verify 2973 项全绿，`verify-notes-gate.cjs` 自证 14/14。
 
 > 首屏加载遮罩是**设计行为、不是 bug**（见上一节），别照着「修」它。
 
