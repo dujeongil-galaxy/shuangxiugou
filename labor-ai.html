@@ -1106,7 +1106,10 @@ async function doSend(){
   try{
     /* CF：只发问题 + 历史（最近 4 轮），Worker 自己锁角色、自己限流
        流式：首字到达后逐字追加渲染；老 Worker 降级为非流式一次性返回。 */
-    var hist = chatLog.slice(0, -1).slice(-8).map(function(m){ return { role: m.role, content: textOf(m.content).slice(0,200) }; });
+    /* 历史放宽（2026-12-17）：原来每条截 200 字、只带 4 轮——AI 的长回答被砍成开头一小段，
+       而开头恰好在复述用户第一句，模型每轮都被拽回第一句。
+       现在带 6 轮、每条最多 800 字，够模型看清「问过什么、答到哪了」。 */
+    var hist = chatLog.slice(0, -1).slice(-12).map(function(m){ return { role: m.role, content: textOf(m.content).slice(0, 800) }; });
     var ans = await askCF(q || '请分析我上传的附件', hist, parts, function(piece, first){
       if (first && thinkingOn){ thinkingOn = false; bub.innerHTML = ''; }
       full += piece;
@@ -1148,6 +1151,10 @@ function textOf(content){
    只发给模型，不污染用户气泡（display 取原始 parts）与 chatLog；线上 Worker 未部署新提示词时
    靠这条也能让模型不再只丢一句结论。Worker 以后部署了，两条要求口径一致、不冲突。 */
 var SXG_REPLY_DEPTH_DIRECTIVE = '【回答完整度要求】回答要完整、给足依据和可操作的步骤，先给结论再展开；不要为了短只丢一句结论，也不要只用一句话把用户打发。';
+/* 多轮锚定指令（2026-12-17）：历史只作背景，当前问题单独标出来。
+   此前没有任何一句告诉模型「哪条才是这次要答的」，加上法条正文挤满上下文，
+   模型就会退回第一轮的提问上——现象就是「不管后面问什么，永远只读第一句」。 */
+var SXG_TURN_DIRECTIVE = '【多轮对话规则】上面的对话历史只作背景。请只回答下面这条【当前问题】，不要重复回答历史里已经答过的问题，也不要把历史里的旧问题当成现在要回答的问题；如果当前问题是对前面内容的追问，就接着前面的结论往下答。\n【当前问题】';
 /* 劳动法全文语料注入（2026-12-04）：把三部法律完整条文（6 块，每块 <=4000 字）
    拼进 parts 发给模型，Worker 的 systemPrompt 摘要不再是唯一法条来源。
    - 语料是静态资源 legal-corpus.js，push 即生效；Worker 未部署也有全文依据。
@@ -1155,6 +1162,14 @@ var SXG_REPLY_DEPTH_DIRECTIVE = '【回答完整度要求】回答要完整、�
    - Worker 最多收 8 个 part：提问 1 + 语料 6 = 7，留 1 个给附件；
      有图片附件时按剩余名额截语料，保证图片不被挤掉（图片是另一条线路）。
    - 语料块排在提问之后、附件之前，提问始终是 parts[0]（Worker 兜底用）。 */
+/* 语料份数按对话轮次收缩（2026-12-17 修复「没有上下文、永远只读第一句」）：
+   6 块 × 每块 4000 字 ≈ 2.4 万字，单轮就把 prompt 顶到 1.5 万 token；
+   历史消息每条才 200 字，在这么大的法条正文面前等于不存在，
+   模型（尤其第 0 档小模型）只会抓住最显眼的那一句反复回答。
+   所以：首轮给满 6 块，进入多轮后只留 1 块——法条依据仍在，上下文空间还给对话历史。 */
+function corpusBlocksForRound(){
+  return (typeof chatLog !== 'undefined' && chatLog.length > 2) ? 1 : 6;
+}
 function withLegalCorpus(parts){
   if (!Array.isArray(parts) || !parts.length) return parts;
   var corpus = window.SXG_LEGAL_CORPUS;
@@ -1162,7 +1177,7 @@ function withLegalCorpus(parts){
   var out = parts.slice();
   var images = out.filter(function(p){ return p && p.type === 'image_url'; }).length;
   var room = Math.max(0, 8 - out.length - images); // part 上限 8，图片另占名额
-  var use = corpus.slice(0, Math.min(corpus.length, room));
+  var use = corpus.slice(0, Math.min(corpus.length, room, corpusBlocksForRound()));
   if (!use.length) return out;
   var blocks = use.map(function(t, i){
     return { type:'text', text: '【劳动法全文资料 ' + (i + 1) + '/' + use.length + '，回答劳动法问题时以此原文为准】\n' + t };
@@ -1175,7 +1190,7 @@ function withReplyDirective(parts){
   var out = parts.slice();
   for (var i = 0; i < out.length; i++){
     if (out[i] && out[i].type === 'text'){
-      out[i] = { type:'text', text: SXG_REPLY_DEPTH_DIRECTIVE + '\n\n' + String(out[i].text || '') };
+      out[i] = { type:'text', text: SXG_REPLY_DEPTH_DIRECTIVE + '\n\n' + SXG_TURN_DIRECTIVE + '\n' + String(out[i].text || '') };
       break;
     }
   }
