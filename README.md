@@ -255,9 +255,9 @@ Star 只认第一次点亮。系统检测到取消后，即便重新点亮也不
 **68 条完整根因（现象 / 根因 / 修法 / 验证 / 真实提交哈希）见 [BUG-ROOT-CAUSES.md](./BUG-ROOT-CAUSES.md)**，按时间倒序；README 只留最近三条。
 
 **修 bug 三处留痕（§21n 机器反查）**：`README.md` 本节摘要、`BUG-ROOT-CAUSES.md` 新增章节、`最近更新.md` 顶部条目，都要带真实提交哈希与 commit 时间；verify 按 `git log` 最近一次 `fix:` 提交反查，缺一处判红。最近三条：
+- **2026-12-18 · `a0fa197e`**（fix）：「冷暴力反杀」入口被做成 `nav-pick` 胶囊（描边 + 圆点），站长要的只是导航里一条普通超链接（原话：这里，加到这里，就是普通的超链接，不要画框，别自作主张）。删掉整个 `.nav-pick` 元素与样式，改成 `<a href="cold-boss.html">` 放进 `.links` 内第一条，与其它站点链接同款；640px 媒体查询不再给它单独例外；§36n 改为三条断言（links 首条指向 cold-boss、全页无 nav-pick、媒体查询无例外）。
 - **2026-12-18 · `44f494e`**（fix）：「冷暴力反杀」入口被整体挪进 hero 推荐条，站长要的标题栏最左位丢了。改回 `nav .wrap` 内 brand 之后、`.links` 之前的 `nav-pick`（pill 强调），`links` 靠右；窄屏只隐藏 links、保留 nav-pick；hero 的 `hero-pick` 整段删除；§36n 改为三条硬断言。
 - **2026-12-18 · `c66d65e`**（fix）：「冷暴力反杀」入口被塞进站点导航，与「站内备注」同级，章节锚点也混进 nav；`.links` 在 640px 以下隐藏，手机端入口连目录一起消失。改为 `video.html` 标题栏 `hero-pick` 推荐条承接入口、nav 回归站点级；`cold-boss.html` 章节锚点改页内 `.toc`（补 `id="order"`）；verify 新增 §36n 六条判据锁层级。
-- **2026-12-18 · `be6be38`**（fix）：`video.html` 置顶条原是 so.douyin.com 搜索结果长链，把站长抖音 `author_id` 与抓取来源参数公开在 href 与 URL 明文里。改为抖音标准视频页（只留视频 ID）；verify §36m 断言改为标准视频页 + 防回潮：正文出现 author_id 等身份/追踪参数即判红。
 
 > 首屏加载遮罩是**设计行为、不是 bug**（见上一节），别照着「修」它。
 
