@@ -11463,10 +11463,18 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
   // 注释里解释「为什么收这条」「为什么不挂平台标签」是必要说明，一起判会与代码互斥。
   const vdVisible = (vd36m.match(/>[^<>]{2,}<\/p>|>[^<>]{2,}<\/span>/g) || []).join('');
   const firstItem = (vd36m.match(/<li class="sxg-vd-item">[\s\S]*?<\/li>/) || [''])[0];
-  check(/aweme_id=7614341978976701723/.test(firstItem) && /余淼杰/.test(firstItem)
+  check(/douyin\.com\/video\/7614341978976701723/.test(firstItem) && /余淼杰/.test(firstItem)
     && /不守双休/.test(firstItem),
-    '§36m 视频区第一条（置顶）为余淼杰「不守双休就降信用」视频（原始 so.douyin.com 链接 + 标题在案）',
+    '§36m 视频区第一条（置顶）为余淼杰「不守双休就降信用」视频（标准视频页 + 标题在案）',
     '视频没置顶到第一条、或标题/链接缺失 → 站长要的置顶没生效');
+  /* 2026-12-18 站长发现：置顶条原先挂的是 so.douyin.com 搜索结果长链，`author_id`（站长抖音账号 ID）
+     连同 traffic_source / search_entrance / in_tfs / in_ogs / enter_from 一起公开在 href 与
+     .sxg-vd-url 明文里，等于把站长的抖音账号 ID 与抓取来源直接写给访客看。这里钉死「不许回潮」：
+     只允许标准视频页（仅视频 ID），任何身份/来源追踪参数一律判红。判据看正文，注释里的说明不算。 */
+  const vd36mBody = vd36m.replace(/<!--[\s\S]*?-->/g, '');
+  check(!/author_id|traffic_source|search_entrance|in_tfs|in_ogs|enter_from|group_id|so\.douyin\.com/i.test(vd36mBody),
+    '§36m 视频区不外露抖音账号 ID 与来源追踪参数（href 与 URL 明文同一口径）',
+    '视频条目又把 author_id / 追踪参数写回页面 → 站长抖音 ID 再次公开，必须清零');
   const deadItem = (vd36m.match(/<li class="sxg-vd-item sxg-vd-item--dead">[\s\S]*?<\/li>/) || [''])[0];
   check(/uEMZRkt73Jg/.test(deadItem) && /已失效/.test(deadItem) && !/target="_blank"/.test(deadItem),
     '§36m BOSS直聘 视频标「已失效」且不给可点链接（保留痕迹；不标就继续撞失效链接）',
