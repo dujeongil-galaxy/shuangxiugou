@@ -1,3 +1,10 @@
+### fix(privacy)：视频清单置顶条改标准视频页，不再外露抖音账号 ID 与来源追踪参数（2026-12-18 · 提交 `be6be38`）
+
+- 现象：站长在站外翻到 `/video.html` 置顶条（`aweme_id=7614341978976701723`，「不守双休，公司就降信用」）的分享链接，发现里面带着自己的抖音账号 ID（`author_id` 参数明文可见），要求立刻处理。
+- 根因：该条当初是从抖音搜索结果页复制的长链 `so.douyin.com/video/detail?...`，除 `aweme_id` 外还带 `author_id` / `group_id` / `traffic_source=BM1122` / `search_entrance=360os` / `in_tfs` / `in_ogs` / `enter_from=general_search`；且同一串被同时写进 `<a href>` 和 `.sxg-vd-url` 明文，等于把站长账号身份与抓取链路一起摆在页面上（源码与肉眼各一处）。
+- 改法：`video.html` 置顶条改为抖音标准视频页 `https://www.douyin.com/video/7614341978976701723`（`href` 与 URL 明文同一口径，只保留视频 ID），并在条目上方加注释写明「不许再挂搜索结果长链」的原因；其余条目本就是 `v.douyin.com` 短链或「已失效」，无需改动。
+- 验证：`scripts/verify.mjs` §36m 断言由「必须含 `aweme_id=7614341978976701723` 长链」改为「标准视频页 + 标题在案」，另加防回潮断言：剥掉 HTML 注释后的视频区正文出现 `author_id|traffic_source|search_entrance|in_tfs|in_ogs|enter_from|group_id|so.douyin.com` 任一即判红；全量 verify 全绿；全仓已无该账号 ID 明文（verify 的反查注释只写参数名，不写具体 ID）。
+
 ### fix(ad)+feat(video)：修阿福推广卡进首页被钉左上角 + 首页视频入口改跳 video.html（2026-12-17 · 提交 `0853bce`）
 
 - 现象：从别的页面（后退 / bfcache 恢复、或中途回到首页）进入时，蚂蚁阿福推广卡被钉在视口最上方盖住导航；首页「视频」按钮仍为弹窗。

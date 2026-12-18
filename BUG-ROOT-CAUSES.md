@@ -9,6 +9,13 @@
 
 ---
 
+### 近期 bug 根因（fix）：视频清单置顶条把站长抖音账号 ID 与抓取来源参数公开在页面上，`/video.html` 置顶条改标准视频页（2026-12-18 · 提交 `be6be38`）
+- **现象**：站长在站外看到 `/video.html` 置顶条（`aweme_id=7614341978976701723`，「不守双休，公司就降信用」）的分享链接，里面 `author_id` 参数明文就是自己的抖音账号 ID，直接要求「赶紧修复」。
+- **根因**：该条当初从抖音搜索结果页整串复制，`so.douyin.com/video/detail?...` 除 `aweme_id` 外还带 `author_id` / `group_id` / `traffic_source=BM1122` / `search_entrance=360os` / `in_tfs` / `in_ogs` / `enter_from=general_search`；同一串被同时写进 `<a href>` 与 `.sxg-vd-url` 明文，源码和肉眼各暴露一次。抓取来源参数还顺带说明这条是「搜出来的」，属于站长操作痕迹。
+- **改法**：置顶条改为抖音标准视频页 `https://www.douyin.com/video/7614341978976701723`，`href` 与 URL 明文同一口径、只保留视频 ID；条目上方加注释说明为什么不许再挂搜索结果长链。其余条目本就是 `v.douyin.com` 短链或「已失效」，不动。
+- **验证**：`scripts/verify.mjs` §36m 断言由「必须含 `aweme_id=...` 长链」改为「标准视频页 + 标题在案」；新增防回潮断言 —— 剥掉 HTML 注释后的视频区正文若出现 `author_id|traffic_source|search_entrance|in_tfs|in_ogs|enter_from|group_id|so.douyin.com` 任一即判红；全量 verify 全绿。全仓已无该账号 ID 明文（verify 注释只写参数名，不写具体 ID）。
+- **教训**：从抖音搜索页复制的链接一律不能直接贴到公网页面——搜索结果 URL 天然携带 `author_id` 与来源追踪参数，分享形态与浏览形态都能看到；对外只发标准视频页或短链，并且 `href` 与页面上显示的 URL 明文必须是同一串、同一口径。
+
 ### 近期 bug 根因（fix）：AI 法律咨询没有上下文，不管后面问什么永远只答第一句（2026-12-17 · 提交 `08a719a`）
 - **现象**：站长实测 `labor-ai.html`——第一轮问「老板拒发工资还打了我一拳怎么办」，之后无论追问什么（换问题、追问细节、问另一件事），AI 的回答始终绕回第一轮那句「打了老板一拳」展开，像完全没有上下文。
 - **根因**（三处叠加，缺一不可）：
