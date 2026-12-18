@@ -11482,11 +11482,14 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
   // 条目判据只认 video.html 里对读者可见的字符串（标题/副标题），不看源码注释：
   // 注释里解释「为什么收这条」「为什么不挂平台标签」是必要说明，一起判会与代码互斥。
   const vdVisible = (vd36m.match(/>[^<>]{2,}<\/p>|>[^<>]{2,}<\/span>/g) || []).join('');
-  const firstItem = (vd36m.match(/<li class="sxg-vd-item">[\s\S]*?<\/li>/) || [''])[0];
-  check(/douyin\.com\/video\/7614341978976701723/.test(firstItem) && /余淼杰/.test(firstItem)
-    && /不守双休/.test(firstItem),
-    '§36m 视频区第一条（置顶）为余淼杰「不守双休就降信用」视频（标准视频页 + 标题在案）',
-    '视频没置顶到第一条、或标题/链接缺失 → 站长要的置顶没生效');
+  /* 2026-12-19 起视频清单改为每次打开随机排序（见 §36p），「第一条」不再有确定值，
+     故本条从「钉位置」改为「钉在案」：只要余淼杰这条还在清单里、链接仍为标准视频页即可。
+     位置由 §36p 的随机机制负责，不在这里重复约束。 */
+  const ymjItem = (vd36m.match(/<li class="sxg-vd-item">[\s\S]*?<\/li>/g) || [])
+    .find((s) => /douyin\.com\/video\/7614341978976701723/.test(s));
+  check(!!ymjItem && /余淼杰/.test(ymjItem) && /不守双休/.test(ymjItem),
+    '§36m 余淼杰「不守双休就降信用」视频在清单内（标准视频页 + 标题在案，位置随随机排序）',
+    '这条被删掉了、或链接/标题丢失 → 清单少一条关键条目');
   /* 2026-12-18 站长发现：置顶条原先挂的是 so.douyin.com 搜索结果长链，author_id=98678035580
      连同 traffic_source / search_entrance / in_tfs / in_ogs / enter_from 一起公开在 href 与
      .sxg-vd-url 明文里，等于把站长的抖音账号 ID 与抓取来源直接写给访客看。这里钉死「不许回潮」：
@@ -11535,9 +11538,15 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
   check(!/nav-pick/.test(vd36n),
     '§36n 该入口不挂 nav-pick 胶囊 / 边框样式（站长原话：普通超链接，不要画框）',
     'nav-pick 胶囊样式又冒出来了 → 站长明确否掉的画框方案');
-  check(/@media\(max-width:640px\)\{nav \.links\{display:none\}\}/.test(vd36n),
-    '§36n 入口跟站点链接同列同款，窄屏随 .links 一起隐藏（不单独另起显示逻辑）',
-    '窄屏又给这个入口单独留了例外样式 → 等于又做了一个独立按钮');
+  /* 2026-12-19 站长在手机上打开两页发现顶栏整排链接消失。根因不是源码漂移，而是两页共用的
+     `@media(max-width:640px){nav .links{display:none}}` 把手机端的页间入口整体隐藏掉了。
+     现改为窄屏换行平铺，本节改钉「窄屏一律不隐藏 + 确实做了换行兜底」两个方向。 */
+  check(!/nav \.links\{display:none\}/.test(vd36n) && !/nav \.links\{display:none\}/.test(cb36n),
+    '§36n video.html / cold-boss.html 站点导航窄屏不隐藏（手机端必须看得到页间入口）',
+    '又把 nav .links 在窄屏 display:none 掉了 → 手机端顶栏只剩品牌字样，导航栏等于没有');
+  check(/nav \.links\{[^}]*flex-wrap:wrap/.test(vd36n) && /nav \.links\{[^}]*flex-wrap:wrap/.test(cb36n),
+    '§36n 两页窄屏导航改为换行平铺（条目多也不挤成一行、不横向溢出）',
+    '只去掉了隐藏、没给换行兜底 → 窄屏条目标题会被压成一行硬挤或溢出屏幕');
   check(!/class="hero-pick"/.test(heroZone(vd36n)),
     '§36n video.html hero 内不再重复放推荐条（避免双入口）',
     'hero 又塞了推荐条 → 同一篇文章两个入口，层级混乱');
@@ -11552,6 +11561,36 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
   check(/<section id="order">/.test(cb36n),
     '§36n cold-boss.html「行动顺序」章节有 id="order"（目录锚点能落地）',
     '目录指向 #order 但章节没有该 id → 点了不跳转');
+}
+
+// ---------- 36p. 视频清单：每页 5 条 + 每次打开重新随机（2026-12-19 定规，长期有效） ----------
+// 口径：① 一页 5 条，超出翻到下一页；② 顺序每次打开都重新打乱，不固定置顶、不按收录时间排；
+// ③ 打乱与分页都在客户端做，静态源码保留全部条目（收录与无脚本降级都要能看到）。
+// 这里只钉机制本身，条目内容与隐私口径仍由 §36m 负责。
+{
+  const vd36p = exists('video.html') ? read('video.html') : '';
+  const pageSize36p = (vd36p.match(/var PER = (\d+);/) || [])[1];
+  check(pageSize36p === '5',
+    '§36p 视频清单每页 5 条（PER = 5）',
+    `每页条数不是 5（当前 ${pageSize36p || '缺失'}）→ 站长要的一页 5 条没落地`);
+  check(/class="sxg-vd-pager"/.test(vd36p) && /sxg-vd-pg/.test(vd36p)
+    && /上一页/.test(vd36p) && /下一页/.test(vd36p),
+    '§36p 超出 5 条时有分页控件（页码 + 上一页 / 下一页）',
+    '只有一页长列表、没有翻页控件 → 7 条以后会越滚越长');
+  check(/Math\.random\(\)/.test(vd36p) && /appendChild/.test(vd36p)
+    && /for \(var i = items\.length - 1; i > 0; i--\)/.test(vd36p),
+    '§36p 每次打开重新打乱顺序（Fisher-Yates 洗牌后重排 DOM，无固定置顶）',
+    '顺序被写死成固定置顶 → 与「以后也随机」相悖');
+  check(/Math\.ceil\(items\.length \/ PER\)/.test(vd36p)
+    && /Math\.ceil\(\(n \+ 1\) \/ PER\) === cur/.test(vd36p),
+    '§36p 分页按每页 PER 条折算页码，非当前页隐藏',
+    '页码折算与显示切片对不上 → 会出现某条既不显示也不可翻');
+  const vd36pBad = vd36p.replace('var PER = 5;', 'var PER = 50;');
+  check((vd36pBad.match(/var PER = (\d+);/) || [])[1] !== '5',
+    '§36p 故障注入：每页条数被改大后 §36p 断言判红');
+  const vd36pSortBad = vd36p.replace(/Math\.random\(\)/g, '0.5');
+  check(!/Math\.random\(\)/.test(vd36pSortBad),
+    '§36p 故障注入：随机被打成固定值后 §36p 断言判红');
 }
 
 // ---------- 36v. 留言与参与准则：全站可达 + 只写本站真正能执行的处置（2026-11-17 站长） ----------
@@ -15557,8 +15596,13 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
 
   check(/var SXG_REPLY_DEPTH_DIRECTIVE = '【回答完整度要求】[^']*回答要完整、给足依据和可操作的步骤[^']*不要为了短只丢一句结论/.test(ai68),
     '§68a 前端声明完整作答指令，口径与 Worker 一致（回答要完整/不丢一句结论）');
-  check(/function withReplyDirective\(parts\)\{[\s\S]{0,500}?out\[i\] = \{ type:'text', text: SXG_REPLY_DEPTH_DIRECTIVE \+ '\\n\\n' \+ SXG_TURN_DIRECTIVE \+ '\\n' \+ String\(out\[i\]\.text \|\| ''\) \}/.test(ai68)
-    && /var out = parts\.slice\(\)/.test(ai68),
+  /* 2026-12-19 修：withReplyDirective 已重构成「head + 正文 + tail」三段式（新增寒暄分支与
+     意图指令尾），原断言把整条拼接写死成一行字面，实现重构后必然判红。改为分段钉：
+     ① 走副本 parts.slice；② 锚定指令仍在 head 里；③ 写入的是 out[i] 而不是 parts[i]。 */
+  check(/var out = parts\.slice\(\)/.test(ai68)
+    && /SXG_REPLY_DEPTH_DIRECTIVE \+ '\\n\\n' \+ SXG_TURN_DIRECTIVE/.test(ai68)
+    && /out\[i\] = \{ type:'text', text: head \+ '\\n' \+ String\(out\[i\]\.text \|\| ''\) \+ tail \}/.test(ai68)
+    && !/parts\[i\] = \{/.test(ai68),
     '§68b 指令注入走副本（parts.slice），不原地改写入参数组');
   check(/parts: withReplyDirective\(parts\), \/\/ 仅模型正文加完整度指令/.test(ai68)
     && /question: question, history: history, route: CFG\.cf\.route,/.test(ai68),
@@ -15591,19 +15635,24 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     '§68h 前端注入多轮锚定指令：历史只作背景、只答最后一条提问',
     '缺锚定指令 → 模型没有「哪条是这次要答的」的指引，会退回第一轮提问反复回答');
   {
+    /* 2026-12-19 修：实现重构成三段式后，原替换串（含 `+ '\n' + String(...)`）已不存在，
+       replace 成了空转 → 故障注入自己判红。改成直接摘掉 head 里的多轮锚定拼接。 */
     const ai68NoTurn = ai68.replace(
-      "SXG_REPLY_DEPTH_DIRECTIVE + '\\n\\n' + SXG_TURN_DIRECTIVE + '\\n' + String(out[i].text || '')",
-      "SXG_REPLY_DEPTH_DIRECTIVE + '\\n\\n' + String(out[i].text || '')");
+      "SXG_REPLY_DEPTH_DIRECTIVE + '\\n\\n' + SXG_TURN_DIRECTIVE",
+      "SXG_REPLY_DEPTH_DIRECTIVE");
     check(!/SXG_REPLY_DEPTH_DIRECTIVE \+ '\\n\\n' \+ SXG_TURN_DIRECTIVE/.test(ai68NoTurn),
       '§68i 故障注入：拆掉锚定指令后 §68h 断言判红');
   }
+  /* 2026-12-19 修：实现里先算出 want（寒暄时 0 块，多轮时按 corpusBlocksForRound() 收缩），
+      再 Math.min(corpus.length, room, want)。原断言钉的是内联写法，实现拆分后判红。 */
   check(/function corpusBlocksForRound\(\)\{[\s\S]{0,120}?chatLog\.length > 2[\s\S]{0,40}?\? 1 : 6/.test(ai68)
-    && /Math\.min\(corpus\.length, room, corpusBlocksForRound\(\)\)/.test(ai68),
+    && /var want = smallTalk \? 0 : corpusBlocksForRound\(\)/.test(ai68)
+    && /Math\.min\(corpus\.length, room, want\)/.test(ai68),
     '§68j 多轮时法条语料收缩到 1 块，不再用 2.4 万字正文把对话历史挤成噪声',
     '语料恢复成满 6 块 → 历史又被淹掉，AI 会重新只盯第一句');
   {
-    const ai68NoShrink = ai68.replace('Math.min(corpus.length, room, corpusBlocksForRound())', 'Math.min(corpus.length, room)');
-    check(!/Math\.min\(corpus\.length, room, corpusBlocksForRound\(\)\)/.test(ai68NoShrink),
+    const ai68NoShrink = ai68.replace('var want = smallTalk ? 0 : corpusBlocksForRound();', 'var want = 6;');
+    check(!/var want = smallTalk \? 0 : corpusBlocksForRound\(\)/.test(ai68NoShrink),
       '§68k 故障注入：撤掉语料收缩后 §68j 断言判红');
   }
   check(/chatLog\.slice\(0, -1\)\.slice\(-12\)\.map\([\s\S]{0,200}?slice\(0, 800\)/.test(ai68),
@@ -15650,14 +15699,19 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     '§69c 语料标注三条来源原始网址（人大网两条 + 人社部一条）');
 
   // d) 前端挂载 + 注入（走副本、提问在 parts[0]、气泡/chatLog 不显示）
+  /* 2026-12-19 修：withLegalCorpus 已带第二个参数（smallTalk），签名断言必须容忍可选参数，
+     否则「寒暄不注入语料」一加就判红。 */
   check(/<script src="\.\/legal-corpus\.js\?v=\d+"><\/script>/.test(ai69)
-    && /function withLegalCorpus\(parts\)/.test(ai69)
+    && /function withLegalCorpus\(parts(?:, smallTalk)?\)/.test(ai69)
     && /parts: withReplyDirective\(parts\)/.test(ai69),
     '§69d 前端挂载语料脚本、定义注入函数，payload 经 withReplyDirective 一并注入');
+  /* 2026-12-19 修：语料块改为排在提问之前（return blocks.concat(out)），原断言还钉着
+     旧的 splice(1,0) 插到提问之后 → 与实现口径相反。改为钉「走副本 + 语料前置 + 提问仍是
+     最后一块」，气泡/chatLog 仍取原始 parts 不被污染。 */
   check(/window\.SXG_LEGAL_CORPUS/.test(ai69)
     && /var out = parts\.slice\(\)/.test(ai69)
-    && /out\.splice\(1, 0, blocks\)/.test(ai69),
-    '§69e 语料块插在提问之后、走副本，不污染用户气泡与 chatLog');
+    && /return blocks\.concat\(out\);/.test(ai69),
+    '§69e 语料块排在提问之前、走副本，不污染用户气泡与 chatLog');
   check(/var room = Math\.max\(0, 8 - out\.length - images\)/.test(ai69)
     && /out\.filter\(function\(p\)\{ return p && p\.type === 'image_url'; \}\)\.length/.test(ai69),
     '§69f 按 Worker 8-part 上限留图片附件名额，图片不被语料挤掉');

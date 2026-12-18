@@ -30,7 +30,12 @@
   nav .links a{color:var(--muted);text-decoration:none}
   nav .links a:hover{color:var(--text)}
   nav .links a.on{color:var(--accent2)}
-  @media(max-width:640px){nav .links{display:none}}
+  /* 2026-12-19：窄屏不再整体隐藏站点导航（原 display:none 让手机端页间链接全部消失），
+     改为换行平铺，条目多也不挤成一行。 */
+  @media(max-width:640px){
+    nav .wrap{height:auto;flex-wrap:wrap;justify-content:flex-start;gap:8px 16px;padding:10px 20px}
+    nav .links{flex-wrap:wrap;gap:6px 14px;font-size:13px}
+  }
   /* 页内目录（2026-12-18 站长否掉「章节锚点塞进 nav」的版本）：
      顶栏只留站点级入口，章节跳转单独一条目录，条目多也不挤顶栏；窄屏同样可用。 */
   .toc{display:flex;flex-wrap:wrap;gap:8px 10px;margin-top:30px}

@@ -33,7 +33,12 @@
   nav .links a{color:var(--muted);text-decoration:none}
   nav .links a:hover{color:var(--text)}
   nav .links a.on{color:var(--accent2)}
-  @media(max-width:640px){nav .links{display:none}}
+  /* 2026-12-19：窄屏不再整体隐藏站点导航（原 display:none 让手机端页间链接全部消失），
+     改为换行平铺，条目多也不挤成一行。 */
+  @media(max-width:640px){
+    nav .wrap{height:auto;flex-wrap:wrap;gap:8px 16px;padding:10px 20px}
+    nav .links{margin-left:0;flex-wrap:wrap;gap:6px 14px;font-size:13px}
+  }
   header.hero{padding:64px 0 40px}
   .tag{display:inline-block;font-size:13px;color:var(--accent);border:1px solid var(--accent);
     border-radius:999px;padding:4px 12px;margin-bottom:20px}
@@ -78,6 +83,19 @@
     vertical-align:middle; letter-spacing:.02em;
   }
   .sxg-vd-open--dead{background:#2b333a; color:#64748b; cursor:not-allowed; pointer-events:none}
+
+  /* ===== 分页条（2026-12-19：每页 5 条，超出翻页） ===== */
+  .sxg-vd-pager{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin-top:14px}
+  .sxg-vd-pager[hidden]{display:none}
+  .sxg-vd-pg{
+    min-width:34px; padding:6px 11px; border:1px solid var(--vd-line); border-radius:999px;
+    background:var(--vd-item); color:var(--vd-sub); text-decoration:none;
+    font-size:13px; line-height:1.4; text-align:center;
+  }
+  .sxg-vd-pg:hover{color:#5eead4; border-color:#14532d}
+  .sxg-vd-pg.is-on{background:linear-gradient(135deg,var(--vd-brand),var(--vd-brand2));
+    color:#fff; border-color:transparent; font-weight:700}
+  .sxg-vd-pg.is-off{opacity:.4; pointer-events:none}
 
   /* 备注 */
   .note-box{background:#1a1d15;border:1px solid #3a4220;border-radius:var(--radius);
@@ -173,7 +191,7 @@
 
     <div class="sxg-vd-card">
       <h3 class="sxg-vd-title">站长推荐 · 打工人视频</h3>
-      <p class="sxg-vd-note">抖音设置了 X-Frame-Options，禁止跨域内嵌播放，纯静态站无法稳定站内播放。下面是站长挑过的短视频，点「在抖音打开」直接看。</p>
+      <p class="sxg-vd-note">抖音设置了 X-Frame-Options，禁止跨域内嵌播放，纯静态站无法稳定站内播放。下面是站长挑过的短视频，点「在抖音打开」直接看。清单每页 5 条，超过就翻到下一页；每次打开顺序都会重新打乱，不设固定置顶。</p>
       <ul class="sxg-vd-list">
 
         <li class="sxg-vd-item">
@@ -223,6 +241,7 @@
         </li>
 
       </ul>
+      <div class="sxg-vd-pager" id="vd-pager" aria-label="视频清单分页"></div>
     </div>
   </div>
 </section>
@@ -236,7 +255,7 @@
       <h3>为什么这一页不做成新仓库</h3>
       <p>这份清单原来只藏在首页右侧「视频」按钮的弹窗里，关掉就没了，也搜不到。现在摊成一页，可以直接转发、也能被搜索引擎收录——但每条仍然指回抖音原片，本站不存副本。</p>
       <p>没有再开一个新仓库，是这个站一贯的取舍：<span class="k">入口可以多，资料只留一处</span>。话题一热就另起一个仓库，本站已经按板块分好的评级口径、品牌档案、证据链就会被切碎，读者只会看到被递到眼前的这一小块，剩下的一辈子点不到。资料留在一起，想看的人才会顺着往下走——从一家公司的评级，走到它背后的裁判文书与劳动监察通报，再走到同类企业的横向对比。</p>
-      <p><span class="k">版本说明：</span>本页为现行版本；原版页面与旧入口已同步下架，站内只保留这一版清单，旧版文案不再对外展示。</p>
+      <p><span class="k">版本说明：</span>本页 2026-12-17 首次上线；原版页面与旧入口已同步下架，站内只保留这一版清单，旧版文案不再对外展示。</p>
       <p><span class="k">更多信息，请访问本站专题栏：</span><span class="sxg-vd-url" style="margin-top:6px">https://dujeongil-galaxy.github.io/shuangxiugou/</span>评级口径、品牌详细页、同类项目区分都在那边分板块摆着。</p>
       <div class="cta">
         <a class="btn primary" href="https://dujeongil-galaxy.github.io/shuangxiugou/" target="_blank" rel="noopener">进入双休购专题栏</a>
@@ -262,6 +281,50 @@
     </p>
   </div>
 </footer>
+
+<!-- 视频清单：每页 5 条 + 每次打开重新打乱顺序（2026-12-19 定规）。
+     静态源码里保留全部条目（便于收录与无脚本降级），打乱与分页都在客户端完成。 -->
+<script>
+(function () {
+  var PER = 5;
+  var list = document.querySelector('.sxg-vd-list');
+  var pager = document.getElementById('vd-pager');
+  if (!list || !pager) return;
+  var items = Array.prototype.slice.call(list.children);
+  // 每次打开都重新洗牌：不固定置顶，也不按收录时间排
+  for (var i = items.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = items[i]; items[i] = items[j]; items[j] = t;
+  }
+  for (var k = 0; k < items.length; k++) list.appendChild(items[k]);
+  var pages = Math.ceil(items.length / PER), cur = 1;
+  function render() {
+    for (var n = 0; n < items.length; n++) {
+      items[n].style.display = (Math.ceil((n + 1) / PER) === cur) ? '' : 'none';
+    }
+    if (pages <= 1) { pager.innerHTML = ''; pager.hidden = true; return; }
+    pager.hidden = false;
+    var h = '<a class="sxg-vd-pg' + (cur === 1 ? ' is-off' : '') + '" data-pg="' + (cur - 1) + '">上一页</a>';
+    for (var p = 1; p <= pages; p++) {
+      h += '<a class="sxg-vd-pg' + (p === cur ? ' is-on' : '') + '" data-pg="' + p + '"'
+        + (p === cur ? ' aria-current="page"' : '') + '>' + p + '</a>';
+    }
+    h += '<a class="sxg-vd-pg' + (cur === pages ? ' is-off' : '') + '" data-pg="' + (cur + 1) + '">下一页</a>';
+    pager.innerHTML = h;
+  }
+  pager.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[data-pg]') : null;
+    if (!a) return;
+    e.preventDefault();
+    var p = parseInt(a.getAttribute('data-pg'), 10);
+    if (!p || p < 1 || p > pages || p === cur) return;
+    cur = p; render();
+    var anchor = document.getElementById('videos');
+    if (anchor && anchor.scrollIntoView) anchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  render();
+})();
+</script>
 
 </body>
 </html>

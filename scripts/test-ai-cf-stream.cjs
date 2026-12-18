@@ -37,11 +37,26 @@ function extractAskCF() {
 }
 
 // 抽完整度指令常量 + 注入函数（2026-12-04 新增，askCF 会调它，测试必须带真代码）
+// 2026-12-19 修：withReplyDirective 之后又加了两层依赖（isSmallTalk 判寒暄、withLegalCorpus
+// 灌法条语料），askCF 收尾还会调 sxgSafeGuard 做条号校验。此前只抽这一个函数，跑起来就是
+// ReferenceError（sxgSafeGuard is not defined / withLegalCorpus is not defined），
+// §23o 长期判红。这里把整条调用链的真代码一并抽出；条号校验用恒等桩（本测试不验条号）。
 function extractReplyDirective() {
-  const c = HTML.match(/var SXG_REPLY_DEPTH_DIRECTIVE = '[^']*';/);
-  const f = HTML.match(/function withReplyDirective\(parts\)\{[\s\S]*?\n\}/);
-  if (!c || !f) throw new Error('SXG_REPLY_DEPTH_DIRECTIVE / withReplyDirective 未找到');
-  return c[0] + '\n' + f[0] + '\n';
+  const need = [
+    [/var SXG_REPLY_DEPTH_DIRECTIVE = '[^']*';/, 'SXG_REPLY_DEPTH_DIRECTIVE 常量'],
+    [/var SXG_SMALLTALK_RE = \/[\s\S]{0,400}?\/i;/, 'SXG_SMALLTALK_RE 常量'],
+    [/function isSmallTalk\(q\)\{[\s\S]*?\n\}/, 'isSmallTalk'],
+    [/function corpusBlocksForRound\(\)\{[\s\S]*?\n\}/, 'corpusBlocksForRound'],
+    [/function withLegalCorpus\(parts, smallTalk\)\{[\s\S]*?\n\}/, 'withLegalCorpus'],
+    [/function withReplyDirective\(parts\)\{[\s\S]*?\n\}/, 'withReplyDirective'],
+    [/function sxgSafeGuard\(text\)\{[\s\S]*?\n\}/, 'sxgSafeGuard'],
+  ];
+  const found = need.map(([re, name]) => {
+    const m = HTML.match(re);
+    if (!m) throw new Error(name + ' 未找到');
+    return m[0];
+  });
+  return found.join('\n') + '\n';
 }
 
 // 用桩环境构造一个可调用的 askCF
@@ -55,9 +70,13 @@ function makeAskCF(fetchImpl) {
   // 2026-12-16 架构重写：askCF 的 sat 改从门禁取（GATE.getSession()），
   // 不再自己读 localStorage。测试要注入 GATE 桩，否则 new Function 作用域 ReferenceError。
   const GATE = { getSession: () => '' };
+  // 2026-12-19：withLegalCorpus 里读 window.SXG_LEGAL_CORPUS，sxgSafeGuard 里调 sxgGuardCitations。
+  // 测试只验流式解析，语料给空、条号校验给恒等桩，两者都不影响帧解析行为。
+  const window = { SXG_LEGAL_CORPUS: [] };
+  const sxgGuardCitations = (t) => t;
   // eslint-disable-next-line no-new-func
-  const fn = new Function('CFG', 'starStatus', 'fetch', 'AbortController', 'setTimeout', 'clearTimeout', 'TextDecoder', 'currentModelTier', 'GATE', src);
-  return fn(CFG, starStatus, fetchImpl, AbortController, setTimeout, clearTimeout, TextDecoder, currentModelTier, GATE);
+  const fn = new Function('CFG', 'starStatus', 'fetch', 'AbortController', 'setTimeout', 'clearTimeout', 'TextDecoder', 'currentModelTier', 'GATE', 'window', 'sxgGuardCitations', src);
+  return fn(CFG, starStatus, fetchImpl, AbortController, setTimeout, clearTimeout, TextDecoder, currentModelTier, GATE, window, sxgGuardCitations);
 }
 
 // 把若干字符串帧编码成 SSE ReadableStream（可拆半行模拟网络分包）
