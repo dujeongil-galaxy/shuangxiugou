@@ -5647,59 +5647,76 @@ if (exists('filter-flash.js')) {
 // ---------- 17c. 搜索框 IME 清空后卡片顺序残留修复 ----------
 // 2026-11-06 站长报障：中文输入法在搜索框输入「小米」后清空，企业卡片列表
 // 顺序残留错乱（首屏不再是默认 Patagonia 序）。根因是 bundle 在 IME 路径下
-// 排序 state 未复位 + 延迟 effect 用残留重排，DOM 层只能回放「最近词→空」复位。
-// 修复脚本 search-clear-order-fix.js 用「缓存基准序 + 检测空态残留 → 回放」实现。
+// 排序 state 未复位 + 延迟 effect 用残留重排，DOM 层只能事后核对。
+// v5（2026-12-18）：v1~v3 靠「缓存最近词 → 1.2s 后回填清空」的回放逼 bundle 复位，
+// 代价是删空后 1.2s 结果区裸露回填词——过去由 filter-flash.js 整屏磨砂盖住，
+// 遮罩下线后（?v=8 空壳）回放成了删空后唯一的「闪」。故本版斩断回放，
+// 改为「事后核对 + 原位重排 + 5 秒空态守护」。
 section('17c. 搜索框 IME 清空顺序残留修复');
 
 if (exists('search-clear-order-fix.js')) {
   const scf = read('search-clear-order-fix.js');
   const idx = read('index.html');
+  // ★ 断言只认代码本体：文件头记着 v1~v3 的回放沿革，拿全文比对会把注释当实现（§31 老坑）
+  const scfCode = scf.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
 
-  check(/search-clear-order-fix\.js\?v=3/.test(idx) &&
-    (idx.match(/search-clear-order-fix\.js\?v=3/g) || []).length >= 2,
-    'index.html 引用 search-clear-order-fix.js?v=3（preload + script 两处，改脚本须 bump）');
+  check(/search-clear-order-fix\.js\?v=5/.test(idx) &&
+    (idx.match(/search-clear-order-fix\.js\?v=5/g) || []).length >= 2,
+    'index.html 引用 search-clear-order-fix.js?v=5（preload + script 两处，改脚本须 bump）');
 
-  check(/.bg-white\.rounded-2xl\.border/.test(scf) && /cardTitles|offsetParent/.test(scf),
+  check(/\.bg-white\.rounded-2xl\.border/.test(scfCode) && /offsetParent/.test(scfCode),
     '修复脚本用同样的卡片选择器重建顺序基准，与全站口径一致');
 
-  check(/data-scof-last/.test(scf) && /setAttribute\('data-scof-last'/.test(scf),
-    '记录最近搜过的词（data-scof-last）用于回放，不依赖 composition 事件');
+  // ★ 回放已彻底斩断：缓存最近词 / 回填 / 合成 input / 写 value / hold-release 一律不许回来。
+  //   任何一项回归，删空后就会重新出现 1.2s 的结果区裸露回填词（已无遮罩可盖）。
+  check(!/data-scof-last/.test(scfCode) && !/__sxgScofReplay/.test(scfCode) &&
+    !/replayInput/.test(scfCode) && !/RESET_DELAY/.test(scfCode) &&
+    !/notifyFlash/.test(scfCode) && !/createEvent|dispatchEvent/.test(scfCode) &&
+    !/valueSetter/.test(scfCode),
+    '★ v5 不再回放：无最近词缓存 / 无回填 / 无合成 input 事件 / 不写 input.value / 不向 filter-flash.js 发 hold-release');
 
-  check(/RESET_DELAY/.test(scf) && /setTimeout/.test(scf) &&
-    /s\.call\(inp, word\)/.test(scf) && /s\.call\(inp, ''\)/.test(scf),
-    '回放走「非 IME 路径回填最近词 → 延时清空」完整转换，让延迟 effect 在干净态复位');
+  check(/var CHECK_DELAYS = \[0, 260, 700\]/.test(scfCode) && /function schedule\(\)/.test(scfCode),
+    '核对时点为 rAF×2 之后 + 260/700ms 两档，覆盖 bundle 的延迟 effect 与补丁重注入');
 
-  check(/setTimeout\(function \(\) \{[\s\S]*valueSetter\(\);\s*s\.call\(inp, word\)/.test(scf),
-    '★ 回放必须脱离 input 事件栈（setTimeout 栈外）执行，否则 React 合并忽略');
+  // 基准序只要采到增量渲染中间态，就等于把错序当正确序固化，之后怎么核都「看着正常」。
+  check(/function watchBaseline\(\)/.test(scfCode) && /t\.length > 100/.test(scfCode) &&
+    /hits >= 2/.test(scfCode),
+    '★ 基准序只从全量稳定态采集（>100 张且标题序列连续 3 次完全相同），避免采到增量渲染中间态');
 
-  check(/if \(sameOrder\(now, baseline\)\) return/.test(scf),
-    '空态顺序与基准一致则跳过修复（正常清空不误触发回放闪烁）');
+  check(/function makeOrderMap\(\)/.test(scfCode) && /function groupByParent\(/.test(scfCode),
+    '顺序判定走「标题 → 基准名次」映射，并按父容器分组比较（跨容器位置由站点结构决定，不介入）');
 
-  // ⚠️ 必须锁「赋值语句」本体：只查 /__sxgScofReplay/ 会被注释里的字样蒙混过关
-  //    （故障注入 B 实测：删掉 ev.__sxgScofReplay = true; 仍全绿）。
-  check(/ev\.__sxgScofReplay = true;/.test(scf) && /function replayInput\(inp\)/.test(scf) &&
-    (scf.match(/replayInput\(inp\);/g) || []).length === 2,
-    '★ 回放的两次合成 input 都带 __sxgScofReplay 标记（与 filter-flash.js 的跳过契约）');
+  // 故障注入红线：删掉「单调递增才算正常」这一句，错序将永远核不出来
+  const scfNoMono = scfCode.replace(/if \(ranks\[i\] < ranks\[i - 1\]\) \{ need = true; break; \}/, '/* mono removed */');
+  check(scfNoMono !== scfCode,
+    '★ 偏离判定是「基准名次单调递增」（相对序：增量渲染 / 过滤子集 / 未知新卡都不误判；故障注入基线：应能删出差异）');
 
-  // 2026-11-07 17:45：回放期间必须挂起磨砂撤除，否则删空后 1s 的回填窗口会裸露
-  check(/function notifyFlash\(name\)/.test(scf) &&
-        /notifyFlash\('sxg-scof-hold'\)/.test(scf) &&
-        /notifyFlash\('sxg-scof-release'\)/.test(scf),
-    '★ 回放开始发 sxg-scof-hold、回放清空发 sxg-scof-release（与 filter-flash.js 挂起契约）');
-  const scfPos = {
-    hold: scf.indexOf("notifyFlash('sxg-scof-hold')"),
-    replay: scf.indexOf('var s = valueSetter()'),
-    clear: scf.indexOf("s.call(inp, '')"),
-    release: scf.indexOf("notifyFlash('sxg-scof-release')"),
-  };
-  check(scfPos.hold > -1 && scfPos.replay > scfPos.hold &&
-        scfPos.clear > scfPos.replay && scfPos.release > scfPos.clear,
-    '★ hold 必须在回放开始前、release 必须在第二次清空之后（顺序不能反）', scfPos);
+  check(/list\.length \* 100 < baseline\.length \* 95/.test(scfCode),
+    '卡片数远少于基准（评级等筛选态）一律不介入，那是站点自己的排序语义');
 
-  // 故障注入红线：删掉回放里的「延时清空」那一步，残留将无法复位
-  const scfNoReplay = scf.replace(/s\.call\(inp, ''\);[\s\S]*?replayInput\(inp\);[\s\S]*?\}, RESET_DELAY\);/, '/* replay removed */');
-  check(scfNoReplay !== scf,
-    '回放逻辑存在（故障注入基线：应能删出差异）');
+  check(/function reorder\(list\)/.test(scfCode) && /insertBefore/.test(scfCode) &&
+    !/innerHTML|appendChild\(.*cloneNode/.test(scfCode),
+    '只在相对序真偏离时同父容器内原位 insertBefore 重排（不重建节点、不卸载、无过渡）');
+
+  // 故障注入红线：钉首卡 + 逐张锚定缺一，整体重排会把基准与默认序的细微差异放大成错乱
+  const scfNoAnchor = scfCode.replace(/planned\[0\]\.el !== firstKid/, '/* anchor removed */');
+  check(scfNoAnchor !== scfCode && /prev\.nextSibling/.test(scfCode),
+    '★ 重排用「钉首卡 + 逐张锚定」（故障注入基线：应能删出差异）');
+
+  check(/var GUARD_MS = 5000/.test(scfCode) && /var DEBOUNCE_MS = 80/.test(scfCode) &&
+    /function startGuard\(\)/.test(scfCode) && /MutationObserver/.test(scfCode),
+    '★ 删空后开 5 秒空态守护（MutationObserver + 80ms 去抖），抓 700ms 之后的图片懒加载二次错序');
+
+  check(/if \(composing\) return/.test(scfCode) && /compositionstart/.test(scfCode) &&
+    /compositionend/.test(scfCode) && /if \(!inp\.value\) schedule\(\)/.test(scfCode),
+    '★ IME 组词期间不核对（中间态本身在抖），compositionend 之后仍为空才核对');
+
+  check(/if \(fixing\) return/.test(scfCode) && /if \(!need\) return false/.test(scfCode) &&
+    /if \(!inp \|\| inp\.value\) return/.test(scfCode),
+    '核对幂等且只读：非空态不介入、顺序正常直接返回、重排中不重入（不与 bundle 抢着改）');
+
+  check(/window\.__sxgScofStat/.test(scfCode) && /window\.__sxgScofFixes/.test(scfCode),
+    '保留诊断计数（__sxgScofStat / __sxgScofFixes），线上可直接核 checks/fixed/err');
 } else {
   warn('search-clear-order-fix.js 不存在，跳过 IME 清空顺序修复检查');
 }
@@ -10915,14 +10932,16 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
 
   // 2026-12-17 站长裁定「整块遮罩提示全部取消」：11-10 的强制 6 秒 + 倒计时口径整块作废，
   // filter-flash.js 退化为空壳（不建 DOM / 不挂事件 / 无定时器），缓存号 bump 到 ?v=8。
-  // search-clear-order-fix.js 仍照旧派发 sxg-scof-hold / release —— 已无接收方，纯 no-op 不报错。
+  // search-clear-order-fix.js v5 起也不再派发 sxg-scof-hold / release（回放整段斩断），
+  // 两侧契约一并作废；反向断言剥注释后判，注释里的沿革说明不算实现（§31 老坑）。
+  const scof32Code = scof32.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
   check(!/SEARCH_DURATION|forcedUntil|startCountdown|正在加载缓存/.test(
       ff32.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''))
     && /__SXG_FLASH_DISABLED/.test(ff32)
     && /filter-flash\.js\?v=8/.test(idx32)
-    && /sxg-scof-hold/.test(scof32)
-    && /search-clear-order-fix\.js\?v=3/.test(idx32),
-    '§32e 整块遮罩已下线：空壳无 6 秒/倒计时变量、引用 bump 到 ?v=8；scof 侧事件无接收方也不报错');
+    && !/sxg-scof-hold|sxg-scof-release|notifyFlash/.test(scof32Code)
+    && /search-clear-order-fix\.js\?v=5/.test(idx32),
+    '§32e 整块遮罩已下线：空壳无 6 秒/倒计时变量、引用 bump 到 ?v=8；scof v5 不再派发 hold-release（两侧契约一并作废）');
 
   // 2026-11-14 站长：「还是放理想的证据链吧，备注那一栏也加入，文案你写」。
   // 卡面备注栏原本是零外链（§32f 旧口径），本次按站长逐条指令放开**一条白名单**：
@@ -11467,7 +11486,7 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     && /不守双休/.test(firstItem),
     '§36m 视频区第一条（置顶）为余淼杰「不守双休就降信用」视频（标准视频页 + 标题在案）',
     '视频没置顶到第一条、或标题/链接缺失 → 站长要的置顶没生效');
-  /* 2026-12-18 站长发现：置顶条原先挂的是 so.douyin.com 搜索结果长链，`author_id`（站长抖音账号 ID）
+  /* 2026-12-18 站长发现：置顶条原先挂的是 so.douyin.com 搜索结果长链，author_id=98678035580
      连同 traffic_source / search_entrance / in_tfs / in_ogs / enter_from 一起公开在 href 与
      .sxg-vd-url 明文里，等于把站长的抖音账号 ID 与抓取来源直接写给访客看。这里钉死「不许回潮」：
      只允许标准视频页（仅视频 ID），任何身份/来源追踪参数一律判红。判据看正文，注释里的说明不算。 */

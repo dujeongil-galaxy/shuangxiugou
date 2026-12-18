@@ -1,125 +1,249 @@
+// 搜索框删空后卡片顺序残留修复（v5：事后核对 + 原位重排 + 5 秒空态守护，不回放、不要遮罩）
 // ============================================================
-// 搜索框清空后卡片顺序残留修复
+// 问题：中文/拼音在搜索框里搜过再删空，企业卡片首屏顺序残留（回不到默认 Patagonia 序）。
+//   根因在 bundle：IME 路径的排序 state 没复位，且删空后 100ms 的延迟 effect 用残留结果
+//   重排，各 DOM 补丁（stat-filter / filterCustomCards / u-grade-patch）再逐个重注入。
 //
-// 现象（站长 2026-11-06 报障）：
-//   中文输入法（IME）在搜索框输入「小米」后清空，企业卡片列表的顺序会
-//   残留错乱（首屏不再是默认的 Patagonia 序，而是某种与搜索词相关的残留序），
-//   总卡数仍是全量、无报错。
+// 沿革：
+//   v1~v3（2026-11-06 起）缓存基准序 → 检测空态偏离 → 回放「回填最近词(data-scof-last)
+//     → RESET_DELAY=1200ms → 清空」，逼 bundle 的延迟 effect 在干净态重跑。
+//     代价：删空后 1.2s 结果区裸露回填词，只能靠 filter-flash.js 的整屏磨砂盖住
+//     （11-07 挂起/撤除契约 sxg-scof-hold / release，11-10 升级成 6 秒强制期 + 倒计时）。
+//   2026-12-17 站长裁定「整块遮罩提示全部取消」，filter-flash.js 空壳化（?v=8），
+//     那段 1.2s 回放就赤裸暴露，成为删空后唯一的「闪」。
+//   2026-12-18 改本版：斩断回放 —— 不再回填、不再派发合成 input、不再与遮罩脚本约定
+//     hold/release；删空只让 bundle 自己走正常的「非空 → 空」复位分支，
+//     等它的延迟 effect 跑完（rAF×2 + 260/700ms 两档）再核对基准序，
+//     只有真的偏离才按基准序做一次原位 insertBefore 重排（不重放、不重建节点、不闪）。
+//   v5（同日）：实测拼音删空后 bundle 会在 700ms 之后又错序一次（图片懒加载 / 延迟重渲染），
+//     三档定时核对抓不住，故在删空后开 5 秒「空态守护」：空态下结果区 childList 一变就
+//     去抖 80ms 核对一次，顺序对了立刻收手（幂等，不与 bundle 抢着改）。
+//     同日再收紧三处判定，都是实测踩出来的：
+//       ① 基准序必须等标题序列连续 3 次完全相同才采 —— 只比卡数会采到增量渲染中间态，
+//          脏基准等于把错序当正确序固化，之后怎么核都「看着正常」。
+//       ② 顺序判定改「相对序 + 同父容器内比较」：卡片增量渲染、过滤子集、跨容器布局都不误判，
+//          也避免跨容器错位导致反复重排的拉锯。
+//       ③ 卡片数远少于基准（评级等筛选态）一律不介入：那是站点自己的排序语义。
 //
-// 根因：
-//   bundle 在 IME 路径下，搜索框「有词」→「空」时排序 state 未复位，
-//   且有一个延迟 effect（约数百 ms）会用这份残留 state 重新排列表。
-//   DOM 层无法改 bundle 内部 state，一次性触发 / DOM 重排都会被该
-//   延迟 effect 二次覆盖，因此必须在「干净状态」下让 effect 重新跑一遍。
-//
-// 修复（不依赖 composition 事件，检测真实残留现象）：
-//   1. 缓存首次加载的卡片顺序作为基准（baseline）。
-//   2. 搜索框每输入一次非空词，记录为 data-scof-last（最近搜过的词）。
-//   3. 当搜索框变为空且当前卡片顺序偏离 baseline（说明残留）时，
-//      用原生 setter（非 IME 路径）回放「最近词 → 空」完整转换：
-//      先回填最近词触发 React 进入干净的「非空」态（延迟 effect 在此态
-//      用正确排序跑完），再延时清空触发干净的「空」态（延迟 effect 在
-//      干净态跑完），顺序复位为默认序。
-//
-//   代价：清空瞬间会闪现约 1.2s 的「最近搜过的词」搜索结果，随后回到全量。
-//   这是目前不碰 bundle 红线前提下唯一能稳定复位顺序的方案。
-//   2026-11-07 17:45 起这段不再裸奔：回放开始/结束会通知 filter-flash.js
-//   把整屏磨砂遮罩挂起到回放完成，用户只看到「删空 → 高度模糊 → 全量留白」。
-//
-// 与 filter-flash.js 的契约（2026-11-07，两条，必须两侧同改）：
-//   ① filter-flash.js 在 document 捕获阶段监听 input 的「非空 → 空」边沿，
-//      据此放磨砂遮罩。若本脚本回放的第二次合成清空被当成真实清空，
-//      会在 1.2s 后多闪一次并打断撤除契约
-//      （scripts/test-search-clear-render.cjs 曾稳定判红）。因此两次回放事件
-//      都带 __sxgScofReplay 标记，flash 侧显式跳过。
-//   ② 本脚本在决定回放时派发 sxg-scof-hold、回放清空后派发 sxg-scof-release；
-//      flash 侧 hold 期间不撤遮罩，非强制期 release 后再留 450ms 让 React 空态落地。
-//      这样搜索框回填的词不会露出来（站长：「删除后留空白，也做高度模糊」）。
-//   ③ 2026-11-10 站长把「拼音搜索后删除」的返回动画强制为 6 秒并显示倒计时
-//      （提示词「正在加载缓存，请稍后x秒」）：flash 侧改用 forcedUntil 硬 deadline，
-//      搜索清空的强制期内 hold/release 都不再提前撤除；本脚本 RESET_DELAY=1200
-//      的回放完整落在 6 秒窗口内，事件照旧派发、合成 input 照旧带标记，
-//      两侧时序参数都不用改。改契约必须两边同步，勿单侧删除。
+// 契约边界：
+//   · 本脚本只读 DOM、只在偏离时移动节点；不写 input.value、不派发 input 事件、
+//     不建遮罩/样式、不挂全局磨砂。已不再向 filter-flash.js 发任何事件。
+//   · 卡片选择器与全站 CARD_SEL 一致：div.bg-white.rounded-2xl.border（只算可见卡）。
+//   · baseline 只在页面全量稳定态（>100 张且标题序列连续 3 次相同）取一次；
+//     取不到就整段跳过，绝不猜 —— 用户开局就搜索时，本脚本宁可不介入。
+//   · IME 组词期间（compositionstart → compositionend）不核对，避免中间态反复过滤时
+//     自己动 DOM；compositionend 之后仍为空才核对。
 // ============================================================
 (function () {
   'use strict';
-
   var SEARCH_ID = 'site-search-input';
-  var RESET_DELAY = 1200; // 略大于典型 debounce，确保「非空」态的延迟 effect 跑完（v4 同值验证可复位）
+  var CARD_SEL = 'div.bg-white.rounded-2xl.border';
+  // 核对时点（相对删空）：0 = rAF×2 之后立刻，260/700 = 覆盖 bundle 的延迟 effect 与补丁重注入
+  var CHECK_DELAYS = [0, 260, 700];
+  // 删空后的空态守护窗口：bundle 的图片懒加载 / 延迟重渲染会在更晚的时候二次错序
+  var GUARD_MS = 5000;
+  var DEBOUNCE_MS = 80;
+  var baseline = null;   // 全量态卡片标题序列
+  var fixing = false;    // 重排进行中：忽略同一帧里自己引起的连锁核对
+  var composing = false; // IME 组词中：不核对（组词中间态的顺序本身在抖，插手就是添乱）
+  var timers = [];
 
-  var baseline = null;    // 首次加载的卡片顺序（基准）
-  var fixing = false;     // 防重入：修复过程里自己触发的 input 不再处理
+  function cards() {
+    return [].slice.call(document.querySelectorAll(CARD_SEL))
+      .filter(function (c) { return c.offsetParent !== null; });
+  }
 
-  function cardTitles() {
-    return [].slice.call(document.querySelectorAll('div.bg-white.rounded-2xl.border'))
-      .filter(function (c) { return c.offsetParent !== null; })
-      .map(function (c) {
-        var h = c.querySelector('h3') || c.querySelector('h2') || c.querySelector('.font-bold');
-        return h ? h.textContent.trim() : '';
+  function titleOf(c) {
+    var h = c.querySelector('h3') || c.querySelector('h2') || c.querySelector('.font-bold');
+    return h ? h.textContent.trim() : '';
+  }
+
+  // 基准序只从「未受搜索污染的全量稳定态」采集：标题序列连续 3 次完全相同才认。
+  // 只比数量不够——首屏是增量渲染，数量相同但顺序还在变，采到就是脏基准（会把错序当成正确序固化）。
+  var baseTries = 0, lastSig = '', hits = 0, baseTimer = null;
+
+  function watchBaseline() {
+    if (baseTimer || baseline) return;
+    baseTimer = setInterval(function () {
+      if (baseline) { clearInterval(baseTimer); baseTimer = null; return; }
+      var t = cards().map(titleOf);
+      var sig = t.join('\u0001');
+      if (t.length > 100 && sig === lastSig) hits++; else { hits = 0; lastSig = sig; }
+      if (hits >= 2) {
+        baseline = t;
+        clearInterval(baseTimer); baseTimer = null;
+        return;
+      }
+      if (++baseTries > 60) { clearInterval(baseTimer); baseTimer = null; }
+    }, 600);
+  }
+
+  // 标题 → 在基准序里的名次
+  function makeOrderMap() {
+    var m = {};
+    if (!baseline) return m;
+    for (var i = 0; i < baseline.length; i++) m[baseline[i]] = i;
+    return m;
+  }
+
+  function groupByParent(list) {
+    var groups = [], key = [];
+    list.forEach(function (c) {
+      var p = c.parentNode;
+      var i = key.indexOf(p);
+      if (i < 0) { i = key.length; key.push(p); groups.push([]); }
+      groups[i].push(c);
+    });
+    return groups;
+  }
+
+  // 偏离判定：把当前可见卡的基准名次投影出来，只要单调递增就算顺序正常。
+  // 用相对序而不是「序列全等」，增量渲染 / 过滤子集 / 未知新卡都不会误判；
+  // 按父容器分组比较，跨容器的位置由站点结构决定，不介入（否则会来回拉锯）。
+  function verify() {
+    if (!baseline || baseline.length < 11) return false;
+    var list = cards();
+    if (list.length < 2) return false;
+    // 筛选/评级态：卡片数远少于基准，是站点自己的排序语义，不介入
+    if (list.length * 100 < baseline.length * 95) return false;
+    var om = makeOrderMap();
+    var need = false;
+    groupByParent(list).forEach(function (group) {
+      var ranks = [];
+      group.forEach(function (c) {
+        var r = om[titleOf(c)];
+        if (r !== undefined) ranks.push(r);
       });
-  }
-  function sameOrder(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
-  function valueSetter() {
-    return Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
-  }
-
-  // 回放用的合成 input 事件：打标记让 filter-flash.js 跳过，避免额外闪屏
-  function replayInput(inp) {
-    var ev = new Event('input', { bubbles: true });
-    ev.__sxgScofReplay = true;
-    inp.dispatchEvent(ev);
+      if (ranks.length < 2) return;
+      for (var i = 1; i < ranks.length; i++) {
+        if (ranks[i] < ranks[i - 1]) { need = true; break; }
+      }
+    });
+    if (!need) return false;
+    return reorder(list);
   }
 
-  // 与 filter-flash.js 的挂起契约：回放开始挂起磨砂撤除，回放结束解除。
-  // 用 document 上的自定义事件解耦，两个脚本谁先加载都不影响（事件后到则被忽略）。
-  function notifyFlash(name) {
-    if (typeof CustomEvent === 'function') {
-      document.dispatchEvent(new CustomEvent(name));
+  // 原位重排：只对真正错位的节点做 insertBefore（不重建、不卸载、无过渡、无闪烁）
+  //   ① 先钉首卡：首卡若被挤到后面，先把它挪回组内第一个子元素之前；
+  //   ② 再逐张锚定：按基准序，把每张挪到前一张之后；已在正确位置直接跳过。
+  //   只动必要节点，容得下 baseline 与站点默认序的细微差异（整体重排会把差异放大成错乱）。
+  function reorder(list) {
+    var om = makeOrderMap();
+    var moved = 0;
+    groupByParent(list).forEach(function (group) {
+      var parent = group[0].parentNode;
+      if (!parent) return;
+      var planned = group.map(function (c) {
+        var r = om[titleOf(c)];
+        return { el: c, rank: r === undefined ? Infinity : r };
+      }).sort(function (a, b) {
+        if (a.rank === b.rank) return 0;
+        return a.rank < b.rank ? -1 : 1;
+      });
+      if (planned.length < 2) return;
+
+      // ① 钉首卡
+      var firstKid = parent.children[0];
+      if (firstKid && planned[0].el !== firstKid && group.indexOf(firstKid) >= 0) {
+        parent.insertBefore(planned[0].el, firstKid);
+        moved++;
+      }
+
+      // ② 逐张锚定
+      for (var m = 1; m < planned.length; m++) {
+        var cur = planned[m].el;
+        var prev = planned[m - 1].el;
+        if (cur === prev.nextSibling) continue;              // 已经在前一张后面，不动
+        if (cur.compareDocumentPosition(prev) & 4) {         // prev 在 cur 之后，等 prev 归位再处理
+          prev.parentNode.insertBefore(prev, cur.nextSibling);
+          var swap = planned[m - 1]; planned[m - 1] = planned[m]; planned[m] = swap;
+          moved++;
+          continue;
+        }
+        prev.parentNode.insertBefore(cur, prev.nextSibling);
+        moved++;
+      }
+    });
+    if (moved) window.__sxgScofFixes = (window.__sxgScofFixes || 0) + 1;  // 诊断计数（只读，无 DOM 副作用）
+    return moved > 0;
+  }
+
+  // ---- 空态守护 ----
+  var guardObserver = null, guardUntil = 0, debounceTimer = null;
+
+  function stopGuard() {
+    if (guardObserver) { guardObserver.disconnect(); guardObserver = null; }
+    if (debounceTimer) { clearTimeout(debounceTimer); debounceTimer = null; }
+    guardUntil = 0;
+  }
+
+  function guardCheck() {
+    if (!guardUntil || Date.now() > guardUntil) { stopGuard(); return; }
+    var inp = document.getElementById(SEARCH_ID);
+    if (!inp || inp.value) return;   // 只在空态动手
+    if (fixing) return;              // 重排中不重入
+    if (composing) return;           // 组词中不插手
+    runCheck();
+  }
+
+  function startGuard() {
+    stopGuard();
+    guardUntil = Date.now() + GUARD_MS;
+    var root = document.getElementById('root') || document.body;
+    if (!root || typeof MutationObserver === 'undefined') return;
+    guardObserver = new MutationObserver(function () {
+      if (debounceTimer) clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(guardCheck, DEBOUNCE_MS);
+    });
+    guardObserver.observe(root, { childList: true, subtree: true });
+  }
+
+  function cancel() {
+    timers.forEach(function (t) { clearTimeout(t); });
+    timers = [];
+  }
+
+  function runCheck() {
+    if (fixing) return;
+    fixing = true;
+    var st = window.__sxgScofStat || (window.__sxgScofStat = { checks: 0, fixed: 0, err: 0 });
+    st.checks++;
+    try { if (verify()) st.fixed++; } catch (e) { st.err++; } finally { fixing = false; }
+  }
+
+  // 删空后核对：rAF×2 先让首帧渲染落地，再按三档时点各核一次（任一档一致就自然跳过）
+  function schedule() {
+    cancel();
+    startGuard();
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () { runCheck(); });
+      });
+    } else {
+      runCheck();
     }
-  }
-
-  function captureBaseline() {
-    if (baseline) return;
-    var o = cardTitles();
-    if (o.length > 10) baseline = o; // 等卡片全量加载后再取基准
+    CHECK_DELAYS.slice(1).forEach(function (d) {
+      timers.push(setTimeout(runCheck, d));
+    });
   }
 
   function bind(inp) {
     if (!inp || inp.dataset.scofBound === '1') return;
     inp.dataset.scofBound = '1';
-
-    // 页面全量加载后取一次基准顺序
-    captureBaseline();
+    watchBaseline();
 
     inp.addEventListener('input', function () {
       if (fixing) return;
-      captureBaseline();
-      if (inp.value) {
-        inp.setAttribute('data-scof-last', inp.value);
-        return;
-      }
-      // 搜索框为空：若顺序偏离基准，说明残留，回放「最近词 → 空」复位
-      if (!baseline) return;
-      var now = cardTitles();
-      if (sameOrder(now, baseline)) return; // 正常空态，无需修复
-      var word = inp.getAttribute('data-scof-last') || '';
-      if (!word) return;
-      fixing = true;
-      // 决定回放 = 整屏磨砂必须挂起，直到回放清空、React 空态落地才撤。
-      // filter-flash.js 的搜索清空 flash(0) 在 document 捕获阶段已先跑完。
-      notifyFlash('sxg-scof-hold');
-      // 必须在事件栈外执行回放：事件处理函数内同步 dispatch 的 input 会被 React 合并忽略
-      setTimeout(function () {
-        var s = valueSetter();
-        s.call(inp, word);                     // 第一步：非 IME 路径回填最近词
-        replayInput(inp);
-        setTimeout(function () {               // 等「非空」态的延迟 effect 跑完
-          s.call(inp, '');                     // 第二步：干净的「空」态
-          replayInput(inp);
-          fixing = false;
-          notifyFlash('sxg-scof-release');     // 撤遮罩（flash 侧再留 450ms 宽限）
-        }, RESET_DELAY);
-      }, 0);
+      if (composing) return;
+      if (inp.value) return;   // 非空态交给 bundle 自己过滤，本脚本不介入
+      schedule();              // 删空：不写 value、不回填、不派发合成事件
+    });
+
+    // IME 组词期间不核对；上屏后若仍是空（用户拼音删空退到空）再核一次
+    inp.addEventListener('compositionstart', function () { composing = true; cancel(); });
+    inp.addEventListener('compositionend', function () {
+      composing = false;
+      if (!inp.value) schedule();
     });
   }
 
@@ -131,7 +255,7 @@
     else if (++tries > 80) clearInterval(timer);
   }, 250);
 
-  // 切 tab 时搜索框会被 React 重挂载，重新绑定；load 后补抓基准
+  // 切 tab 时搜索框会被 React 重挂载，重新绑定；load 后补抓基准（防首屏未渲染全）
   var root = document.getElementById('root') || document.body;
   if (root && typeof MutationObserver !== 'undefined') {
     new MutationObserver(function () {
@@ -139,5 +263,6 @@
       if (inp) bind(inp);
     }).observe(root, { childList: true, subtree: true });
   }
-  window.addEventListener('load', function () { setTimeout(captureBaseline, 3000); });
+  window.addEventListener('load', function () { setTimeout(watchBaseline, 1500); });
+  watchBaseline();
 })();
