@@ -150,6 +150,24 @@ footer{text-align:center;font-size:11px;color:#98a1b2;padding:10px 12px 16px;fle
 .model-pick .tier-btn:not(:disabled):hover{border-color:var(--brand);background:#f7f9fd}
 .model-pick .tier-btn:disabled{opacity:.55;cursor:not-allowed;border-style:dashed}
 .model-pick .lock-tip{color:var(--warn-ink);flex-basis:100%;text-align:center}
+/* 2026-12-18 云备份条：状态一行 + 两个按钮 + 一行规则/误封说明。
+   刻意做成低饱和常驻条——它不像模型档位那样每次都要动，但要一眼看到「能不能用」。 */
+.backup-bar{
+  font-size:11px;color:var(--sub);text-align:center;padding:0 16px 6px;
+  flex:0 0 auto;display:flex;flex-direction:column;gap:3px;align-items:center
+}
+.backup-bar .backup-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px}
+.backup-bar .backup-state{color:var(--brand);font-weight:600}
+.backup-bar.backup-off .backup-state{color:var(--sub);font-weight:500}
+.backup-bar.backup-blocked .backup-state{color:var(--err);font-weight:600}
+.backup-bar .backup-btn{
+  font-family:inherit;font-size:11px;line-height:1.4;color:var(--sub);background:#fff;
+  border:1px solid var(--line);border-radius:14px;padding:3px 10px;cursor:pointer
+}
+.backup-bar .backup-btn:not([disabled]):hover{border-color:var(--brand);background:#f7f9fd}
+.backup-bar .backup-btn[disabled]{opacity:.55;cursor:not-allowed;border-style:dashed}
+.backup-bar .backup-note{color:var(--warn-ink);line-height:1.6;max-width:640px}
+.backup-bar .backup-note a{color:var(--brand);text-decoration:underline}
 .ip-notice{
   background:#f4f7fc;border-bottom:1px solid var(--line);color:var(--sub);
   font-size:11.5px;line-height:1.6;text-align:center;padding:7px 14px;flex:0 0 auto
@@ -290,6 +308,15 @@ footer{text-align:center;font-size:11px;color:#98a1b2;padding:10px 12px 16px;fle
 <div class="route-tip" id="routeTip"></div>
 <div class="model-line" id="modelLine"></div>
 <div class="model-pick" id="modelPick"></div>
+<!-- 2026-12-18 云备份条：能不能用、存/取、以及规则说明都在这条里 -->
+<div class="backup-bar backup-off" id="backupBar">
+  <div class="backup-row">
+    <span class="backup-state" id="backupState">云备份：正在确认资格…</span>
+    <button class="backup-btn" id="backupSave" type="button" disabled>备份到云端</button>
+    <button class="backup-btn" id="backupLoad" type="button" disabled>从云端恢复</button>
+  </div>
+  <div class="backup-note" id="backupNote"></div>
+</div>
 <div class="ip-notice" id="ipNotice">正在获取你的访问 IP…</div>
 
 <main>
@@ -617,8 +644,222 @@ function renderRoute(){
   modelLine.innerHTML = '当前模型：<b>' + currentModelLabel() + '</b>';
   renderModelPick();
   renderAttachGate();
+  renderBackup();
 }
 btnCF.addEventListener('click', function(){ renderRoute(); });
+
+/* ===== 云备份（2026-12-18）=====
+   三条规则由服务端 /api/backup 说了算，本页只负责把结论讲明白：
+   ① 必须用 GitHub 登录——身份按 GitHub 数字 UID 认，匿名邮箱对不上号；
+   ② Star 满 24 小时才解锁；
+   ③ 取消过 Star 就永久关闭，重新 Star 也不恢复。
+   因此这里不缓存任何「已解锁」状态：每次进页面、每次登录态变化都重新问服务端，
+   免得一句过期的缓存把人骗进去。 */
+var backupBar   = document.getElementById('backupBar');
+var backupStateEl = document.getElementById('backupState');
+var backupNoteEl  = document.getElementById('backupNote');
+var backupSaveBtn = document.getElementById('backupSave');
+var backupLoadBtn = document.getElementById('backupLoad');
+var ISSUES_URL = 'https://github.com/dujeongil-galaxy/shuangxiugou/issues';
+var backupInfo = { ok:false, reason:'pending', revoked:false, starHours:0, needHours:24, savedAt:'', count:0, message:'' };
+var backupBusy = false;
+
+function backupEndpoint(){ return CFG.cf.endpoint.replace(/\/$/, '') + '/api/backup'; }
+
+/* 统一问服务端：拿到 ok / reason / starHours / savedAt 这几项就够把状态说清。 */
+function fetchBackupStatus(){
+  var sat = GATE ? GATE.getSession() : '';
+  return fetch(backupEndpoint(), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ op: 'status', sat: sat }),
+  }).then(function(r){ return r.json(); }).then(function(d){
+    backupInfo = {
+      ok: !!d.ok, reason: d.reason || '', revoked: !!d.revoked,
+      starHours: d.starHours || 0, needHours: d.needHours || 24,
+      savedAt: d.savedAt || '', count: d.count || 0, message: d.message || '',
+    };
+    renderBackup();
+    return backupInfo;
+  }).catch(function(){
+    backupInfo = { ok:false, reason:'unreachable', revoked:false, starHours:0, needHours:24, savedAt:'', count:0, message:'' };
+    renderBackup();
+    return backupInfo;
+  });
+}
+
+function backupTimeText(iso){
+  if (!iso) return '';
+  var d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  var p = function(n){ return (n < 10 ? '0' : '') + n; };
+  return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+
+/* 一行状态 + 一行说明。说明按原因是分开写的，不合并成一句含糊话：
+   还差几小时就写几小时；已永久关闭就把「重新 Star 也不恢复」和 issues 反馈写清楚。 */
+function renderBackup(){
+  if (!backupBar) return;
+  var st = backupInfo;
+  var stateText = '', noteText = '', cls = 'backup-off';
+  if (st.reason === 'pending') {
+    stateText = '云备份：正在确认资格…';
+    noteText = '';
+  } else if (st.reason === 'unreachable') {
+    stateText = '云备份：状态未知（登录服务连不上）';
+    noteText = '没连上服务端，暂时无法确认备份资格；网络恢复后会自动重新确认。';
+  } else if (st.ok) {
+    cls = '';
+    stateText = st.savedAt
+      ? '云备份：可用 · 上次备份 ' + backupTimeText(st.savedAt) + '（' + st.count + ' 条）'
+      : '云备份：可用 · 还没备份过';
+    noteText = '备份存在你自己的 GitHub UID 名下，本页只保存文字对话内容。';
+  } else if (st.reason === 'login-required') {
+    stateText = '云备份：需先 GitHub 登录';
+    noteText = '登录态只在本标签页有效，换标签页或刷新后要重登一次才能备份。';
+  } else if (st.reason === 'star-required') {
+    stateText = '云备份：点亮 Star 后可用';
+    noteText = '给本仓库点亮 Star，满 24 小时自动解锁云备份。';
+  } else if (st.reason === 'star-hours-not-enough') {
+    stateText = '云备份：还差 ' + Math.max(0, (st.needHours || 24) - (st.starHours || 0)) + ' 小时解锁';
+    noteText = 'Star 已点亮 ' + (st.starHours || 0) + ' 小时，满 ' + (st.needHours || 24) + ' 小时后自动可用。'
+      + '刚点的 Star 如果显示 0 小时，是 GitHub 那边还没同步过来，过几分钟刷新一次就好。';
+  } else if (st.reason === 'backup-revoked' || st.revoked) {
+    cls = 'backup-blocked';
+    stateText = '云备份：已永久关闭';
+    noteText = '取消过 Star，云备份就不再恢复，重新 Star 也不恢复。';
+  } else {
+    stateText = '云备份：当前不可用';
+    noteText = st.message || '服务端暂时没放行，请稍后再试。';
+  }
+  /* 规则和申诉口子常驻：不管当前什么状态都写在下面一行，用户不用先触发一次失败才看得到。 */
+  if (st.reason !== 'pending') {
+    if (noteText) noteText += ' ';
+    noteText += '规则：GitHub 登录 + Star 满 24 小时可用，取消 Star 后永久关闭（重新 Star 也不恢复）。'
+      + '如果你觉得自己被误判了，请到 <a href="' + ISSUES_URL + '" target="_blank" rel="noopener">GitHub Issues</a> 提一条——'
+      + '匿名邮箱无法核实你的 GitHub UID，那种反馈我们没法处理。';
+  }
+  if (backupBar.className !== ('backup-bar ' + cls).trim()) backupBar.className = ('backup-bar ' + cls).trim();
+  if (backupStateEl) backupStateEl.textContent = stateText;
+  if (backupNoteEl) backupNoteEl.innerHTML = noteText;
+  var usable = st.ok && !backupBusy;
+  if (backupSaveBtn) { backupSaveBtn.disabled = !usable; }
+  if (backupLoadBtn) { backupLoadBtn.disabled = !usable || !st.savedAt; }
+  if (backupSaveBtn) backupSaveBtn.textContent = backupBusy ? '备份中…' : '备份到云端';
+}
+
+function backupToast(text, isErr){
+  var b = addMsg('ai', text, !!isErr);
+  return b;
+}
+
+/* 上传：只发 role/content 两个字段，附件本体、图片 dataUrl 一概不传——
+   云备份是「对话文字留档」，不是相册同步，省空间也少一块隐私面。 */
+function saveCloudBackup(silent){
+  if (backupBusy) return Promise.resolve(false);
+  if (!backupInfo.ok) {
+    if (!silent) backupToast('云备份当前不可用：' + (backupInfo.message || '未满足使用条件。'), true);
+    return Promise.resolve(false);
+  }
+  var msgs = [];
+  for (var i = 0; i < chatLog.length; i++) {
+    var m = chatLog[i];
+    if (!m || (m.role !== 'user' && m.role !== 'assistant')) continue;
+    if (typeof m.content !== 'string' || !m.content) continue;
+    msgs.push({ role: m.role, content: m.content });
+  }
+  if (!msgs.length) {
+    if (!silent) backupToast('现在还没有可以备份的对话内容。', true);
+    return Promise.resolve(false);
+  }
+  backupBusy = true;
+  renderBackup();
+  var sat = GATE ? GATE.getSession() : '';
+  return fetch(backupEndpoint(), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ op: 'save', sat: sat, messages: msgs }),
+  }).then(function(r){ return r.json(); }).then(function(d){
+    backupBusy = false;
+    if (d && d.ok) {
+      backupInfo.ok = true; backupInfo.reason = '';
+      backupInfo.savedAt = d.savedAt || '';
+      backupInfo.count = d.count || msgs.length;
+      renderBackup();
+      if (!silent) backupToast('已备份到云端：' + backupInfo.count + ' 条对话，' + backupTimeText(backupInfo.savedAt) + '。');
+      return true;
+    }
+    renderBackup();
+    if (!silent) backupToast('备份没成功：' + ((d && d.message) || '服务端拒绝了这次写入。'), true);
+    return false;
+  }).catch(function(){
+    backupBusy = false;
+    renderBackup();
+    if (!silent) backupToast('备份没成功：网络没连上服务端。', true);
+    return false;
+  });
+}
+
+/* 恢复：拉回云端那份，整段替换当前内存里的 chatLog 并重绘对话区。
+   当前这轮没备份的对话会被覆盖——所以先问一句，不做静默覆盖。 */
+function loadCloudBackup(){
+  if (backupBusy || !backupInfo.ok) {
+    backupToast('云备份当前不可用：' + (backupInfo.message || '未满足使用条件。'), true);
+    return Promise.resolve(false);
+  }
+  if (chatLog.length && !window.confirm('从云端恢复会替换当前页面上的 ' + chatLog.length + ' 条对话，继续吗？')) {
+    return Promise.resolve(false);
+  }
+  backupBusy = true;
+  renderBackup();
+  var sat = GATE ? GATE.getSession() : '';
+  return fetch(backupEndpoint(), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ op: 'load', sat: sat }),
+  }).then(function(r){ return r.json(); }).then(function(d){
+    backupBusy = false;
+    renderBackup();
+    if (!d || !d.ok) {
+      backupToast('恢复没成功：' + ((d && d.message) || '服务端拒绝了这次读取。'), true);
+      return false;
+    }
+    var list = Array.isArray(d.messages) ? d.messages : [];
+    if (!list.length) {
+      backupToast('云端没有可恢复的备份记录。', true);
+      return false;
+    }
+    chatLog.length = 0;
+    for (var i = 0; i < list.length; i++) chatLog.push({ role: list[i].role, content: list[i].content });
+    if (chat) {
+      while (chat.firstChild) chat.removeChild(chat.firstChild);
+      chat.appendChild(empty);
+    }
+    for (var j = 0; j < chatLog.length; j++) addMsg(chatLog[j].role === 'user' ? 'user' : 'ai', chatLog[j].content);
+    backupToast('已从云端恢复 ' + chatLog.length + ' 条对话（' + backupTimeText(d.savedAt) + '）。');
+    return true;
+  }).catch(function(){
+    backupBusy = false;
+    renderBackup();
+    backupToast('恢复没成功：网络没连上服务端。', true);
+    return false;
+  });
+}
+
+/* 自动备份：每轮 AI 回答落定后 1.5 秒静默写一次（无备份资格时什么都不做）。
+   这是「云备份」真正的用处——刷新/关标签页前的对话能自己留在云端，
+   用户不必记得点按钮；手动按钮仍然保留，用于立即落盘。 */
+var backupTimer = null;
+function autoCloudBackup(){
+  if (!backupInfo.ok || backupBusy) return;
+  if (backupTimer) clearTimeout(backupTimer);
+  backupTimer = setTimeout(function(){ backupTimer = null; saveCloudBackup(true); }, 1500);
+}
+
+if (backupSaveBtn) backupSaveBtn.addEventListener('click', function(){ saveCloudBackup(false); });
+if (backupLoadBtn) backupLoadBtn.addEventListener('click', function(){ loadCloudBackup(); });
+/* 登录态一变就重问一次云备份资格：用户在别的标签页点完 Star 回来，这里能直接跟上。 */
+if (GATE) GATE.onStateChange(function(){ fetchBackupStatus(); });
 
 function esc(s){
   return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
@@ -842,6 +1083,9 @@ async function handleFiles(fileList){
 }
 fileInput.addEventListener('change', function(e){ handleFiles(e.target.files); });
 renderRoute(); // 附件变量就位后再渲染（renderRoute 内部会调 renderAttachGate）
+/* 云备份资格进页面就问一次：门禁若已从 sessionStorage 恢复登录态，这里能立刻把备份条点亮；
+   若门禁还在探活，onStateChange 会再触发一次，不重复也不漏。 */
+fetchBackupStatus();
 
 /* Star 状态复核已收敛到 ai-login-gate.js：进站探活 + Worker /api/check-star
    权威判档 + 四通道复核 + 8s 超时 + inflight 复用，状态变化通过 onStateChange
@@ -1121,6 +1365,7 @@ async function doSend(){
     bub.innerHTML = md(full); scrollBottom();
     if (!full) bub.innerHTML = "（没有收到内容，请稍后重试）";
     chatLog.push({role:"assistant", content: full});
+    autoCloudBackup();
   }catch(err){
     bub.className = "bubble err-card";
     bub.textContent = "出错了：" + (err && err.message ? err.message : err);

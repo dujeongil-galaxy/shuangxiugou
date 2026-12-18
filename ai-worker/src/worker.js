@@ -68,6 +68,25 @@ const WINDOW_REVOKED_MS = 3600 * 1000;   // 1 小时
 const STAR_FIRST_PREFIX = 'star:first:';
 const STAR_REVOKED_PREFIX = 'star:revoked:';
 
+/* ---------- 云备份（2026-12-18 站长需求：GitHub 登录 + Star 满 24 小时才可云备份）----------
+   三条硬规则，顺序不能换：
+   ① 身份：只认服务端解开的 sat 里的 GitHub 数字 UID（session.uid）。前端既拿不到别人的
+      uid，也伪造不出 sat，所以「备份属于谁」这件事在服务端就定死了。
+   ② 门槛：自己名下、指向本仓库的 Star 必须已经满 24 小时。不足 24 小时一律拒绝，
+      并如实回已满小时数，让前端能说清还差多久，而不是丢一句「无权限」。
+   ③ 取消即永久关闭：一旦判出「曾经 Star、现在不 Star」（或 starred_at 与首次记录对不上），
+      立即写 backup:revoked:<uid>='1' 并删除已有备份正文；这个标记不会因为重新 Star 消失，
+      所以「取消 → 再 Star」也拿不回云备份。真要恢复只能人工删这个键（见下方误封口径）。
+   误封口径（前端文案同口径）：只能到 GitHub Issues 反馈，因为匿名邮箱对不上 UID，
+   我们没法核实是谁的备份要解封，也就不做处理。
+   没绑 env.STAR_RECORD 时整段直接拒绝（fail-closed）：云备份是数据托管，
+   没有 KV 就没有可靠的门槛与撤销留痕，宁可不可用也不裸奔。 */
+const BACKUP_PREFIX = 'backup:';
+const BACKUP_REVOKED_PREFIX = 'backup:revoked:';
+const BACKUP_MIN_HOURS = 24;          // 门槛：Star 满 24 小时
+const BACKUP_MAX_MSGS = 200;          // 单份备份最多条数（覆盖最近对话足够用）
+const BACKUP_MAX_CHARS = 200000;      // 单份备份正文字符上限，防止把 KV 当网盘刷
+
 // 记录一次首次 Star 时间（已存在则不覆盖，保持"首次"语义）；失败只记日志不打断主流程
 async function rememberFirstStar(kv, subject, iso) {
   if (!kv || !subject || !iso) return;
@@ -150,6 +169,11 @@ export default {
     // 服务端解密读取正文（2026-12-17）：口令与密文都不再进浏览器。
     if (path === '/api/notes/read') {
       return handleNotesRead(request, env, url);
+    }
+    // 云备份（2026-12-18）：GitHub 登录 + Star 满 24 小时才能写；
+    // 取消过 Star 的账号永久关闭（重新 Star 也不恢复）。放在 CORS 段之前，自己回 CORS。
+    if (path === '/api/backup') {
+      return handleBackup(request, env);
     }
 
     // ---------- Notes APP 授权路由（2026-12-11）----------
@@ -915,8 +939,12 @@ async function hadFirstStar(kv, subject) {
   try { return !!(await kv.get(STAR_FIRST_PREFIX + subject)); } catch (e) { return false; }
 }
 
-async function resolveEntitlement(token, env) {
-  const guest = { hasStar: false, quotaTier: 'guest', starDays: 0, starredAtDate: '', status: 'not-starred', starRevoked: false, username: '' };
+/* opts.noOwnerBypass（2026-12-18 云备份用）：站长豁免只适用于「额度/限流/模型档位」，
+   不适用于云备份这种数据托管能力——否则站长一取消 Star 仍能继续备份，
+   与「取消 Star 后永久不可用云备份」的规则自相矛盾。传 true 就按真实 Star 状态判。 */
+async function resolveEntitlement(token, env, opts) {
+  const bypassOwner = !(opts && opts.noOwnerBypass);
+  const guest = { hasStar: false, quotaTier: 'guest', starDays: 0, starHours: 0, starredAtDate: '', status: 'not-starred', starRevoked: false, username: '', uid: '' };
   if (!env.STAR_SESSION_SECRET) return { ...guest, status: 'session-unavailable' };
   if (!token) return { ...guest, status: 'invalid-session' };
   const session = await openSession(token, env.STAR_SESSION_SECRET);
@@ -926,9 +954,10 @@ async function resolveEntitlement(token, env) {
   // 不受 Star 撤销 / 取消 Star 影响，恒为 full 满档、不限流、模型全解锁。
   // 判据只用令牌里经服务端加密的 UID（与 verify-owner 同口径），前端伪造不了；
   // 放在 GitHub 实时查询与 KV 撤销判定之前，避免站长取消过 Star 后被压成 revoked 限流档。
-  if (String(session.uid || '') === OWNER_GITHUB_UID) {
+  if (bypassOwner && String(session.uid || '') === OWNER_GITHUB_UID) {
     return {
       hasStar: true, quotaTier: 'full', starDays: 30,
+      starHours: 30 * 24, uid: String(session.uid),
       starredAtDate: '', status: 'starred', starRevoked: false,
       username: session.u, ownerBypass: true,
     };
@@ -946,7 +975,7 @@ async function resolveEntitlement(token, env) {
     return { ...guest, status: 'upstream-error', username: session.u };
   }
 
-  let starDays = 0, starredAtDate = '', currentStarIso = '';
+  let starDays = 0, starHours = 0, starredAtDate = '', currentStarIso = '';
   if (hasStar) {
     try {
       // 复用远端引入的 fetchStarredAt：按 stargazers_count 定位最后一页，
@@ -961,6 +990,9 @@ async function resolveEntitlement(token, env) {
         currentStarIso = iso;
         starredAtDate = iso.split('T')[0];
         starDays = Math.max(0, Math.floor((Date.now() - new Date(iso)) / 86400000));
+        // 云备份门槛按小时算（24 小时），天粒度会把「23 小时」压成 0 天、把「24 小时」说成 1 天，
+        // 前端要能如实显示还差多久，所以这里单独留一份小时数。
+        starHours = Math.max(0, Math.floor((Date.now() - new Date(iso)) / 3600000));
       }
     } catch (e) {
       console.log('权威判档取 Star 日期失败:', e.message);
@@ -983,11 +1015,167 @@ async function resolveEntitlement(token, env) {
     hasStar: effectiveStar,
     quotaTier,
     starDays: effectiveStar ? starDays : 0,
+    starHours: effectiveStar ? starHours : 0,
     starredAtDate,
     status: effectiveStar ? 'starred' : 'not-starred',
     starRevoked: !effectiveStar && everStarred,
     username: session.u,
+    uid: String(subject),
   };
+}
+
+/* ---------- 云备份：拒绝口径文案（服务端与前端同一套说法，2026-12-18）----------
+   放进服务端是为了「前端改不动规则、也改不动说法」：即使有人手改页面把按钮点亮，
+   服务端仍然只回这些 reason，用户看到的仍是同一句话。 */
+const BACKUP_DENY_TEXT = {
+  'login-required': '云备份要先用 GitHub 登录。本页登录态只在本标签页有效，关掉标签页就得重登。',
+  'star-required': '云备份只对点亮过 Star 的账号开放：给本仓库点亮 Star，满 24 小时后即可使用。',
+  'star-hours-not-enough': 'Star 还没满 24 小时，云备份暂未解锁——满 24 小时后自动可用。',
+  'backup-revoked': '云备份已永久关闭：取消过 Star 的账号不再恢复，重新 Star 也不恢复。若你认为是误封，请到 GitHub Issues 反馈——匿名邮箱无法核实你的 GitHub UID，我们没法处理。',
+  'upstream-error': 'GitHub 侧暂时没有响应，云备份资格没核实成功，请稍后重试。',
+  'kv-unavailable': '服务端存储暂不可用，云备份暂时关闭。',
+  'session-unavailable': '服务端未配置登录密钥，云备份不可用。',
+};
+
+/* 云备份门禁：判定顺序固定为「永久撤销标记 → 当前是否 Star → Star 是否满 24 小时」。
+   撤销标记排第一：一旦置位，哪怕用户重新 Star 且已满 24 小时，也直接拒绝。 */
+async function resolveBackupAccess(token, env) {
+  const deny = (reason, extra) => Object.assign({
+    ok: false, reason, needHours: BACKUP_MIN_HOURS,
+  }, extra || {});
+  if (!env.STAR_SESSION_SECRET) return deny('session-unavailable');
+  if (!token) return deny('login-required');
+  const session = await openSession(token, env.STAR_SESSION_SECRET);
+  // uid 是 GitHub 数字 UID，老令牌只有 u（login）；两者都取不到就当没登录，
+  // 因为云备份的归属必须以不可变的 UID 为准，login 可以改名。
+  if (!session || !(session.uid || session.u)) return deny('login-required');
+  const subject = String(session.uid || session.u);
+  const kv = env.STAR_RECORD;
+  if (!kv) return deny('kv-unavailable');
+  try {
+    if ((await kv.get(BACKUP_REVOKED_PREFIX + subject)) === '1') {
+      return deny('backup-revoked', { revoked: true, uid: subject, username: session.u });
+    }
+  } catch (e) {
+    // 读不出撤销标记就无法保证规则成立：宁可拒绝，也不放行一个可能已撤销的账号
+    console.log('读云备份撤销标记失败:', e && e.message);
+    return deny('kv-unavailable', { uid: subject });
+  }
+  // 站长豁免（ownerBypass）在这里刻意不适用，理由见 resolveEntitlement 的 noOwnerBypass 说明
+  const ent = await resolveEntitlement(token, env, { noOwnerBypass: true });
+  if (ent.status === 'upstream-error') return deny('upstream-error', { uid: subject });
+  const everStarred = ent.starRevoked || await hadFirstStar(kv, subject);
+  if (!ent.hasStar) {
+    if (everStarred) {
+      // 曾 Star、现在不 Star：写永久标记 + 清掉正文，之后重新 Star 也不复活
+      try {
+        await kv.put(BACKUP_REVOKED_PREFIX + subject, '1');
+        await kv.delete(BACKUP_PREFIX + subject);
+      } catch (e) {
+        console.log('写云备份撤销标记失败:', e && e.message);
+      }
+      return deny('backup-revoked', { revoked: true, uid: subject, username: session.u });
+    }
+    return deny('star-required', { uid: subject, username: session.u });
+  }
+  if ((ent.starHours || 0) < BACKUP_MIN_HOURS) {
+    return deny('star-hours-not-enough', {
+      uid: subject, username: session.u, starHours: ent.starHours || 0,
+    });
+  }
+  return { ok: true, uid: subject, username: session.u, starHours: ent.starHours || 0 };
+}
+
+/* /api/backup：status / save / load 三件事共用一个入口。
+   全部走 POST + sat，不用 GET：令牌不该出现在 URL、日志和 referer 里。 */
+/* 这个端点跑在全局 CORS 前面，所以来源白名单得自己再判一次，
+   口径与全局一致（本站 + github.io）。非白名单来源直接 403，不落任何 KV 读写。 */
+const BACKUP_ALLOWED_ORIGINS = ['http://localhost:18970'];
+function backupCors(origin) {
+  const allowed = BACKUP_ALLOWED_ORIGINS.includes(origin)
+    || origin.endsWith('.github.io')
+    || origin === 'https://dujeongil-galaxy.github.io';
+  return {
+    allowed,
+    headers: {
+      'Access-Control-Allow-Origin': allowed ? origin : '',
+      'Access-Control-Allow-Methods': 'POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type',
+      'Access-Control-Max-Age': '86400',
+      'Cache-Control': 'no-store',
+    },
+  };
+}
+
+async function handleBackup(request, env) {
+  const { allowed, headers: cors } = backupCors(request.headers.get('Origin') || '');
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+  if (!allowed) return json({ error: 'origin-not-allowed' }, 403, cors);
+  if (request.method !== 'POST') return json({ error: 'method-not-allowed' }, 405, cors);
+  let body = {};
+  try { body = await request.json(); } catch (e) { body = {}; }
+  const op = String(body.op || 'status');
+  const acc = await resolveBackupAccess(String(body.sat || ''), env);
+  const base = {
+    ok: acc.ok, reason: acc.reason || '', revoked: !!acc.revoked,
+    starHours: acc.starHours || 0, needHours: BACKUP_MIN_HOURS,
+    username: acc.username || '',
+  };
+  if (!acc.ok) {
+    base.message = BACKUP_DENY_TEXT[acc.reason] || '云备份当前不可用。';
+    return json(base, 200, cors);
+  }
+  const key = BACKUP_PREFIX + acc.uid;
+  const kv = env.STAR_RECORD;
+  if (op === 'status') {
+    let stored = null;
+    try { stored = await kv.get(key, 'json'); } catch (e) { stored = null; }
+    return json({
+      ...base,
+      savedAt: (stored && stored.updatedAt) || '',
+      count: (stored && stored.count) || 0,
+    }, 200, cors);
+  }
+  if (op === 'save') {
+    const raw = Array.isArray(body.messages) ? body.messages : [];
+    const msgs = [];
+    let chars = 0;
+    for (let i = 0; i < raw.length; i++) {
+      const m = raw[i];
+      if (!m || (m.role !== 'user' && m.role !== 'assistant')) continue;
+      const text = typeof m.content === 'string' ? m.content : '';
+      if (!text) continue;
+      const cut = text.slice(0, 4000);
+      if (chars + cut.length > BACKUP_MAX_CHARS) break;
+      chars += cut.length;
+      msgs.push({ role: m.role, content: cut });
+    }
+    const trimmed = msgs.slice(-BACKUP_MAX_MSGS);
+    if (!trimmed.length) {
+      return json({ ...base, ok: false, reason: 'empty-backup', message: '当前没有可备份的对话内容。' }, 200, cors);
+    }
+    const payload = {
+      v: 1, uid: acc.uid, updatedAt: new Date().toISOString(),
+      count: trimmed.length, messages: trimmed,
+    };
+    try {
+      await kv.put(key, JSON.stringify(payload));
+    } catch (e) {
+      console.log('写云备份失败:', e && e.message);
+      return json({ ...base, ok: false, reason: 'kv-write-failed', message: '云备份写入失败，请稍后重试。' }, 200, cors);
+    }
+    return json({ ...base, savedAt: payload.updatedAt, count: payload.count }, 200, cors);
+  }
+  if (op === 'load') {
+    let stored = null;
+    try { stored = await kv.get(key, 'json'); } catch (e) { stored = null; }
+    const list = (stored && Array.isArray(stored.messages)) ? stored.messages : [];
+    return json({
+      ...base, savedAt: (stored && stored.updatedAt) || '',
+      count: list.length, messages: list,
+    }, 200, cors);
+  }
+  return json({ ...base, ok: false, error: 'unknown-op' }, 400, cors);
 }
 
 // ---------- 线路说明（2026-11-13 分流改造） ----------

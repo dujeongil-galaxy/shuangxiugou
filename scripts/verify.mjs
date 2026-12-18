@@ -8246,7 +8246,7 @@ section('21c. 首页滑到底部按钮');
       const workerSrc = read('ai-worker/src/worker.js');
       const la = read('labor-ai.html');
       const cfTest = read('scripts/test-ai-worker.cjs');
-      check(/async function resolveEntitlement\(token, env\)/.test(workerSrc)
+      check(/async function resolveEntitlement\(token, env(?:, opts)?\)/.test(workerSrc)
         && /const session = await openSession\(token, env\.STAR_SESSION_SECRET\)/.test(workerSrc)
         && /const ent = await resolveEntitlement\(body\.sat \|\| '', env\)/.test(workerSrc)
         && !/const rawTier = body\.quotaTier/.test(workerSrc)
@@ -17442,6 +17442,63 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
         '§99 故障注入：把友链卡片类名改坏后 §99a 应判红',
         '注入后仍全绿 → 断言失效，等于没校验');
     }
+
+// ---------- 云备份（2026-12-18）----------
+// 站长定规：GitHub 登录 + Star 满 24 小时才可云备份；取消 Star 后永久关闭（重新 Star 也不恢复）；
+// 误封只能走 GitHub Issues，匿名邮箱无法核实 GitHub UID。以下每条都是这四条规则的守卫。
+{
+  const workerSrc = read('ai-worker/src/worker.js');
+  const la = read('labor-ai.html');
+
+  check(/const BACKUP_MIN_HOURS = 24;/.test(workerSrc),
+    '§100a 云备份门槛是 Star 满 24 小时（常量单点，别散落魔法数字）',
+    '把 24 改成 30 天档或别处的天数 → 门槛漂移，用户看到的"还差几小时"与服务端判定不符');
+
+  check(workerSrc.indexOf("BACKUP_REVOKED_PREFIX + subject") < workerSrc.indexOf('resolveEntitlement(token, env, { noOwnerBypass: true })'),
+    '§100b 撤销标记先读、Star 判定后做：撤销是终局，重新 Star 也过不去',
+    '顺序一颠倒 → 重新 Star 的用户先被判为有效，永久关闭形同虚设');
+
+  check(/const everStarred = ent\.starRevoked \|\| await hadFirstStar\(kv, subject\);/.test(workerSrc)
+    && /await kv\.delete\(BACKUP_PREFIX \+ subject\)/.test(workerSrc),
+    '§100c 观测到取消 Star 时写撤销标记并删掉云端正文（不留残档）',
+    '只标记不删正文 → 数据仍留在 KV 里，隐私口径不成立');
+
+  check(/async function resolveBackupAccess\(token, env\)/.test(workerSrc)
+    && /noOwnerBypass: true/.test(workerSrc),
+    '§100d 站长 UID 不豁免云备份（豁免只给额度/模型档位）',
+    '复用额度判档的 ownerBypass → 站长永远可用，等于规则对最该遵守的人失效');
+
+  const opAt = workerSrc.indexOf("if (op === 'status')");
+  const accAt = workerSrc.indexOf('const acc = await resolveBackupAccess(');
+  check(accAt > 0 && opAt > accAt
+    && /if \(op === 'save'\)/.test(workerSrc)
+    && /if \(op === 'load'\)/.test(workerSrc)
+    && /if \(!acc\.ok\) \{/.test(workerSrc.slice(accAt, opAt)),
+    '§100e status/save/load 三个动作都在同一门禁之后分发，任一动作都绕不过资格',
+    '把 acc 判定挪到分支里、或漏给某个动作加门禁 → load 成了免费读接口');
+
+  check(/BACKUP_ALLOWED_ORIGINS/.test(workerSrc)
+    && /origin-not-allowed/.test(workerSrc)
+    && /'Cache-Control': 'no-store'/.test(workerSrc),
+    '§100f /api/backup 自带来源白名单与 no-store，不在全局 CORS 段之后放行',
+    '依赖全局 CORS → 备份正文可能被任意站点跨域读走或被缓存');
+
+  check(/匿名邮箱无法核实你的 GitHub UID/.test(workerSrc)
+    && /匿名邮箱无法核实你的 GitHub UID/.test(la),
+    '§100g 服务端与页面同口径：误判走 GitHub Issues 反馈，匿名邮箱无法核实 UID',
+    '只写"联系站长" → 用户拿匿名邮箱申诉，身份对不上，永远核实不了');
+
+  check(/function fetchBackupStatus\(\)/.test(la)
+    && /GATE\.onStateChange\(function\(\)\{ fetchBackupStatus\(\)/.test(la)
+    && !/localStorage\.setItem\([^)]*backup/i.test(la),
+    '§100h 资格每次都问服务端，本地不缓存"已解锁"',
+    '缓存解锁状态 → 取消 Star 后页面仍显示可用，规则被前端一句话绕过');
+
+  check(/autoCloudBackup\(\);/.test(la)
+    && /chatLog\.push\(\{role:"assistant", content: full\}\);/.test(la),
+    '§100i AI 回答落定后自动静默备份，刷新/关页面前的对话能自己留在云端',
+    '只留手动按钮 → 用户永远想不起来点，云备份等于没有');
+}
 
 // ---------- 汇总 ----------
 console.log('\n' + '='.repeat(60));

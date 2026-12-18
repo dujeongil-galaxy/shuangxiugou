@@ -18,6 +18,21 @@
 - **零配置可看**：Worker 已开 observability（head_sampling_rate=1），上报以 `event:"perf"` 结构化日志输出，后台 Logs 直接过滤。
 - **要图表**：后台加 Analytics Engine 绑定，命名 `PERF`，代码自动 `writeDataPoint` 入库；未加绑定时静默跳过，不影响响应。
 - **Origin 白名单**：沿用现有 github.io 校验，非白名单来源不处理。
+
+## 云备份 /api/backup（2026-12-18）
+
+`labor-ai.html` 的对话可以存到 Worker 侧，换标签页/刷新后能拉回来。身份只认 `sat`（服务端加密的登录令牌）里的 GitHub 数字 UID，前端传什么档位都不算数。
+
+- **门槛三道**：① 必须 GitHub 登录（`sat` 解得开且带 uid）；② 已点亮本仓库 Star；③ 这次 Star 已持续 **满 24 小时**。三条全满足才允许读写。
+- **撤销是终局**：`resolveBackupAccess()` 第一步就读 `backup:revoked:<uid>`，命中即拒，**排在 Star 判定之前**——所以「取消 Star 之后再点回来」也进不来。运行中一旦发现「曾 Star、当前不 Star」，当场写 `backup:revoked:<uid>='1'` 并 `delete backup:<uid>`（正文一起销毁，不留灰区）。
+- **站长也不豁免**：`resolveEntitlement(token, env, {noOwnerBypass:true})`，`ownerBypass` 只给额度/模型档位用，云备份按同一把尺子量（否则规则形同虚设）。
+- **fail-closed**：未配 `STAR_SESSION_SECRET` → `session-unavailable`；没绑 `STAR_RECORD` KV → `kv-unavailable`；撤销标记读失败 → `kv-unavailable`；GitHub 上游抖动 → `upstream-error`。一律拒绝而不是放行。
+- **存储口径**：单账号一份 `backup:<uid>`，`{v,uid,updatedAt,count,messages}`；只存 `role` + `content` 文字（单条截 4000 字、总量 20 万字、最多 200 条），附件本体、图片 dataUrl 一概不落 KV。
+- **接口**：`POST {op:'status'|'save'|'load', sat, messages?}`，全部 POST —— 令牌不进 URL / 日志 / referer。响应统一 `no-store`。
+- **来源白名单**：该路由在全局 CORS 之前，自己按同一口径判（本站 + `*.github.io` + 本地 18970），非白名单直接 403 `origin-not-allowed`，不产生 KV 读写。
+- **误封口径**：取消过 Star 的人看到的是「永久关闭 + 到 GitHub Issues 反馈」，并明确写「匿名邮箱无法核实你的 GitHub UID」——匿名邮箱对不上号，处理不了。
+- **改了必须重新部署**：`cd ai-worker && npx wrangler deploy`，否则线上跑的还是没有 `/api/backup` 的旧版（前端会显示「云备份：当前不可用」）。
+
 ## 部署（两分钟，免费）
 
 前提：一个 Cloudflare 账号（免费）+ 本机 Node 18+。
