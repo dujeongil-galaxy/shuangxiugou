@@ -332,6 +332,16 @@ export default {
     // body.quotaTier / body.starDays 不再决定权限，只保留字段避免老前端报错。
     // 无令牌 / 无效 / 过期 / 上游抖动 → guest（最严，5 次/24 小时）。
     const ent = await resolveEntitlement(body.sat || '', env);
+
+    // 2026-12-18 站长要求：AI 提问收紧为「必须先登录 GitHub」，不再对游客/匿名开放。
+    // 判据是 OAuth 会话本身有效（ent.logged），与是否 Star 无关——登录了没 Star 仍能用最低档，
+    // 只是额度少；没登录（无令牌 / 令牌过期 / 令牌伪造）一律 401 login-required，前端据此弹登录。
+    // 两种情况照常放行：① session-unavailable 是服务端没配 STAR_SESSION_SECRET 的运维态，
+    // 此刻谁也登录不成功，拦了等于全站停摆；② upstream-error 是 GitHub 抖动，会话本身有效，
+    // 不该把已登录用户当成游客踢出去。
+    if (!ent.logged && ent.status !== 'session-unavailable' && ent.status !== 'upstream-error') {
+      return json({ error: 'login-required', loginUrl: '/auth/github' }, 401, corsHeaders);
+    }
     const quotaTier = ent.quotaTier; // 服务端权威值
     let rateLimit, rateWindowMs, retryAfter;
     if (quotaTier === 'full') {
@@ -962,7 +972,7 @@ async function hadFirstStar(kv, subject) {
    与「取消 Star 后永久不可用云备份」的规则自相矛盾。传 true 就按真实 Star 状态判。 */
 async function resolveEntitlement(token, env, opts) {
   const bypassOwner = !(opts && opts.noOwnerBypass);
-  const guest = { hasStar: false, quotaTier: 'guest', starDays: 0, starHours: 0, starredAtDate: '', status: 'not-starred', starRevoked: false, username: '', uid: '' };
+  const guest = { hasStar: false, quotaTier: 'guest', starDays: 0, starHours: 0, starredAtDate: '', status: 'not-starred', starRevoked: false, username: '', uid: '', logged: false };
   if (!env.STAR_SESSION_SECRET) return { ...guest, status: 'session-unavailable' };
   if (!token) return { ...guest, status: 'invalid-session' };
   const session = await openSession(token, env.STAR_SESSION_SECRET);
@@ -977,7 +987,7 @@ async function resolveEntitlement(token, env, opts) {
       hasStar: true, quotaTier: 'full', starDays: 30,
       starHours: 30 * 24, uid: String(session.uid),
       starredAtDate: '', status: 'starred', starRevoked: false,
-      username: session.u, ownerBypass: true,
+      username: session.u, ownerBypass: true, logged: true,
     };
   }
 
@@ -990,7 +1000,7 @@ async function resolveEntitlement(token, env, opts) {
     hasStar = r.status === 204;
   } catch (e) {
     // 网络抖动：既不把可能已 Star 的人锁死，也不放行高权限 → guest + upstream-error
-    return { ...guest, status: 'upstream-error', username: session.u };
+    return { ...guest, status: 'upstream-error', username: session.u, logged: true };
   }
 
   let starDays = 0, starHours = 0, starredAtDate = '', currentStarIso = '';
@@ -1039,6 +1049,7 @@ async function resolveEntitlement(token, env, opts) {
     starRevoked: !effectiveStar && everStarred,
     username: session.u,
     uid: String(subject),
+    logged: true,
   };
 }
 

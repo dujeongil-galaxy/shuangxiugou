@@ -662,7 +662,7 @@ function renderRoute(){
   var stateLine;
   if (gateStatus === 'checking') stateLine = '本页需单独登录一次，请点下方按钮在新标签页登录（关闭标签页后登录即失效）。';
   else if (gateStatus === 'unreachable' || gateStatus === 'error') stateLine = '登录服务暂时连不上（网络不可达），可在新标签页直接尝试登录。';
-  else if (!stNow.logged) stateLine = '本页需单独登录一次，请点下方按钮在新标签页登录（关闭标签页后登录即失效）。';
+  else if (!stNow.logged) stateLine = 'AI 提问需先登录 GitHub 账户：请点下方按钮在新标签页登录（关闭标签页后登录即失效），未登录无法提问。';
   else if (stNow.revoked) stateLine = '登录状态已识别，但当前为限流档，模型档位锁在第 0 档。若你曾取消过 Star，相关权益不再恢复；换账号请重新登录。';
   else if (stNow.star) stateLine = '已识别登录与 Star（第 ' + stNow.days + ' 天），模型按点亮天数解锁。';
   else stateLine = '已识别登录，但还没给本仓库点亮 Star，模型仍锁在第 0 档。';
@@ -1453,6 +1453,26 @@ async function doSend(){
     inp.focus();
     return;
   }
+  /* 2026-12-18 站长要求：提问必须先登录 GitHub，游客/匿名不再放行。
+     判据用门禁脚本给的 logged（有效 OAuth 会话），与是否 Star 无关：
+     登录了没 Star 仍能问，只是额度少、模型锁在第 0 档；没登录一律拦在发请求之前。
+     服务端 /api/stream 同步返回 401 login-required 兜底，绕过前端也发不出去。 */
+  var gs = gateState();
+  if (!gs.logged){
+    if (gs.status === 'checking'){
+      setAttachHint('正在校验登录状态，请稍候…', true);
+      return;
+    }
+    if (gs.status === 'error'){
+      setAttachHint('登录状态校验失败，请点上方「在新标签页登录」重新登录后再提问。', true);
+      return;
+    }
+    setAttachHint('提问需先登录 GitHub 账户，已为你打开授权页，完成后回到本页即可提问。', true);
+    markLogin();
+    var lgBtn = document.getElementById('aiLoginBtn');
+    if (lgBtn) lgBtn.click(); else window.open(AUTH_URL, 'sxgGithubLogin');
+    return;
+  }
   if (attachments.some(function(a){ return a.status === 'parsing'; })){
     setAttachHint('附件还在解析，请稍候…', true); return;
   }
@@ -1893,6 +1913,7 @@ async function askCF(question, history, parts, onPiece){
   if (!res.ok){
     var t = await res.text();
     var msg = t.slice(0,200);
+    if (res.status === 401) msg = "提问需先登录 GitHub 账户，请点上方「在新标签页登录」完成登录后再试。";
     if (res.status === 429) msg = "请求较频繁，已触发短时限流，请间隔片刻再试。";
     if (res.status === 403) msg = "本次请求暂时无法完成，请稍等片刻再试（大陆网络可开 VPN）。";
     throw new Error("Cloudflare 线路返回 " + res.status + "：" + msg);
