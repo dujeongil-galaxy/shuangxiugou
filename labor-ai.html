@@ -1575,10 +1575,6 @@ var SXG_SMALLTALK_DIRECTIVE = '【寒暄回应】用户这条只是打招呼/寒
 /* 意图分流指令（2026-12-18）：问题正文永远是最后一块，末尾补一句「先判意图」，
    避免模型把资料库当成要回答的内容。 */
 var SXG_INTENT_DIRECTIVE = '\n\n【回答前先判意图】只有当上面的【当前问题】确实涉及劳动法、加班、辞退、双休、找工作、简历时，才引用前面资料里的条文并写条号；如果只是打招呼、道谢、闲聊或与劳动无关的问题，就正常对话，不要引用或复述任何条文。\n【条号纪律】写「第X条」时，条号与条文内容必须在前面资料原文里能逐字对上；对不上或记不清，就只写法律名称与规则本身（如「《劳动法》关于延长工作时间上限的规定」），不写条号。禁止猜测、拼接、泛指条号。';
-function withLegalCorpus(parts, smallTalk){
-  if (!Array.isArray(parts) || !parts.length) return parts;
-  var corpus = window.SXG_LEGAL_CORPUS;
-
 /* 2026-12-18 条号纪律（代码强制，不靠小模型自觉）
    实测 Granite 4.0 H Micro 会凭记忆写错条号：把「每日加班上限」写成《劳动法》第三十一条
    （实为第四十一条）、把「节日放假」写成第四十一条（实为第四十条）。systemPrompt 里写纪律
@@ -1759,6 +1755,18 @@ function sxgGuardCitations(text){
   if (fixed && window.console) console.log('[citation-guard] 条号纠正 ' + fixed + ' 处');
   return out;
 }
+
+/* 2026-12-18：条号校验属于「锦上添花」，自身异常不允许打断回答；
+   校验失败时原样返回文本，避免整段回答变成「出错了」。 */
+function sxgSafeGuard(text){
+  try { return sxgGuardCitations(text); }
+  catch (e) { try { console.warn('[sxg] 条号校验跳过：' + (e && e.message)); } catch (_) {} return text; }
+}
+function withLegalCorpus(parts, smallTalk){
+  if (!Array.isArray(parts) || !parts.length) return parts;
+  var corpus = window.SXG_LEGAL_CORPUS;
+
+
   if (!Array.isArray(corpus) || !corpus.length) return parts;
   var out = parts.slice();
   var images = out.filter(function(p){ return p && p.type === 'image_url'; }).length;
@@ -1877,7 +1885,7 @@ async function askCF(question, history, parts, onPiece){
     if (!full) throw new Error("Cloudflare 线路这次没有返回正文（不是限流），可能是上游繁忙或网络受限（大陆可开 VPN）；请稍后重试。");
     /* 2026-12-18：流式过程中已经逐字显示，收尾时统一做一次条号校验并回写最终文本，
        保证气泡里定格的内容、以及塞进 chatLog 的多轮上下文，用的都是核对过的条号。 */
-    return sxgGuardCitations(full);
+    return sxgSafeGuard(full);
   }
 
   // ---------- 非流式 JSON（老 Worker 降级 / 带图）----------
@@ -1892,7 +1900,7 @@ async function askCF(question, history, parts, onPiece){
   var obj2 = await res.json();
   if (obj2.error === 'daily-quota-exhausted') throw new Error("Cloudflare 线路今日额度已用完（UTC 00:00 重置），请稍后再试。");
   if (!obj2.answer) throw new Error("Cloudflare 线路未返回内容：" + JSON.stringify(obj2).slice(0,120));
-  return sxgGuardCitations(obj2.answer);
+  return sxgSafeGuard(obj2.answer);
 }
 
 /* 2026-11-29：GitHub 在大陆直连常常打不开/很慢 —— 点 GitHub 链接前先说清楚，
