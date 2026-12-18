@@ -1120,6 +1120,9 @@ async function handleBackup(request, env) {
     ok: acc.ok, reason: acc.reason || '', revoked: !!acc.revoked,
     starHours: acc.starHours || 0, needHours: BACKUP_MIN_HOURS,
     username: acc.username || '',
+    // 2026-12-18：把本人 UID 原样回给本人页面，删除备份时要在弹窗里显示出来让用户照着输。
+    // 这个值只来自 sat 解出的 session，前端传什么都改不了它。
+    uid: acc.uid || '',
   };
   if (!acc.ok) {
     base.message = BACKUP_DENY_TEXT[acc.reason] || '云备份当前不可用。';
@@ -1174,6 +1177,31 @@ async function handleBackup(request, env) {
       ...base, savedAt: (stored && stored.updatedAt) || '',
       count: list.length, messages: list,
     }, 200, cors);
+  }
+  /* delete（2026-12-18）：用户自己删掉云端这份备份。
+     站长要求「删之前把 UID 显示出来、让用户照着输一次」，所以这里不能只靠前端拦一道——
+     前端那道是防手滑，真正说了算的是下面这行服务端比对：输入的 UID 必须等于 sat 里的 UID。
+     顺带一个副作用是好的：即使有人拿别人的 sat 来调，也只能删到他自己名下那份。
+     注意只 delete(payload)，撤销标记 backup:revoked:<uid> 一律不碰——
+     那是「取消过 Star」的账，跟用户删不删备份无关，删掉等于帮人洗白重开。 */
+  if (op === 'delete') {
+    const typed = String(body.uidConfirm == null ? '' : body.uidConfirm).replace(/\s+/g, '');
+    if (!typed || typed !== String(acc.uid)) {
+      return json({
+        ...base, ok: false, reason: 'uid-mismatch',
+        message: '输入的 GitHub UID 与当前登录账号不一致，云端备份没有删除。',
+      }, 200, cors);
+    }
+    try {
+      await kv.delete(key);
+    } catch (e) {
+      console.log('删除云备份失败:', e && e.message);
+      return json({
+        ...base, ok: false, reason: 'kv-delete-failed',
+        message: '云备份删除失败，请稍后重试。',
+      }, 200, cors);
+    }
+    return json({ ...base, deleted: true, savedAt: '', count: 0 }, 200, cors);
   }
   return json({ ...base, ok: false, error: 'unknown-op' }, 400, cors);
 }

@@ -166,8 +166,30 @@ footer{text-align:center;font-size:11px;color:#98a1b2;padding:10px 12px 16px;fle
 }
 .backup-bar .backup-btn:not([disabled]):hover{border-color:var(--brand);background:#f7f9fd}
 .backup-bar .backup-btn[disabled]{opacity:.55;cursor:not-allowed;border-style:dashed}
+/* 删除是破坏性动作，hover 用红边，别跟上面两个同色骗人 */
+.backup-bar .backup-btn.backup-danger:not([disabled]):hover{border-color:var(--err);color:var(--err);background:#fff5f5}
 .backup-bar .backup-note{color:var(--warn-ink);line-height:1.6;max-width:640px}
 .backup-bar .backup-note a{color:var(--brand);text-decoration:underline}
+/* 2026-12-18 删除备份弹窗：遮罩 + 小卡片，卡片里必须显式出现本人 GitHub UID，
+   让用户照着输一遍；输错就保持禁用，不靠弹窗文案「请三思」糊过去。 */
+.backup-modal{position:fixed;inset:0;z-index:120;background:rgba(16,24,40,.45);
+  display:flex;align-items:center;justify-content:center;padding:18px}
+.backup-modal[hidden]{display:none}
+.backup-modal-card{width:100%;max-width:400px;background:#fff;border-radius:14px;
+  box-shadow:0 12px 40px rgba(16,24,40,.22);padding:16px 18px 14px;text-align:left;
+  font-size:12.5px;color:var(--sub);line-height:1.7}
+.backup-modal-card .bm-title{margin:0 0 6px;font-size:14.5px;color:var(--err);font-weight:700}
+.backup-modal-card .bm-text{margin:0 0 8px}
+.backup-modal-card .bm-uid{margin:0 0 8px;color:var(--brand);font-weight:600}
+.backup-modal-card .bm-uid b{font-variant-numeric:tabular-nums;letter-spacing:.4px;
+  color:var(--brand2);user-select:all;-webkit-user-select:all}
+.backup-modal-card .bm-label{margin:0 0 5px}
+.backup-modal-card .bm-input{width:100%;box-sizing:border-box;font-family:inherit;font-size:13px;
+  padding:7px 10px;border:1px solid var(--line);border-radius:9px;outline:none;color:inherit}
+.backup-modal-card .bm-input:focus{border-color:var(--brand)}
+.backup-modal-card .bm-err{margin:6px 0 0;min-height:17px;color:var(--err);font-size:11.5px}
+.backup-modal-card .bm-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
+.backup-modal-card .bm-actions .backup-btn{font-size:12px;padding:5px 14px}
 .ip-notice{
   background:#f4f7fc;border-bottom:1px solid var(--line);color:var(--sub);
   font-size:11.5px;line-height:1.6;text-align:center;padding:7px 14px;flex:0 0 auto
@@ -308,14 +330,31 @@ footer{text-align:center;font-size:11px;color:#98a1b2;padding:10px 12px 16px;fle
 <div class="route-tip" id="routeTip"></div>
 <div class="model-line" id="modelLine"></div>
 <div class="model-pick" id="modelPick"></div>
-<!-- 2026-12-18 云备份条：能不能用、存/取、以及规则说明都在这条里 -->
+<!-- 2026-12-18 云备份条：能不能用、存/取/删、以及规则说明都在这条里 -->
 <div class="backup-bar backup-off" id="backupBar">
   <div class="backup-row">
     <span class="backup-state" id="backupState">云备份：正在确认资格…</span>
     <button class="backup-btn" id="backupSave" type="button" disabled>备份到云端</button>
     <button class="backup-btn" id="backupLoad" type="button" disabled>从云端恢复</button>
+    <button class="backup-btn backup-danger" id="backupDel" type="button" disabled>删除备份</button>
   </div>
   <div class="backup-note" id="backupNote"></div>
+</div>
+<!-- 2026-12-18 删除备份弹窗：先问一句，再把本人 GitHub UID 摊开让用户照着输一遍。
+     不做「点一下 confirm 就删」——云端这份删了找不回来，得有个看得见的手续。 -->
+<div class="backup-modal" id="backupModal" hidden>
+  <div class="backup-modal-card" role="dialog" aria-modal="true" aria-labelledby="backupModalTitle">
+    <h3 class="bm-title" id="backupModalTitle">删除云端备份</h3>
+    <p class="bm-text">云端这份对话会被删掉，<b>删了找不回来</b>。本页当前的对话、你的 Star 记录和云备份资格都不受影响，删完还能再备份。</p>
+    <p class="bm-uid">你的 GitHub UID：<b id="backupUidText">—</b></p>
+    <p class="bm-label">照着上面这串数字原样输入一次，确认是你本人在操作：</p>
+    <input class="bm-input" id="backupUidInput" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="在这里输入上面的 GitHub UID" />
+    <p class="bm-err" id="backupModalErr"></p>
+    <div class="bm-actions">
+      <button class="backup-btn" id="backupModalCancel" type="button">取消</button>
+      <button class="backup-btn backup-danger" id="backupModalOk" type="button" disabled>确认删除</button>
+    </div>
+  </div>
 </div>
 <div class="ip-notice" id="ipNotice">正在获取你的访问 IP…</div>
 
@@ -660,8 +699,15 @@ var backupStateEl = document.getElementById('backupState');
 var backupNoteEl  = document.getElementById('backupNote');
 var backupSaveBtn = document.getElementById('backupSave');
 var backupLoadBtn = document.getElementById('backupLoad');
+var backupDelBtn  = document.getElementById('backupDel');
+var backupModal   = document.getElementById('backupModal');
+var backupUidText = document.getElementById('backupUidText');
+var backupUidInput = document.getElementById('backupUidInput');
+var backupModalOk = document.getElementById('backupModalOk');
+var backupModalCancel = document.getElementById('backupModalCancel');
+var backupModalErr = document.getElementById('backupModalErr');
 var ISSUES_URL = 'https://github.com/dujeongil-galaxy/shuangxiugou/issues';
-var backupInfo = { ok:false, reason:'pending', revoked:false, starHours:0, needHours:24, savedAt:'', count:0, message:'' };
+var backupInfo = { ok:false, reason:'pending', revoked:false, starHours:0, needHours:24, savedAt:'', count:0, message:'', uid:'' };
 var backupBusy = false;
 
 function backupEndpoint(){ return CFG.cf.endpoint.replace(/\/$/, '') + '/api/backup'; }
@@ -678,11 +724,12 @@ function fetchBackupStatus(){
       ok: !!d.ok, reason: d.reason || '', revoked: !!d.revoked,
       starHours: d.starHours || 0, needHours: d.needHours || 24,
       savedAt: d.savedAt || '', count: d.count || 0, message: d.message || '',
+      uid: d.uid || '',
     };
     renderBackup();
     return backupInfo;
   }).catch(function(){
-    backupInfo = { ok:false, reason:'unreachable', revoked:false, starHours:0, needHours:24, savedAt:'', count:0, message:'' };
+    backupInfo = { ok:false, reason:'unreachable', revoked:false, starHours:0, needHours:24, savedAt:'', count:0, message:'', uid:'' };
     renderBackup();
     return backupInfo;
   });
@@ -745,6 +792,8 @@ function renderBackup(){
   var usable = st.ok && !backupBusy;
   if (backupSaveBtn) { backupSaveBtn.disabled = !usable; }
   if (backupLoadBtn) { backupLoadBtn.disabled = !usable || !st.savedAt; }
+  /* 删除按钮跟着「有没有云端备份」走：没备份就没什么可删，灰着比点了再报错干净。 */
+  if (backupDelBtn) { backupDelBtn.disabled = !usable || !st.savedAt; }
   if (backupSaveBtn) backupSaveBtn.textContent = backupBusy ? '备份中…' : '备份到云端';
 }
 
@@ -846,6 +895,88 @@ function loadCloudBackup(){
   });
 }
 
+/* 删除（2026-12-18 站长要求）：点删除 → 弹窗问一句要不要删 → 同意就把本人 GitHub UID
+   明明白白摊在弹窗里，让用户照着输一遍；输对了才允许点「确认删除」，服务端再比一次。
+   UID 来自 /api/backup 的 status 响应（服务端从 sat 解出来的那个），页面不写死、也不缓存。
+   这道手续不是走过场：云端这份删掉找不回来，得让用户眼睛先落在自己的 UID 上。 */
+function backupTypedUid(){
+  return backupUidInput ? backupUidInput.value.replace(/\s+/g, '') : '';
+}
+function syncBackupDeleteGate(){
+  if (!backupModalOk) return;
+  var want = String(backupInfo.uid || '');
+  var got = backupTypedUid();
+  var matched = !!want && got === want;
+  backupModalOk.disabled = !matched;
+  if (backupModalErr) {
+    if (!want) backupModalErr.textContent = '没取到你的 GitHub UID，请关掉弹窗、刷新页面后重试。';
+    else if (!got) backupModalErr.textContent = '';
+    else if (!matched) backupModalErr.textContent = '与上面的 UID 不一致，请重新输入。';
+    else backupModalErr.textContent = '';
+  }
+}
+function closeBackupDeleteConfirm(){
+  if (backupModal) backupModal.hidden = true;
+}
+function openBackupDeleteConfirm(){
+  if (!backupInfo.ok) {
+    backupToast('云备份当前不可用：' + (backupInfo.message || '未满足使用条件。'), true);
+    return;
+  }
+  if (!backupInfo.savedAt) {
+    backupToast('云端现在没有备份，不用删。', true);
+    return;
+  }
+  if (!backupModal) return;
+  if (backupUidText) backupUidText.textContent = backupInfo.uid || '（未取到，请刷新页面）';
+  if (backupUidInput) backupUidInput.value = '';
+  syncBackupDeleteGate();
+  backupModal.hidden = false;
+  if (backupUidInput) setTimeout(function(){ try { backupUidInput.focus(); } catch(e){} }, 0);
+}
+function deleteCloudBackup(){
+  if (backupBusy) return Promise.resolve(false);
+  if (!backupInfo.ok) {
+    backupToast('云备份当前不可用：' + (backupInfo.message || '未满足使用条件。'), true);
+    return Promise.resolve(false);
+  }
+  var want = String(backupInfo.uid || '');
+  if (!want || backupTypedUid() !== want) {
+    syncBackupDeleteGate();
+    return Promise.resolve(false);
+  }
+  backupBusy = true;
+  renderBackup();
+  if (backupModalOk) backupModalOk.disabled = true;
+  var sat = GATE ? GATE.getSession() : '';
+  return fetch(backupEndpoint(), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ op: 'delete', sat: sat, uidConfirm: backupTypedUid() }),
+  }).then(function(r){ return r.json(); }).then(function(d){
+    backupBusy = false;
+    if (d && d.ok && d.deleted) {
+      backupInfo.savedAt = '';
+      backupInfo.count = 0;
+      renderBackup();
+      closeBackupDeleteConfirm();
+      backupToast('云端备份已删除。本页当前对话还在，随时可以重新备份。');
+      return true;
+    }
+    renderBackup();
+    var msg = (d && d.message) || '服务端拒绝了这次删除。';
+    if (backupModalErr) backupModalErr.textContent = msg;
+    backupToast('删除没成功：' + msg, true);
+    return false;
+  }).catch(function(){
+    backupBusy = false;
+    renderBackup();
+    if (backupModalErr) backupModalErr.textContent = '网络没连上服务端，没有删除任何内容。';
+    backupToast('删除没成功：网络没连上服务端。', true);
+    return false;
+  });
+}
+
 /* 自动备份：每轮 AI 回答落定后 1.5 秒静默写一次（无备份资格时什么都不做）。
    这是「云备份」真正的用处——刷新/关标签页前的对话能自己留在云端，
    用户不必记得点按钮；手动按钮仍然保留，用于立即落盘。 */
@@ -858,6 +989,20 @@ function autoCloudBackup(){
 
 if (backupSaveBtn) backupSaveBtn.addEventListener('click', function(){ saveCloudBackup(false); });
 if (backupLoadBtn) backupLoadBtn.addEventListener('click', function(){ loadCloudBackup(); });
+if (backupDelBtn) backupDelBtn.addEventListener('click', function(){ openBackupDeleteConfirm(); });
+if (backupUidInput) backupUidInput.addEventListener('input', syncBackupDeleteGate);
+if (backupModalOk) backupModalOk.addEventListener('click', function(){ deleteCloudBackup(); });
+if (backupModalCancel) backupModalCancel.addEventListener('click', closeBackupDeleteConfirm);
+/* 点遮罩关掉（点卡片本身不关）：弹窗是最后一道手续，手滑点外面就当放弃。 */
+if (backupModal) backupModal.addEventListener('click', function(ev){
+  if (ev.target === backupModal) closeBackupDeleteConfirm();
+});
+if (backupUidInput) backupUidInput.addEventListener('keydown', function(ev){
+  if (ev.key === 'Enter' && !backupModalOk.disabled) { ev.preventDefault(); deleteCloudBackup(); }
+});
+document.addEventListener('keydown', function(ev){
+  if (ev.key === 'Escape' && backupModal && !backupModal.hidden) closeBackupDeleteConfirm();
+});
 /* 登录态一变就重问一次云备份资格：用户在别的标签页点完 Star 回来，这里能直接跟上。 */
 if (GATE) GATE.onStateChange(function(){ fetchBackupStatus(); });
 

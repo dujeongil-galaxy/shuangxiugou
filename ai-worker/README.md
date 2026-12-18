@@ -28,7 +28,8 @@
 - **站长也不豁免**：`resolveEntitlement(token, env, {noOwnerBypass:true})`，`ownerBypass` 只给额度/模型档位用，云备份按同一把尺子量（否则规则形同虚设）。
 - **fail-closed**：未配 `STAR_SESSION_SECRET` → `session-unavailable`；没绑 `STAR_RECORD` KV → `kv-unavailable`；撤销标记读失败 → `kv-unavailable`；GitHub 上游抖动 → `upstream-error`。一律拒绝而不是放行。
 - **存储口径**：单账号一份 `backup:<uid>`，`{v,uid,updatedAt,count,messages}`；只存 `role` + `content` 文字（单条截 4000 字、总量 20 万字、最多 200 条），附件本体、图片 dataUrl 一概不落 KV。
-- **接口**：`POST {op:'status'|'save'|'load', sat, messages?}`，全部 POST —— 令牌不进 URL / 日志 / referer。响应统一 `no-store`。
+- **接口**：`POST {op:'status'|'save'|'load'|'delete', sat, messages?, uidConfirm?}`，全部 POST —— 令牌不进 URL / 日志 / referer。响应统一 `no-store`。
+- **删除要过 UID 这道手续**：页面点「删除备份」先弹窗问一句，弹窗里直接把 `status` 返回的本人 UID 摊开，用户照着输一遍才解锁「确认删除」，请求带 `uidConfirm`；服务端再比一次 `uidConfirm === acc.uid`，不一致回 `uid-mismatch` 且**不删任何东西**。前端那道只防手滑，服务端比对才算数（顺带保证：拿别人的 `sat` 来调，也只删得到他自己名下那份）。删除只 `delete backup:<uid>` 正文，`backup:revoked:<uid>` 撤销标记一律不碰——删备份不该帮人洗白重开。
 - **来源白名单**：该路由在全局 CORS 之前，自己按同一口径判（本站 + `*.github.io` + 本地 18970），非白名单直接 403 `origin-not-allowed`，不产生 KV 读写。
 - **误封口径**：取消过 Star 的人看到的是「永久关闭 + 到 GitHub Issues 反馈」，并明确写「匿名邮箱无法核实你的 GitHub UID」——匿名邮箱对不上号，处理不了。
 - **改了必须重新部署**：`cd ai-worker && npx wrangler deploy`，否则线上跑的还是没有 `/api/backup` 的旧版（前端会显示「云备份：当前不可用」）。

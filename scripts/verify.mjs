@@ -17498,6 +17498,42 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
     && /chatLog\.push\(\{role:"assistant", content: full\}\);/.test(la),
     '§100i AI 回答落定后自动静默备份，刷新/关页面前的对话能自己留在云端',
     '只留手动按钮 → 用户永远想不起来点，云备份等于没有');
+
+  /* 删除备份（2026-12-18 站长要求）：点删除 → 弹窗问一句 → 同意后用户照着页面上的 GitHub UID
+     输一遍，输对才真删。页面那道只防手滑，真正说了算的是服务端 uidConfirm 比对——两条都要有。 */
+  check(/if \(op === 'delete'\)/.test(workerSrc)
+    && /const typed = String\(body\.uidConfirm/.test(workerSrc)
+    && /reason: 'uid-mismatch'/.test(workerSrc)
+    && workerSrc.indexOf("if (op === 'delete')") > workerSrc.indexOf('const acc = await resolveBackupAccess('),
+    '§100j 删除动作排在资格门禁之后，且服务端自己比对 uidConfirm（只靠页面比不算数）',
+    '比对留在前端 → 打开控制台改个变量就能删，这道手续等于没有');
+
+  const delAt = workerSrc.indexOf("if (op === 'delete')");
+  const delEndAt = workerSrc.indexOf("error: 'unknown-op'", delAt);
+  const delSeg = delAt > 0 && delEndAt > delAt ? workerSrc.slice(delAt, delEndAt) : '';
+  check(delSeg && /await kv\.delete\(key\)/.test(delSeg)
+    && delSeg.indexOf('BACKUP_REVOKED_PREFIX') === -1,
+    '§100k 删除只销毁 backup:<uid> 正文，撤销标记 backup:revoked:<uid> 一律不碰',
+    '把撤销标记一起删 → 取消过 Star 的人点一次删除就洗白重开，永久关闭形同虚设');
+
+  check(/id="backupDel"/.test(la)
+    && /id="backupUidText"/.test(la)
+    && /id="backupUidInput"/.test(la)
+    && /function openBackupDeleteConfirm\(\)/.test(la)
+    && /function deleteCloudBackup\(\)/.test(la)
+    && !/window\.confirm\([^)]*删除/.test(la),
+    '§100l 页面有「删除备份」按钮，点击是弹窗 + UID 输入，不是一句 window.confirm 了事',
+    '做成 confirm 一把梭 → 用户没机会确认「删的是自己名下那份」，云端那份删了还找不回来');
+
+  check(/uid: d\.uid \|\| ''/.test(la)
+    && /backupModalOk\.disabled = !matched/.test(la)
+    && /uidConfirm: backupTypedUid\(\)/.test(la),
+    '§100m 弹窗里显示的 UID 来自服务端 status 响应（sat 解出来的），输对才解锁确认删除',
+    '页面写死 UID 或直接放行 → 显示的不是当前登录账号，用户照着输也删不掉/删错人');
+
+  check(/删了找不回来/.test(la) && /撤销标记/.test(workerSrc),
+    '§100n 删除弹窗把「删了找不回来」写明白，服务端注明撤销标记与删除互不影响',
+    '只说「确定删除吗」→ 用户以为还能从云端撤回，事后无法解释');
 }
 
 // ---------- 汇总 ----------
