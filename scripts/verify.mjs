@@ -11510,29 +11510,33 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     '产业揭秘视频没进视频区，或把 #抖音精选App 这类平台活动标签挂进了题目/副标题');
 }
 
-// ---------- 36n. 冷暴力手册入口：标题栏推荐条，不占站点导航（2026-12-18 站长否掉首版） ----------
-// 首版做法把《冷暴力反杀》当站点导航项塞进 nav .links，与「视频清单 / 同类项目」平级，
-// 同时把 cold-boss.html 自己的章节锚点（三招 / 证据清单 / 计算器）也挂进同一个 nav。
-// 站长看图后判「不合理」。两条硬伤：①导航层级错位——一篇文章不是站点模块；
-// ②nav .links 在 640px 以下 display:none，手机上这个入口等于不存在。
-// 现行判据：nav 只放站点级入口；文章入口进 hero 推荐条；章节跳转走页内目录 .toc。
+// ---------- 36n. 冷暴力手册入口：钉在标题栏最左（2026-12-18 站长二次修正） ----------
+// 站长口径：这个入口「本来一开始就是在最左的」——它属于标题栏最左的固定位，
+// 不是 hero 里另起的推荐块。硬约束三条：
+// ① 位置在 nav .wrap 内、<div class="links"> 之前（最左）；
+// ② nav .links 在 640px 以下 display:none，但 .nav-pick 必须保留，否则手机上入口又没了；
+// ③ hero 内不再重复放推荐条，避免同一篇文章两个入口。
 {
   const vd36n = exists('video.html') ? read('video.html') : '';
   const cb36n = exists('cold-boss.html') ? read('cold-boss.html') : '';
-  const navLinks = (h) => ((h.match(/<div class="links">[\s\S]*?<\/div>/) || [''])[0]);
+  const linkBlock = (h) => ((h.match(/<div class="links">[\s\S]*?<\/div>/) || [''])[0]);
   const heroZone = (h) => ((h.match(/<header class="hero">[\s\S]*?<\/header>/) || [''])[0]);
-  check(navLinks(vd36n).length > 0 && !/cold-boss\.html/.test(navLinks(vd36n)),
-    '§36n video.html 顶部 nav 只放站点级入口（不再把《冷暴力反杀》平级塞进导航）',
-    '文章又被写回 nav .links → 导航层级错位，且手机端 nav 隐藏后入口直接消失');
-  const vdHero36n = heroZone(vd36n);
-  check(/class="hero-pick"[^>]*href="cold-boss\.html"|href="cold-boss\.html"[^>]*class="hero-pick"/.test(vdHero36n)
-    && /冷暴力/.test(vdHero36n),
-    '§36n video.html 标题栏（hero）内有《冷暴力反杀》推荐条入口',
-    '入口没落在 hero 里 → 窄屏看不见，或读者在标题栏找不到这篇手册');
-  check(/\.hero-pick\{/.test(vd36n) && /@media\(max-width:640px\)\{\s*\.hero-pick\{/.test(vd36n),
-    '§36n 推荐条样式含窄屏适配（手机上不横向溢出）',
-    '只写桌面样式 → 窄屏下长标题会把推荐条挤破');
-  check(navLinks(cb36n).length > 0 && !/#(moves|evidence|calc|money|order|video)"/.test(navLinks(cb36n)),
+  const navZone = (h) => ((h.match(/<nav>[\s\S]*?<\/nav>/) || [''])[0]);
+  const vdNav36n = navZone(vd36n);
+  const pickIdx = vdNav36n.indexOf('class="nav-pick"');
+  const linksIdx = vdNav36n.indexOf('<div class="links">');
+  check(pickIdx > 0 && linksIdx > pickIdx && /href="cold-boss\.html"/.test(vdNav36n.slice(pickIdx, pickIdx + 120)),
+    '§36n video.html 标题栏最左有《冷暴力反杀》入口（在 links 之前）',
+    '入口不在最左或没进 nav → 站长要求的位置没落地');
+  check(/\.nav-pick\{/.test(vd36n)
+      && /@media\(max-width:640px\)\{nav \.links\{display:none\}nav \.nav-pick\{/.test(vd36n)
+      && !/@media\(max-width:640px\)\{[^}]*nav \.nav-pick\{display:none/.test(vd36n),
+    '§36n 窄屏隐藏站点链接、保留最左入口（手机上仍可见）',
+    'nav-pick 跟着被隐藏 → 手机端入口再次消失（首版踩过的坑）');
+  check(!/class="hero-pick"/.test(heroZone(vd36n)),
+    '§36n video.html hero 内不再重复放推荐条（避免双入口）',
+    'hero 又塞了推荐条 → 同一篇文章两个入口，层级混乱');
+  check(linkBlock(cb36n).length > 0 && !/#(moves|evidence|calc|money|order|video)"/.test(linkBlock(cb36n)),
     '§36n cold-boss.html 顶部 nav 不再混排页内章节锚点',
     '章节锚点又挂回 nav → 顶栏条目跟页面内容一起涨，导航项在各页之间不一致');
   const toc36n = (cb36n.match(/<div class="toc"[\s\S]*?<\/div>/) || [''])[0];
@@ -11544,7 +11548,6 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     '§36n cold-boss.html「行动顺序」章节有 id="order"（目录锚点能落地）',
     '目录指向 #order 但章节没有该 id → 点了不跳转');
 }
-
 
 // ---------- 36v. 留言与参与准则：全站可达 + 只写本站真正能执行的处置（2026-11-17 站长） ----------
 // 站长原意：Google AdSense 后台那条「因乌克兰发生战争…暂停其变现资格」的公告要照着写一条
