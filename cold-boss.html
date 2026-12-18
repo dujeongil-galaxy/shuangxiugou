@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>公司冷暴力逼离职，3招合法反杀 · 打工人自保指南</title>
+<meta name="description" content="被公司画饼劝退、调岗架空、踢出工作群、停权限逼主动离职？别签个人原因离职、别裸辞、别失态。三步固定证据链，依法主张经济补偿或赔偿金。">
+<style>
+  :root{
+    --bg:#0f1115; --panel:#171a21; --panel2:#1e222b; --line:#2a2f3a;
+    --text:#e8eaef; --muted:#9aa1b0; --accent:#e8b339; --accent2:#4caf8d;
+    --danger:#e06a6a; --ink:#111; --radius:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    background:var(--bg); color:var(--text); line-height:1.75;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:960px;margin:0 auto;padding:0 20px}
+  /* 顶部导航 */
+  nav{
+    position:sticky; top:0; z-index:50; background:rgba(15,17,21,.85);
+    backdrop-filter:blur(10px); border-bottom:1px solid var(--line);
+  }
+  nav .wrap{display:flex;align-items:center;justify-content:space-between;height:58px}
+  nav .brand{font-weight:700;letter-spacing:.5px;color:var(--accent)}
+  nav .links{display:flex;gap:18px;font-size:14px}
+  nav .links a{color:var(--muted);text-decoration:none}
+  nav .links a:hover{color:var(--text)}
+  nav .links a.on{color:var(--accent2)}
+  @media(max-width:640px){nav .links{display:none}}
+  /* Hero */
+  header.hero{padding:64px 0 40px}
+  .tag{display:inline-block;font-size:13px;color:var(--accent);border:1px solid var(--accent);
+    border-radius:999px;padding:4px 12px;margin-bottom:20px}
+  h1{font-size:34px;line-height:1.3;font-weight:900;margin-bottom:18px}
+  h1 em{font-style:normal;color:var(--accent)}
+  .lead{color:var(--muted);font-size:17px;max-width:680px}
+  .hero-stats{display:flex;gap:28px;margin-top:32px;flex-wrap:wrap}
+  .stat b{display:block;font-size:26px;color:var(--accent2)}
+  .stat span{font-size:13px;color:var(--muted)}
+  /* 通用区块 */
+  section{padding:44px 0;border-top:1px solid var(--line)}
+  h2{font-size:25px;margin-bottom:10px;font-weight:800}
+  .sub{color:var(--muted);margin-bottom:28px}
+  /* 故事卡片 */
+  .story{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:28px}
+  .story p{margin-bottom:14px;color:#d7dbe4}
+  .story .muted{color:var(--muted)}
+  /* 公司套路时间线 */
+  .timeline{display:grid;gap:16px}
+  .tl-item{display:grid;grid-template-columns:120px 1fr;gap:18px;background:var(--panel);
+    border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+  .tl-item .when{color:var(--danger);font-weight:700;font-size:15px}
+  .tl-item .what b{display:block;margin-bottom:4px}
+  .tl-item .what p{color:var(--muted);font-size:14px}
+  @media(max-width:640px){.tl-item{grid-template-columns:1fr;gap:6px}}
+  /* 三招 */
+  .moves{display:grid;gap:22px;margin-top:8px}
+  .move{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:26px;position:relative;overflow:hidden}
+  .move::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--accent2)}
+  .move .num{font-size:13px;color:var(--accent2);font-weight:700;letter-spacing:1px}
+  .move h3{font-size:20px;margin:8px 0 12px}
+  .move ul{margin:12px 0 0 18px;color:#d7dbe4}
+  .move ul li{margin-bottom:8px}
+  .move .law{margin-top:14px;font-size:13px;color:var(--muted);
+    background:var(--panel2);border-radius:10px;padding:10px 14px}
+  .move .law b{color:var(--accent)}
+  /* 证据清单 */
+  .evidence{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+  @media(max-width:640px){.evidence{grid-template-columns:1fr}}
+  .ev{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .ev b{display:block;margin-bottom:4px}
+  .ev p{color:var(--muted);font-size:13.5px}
+  /* 赔偿口径 */
+  .grid2{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  @media(max-width:760px){.grid2{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+  .card h4{color:var(--accent);margin-bottom:8px}
+  .card p{color:var(--muted);font-size:14px}
+  /* 红线 / 别做 */
+  .dont{background:var(--panel);border:1px solid var(--danger);border-radius:var(--radius);padding:26px}
+  .dont ol{margin:12px 0 0 20px}
+  .dont li{margin-bottom:10px;color:#d7dbe4}
+  .dont b{color:var(--danger)}
+  /* 计算器 */
+  .calc{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:26px;display:grid;gap:18px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:640px){.row{grid-template-columns:1fr}}
+  label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+  input{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;
+    color:var(--text);padding:12px 14px;font-size:16px}
+  input:focus{outline:none;border-color:var(--accent2)}
+  .result{font-size:18px;line-height:1.9}
+  .result b{color:var(--accent2)}
+  .note{font-size:12.5px;color:var(--muted)}
+  /* 步骤时间线 */
+  .steps{display:grid;gap:12px}
+  .step{display:flex;gap:16px;align-items:flex-start;background:var(--panel2);border-radius:12px;padding:16px}
+  .step .idx{flex:0 0 30px;height:30px;border-radius:50%;background:var(--accent);color:var(--ink);
+    display:flex;align-items:center;justify-content:center;font-weight:800}
+  .step p{color:#d7dbe4;font-size:14.5px}
+  /* 免责 */
+  .disclaimer{background:#1d1a14;border:1px solid #3a3220;border-radius:var(--radius);padding:22px;color:#c9bd9a;font-size:13.5px}
+  footer{padding:34px 0 50px;color:var(--muted);font-size:13px;text-align:center}
+  .pill{display:inline-block;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--muted);margin:4px}
+</style>
+    <!-- SXG-AISEO:BEGIN -->
+<meta property="og:title" content="公司冷暴力逼离职，3招合法反杀 · 打工人自保指南" />
+<meta property="og:description" content="被公司画饼劝退、调岗架空、踢出工作群、停权限逼主动离职？别签个人原因离职、别裸辞、别失态。三步固定证据链，依法主张经济补偿或赔偿金。" />
+<meta property="og:url" content="https://dujeongil-galaxy.github.io/shuangxiugou/cold-boss.html" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="双休购 ShuangxiuGo" />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="公司冷暴力逼离职，3招合法反杀 · 打工人自保指南" />
+<meta name="twitter:description" content="被公司画饼劝退、调岗架空、踢出工作群、停权限逼主动离职？别签个人原因离职、别裸辞、别失态。三步固定证据链，依法主张经济补偿或赔偿金。" />
+<link rel="canonical" href="https://dujeongil-galaxy.github.io/shuangxiugou/cold-boss.html" />
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://dujeongil-galaxy.github.io/shuangxiugou/#organization",
+      "name": "双休购 ShuangxiuGo",
+      "url": "https://dujeongil-galaxy.github.io/shuangxiugou/"
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://dujeongil-galaxy.github.io/shuangxiugou/#website",
+      "url": "https://dujeongil-galaxy.github.io/shuangxiugou/",
+      "name": "双休购 ShuangxiuGo",
+      "publisher": {
+        "@id": "https://dujeongil-galaxy.github.io/shuangxiugou/#organization"
+      },
+      "inLanguage": "zh-CN"
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://dujeongil-galaxy.github.io/shuangxiugou/cold-boss.html#webpage",
+      "url": "https://dujeongil-galaxy.github.io/shuangxiugou/cold-boss.html",
+      "name": "公司冷暴力逼离职，3招合法反杀 · 打工人自保指南",
+      "description": "被公司画饼劝退、调岗架空、踢出工作群、停权限逼主动离职？别签个人原因离职、别裸辞、别失态。三步固定证据链，依法主张经济补偿或赔偿金。",
+      "inLanguage": "zh-CN",
+      "isPartOf": {
+        "@id": "https://dujeongil-galaxy.github.io/shuangxiugou/#website"
+      }
+    }
+  ]
+}
+</script>
+<!-- SXG-AISEO:END -->
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <div class="brand">双休购 · 冷暴力反杀</div>
+    <div class="links">
+      <a href="./">双休购首页</a>
+      <a href="video.html">视频清单</a>
+      <a class="on" href="cold-boss.html">冷暴力反杀</a>
+      <a href="#moves">三招</a>
+      <a href="#evidence">证据清单</a>
+      <a href="#calc">计算器</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="tag">#打工人 · #职场冷暴力 · 劳动争议自保</span>
+    <h1>公司冷暴力逼离职，他靠<em>3招合法反杀</em>，把补偿一分不少地拿回来</h1>
+    <p class="lead">画饼劝退、调岗架空、踢出工作群、停掉账号权限、把你塞进杂物间——公司不敢明着开除你，只想耗到你自己写「个人原因离职」。一旦你主动签字，补偿、失业金可能全部归零。稳住心态、留好证据，主动权才能回到你手里。</p>
+    <div class="hero-stats">
+      <div class="stat"><b>3步</b><span>固定证据链的合法动作</span></div>
+      <div class="stat"><b>N / N+1 / 2N</b><span>三种补偿与赔偿金口径</span></div>
+      <div class="stat"><b>0 次失态</b><span>不吵架、不旷工、不裸辞</span></div>
+    </div>
+  </div>
+</header>
+
+<!-- 故事 -->
+<section id="story">
+  <div class="wrap">
+    <h2>先看清：这场「逼退」是怎么一步步演的</h2>
+    <p class="sub">以下为同类典型场景梳理，帮助你对照自己的处境；个案金额与结果以实际证据和当地仲裁/法院认定为准。</p>
+    <div class="story">
+      <p>一位在公司干了六年的老骨干，月薪一万五。年底业务收缩，公司想裁掉高薪老员工、换成成本更低的新人。按法律，公司主动解除劳动合同，本应支付经济补偿（N，符合无过失性辞退情形时可能为 N+1），公司不愿出这笔钱，目标只有一个：<b>让他自己写辞职信</b>，一分钱不用赔。</p>
+      <p class="muted">公司的算盘：断你的活、收你的工具、把你边缘化、制造难堪，让你要么当众失态留下「违纪」把柄，要么熬不住主动走人。</p>
+    </div>
+
+    <div class="timeline" style="margin-top:22px">
+      <div class="tl-item">
+        <div class="when">第一步 · 软</div>
+        <div class="what"><b>画饼劝退 / 口头施压</b><p>人事约到小会议室，先叹气说经营困难，再递上写好的「个人原因离职申请表」，话术是「好聚好散、圈子就这么大、闹僵以后不好找工作」。</p></div>
+      </div>
+      <div class="tl-item">
+        <div class="when">第二步 · 冷</div>
+        <div class="what"><b>调岗架空 / 剥夺劳动条件</b><p>工位被搬走、电脑主机显示器消失、工作群被踢出、内部系统账号停用；被安排到与原岗位无关或明显不合理的位置，不再安排任何工作。</p></div>
+      </div>
+      <div class="tl-item">
+        <div class="when">第三步 · 压</div>
+        <div class="what"><b>孤立与冷处理</b><p>同事被刻意隔开、无人敢说话，领导冷眼旁观；用长期冷板凳和心理消耗，逼你扛不住自己卷铺盖走人。</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 三招 -->
+<section id="moves">
+  <div class="wrap">
+    <h2>三招合法反杀：不发火、不请假、不裸辞</h2>
+    <p class="sub">核心逻辑：公司这套操作的本质是「未按劳动合同约定提供劳动条件 / 未足额支付劳动报酬」。你要做的不是对抗情绪，而是把过程变成一条可被仲裁采信的证据链。</p>
+
+    <div class="moves">
+      <div class="move">
+        <div class="num">第一招 · 守住考勤与出勤底线</div>
+        <h3>照常上下班，绝不留下旷工、迟到、早退的把柄</h3>
+        <ul>
+          <li>每天按时到岗、按时离开，出勤记录、打卡截图、门禁/前台影像都留底。</li>
+          <li>哪怕工牌指纹被删、打卡机录不上，也不吵不闹，用前台打卡记录、监控时段、当日行程等方式固定「到岗事实」。</li>
+          <li>在岗期间不玩手机失态行为；没有安排工作时，可学习制度与岗位资料，并<b>主动、书面地请求安排工作</b>。</li>
+          <li>确保自己不构成「严重违纪」——这是公司唯一可能低成本开掉你的口子。</li>
+        </ul>
+        <div class="law"><b>法律要点：</b>《劳动合同法》要求用人单位按约定提供劳动条件；反过来，劳动者也应完成劳动任务、遵守规章制度。你先把自己这边做到无懈可击，公司的违纪借口才站不住。</div>
+      </div>
+
+      <div class="move">
+        <div class="num">第二招 · 全程取证，把「冷暴力」变成书面证据链</div>
+        <h3>录像、截图、留痕，固定每一次架空与孤立</h3>
+        <ul>
+          <li><b>岗位与环境：</b>拍摄工位被搬、杂物间/不合理新工位、电脑与设备被收回的现状，保留时间信息。</li>
+          <li><b>权限与群聊：</b>保存被移出工作群的提示、账号停用/权限关闭截图、系统报错页面。</li>
+          <li><b>聊天记录：</b>与上级、人事关于工作安排、调岗、降薪、劝退的对话完整留存，不删历史、不截断上下文。</li>
+          <li><b>工资流水：</b>保留工资条、银行流水，一旦出现少发、拖欠、停发，作为后续主张的关键证据。</li>
+          <li><b>书面请求：</b>通过邮件、企业微信/钉钉等可留痕渠道，向公司正式提出「请求恢复原岗位与劳动条件、安排工作」。</li>
+        </ul>
+        <div class="law"><b>法律要点：</b>单方变更工作岗位、架空岗位，通常需与劳动者协商一致；未经本人同意的不合理调岗、停权限、停安排，可作为「未提供劳动条件」的事实依据。</div>
+      </div>
+
+      <div class="move">
+        <div class="num">第三招 · 发函固定事实，再决定走哪条主张路径</div>
+        <h3>用书面函件把公司「架到火上」，掌握进退主动权</h3>
+        <ul>
+          <li><b>返岗/催告函：</b>冷暴力持续一段时间后，以书面形式（可邮寄并保留回执）要求公司限期恢复岗位、设备、权限与工作安排，并明确告知：是安排返岗工作，还是出具书面解除通知。</li>
+          <li>公司若恢复工作与条件：继续上班，此前证据仍保留。</li>
+          <li>公司若继续装死、不安排工作且不发足工资：可依据《劳动合同法》第三十八条，以「未按照劳动合同约定提供劳动条件 / 未及时足额支付劳动报酬」为由，发出<b>被迫解除劳动合同通知书</b>，再申请劳动仲裁主张经济补偿。</li>
+          <li>若公司直接单方辞退、拿不出合法理由：可主张违法解除劳动合同的赔偿金（2N）。</li>
+        </ul>
+        <div class="law"><b>法律要点：</b>被迫离职（第38条）对应的是经济补偿 N；违法解除（第87条）对应的是赔偿金 2N。路径选错、理由写错，可能影响金额，建议发函前咨询当地律师或法律援助。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 证据清单 -->
+<section id="evidence">
+  <div class="wrap">
+    <h2>证据清单：现在就开始攒的 8 类材料</h2>
+    <p class="sub">截图要带时间和账号主体；纸质材料保留原件；电子记录可做备份，避免只存在一部手机里。</p>
+    <div class="evidence">
+      <div class="ev"><b>劳动合同</b><p>原件、续签记录、岗位与薪资约定条款。</p></div>
+      <div class="ev"><b>考勤记录</b><p>打卡截图、门禁记录、排班表、请假审批流。</p></div>
+      <div class="ev"><b>工资流水</b><p>银行流水、工资条、社保公积金缴纳记录。</p></div>
+      <div class="ev"><b>工作沟通记录</b><p>群聊、单聊、邮件中关于调岗、降薪、劝退、停活的对话。</p></div>
+      <div class="ev"><b>权限与群聊截图</b><p>被踢群、账号停用、系统权限被收回的页面。</p></div>
+      <div class="ev"><b>现场影像</b><p>工位、环境、设备现状的照片或录像，带时间。</p></div>
+      <div class="ev"><b>书面往来</b><p>催告函、返岗通知、邮件及邮寄回执。</p></div>
+      <div class="ev"><b>身份与沟通渠道</b><p>上级/人事姓名、职务、企业邮箱与工号，便于后续列明主体。</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 赔偿口径 -->
+<section id="money">
+  <div class="wrap">
+    <h2>钱怎么算：N、N+1、2N 分别是什么</h2>
+    <p class="sub">不同情形对应不同口径，不要混用。月工资一般指解除前十二个月的平均应得工资；年限满一年算一个月，六个月以上不满一年按一年算，不满六个月算半个月。</p>
+    <div class="grid2">
+      <div class="card">
+        <h4>N · 经济补偿</h4>
+        <p>适用于被迫离职（第38条）、协商一致解除、无过失性辞退等情形。每工作满一年支付一个月工资。</p>
+      </div>
+      <div class="card">
+        <h4>N+1 · 代通知金</h4>
+        <p>部分无过失性辞退情形（如医疗期满、不能胜任、客观情况重大变化），单位未提前三十日书面通知的，需额外支付一个月工资作为代通知金。</p>
+      </div>
+      <div class="card">
+        <h4>2N · 违法解除赔偿金</h4>
+        <p>单位无合法理由单方辞退，或解除程序违法，按经济补偿标准的二倍支付赔偿金。</p>
+      </div>
+    </div>
+
+    <div class="dont" style="margin-top:26px">
+      <b>这些事千万别做（踩中可能直接归零）</b>
+      <ol>
+        <li><b>不要签「个人原因离职」：</b>一旦签了，通常视为主动辞职，经济补偿主张会非常被动。</li>
+        <li><b>不要裸辞、不要直接走人：</b>未走法定程序自行离开，可能被认定旷工或主动离职。</li>
+        <li><b>不要当场吵架、摔东西、带头对抗：</b>失态可能被做成「严重违纪」证据，反过来被合法低成本辞退。</li>
+        <li><b>不要口头答应离职：</b>任何劝退、调岗、降薪都要求落到书面，口头承诺不作数。</li>
+        <li><b>不要错过时效：</b>劳动争议申请仲裁有法定时效，发现权益受损及时咨询、尽早主张。</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- 计算器 -->
+<section id="calc">
+  <div class="wrap">
+    <h2>补偿粗算器（仅供估算）</h2>
+    <p class="sub">按「月工资 × 补偿月数」估算；实际金额以平均工资、当地口径和仲裁/法院认定为准。</p>
+    <div class="calc">
+      <div class="row">
+        <div>
+          <label>解除前 12 个月平均月工资（元）</label>
+          <input type="number" id="salary" value="15000" min="0">
+        </div>
+        <div>
+          <label>在本单位工作年限（年）</label>
+          <input type="number" id="years" value="6" min="0" step="0.5">
+        </div>
+      </div>
+      <div class="result" id="calcOut"></div>
+      <p class="note">注：年限折算月数 = 满 1 年计 1 个月；6 个月以上不满 1 年按 1 个月；不满 6 个月计 0.5 个月。2N 为违法解除赔偿金，是 N 的两倍。</p>
+    </div>
+  </div>
+</section>
+
+<!-- 行动顺序 -->
+<section>
+  <div class="wrap">
+    <h2>拿到通知后，按这个顺序走</h2>
+    <div class="steps">
+      <div class="step"><div class="idx">1</div><p>先稳住：不签个人原因离职、不裸辞、不顶撞，照常出勤并继续取证。</p></div>
+      <div class="step"><div class="idx">2</div><p>整理劳动合同、流水、考勤、聊天记录与现场影像，形成完整证据备份。</p></div>
+      <div class="step"><div class="idx">3</div><p>书面要求恢复岗位与劳动条件；保留函件与邮寄回执。</p></div>
+      <div class="step"><div class="idx">4</div><p>公司继续架空或欠薪：先发被迫解除通知，再申请劳动仲裁；被直接辞退则主张违法解除赔偿金。</p></div>
+      <div class="step"><div class="idx">5</div><p>复杂情形（高薪、长年限、调岗争议）建议委托律师或申请法律援助，按当地口径主张。</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 视频专区入口 -->
+<section id="video">
+  <div class="wrap">
+    <h2>视频专区：双休本来就不是公司给的</h2>
+    <p class="sub">这一页讲被逼退之后怎么应对；专区里补的是前面那一问——为什么周末两天不该由公司决定。</p>
+    <div class="story">
+      <p><b>清单与双休购站内那个「视频」按钮同源：</b>第一条讲双休和公司信用融资，往后是求职避坑与招聘网站套路，挂掉的条目也留着当记录。</p>
+      <p class="muted">标题与简介摘自原发布方，按钮一律指回抖音原片，本站不做内嵌播放；页末有一条站内备注，说明入口留在这里、资料留在专题站内的原因。</p>
+      <p style="margin-top:14px">
+        <a href="video.html" style="display:inline-block;background:var(--accent);color:var(--ink);text-decoration:none;font-weight:700;border-radius:999px;padding:11px 22px;font-size:14.5px">进入视频专区</a>
+      </p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="disclaimer">
+      <b>免责说明：</b>本页面为职场自保知识梳理与情景演示，不构成法律意见。各地裁审口径、社平工资封顶线与程序要求存在差异，个案结果取决于证据与事实。涉及离职谈判、发函、仲裁前，请咨询执业律师、当地法律援助中心或劳动人事争议仲裁机构。
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>合法维权 · 冷静取证 · 不卑不亢</p>
+    <p style="margin-top:8px">
+      <span class="pill">#双休购</span><span class="pill">#职场冷暴力</span><span class="pill">#劳动仲裁</span><span class="pill">#被迫离职</span>
+    </p>
+    <p style="margin-top:12px"><a href="./" style="color:var(--accent2);text-decoration:none">返回双休购首页</a> · <a href="video.html" style="color:var(--accent2);text-decoration:none">站长推荐视频清单</a></p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var salaryEl=document.getElementById('salary'), yearsEl=document.getElementById('years'), out=document.getElementById('calcOut');
+  function months(y){
+    // 年限折算补偿月数
+    var full=Math.floor(y);
+    var rem=y-full;
+    var m=full;
+    if(rem>=0.5 && rem<1) m+=1;       // 六个月以上不满一年按一年
+    else if(rem>0 && rem<0.5) m+=0.5; // 不满六个月半个月
+    return m;
+  }
+  function fmt(n){ return Math.round(n).toLocaleString('zh-CN'); }
+  function render(){
+    var s=parseFloat(salaryEl.value)||0, y=parseFloat(yearsEl.value)||0;
+    var m=months(y), n=s*m, n1=n+s, n2=n*2;
+    out.innerHTML=
+      '折算补偿月数：<b>'+m+' 个月</b><br>'+
+      '经济补偿 N ≈ <b>'+fmt(n)+'</b> 元<br>'+
+      'N+1（含一个月代通知金）≈ <b>'+fmt(n1)+'</b> 元<br>'+
+      '违法解除赔偿金 2N ≈ <b>'+fmt(n2)+'</b> 元';
+  }
+  salaryEl.addEventListener('input',render);
+  yearsEl.addEventListener('input',render);
+  render();
+})();
+</script>
+</body>
+</html>
