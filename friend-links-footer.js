@@ -24,6 +24,7 @@
         chengdu-metro-16-years 2026-11-28 → crab-pain 2026-12-04 →
         jp-attacks 2026-12-04（16:39，晚于 crab-pain）→ tunnel-fire-escape 2026-12-05 → tunnel-fire-escape-sim 2026-12-06；
      ⑥ 投资理财最后（站长 2026-11-29 指令「放这个链接吧，暂时」，挂 formulas.md）；
+     ⑧ 2026-12-19 补：git-github-tutorial（无 Pages，挂仓库链接）、daughter-brave-over-docile（有 Pages），置于开源榜之前；
      ⑦ 开源榜 kaiyuanbang.cn（2026-12-10 站长指令，该站收录了本站；英文版 reporank.net
        切中文后为同一站点，只挂中文域名一处）。
      不放：QPetGamesWeb（qpet）、根域名 dujeongil-galaxy.github.io、JEV 插件
@@ -145,6 +146,16 @@
       desc: '应用打卡清单、今日待办、一键跳转与本地提醒',
     },
     {
+      href: 'https://github.com/dujeongil-galaxy/git-github-tutorial',
+      text: 'Git 与 GitHub 中文教程',
+      desc: '从底层讲透 Git 与 GitHub：三区模型、blob/tree/commit、分支原理、常用命令与上传流程（四语）',
+    },
+    {
+      href: 'https://dujeongil-galaxy.github.io/daughter-brave-over-docile/',
+      text: '家庭教育 · 女儿勇敢自信话题',
+      desc: '比起懂事更希望她敢说不、敢争取、敢试错，附本地立场投票与 Issues 反馈',
+    },
+    {
       href: 'https://kaiyuanbang.cn/',
       text: '开源榜',
       desc: '中文开发者开源项目发现与选型参考，本站「双休购」已被收录；英文版 reporank.net 切换语言后为同一站点，故只挂一处',
@@ -188,6 +199,8 @@
     '手机被盗应急指南': 'fl-cat-safety',
     'Visa / Mastercard 多币种余额账本': 'fl-cat-tools',
     'Android 每日打卡提醒': 'fl-cat-tools',
+    'Git 与 GitHub 中文教程': 'fl-cat-tools',
+    '家庭教育 · 女儿勇敢自信话题': 'fl-cat-data',
     '开源榜': 'fl-cat-tools',
   };
 

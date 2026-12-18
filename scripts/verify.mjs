@@ -11326,12 +11326,12 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
 
   // ④ 脚本在 index.html 的 ?v 随内容变更 bump，否则浏览器缓存旧脚本（新友链看不到）
   check(/black-card-adslot\.js\?v=29/.test(idx36f)
-    && /friend-links-footer\.js\?v=32/.test(idx36f)
+    && /friend-links-footer\.js\?v=33/.test(idx36f)
     && /bottom-button\.js\?v=7/.test(idx36f),
-    '§36f friend-links-footer.js ?v 已 bump 到 32（友链改四分类卡片）、bottom-button.js 到 7（精准滚动）',
+    '§36f friend-links-footer.js ?v 已 bump 到 33（友链补两条）、bottom-button.js 到 7（精准滚动）',
     '?v 没 bump → 浏览器缓存旧脚本，精准定位与新友链版式不生效');
   // 故障注入：缓存号退回 31 → 分类卡片版被浏览器缓存挡住，bump 断言必须判红。
-  check(!/friend-links-footer\.js\?v=32/.test(idx36f.replace('friend-links-footer.js?v=32', 'friend-links-footer.js?v=31')),
+  check(!/friend-links-footer\.js\?v=33/.test(idx36f.replace('friend-links-footer.js?v=33', 'friend-links-footer.js?v=32')),
     '§36f 故障注入：缓存号退回 31 后 bump 断言判红');
 }
 
@@ -17455,7 +17455,7 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
           && /className = 'fl-cat'/.test(flf99)
           && /className = 'fl-card'/.test(flf99),
         '§99a 页脚友链改四分类卡片布局（左侧导航 + 右侧 fl-card 网格），与根仓库模板同口径',
-        '退回纯文本长条 → 24 条链接糊成一片，站长截图里的乱象回潮');
+        '退回纯文本长条 → 26 条链接糊成一片，站长截图里的乱象回潮');
       check(/var FL_STYLE = \[[\s\S]*?'#friend-links \.fl-layout\{[\s\S]*?'#friend-links \.fl-grid\{[\s\S]*?'#friend-links \.fl-card\{[\s\S]*?@media\(max-width:760px\)[\s\S]*?@media\(max-width:640px\)/.test(flf99)
           && /style\.id = 'friend-links-cards'/.test(flf99)
           && /injectFriendLinkStyle\(\);/.test(flf99),
@@ -17464,8 +17464,8 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
       {
         const catBlock99 = flf99.slice(flf99.indexOf('var LINK_CAT = {'), flf99.indexOf('};', flf99.indexOf('var LINK_CAT = {')));
         const mapped99 = (catBlock99.match(/:\s*'fl-cat-[a-z]+'/g) || []).length;
-        check(mapped99 === 24,
-          '§99c 24 条友链全部分类映射（教程5 / 安全8 / 社会5 / 数据6），没有漏网条目',
+        check(mapped99 === 26,
+          '§99c 26 条友链全部分类映射（教程6 / 安全8 / 社会5 / 数据7）：git-github-tutorial、daughter-brave-over-docile 已补',
           `实际映射 ${mapped99} 条 → 漏分类的条目会整条消失`);
       }
       check(!/https:\/\/dujeongil-galaxy\.github\.io\/shuangxiugou\//.test(flf99)
@@ -17473,8 +17473,8 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
           && /setAttribute\('data-src-btn', '1'\)/.test(flf99),
         '§99d 本站不推本站：Pages 自己不进友链网格，源码入口单独作按钮',
         '自链回到网格 → 违反「A 站不推 A 站」；源码入口丢了 → 找不到源码');
-      check(/friend-links-footer\.js\?v=32/.test(idx99),
-        '§99e 首页已 bump 到 ?v=32，分类卡片脚本能绕过浏览器缓存',
+      check(/friend-links-footer\.js\?v=33/.test(idx99),
+        '§99e 首页已 bump 到 ?v=33，分类卡片脚本能绕过浏览器缓存',
         '缓存号没动 → 线上仍是旧纯文本版');
 
       const bad99 = flf99.replace("className = 'fl-card';", "className = 'fl-card-old';");
