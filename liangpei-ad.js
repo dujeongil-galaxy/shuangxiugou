@@ -286,18 +286,29 @@
       if (aside.style.top !== v) aside.style.top = v;
     }
 
+    /* 2026-12-18 站长口径「钉死」：卡片顶边锁定在政策条底边那个对齐位，
+       从任何页面、任何滚动位置进入都落在同一处（下面用文档坐标换算保证恒定）。 */
+    var _lpLockedTop = null;
+
     function syncDesktopTop() {
       var wide = !!(window.matchMedia && window.matchMedia('(min-width: 1440px)').matches);
-      if (!wide) { setTop(null); return; }   // 窄屏交回吸底条的 bottom:0
+      if (!wide) { _lpLockedTop = null; setTop(null); return; }   // 窄屏交回吸底条的 bottom:0
       var bar = document.getElementById('sxg-policy-notice');
-      if (!bar || !bar.getBoundingClientRect) return;
-      var bottom = bar.getBoundingClientRect().bottom;
-      /* 2026-12-17 修「从其他页面进入后卡片被钉在左上角」：
-         政策条已滚出视口（bottom<=0）或尚未完成布局（bottom 为 0/NaN）时，
-         绝不能把 top 写成 0——那会把 fixed 卡片钉在视口最顶部盖住导航。
-         这种情况交回 CSS 默认的 --sxg-afu-top（161px）。 */
-      if (!bottom || bottom <= 0) { setTop(null); return; }
-      setTop(Math.max(0, Math.round(bottom)));
+      var rect = (bar && bar.getBoundingClientRect) ? bar.getBoundingClientRect() : null;
+      /* 量不到政策条（未挂载 / 收起成 display:none）：沿用上一次锁定的对齐位；
+         没有锁定值就交回 CSS 默认的 --sxg-afu-top（161px）。
+         任何情况都不许把 top 写成 0——那会把 fixed 卡片钉在视口最顶部盖住导航。 */
+      if (!rect || !rect.height) {
+        if (_lpLockedTop !== null) { setTop(_lpLockedTop); return; }
+        setTop(null);
+        return;
+      }
+      var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+      /* 视口坐标 → 文档坐标：政策条滚出视口（rect.bottom 为负）也算得回原来的对齐位，
+         所以从顶部进入、从半路返回、从别的页面进来，算出来的 top 完全一致。 */
+      var docBottom = rect.bottom + y;
+      _lpLockedTop = Math.max(0, Math.round(docBottom));
+      setTop(_lpLockedTop);
     }
 
     function updateBarVar() {
@@ -322,15 +333,15 @@
     /* 2026-12-17 修「从其他页面进入后卡片被钉在左上角」：
        站内跳转常带滚动位置恢复（history.scrollRestoration / bfcache），
        首帧时政策条可能已在视口上方或尚未布局，只算一次就定死会留下错位。
-       滚动回顶部时重算一次；页面从 bfcache 恢复时也重算并对齐。 */
+       2026-12-18 站长口径「钉死」后：top 用文档坐标锁定，任何滚动位置算出的值都一样，
+       所以滚动时无条件重算只是校准（政策条高度/文案换行变了也能跟上），不会漂移。 */
     var _lpScrollTick = false;
     window.addEventListener('scroll', function () {
       if (_lpScrollTick) return;
       _lpScrollTick = true;
       setTimeout(function () {
         _lpScrollTick = false;
-        var y = window.pageYOffset || document.documentElement.scrollTop || 0;
-        if (y < 80) syncDesktopTop();
+        syncDesktopTop();
       }, 120);
     }, { passive: true });
     window.addEventListener('pageshow', function () {

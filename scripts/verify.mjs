@@ -6041,8 +6041,8 @@ section('20q. 推广活动残留清理 + 推广代码保留');
     && !/<script[^>]*liangpei-ad\.js\?v=17[^>]*>/i.test(idxNoCmt),
     'index.html 无旧良配活动活跃挂载（旧版本仍只在注释里）');
   check(/<link[^>]*liangpei-ad\.css\?v=25[^>]*>/i.test(idxNoCmt)
-    && /<script[^>]*liangpei-ad\.js\?v=24[^>]*>/i.test(idxNoCmt),
-    'index.html 已活跃挂载蚂蚁阿福推广（CSS v25 / JS v24 破缓存）');
+    && /<script[^>]*liangpei-ad\.js\?v=25[^>]*>/i.test(idxNoCmt),
+    'index.html 已活跃挂载蚂蚁阿福推广（CSS v25 / JS v25 破缓存）');
   check(exists('liangpei-ad.css') && exists('liangpei-ad.js'),
     '原良配推广文件仍在仓库并复用（不彻底抹除）');
 
@@ -15626,27 +15626,31 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
 
   // a) 挂载与位置
   check(/<link[^>]*liangpei-ad\.css\?v=25[^>]*>/i.test(idxNoCmt70)
-    && /<script[^>]*liangpei-ad\.js\?v=24[^>]*>/i.test(idxNoCmt70),
-    '§70a 首页活跃挂载蚂蚁阿福推广（CSS v25 / JS v24）');
+    && /<script[^>]*liangpei-ad\.js\?v=25[^>]*>/i.test(idxNoCmt70),
+    '§70a 首页活跃挂载蚂蚁阿福推广（CSS v25 / JS v25）');
   check(/\.lp-ad\s*\{[^}]*left:\s*16px/.test(wide70)
     && /\.lp-ad\s*\{[^}]*right:\s*auto/.test(wide70)
     && !/\.lp-ad\s*\{[^}]*right:\s*16px/.test(wide70),
     '§70b 桌面 ≥1440px 广告在左侧（left:16px / right:auto，旧右侧回潮即判红）');
   // 2026-12-15 站长截图「对齐」：卡片顶边按政策条真实 bottom 对齐，不再写死 148px。
-  // 2026-12-17 修「从其他页面进来卡片被钉左上角」：政策条已滚出视口（bottom<=0）或
-  // 尚未完成布局时，绝不能再写 top 0，必须清空行内 top 交回 CSS 兜底 161px。
+  // 2026-12-17 修「从其他页面进来卡片被钉左上角」：政策条滚出视口或未布局时不许写 top 0。
+  // 2026-12-18 站长口径「钉死」：把政策条底边换算成文档坐标（rect.bottom + scrollY）后锁定，
+  // 从任何页面、任何滚动位置进入都落在同一对齐位，既不漂移也不落 0。
   check(/top:\s*var\(--sxg-afu-top,\s*161px\)/.test(wide70)
       && /getElementById\('sxg-policy-notice'\)/.test(adJs70)
-      && /getBoundingClientRect\(\)\.bottom/.test(adJs70)
-      && /if \(!bottom \|\| bottom <= 0\) \{ setTop\(null\); return; \}/.test(adJs70)
-      && /aside\.style\.top = v/.test(adJs70)
-      && !/aside\.style\.top = Math\.max\(0, Math\.round\(bottom\)\)/.test(adJs70),
-    '§70b-2 桌面卡片顶边对齐政策条底边（政策条滚出视口/未布局时清空 top 回落 161px 兜底，不再钉 0）',
-    '政策条滚出视口仍写 top 0 → fixed 卡片钉在视口最顶部盖住导航');
-  // 同一条链路的回归防线：bfcache 恢复与滚回顶部都必须重算，否则返回首页还是旧值。
+      && /getBoundingClientRect\(\)/.test(adJs70)
+      && /var docBottom = rect\.bottom \+ y;/.test(adJs70)
+      && /_lpLockedTop = Math\.max\(0, Math\.round\(docBottom\)\);/.test(adJs70)
+      && /setTop\(_lpLockedTop\);/.test(adJs70)
+      && !/Math\.max\(0, Math\.round\(bottom\)\)/.test(adJs70)
+      && !/aside\.style\.top\s*=\s*0/.test(adJs70),
+    '§70b-2 桌面卡片「钉死」：按政策条底边的文档坐标锁定对齐位（任何滚动位置一致，量不到时沿用锁定值或回落 161px 兜底）',
+    '按视口坐标算 top 或写 top 0 → 换个入口进首页卡片就漂移/贴顶盖住导航');
+  // 同一条链路的回归防线：bfcache 恢复与滚动都必须重算，否则返回首页还是旧值。
   check(/addEventListener\('pageshow'/.test(adJs70)
-      && /addEventListener\('scroll'/.test(adJs70),
-    '§70b-3 从 bfcache 恢复（pageshow）与滚回顶部（scroll）都会重算顶边对齐',
+      && /addEventListener\('scroll'/.test(adJs70)
+      && /setTimeout\(function \(\) \{\s*_lpScrollTick = false;\s*syncDesktopTop\(\);/.test(adJs70),
+    '§70b-3 从 bfcache 恢复（pageshow）与任何滚动（scroll）都会重算并对齐顶边',
     '少了 pageshow/scroll 重算 → 从别的页面返回首页时 top 仍是过期值');
   check(/\.lp-ad\s*\{[^}]*bottom:\s*0/.test(bar70)
     && /setProperty\('--sxg-bar-h', h \+ 'px'\)/.test(adJs70)
