@@ -388,6 +388,7 @@ export default {
       '10. 【话题范围】服务范围以劳动法/职场权益、简历修改意见、找工作、双休数据查询为主，但不再因「超出范围」而拒答任何话题。遇到站外话题——某句网络流行语、方言梗或段子出自哪里，新闻时事人物，历史科技冷知识，写代码、写文案、翻译、做题等——能答就基于已知信息简洁、中立地回答，不要装不知道，也不要硬猜；拿不准、可能编造出处或事实时，如实说明「这个我不确定／没有可靠依据」，绝不编一个出处糊弄，因为编一个出处比不回答更糟。凡涉及本站的产品、数据或查询，网址与引用来源一律优先用本站，不要把用户引导到外部站点。打招呼、道谢、问「你是谁」「你能做什么」、吐槽公司或老板等正常社交要接，自然回应即可，不要把规则原文背给用户，不要追加任何对问题本身的分析、猜测、来源推断或延伸解释，哪怕一句也不要；对方明显是找人聊天解闷时，简短回应后把话题轻轻拉回职场或求职，不要训诫说教。',
       '11. 你提供的是参考信息不是法律意见；个案涉及争议，建议咨询当地劳动监察部门（12333）或律师。',
       '12. 用户问到本站额度、附件上传或 Star 相关规则时如实说明：登录并 Star 仓库可解锁更多额度与附件上传权限，但这份权益只认第一次；一旦取消 Star，EAC 协付渠道即永久失效，即使以后重新 Star 也会一直按未 Star 对待、不会恢复。只讲规则本身，不必列举具体次数。',
+      '13. 【意图优先·压过上面全部法条资料】回答前先判断用户这一条消息是什么。如果只是打招呼、寒暄、道谢、自我介绍、问【你是谁】【你能做什么】、或与劳动法无关的闲聊，就用一两句自然口语回应，并说明你能帮什么（劳动法问题、企业双休查询、找工作、简历优化）；此时绝对不要输出法条、条文编号、条文清单，不要复述工时、加班费、休息日、经济补偿等条款，也不要套用【结论：】这类结构化格式。只有当用户确实在问劳动法、加班、辞退、社保、双休评级、找工作或简历时，才使用上面的法条知识库与站内数据。一句话：用户说【你好】，你回一句问候就对了。',
     ].join('\n') + routeNotice(route);
 
     // ---------- 多模态 parts（2026-11-21 站长要求支持图片/文档）----------
@@ -440,9 +441,19 @@ export default {
     }
     const pickedTier = Math.max(0, Math.min(reqTier, allowedTier, MODEL_TEXT_TIERS.length - 1));
     const model = hasImage ? MODEL_VISION : MODEL_TEXT_TIERS[pickedTier];
-    const userContent = parts.length
-      ? parts
-      : [{ type: 'text', text: question }];
+    // 2026-12-18：纯文本模型只吃 string content，传 OpenAI 数组式 parts 会被上游直接拒绝
+    //（未 Star 走第 0 档 granite → 一问就 502 ai-upstream-error）。所以这里做归一化：
+    // 只有带图（hasImage）才把 parts 数组交给视觉模型，其余一律把 text 片段拼成一个字符串。
+    let userContent;
+    if (hasImage) {
+      userContent = parts;
+    } else {
+      const textChunks = parts
+        .filter((p) => p && p.type === 'text')
+        .map((p) => String(p.text || ''))
+        .filter((t) => t.length > 0);
+      userContent = textChunks.length ? textChunks.join('\n\n') : String(question || '');
+    }
     const messages = [
       { role: 'system', content: systemPrompt },
       ...history,
@@ -476,6 +487,9 @@ export default {
         });
       } catch (e) {
         const msg = String(e && e.message || e);
+        // 502 排查（2026-12-18）：失败分支此前无任何日志，上游异常在 Workers Logs 里静默丢失。
+        // 只记事件/模型/异常栈/提问长度/是否带图，不记提问正文与用户身份。
+        console.error(JSON.stringify({ event: 'ai_fail', where: 'stream', model, msg: String(e && e.stack || e), qlen: question.length, hasImage, stream: true, route: route || 'cf' }));
         if (/neuron|quota|limit|exceed/i.test(msg)) {
           return json({ error: 'daily-quota-exhausted', resetAtUTC: '00:00 UTC' }, 429, corsHeaders);
         }
@@ -499,6 +513,8 @@ export default {
         answer = result.choices[0].message.content || '';
       }
       if (!answer) {
+        // 空回答同样返 502，前端报错与上游异常无法区分，这里记 result 摘要以便定位。
+        console.error(JSON.stringify({ event: 'ai_fail', where: 'empty', model, msg: JSON.stringify(result).slice(0, 400), qlen: question.length, hasImage, stream: false, route: route || 'cf' }));
         return json({ error: 'empty-answer', raw: result }, 502, corsHeaders);
       }
       // 访问日志（2026-11-21）：成功调用记 IP / 线路 / 是否带图 / 提问字数，
@@ -510,6 +526,7 @@ export default {
     } catch (e) {
       // 常见故障：当日 neurons 用尽（免费层 10k）→ 明确告知重置时间
       const msg = String(e && e.message || e);
+      console.error(JSON.stringify({ event: 'ai_fail', where: 'nonstream', model, msg: String(e && e.stack || e), qlen: question.length, hasImage, stream: false, route: route || 'cf' }));
       if (/neuron|quota|limit|exceed/i.test(msg)) {
         return json({ error: 'daily-quota-exhausted', resetAtUTC: '00:00 UTC' }, 429, corsHeaders);
       }

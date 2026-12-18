@@ -1560,31 +1560,52 @@ var SXG_TURN_DIRECTIVE = '【多轮对话规则】上面的对话历史只作背
 function corpusBlocksForRound(){
   return (typeof chatLog !== 'undefined' && chatLog.length > 2) ? 1 : 6;
 }
-function withLegalCorpus(parts){
+/* 寒暄识别（2026-12-18）：「你好」这类纯社交输入，此前会带着 6 块法条原文一起发给
+   第 0 档小模型（granite-4.0-h-micro），模型抓着最显眼的条文复述工时/休息日，
+   看起来像「AI 疯了，打个招呼回一篇劳动法」。寒暄类直接不注入语料。 */
+var SXG_SMALLTALK_RE = /^(?:你好|您好|hi|hello|嗨|哈喽|在吗|在不在|在么|有人吗|早|早安|早上好|上午好|中午好|下午好|晚上好|晚安|谢谢|多谢|感谢|谢了|好的|好|行|ok|嗯+|哦+|哈+|测试|test|你是谁|你叫什么|你能做什么|你会什么|介绍一下自己|介绍一下你)[\s!！。.？?~～,，、…]*$/i;
+function isSmallTalk(q){
+  var s = String(q || '').trim();
+  if (!s || s.length > 24) return false;
+  return SXG_SMALLTALK_RE.test(s);
+}
+/* 寒暄专用指令（2026-12-18）：把「回答要完整、给足依据」换成「一两句自然回话」，
+   否则完整度指令会把一句「你好」推成一篇结构化法条长文。 */
+var SXG_SMALLTALK_DIRECTIVE = '【寒暄回应】用户这条只是打招呼/寒暄/道谢，不是法律咨询。用一两句自然口语回应，说明你能帮什么（劳动法问题、企业双休查询、找工作、简历优化）即可；绝对不要输出任何法条、条文编号、条文清单、工时/加班费/休息日内容，也不要输出「结论：」这类结构化格式。\n【当前问题】';
+/* 意图分流指令（2026-12-18）：问题正文永远是最后一块，末尾补一句「先判意图」，
+   避免模型把资料库当成要回答的内容。 */
+var SXG_INTENT_DIRECTIVE = '\n\n【回答前先判意图】只有当上面的【当前问题】确实涉及劳动法、加班、辞退、双休、找工作、简历时，才引用前面资料里的条文并写条号；如果只是打招呼、道谢、闲聊或与劳动无关的问题，就正常对话，不要引用或复述任何条文。';
+function withLegalCorpus(parts, smallTalk){
   if (!Array.isArray(parts) || !parts.length) return parts;
   var corpus = window.SXG_LEGAL_CORPUS;
   if (!Array.isArray(corpus) || !corpus.length) return parts;
   var out = parts.slice();
   var images = out.filter(function(p){ return p && p.type === 'image_url'; }).length;
   var room = Math.max(0, 8 - out.length - images); // part 上限 8，图片另占名额
-  var use = corpus.slice(0, Math.min(corpus.length, room, corpusBlocksForRound()));
+  var want = smallTalk ? 0 : corpusBlocksForRound();
+  var use = corpus.slice(0, Math.min(corpus.length, room, want));
   if (!use.length) return out;
   var blocks = use.map(function(t, i){
     return { type:'text', text: '【劳动法全文资料 ' + (i + 1) + '/' + use.length + '，回答劳动法问题时以此原文为准】\n' + t };
   });
-  out.splice(1, 0, blocks);
-  return Array.prototype.concat.apply([], out);
+  /* 2026-12-18：语料排在提问【之前】。原先是 splice(1,0) 插到提问后面，结果整段
+     content 的结尾落在法条第 6 块上，小模型直接顺着最后的法条往下答（「你好」→
+     复述第 36、38 条工时）。现在提问+指令固定压在最后一块。 */
+  return blocks.concat(out);
 }
 function withReplyDirective(parts){
   if (!Array.isArray(parts) || !parts.length) return parts;
   var out = parts.slice();
+  var smallTalk = isSmallTalk(out[0] && out[0].text);
   for (var i = 0; i < out.length; i++){
     if (out[i] && out[i].type === 'text'){
-      out[i] = { type:'text', text: SXG_REPLY_DEPTH_DIRECTIVE + '\n\n' + SXG_TURN_DIRECTIVE + '\n' + String(out[i].text || '') };
+      var head = smallTalk ? SXG_SMALLTALK_DIRECTIVE : (SXG_REPLY_DEPTH_DIRECTIVE + '\n\n' + SXG_TURN_DIRECTIVE);
+      var tail = smallTalk ? '' : SXG_INTENT_DIRECTIVE;
+      out[i] = { type:'text', text: head + '\n' + String(out[i].text || '') + tail };
       break;
     }
   }
-  return withLegalCorpus(out);
+  return withLegalCorpus(out, smallTalk);
 }
 async function askCF(question, history, parts, onPiece){
   var base = CFG.cf.endpoint.replace(/\/$/, '');
