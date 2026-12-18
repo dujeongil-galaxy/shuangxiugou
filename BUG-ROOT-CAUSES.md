@@ -9,6 +9,13 @@
 
 ---
 
+### 近期 bug 根因（fix）：「冷暴力反杀」被当成站点导航项塞进顶部标题栏，文章入口与章节锚点混进全局 nav，`/video.html` 与 `/cold-boss.html` 导航层级归位（2026-12-18 · 提交 `c66d65e`）
+- **现象**：站长把 `video.html` 与 `cold-boss.html` 的顶部导航截图发来，只写「不合理，重新优化」。两张图里 `cold-boss.html` 的顶部 nav 是「双休购首页 / 视频清单 / 冷暴力反杀 / 三招 / 证据清单 / 计算器」——一篇独立文章连自己的章节锚点一起，全挂在站点级导航上。
+- **根因**：把「内容入口」当成了「站点导航项」。全局 nav 承载的是站点级去向（首页 / 视频清单 / 站内备注 / 同类项目），文章入口与文章内章节属于内容层，混进 nav 后：① 条目同级排开，与站点去向分不清主次，窄屏挤成一行；② 章节锚点 `#moves` / `#evidence` / `#calc` 挂在 `nav .links` 上，而 `.links` 在 `@media(max-width:640px)` 下是 `display:none`——手机端整个入口连同目录一起消失，等于没做。
+- **改法**：`video.html` —— 顶部 nav 恢复为站点级四项（去掉 `cold-boss.html`），文章入口改到标题栏下方新增的 `.hero-pick` 推荐条（「站长加更 · 文字版 / 公司冷暴力逼离职，3 招合法反杀，把补偿一分不少地拿回来 / 看完整手册 →」），深色卡片 + 左边框高亮 + hover 上浮，并补 `@media(max-width:640px)` 换行适配，手机端照样可见。`cold-boss.html` —— 顶部 nav 只留站点级三项（首页 / 视频清单 / 同类项目），章节锚点改到 hero 下的页内目录 `.toc`（用 `div role="navigation"` 而非 `nav`，避免全局 `nav` 样式命中），覆盖 `#story` / `#moves` / `#evidence` / `#money` / `#calc` / `#order` / `#video`；顺带给原本没有 id 的「拿到通知后，按这个顺序走」章节补上 `id="order"`，否则目录点了没落点。
+- **验证**：`scripts/verify.mjs` 新增 §36n 六条判据锁死新层级 —— `video.html` 顶部 nav 不得再出现 `cold-boss.html`；hero 内必须有指向 `cold-boss.html` 的 `hero-pick` 且文案含「冷暴力」；`hero-pick` 必须有 `@media(max-width:640px)` 适配；`cold-boss.html` nav 不得混排章节锚点；`.toc` 必须覆盖 `#moves` / `#evidence` / `#calc` / `#order`；`<section id="order">` 必须存在。全量 verify 通过 2986 项，§36n 全绿；两个页面标签闭合校验无未闭合；线上 `video.html` 的 `hero-pick` 与 `cold-boss.html` 的 `.toc`、`id="order"` 均已生效，`cold-boss.html` 顶部 nav 只剩三项。
+- **教训**：站点级导航只放站点级去向。文章入口用「推荐条 / 卡片」这类内容位承接，文章内跳转用页内目录承接；任何挂在 `nav .links` 上的东西都会跟着窄屏规则一起消失，把入口写在会被 `display:none` 的容器里，等于上线即失效。
+
 ### 近期 bug 根因（fix）：视频清单置顶条把站长抖音账号 ID 与抓取来源参数公开在页面上，`/video.html` 置顶条改标准视频页（2026-12-18 · 提交 `be6be38`）
 - **现象**：站长在站外看到 `/video.html` 置顶条（`aweme_id=7614341978976701723`，「不守双休，公司就降信用」）的分享链接，里面 `author_id` 参数明文就是自己的抖音账号 ID，直接要求「赶紧修复」。
 - **根因**：该条当初从抖音搜索结果页整串复制，`so.douyin.com/video/detail?...` 除 `aweme_id` 外还带 `author_id` / `group_id` / `traffic_source=BM1122` / `search_entrance=360os` / `in_tfs` / `in_ogs` / `enter_from=general_search`；同一串被同时写进 `<a href>` 与 `.sxg-vd-url` 明文，源码和肉眼各暴露一次。抓取来源参数还顺带说明这条是「搜出来的」，属于站长操作痕迹。
