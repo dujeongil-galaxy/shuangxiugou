@@ -28,21 +28,12 @@
   }
   nav .wrap{display:flex;align-items:center;gap:12px;height:58px}
   nav .brand{font-weight:700;letter-spacing:.5px;color:var(--accent);white-space:nowrap}
-  /* 冷暴力反杀入口：站长要求钉在标题栏最左（2026-12-18 二次修正） */
-  nav .nav-pick{
-    display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;
-    padding:5px 12px;border:1px solid var(--accent2);border-radius:999px;
-    font-size:13px;font-weight:700;color:var(--accent2);text-decoration:none;
-    white-space:nowrap;transition:.2s;
-  }
-  nav .nav-pick:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent2)}
-  nav .nav-pick:hover{background:var(--accent2);color:#0b0f0d}
-  nav .nav-pick:hover:before{background:#0b0f0d}
+  /* 冷暴力反杀入口：就是标题栏里的一条普通超链接，不另做按钮/胶囊样式（2026-12-18 站长三次修正） */
   nav .links{display:flex;gap:18px;font-size:14px;margin-left:auto}
   nav .links a{color:var(--muted);text-decoration:none}
   nav .links a:hover{color:var(--text)}
   nav .links a.on{color:var(--accent2)}
-  @media(max-width:640px){nav .links{display:none}nav .nav-pick{font-size:12px;padding:4px 9px}}
+  @media(max-width:640px){nav .links{display:none}}
   header.hero{padding:64px 0 40px}
   .tag{display:inline-block;font-size:13px;color:var(--accent);border:1px solid var(--accent);
     border-radius:999px;padding:4px 12px;margin-bottom:20px}
@@ -159,8 +150,8 @@
 <nav>
   <div class="wrap">
     <div class="brand">双休购 · 视频</div>
-    <a class="nav-pick" href="cold-boss.html">冷暴力反杀</a>
     <div class="links">
+      <a href="cold-boss.html">冷暴力反杀</a>
       <a href="./">双休购首页</a>
       <a class="on" href="video.html">视频清单</a>
       <a href="#remark">站内备注</a>

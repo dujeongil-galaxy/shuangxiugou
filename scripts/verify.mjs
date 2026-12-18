@@ -11510,12 +11510,13 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     '产业揭秘视频没进视频区，或把 #抖音精选App 这类平台活动标签挂进了题目/副标题');
 }
 
-// ---------- 36n. 冷暴力手册入口：钉在标题栏最左（2026-12-18 站长二次修正） ----------
-// 站长口径：这个入口「本来一开始就是在最左的」——它属于标题栏最左的固定位，
-// 不是 hero 里另起的推荐块。硬约束三条：
-// ① 位置在 nav .wrap 内、<div class="links"> 之前（最左）；
-// ② nav .links 在 640px 以下 display:none，但 .nav-pick 必须保留，否则手机上入口又没了；
-// ③ hero 内不再重复放推荐条，避免同一篇文章两个入口。
+// ---------- 36n. 冷暴力手册入口：标题栏里的普通超链接（2026-12-18 站长三次修正） ----------
+// 站长口径（原话）：入口放在截图圈的位置、就是「普通的超链接，不要画框，别自作主张」。
+// 硬约束四条：
+// ① 位置在 nav .links 内、且是 links 的第一条（截图圈的就是最左那一格）；
+// ② 就是普通 <a> 超链接，不允许 nav-pick 这类胶囊 / 边框 / 圆点装饰；
+// ③ 跟站点其它链接同列同款，窄屏随 .links 一起隐藏，不单独另起显示逻辑；
+// ④ hero 内不再重复放推荐条，避免同一篇文章两个入口。
 {
   const vd36n = exists('video.html') ? read('video.html') : '';
   const cb36n = exists('cold-boss.html') ? read('cold-boss.html') : '';
@@ -11523,16 +11524,16 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
   const heroZone = (h) => ((h.match(/<header class="hero">[\s\S]*?<\/header>/) || [''])[0]);
   const navZone = (h) => ((h.match(/<nav>[\s\S]*?<\/nav>/) || [''])[0]);
   const vdNav36n = navZone(vd36n);
-  const pickIdx = vdNav36n.indexOf('class="nav-pick"');
-  const linksIdx = vdNav36n.indexOf('<div class="links">');
-  check(pickIdx > 0 && linksIdx > pickIdx && /href="cold-boss\.html"/.test(vdNav36n.slice(pickIdx, pickIdx + 120)),
-    '§36n video.html 标题栏最左有《冷暴力反杀》入口（在 links 之前）',
-    '入口不在最左或没进 nav → 站长要求的位置没落地');
-  check(/\.nav-pick\{/.test(vd36n)
-      && /@media\(max-width:640px\)\{nav \.links\{display:none\}nav \.nav-pick\{/.test(vd36n)
-      && !/@media\(max-width:640px\)\{[^}]*nav \.nav-pick\{display:none/.test(vd36n),
-    '§36n 窄屏隐藏站点链接、保留最左入口（手机上仍可见）',
-    'nav-pick 跟着被隐藏 → 手机端入口再次消失（首版踩过的坑）');
+  const firstLink36n = (linkBlock(vdNav36n).match(/<a[^>]*>[\s\S]*?<\/a>/) || [''])[0];
+  check(/href="cold-boss\.html"/.test(firstLink36n) && /冷暴力反杀/.test(firstLink36n),
+    '§36n video.html 标题栏 links 最左第一条就是《冷暴力反杀》普通超链接',
+    '入口不在 links 最左、或根本不是普通超链接 → 站长截图圈的位置没落地');
+  check(!/nav-pick/.test(vd36n),
+    '§36n 该入口不挂 nav-pick 胶囊 / 边框样式（站长原话：普通超链接，不要画框）',
+    'nav-pick 胶囊样式又冒出来了 → 站长明确否掉的画框方案');
+  check(/@media\(max-width:640px\)\{nav \.links\{display:none\}\}/.test(vd36n),
+    '§36n 入口跟站点链接同列同款，窄屏随 .links 一起隐藏（不单独另起显示逻辑）',
+    '窄屏又给这个入口单独留了例外样式 → 等于又做了一个独立按钮');
   check(!/class="hero-pick"/.test(heroZone(vd36n)),
     '§36n video.html hero 内不再重复放推荐条（避免双入口）',
     'hero 又塞了推荐条 → 同一篇文章两个入口，层级混乱');
