@@ -30,6 +30,7 @@
      不放：QPetGamesWeb（qpet）、根域名 dujeongil-galaxy.github.io、JEV 插件
      （2026-11-19 撤下，站长未要求恢复）。 */
   var LINKS = [
+    // 本块由根站 friendlinks.json 自动生成，手改会被覆盖；改根站真源后再同步。
     {
       href: 'https://shuangxiugou.top/',
       text: '各行业双休公司',
@@ -51,118 +52,120 @@
       desc: '人力资源社会保障部官网公布文本（国务院令第535号）',
     },
     {
-      href: 'https://dujeongil-galaxy.github.io/dating-data-factcheck/',
-      text: '婚恋数据溯源核查',
-      desc: '婚恋数据核查 + 防骗钱指南 + 行动守则，恋爱前先看清数据',
-    },
-    {
-      href: 'https://dujeongil-galaxy.github.io/why-i-like-korea/',
-      text: '哈韩的一个理由',
-      desc: '关于猫、善意与清醒的喜欢',
-    },
-    {
-      href: 'https://dujeongil-galaxy.github.io/putian-hospital-list/',
-      text: '莆田系医院名单查询',
-      desc: '公开数据整理的莆田系医院名单，就医前参考',
-    },
-    {
-      href: 'https://dujeongil-galaxy.github.io/etc-fee-comparison/',
-      text: '车企 ETC 费用对比',
-      desc: '买车前算清这笔账：各车企 ETC 与智驾订阅的公开收费口径对比',
-    },
-    {
-      href: 'https://dujeongil-galaxy.github.io/chengdu-metro-16-years/',
-      text: '成都地铁16年',
-      desc: '从 1 条线到 758 公里的线网生长可视化',
-    },
-    {
-      href: 'https://dujeongil-galaxy.github.io/crab-pain/',
-      text: '螃蟹有痛觉吗？',
-      desc: '甲壳类疼痛观察笔记',
-    },
-    {
-      href: 'https://dujeongil-galaxy.github.io/jp-attacks/',
-      text: '日本恶性事件记录',
-      desc: '东京推人、深圳刺童两起事件的公开记录与时间线',
-    },
-    {
-      href: 'https://dujeongil-galaxy.github.io/tunnel-fire-escape/',
-      text: '隧道火灾怎么逃生',
-      desc: '隧道起火自救指南：三秒决策 + 一分钟行动清单',
-    },
-    {
-      href: 'https://dujeongil-galaxy.github.io/internet-addiction-camps/',
-      text: '戒网瘾学校之后',
-      desc: '2016 肇东弑母案记录与时间线',
-    },
-    {
-      href: 'https://dujeongil-galaxy.github.io/teacher-student-conflict-cases/',
-      text: '师生冲突对比',
-      desc: '两类师生冲突事件（课堂互扇 / 成绩差别对待）的事实对比、责任定性与站长观点记录',
-    },
-    {
-      href: 'https://dujeongil-galaxy.github.io/tunnel-fire-escape-sim/',
-      text: '隧道 · 九十秒',
-      desc: '隧道大巴起火逃生决策模拟：90 秒硬死线，突发事件会改写主线；53 个节点、16 种结局，错一步就没有后悔的余地',
-    },
-    {
-      href: 'https://dujeongil-galaxy.github.io/computer-network-beginner-guide/',
-      text: '计算机网络入门教程',
-      desc: '从 localhost:3000 讲透 IP、端口、DNS、TCP/UDP、HTTP/HTTPS、网络分层与同源策略 CORS',
-    },
-    {
-      href: 'https://dujeongil-galaxy.github.io/12321-complaint-guide/',
-      text: '骚扰电话怎么投诉才管用',
-      desc: '12321 举报全流程：拉黑只是让手机不响，投诉才会让运营商关停线路',
-    },
-    {
-      href: 'https://github.com/dujeongil-galaxy/investment-formulas/blob/main/formulas.md',
-      text: '投资理财五个公式笔记',
-      desc: '投资理财五个公式的整理笔记（暂挂 GitHub 笔记页）',
-    },
-    {
-      href: 'https://dujeongil-galaxy.github.io/nanjing-223-highrise-fire/',
-      text: '南京 2·23 高层火灾复盘',
-      desc: '34 层高楼、15 人遇难：一辆拼装电动车如何烧穿整栋楼',
-    },
-    {
-      href: 'https://dujeongil-galaxy.github.io/baoli-nianjian-weiquan/',
-      text: '车主年检维权指南',
-      desc: '暴力年检现场处置、证据固定、投诉渠道与索赔流程',
-    },
-    {
-      href: 'https://dujeongil-galaxy.github.io/phone-stolen-emergency-guide/',
-      text: '手机被盗应急指南',
-      desc: '手机丢失后的挂失、冻结与止损全流程',
-    },
-    {
-      href: 'https://github.com/dujeongil-galaxy/visa-mastercard-balance-ledger',
-      text: 'Visa / Mastercard 多币种余额账本',
-      desc: '手动余额与记账，支持 CNY，不绑卡不联网',
-    },
-    {
-      href: 'https://github.com/dujeongil-galaxy/android-daily-checkin-reminder',
-      text: 'Android 每日打卡提醒',
-      desc: '应用打卡清单、今日待办、一键跳转与本地提醒',
-    },
-    {
-      href: 'https://github.com/dujeongil-galaxy/git-github-tutorial',
-      text: 'Git 与 GitHub 中文教程',
-      desc: '从底层讲透 Git 与 GitHub：三区模型、blob/tree/commit、分支原理、常用命令与上传流程（四语）',
-    },
-    {
-      href: 'https://dujeongil-galaxy.github.io/daughter-brave-over-docile/',
-      text: '家庭教育 · 女儿勇敢自信话题',
-      desc: '比起懂事更希望她敢说不、敢争取、敢试错，附本地立场投票与 Issues 反馈',
-    },
-    {
       href: 'https://kaiyuanbang.cn/',
       text: '开源榜',
       desc: '中文开发者开源项目发现与选型参考，本站「双休购」已被收录；英文版 reporank.net 切换语言后为同一站点，故只挂一处',
     },
-    // JEV 双休购 Chrome 插件仍维持撤下（2026-11-19 站长指令，未恢复）。
-    // 数据留档：JEV = github.com/littlewindy123/jev-weekend-shopping-chrome，
-    // 后续要挂回直接恢复。
+    {
+      href: 'https://github.com/dujeongil-galaxy/investment-formulas/blob/main/formulas.md',
+      text: '投资理财五个公式笔记',
+      desc: '',
+    },
+    {
+      href: 'https://github.com/dujeongil-galaxy/git-github-tutorial',
+      text: 'Git 与 GitHub 中文教程',
+      desc: '—— 从底层讲透 Git 与 GitHub（四语）',
+    },
+    {
+      href: 'https://dujeongil-galaxy.github.io/visa-mastercard-balance-ledger/',
+      text: 'Visa / Mastercard 多币种余额账本',
+      desc: '—— 手动余额与记账，支持 CNY，不绑卡不联网',
+    },
+    {
+      href: 'https://github.com/dujeongil-galaxy/android-daily-checkin-reminder',
+      text: 'Android 每日打卡提醒',
+      desc: '—— 应用打卡清单、今日待办、一键跳转与本地提醒',
+    },
+    {
+      href: 'https://dujeongil-galaxy.github.io/computer-network-beginner-guide/',
+      text: '计算机网络入门教程',
+      desc: '—— 从 localhost:3000 讲透 IP、端口、DNS、TCP/HTTP 与 HTTPS',
+    },
+    {
+      href: 'https://dujeongil-galaxy.github.io/tunnel-fire-escape/',
+      text: '隧道火灾怎么逃生',
+      desc: '—— 隧道起火自救指南：三秒决策 + 一分钟清单',
+    },
+    {
+      href: 'https://dujeongil-galaxy.github.io/tunnel-fire-escape-sim/',
+      text: '隧道 · 九十秒',
+      desc: '—— 隧道大巴起火逃生决策模拟，90 秒硬死线，四语',
+    },
+    {
+      href: 'https://dujeongil-galaxy.github.io/12321-complaint-guide/',
+      text: '12321 投诉骚扰电话指南',
+      desc: '—— 骚扰电话举报全流程与填表要点',
+    },
+    {
+      href: 'https://dujeongil-galaxy.github.io/nanjing-223-highrise-fire/',
+      text: '南京 2·23 高层火灾复盘',
+      desc: '—— 34 层高楼电动车火灾、烟囱效应与责任链',
+    },
+    {
+      href: 'https://dujeongil-galaxy.github.io/baoli-nianjian-weiquan/',
+      text: '车主年检维权指南',
+      desc: '—— 暴力年检现场处置、证据固定与投诉渠道',
+    },
+    {
+      href: 'https://dujeongil-galaxy.github.io/phone-stolen-emergency-guide/',
+      text: '手机被盗应急指南',
+      desc: '—— 手机丢失后的挂失、冻结与止损全流程',
+    },
+    {
+      href: 'https://dujeongil-galaxy.github.io/putian-hospital-list/',
+      text: '莆田系医院名单查询',
+      desc: '—— 公开数据整理的莆田系医院名单',
+    },
+    {
+      href: 'https://dujeongil-galaxy.github.io/crab-pain/',
+      text: '螃蟹有痛觉吗？',
+      desc: '—— 甲壳类疼痛观察笔记',
+    },
+    {
+      href: 'https://dujeongil-galaxy.github.io/jp-attacks/',
+      text: '两起恶性事件记录',
+      desc: '—— 东京推人、深圳刺童两起事件的公开记录',
+    },
+    {
+      href: 'https://dujeongil-galaxy.github.io/internet-addiction-camps/',
+      text: '戒网瘾学校之后',
+      desc: '—— 2016 肇东弑母案记录与时间线',
+    },
+    {
+      href: 'https://dujeongil-galaxy.github.io/teacher-student-conflict-cases/',
+      text: '师生冲突对比',
+      desc: '—— 两类师生冲突事件的事实对比、责任定性与站长观点',
+    },
+    {
+      href: 'https://dujeongil-galaxy.github.io/parenting-switch-refund-debate/',
+      text: '家庭教育 · Switch 退货话题讨论',
+      desc: '—— 攒钱买主机被退的亲子与游戏观讨论',
+    },
+    {
+      href: 'https://dujeongil-galaxy.github.io/daughter-brave-over-docile/',
+      text: '家庭教育 · 女儿勇敢自信话题',
+      desc: '—— 比起懂事更希望她敢说不、敢争取、敢试错',
+    },
+    {
+      href: 'https://dujeongil-galaxy.github.io/etc-fee-comparison/',
+      text: '车载 ETC 与 NOA 收费对比',
+      desc: '—— 各车企 ETC 与智驾订阅收费对比',
+    },
+    {
+      href: 'https://dujeongil-galaxy.github.io/dating-data-factcheck/',
+      text: '婚恋数据溯源核查',
+      desc: '—— 婚恋数据核查与防骗指南',
+    },
+    {
+      href: 'https://dujeongil-galaxy.github.io/why-i-like-korea/',
+      text: '哈韩的一个理由',
+      desc: '—— 关于猫、善意与清醒的喜欢',
+    },
+    {
+      href: 'https://dujeongil-galaxy.github.io/chengdu-metro-16-years/',
+      text: '成都地铁 16 年',
+      desc: '—— 从 1 条线到 758 公里的线网生长可视化',
+    },
   ];
 
   /* 2026-12-16 站长：「这里也统一吧，不然很乱」——页脚友链改用根仓库那套
@@ -180,28 +183,29 @@
     '中华人民共和国劳动法': 'fl-cat-safety',
     '中华人民共和国劳动合同法': 'fl-cat-safety',
     '中华人民共和国劳动合同法实施条例': 'fl-cat-safety',
-    '婚恋数据溯源核查': 'fl-cat-data',
-    '哈韩的一个理由': 'fl-cat-data',
-    '莆田系医院名单查询': 'fl-cat-society',
-    '车企 ETC 费用对比': 'fl-cat-data',
-    '成都地铁16年': 'fl-cat-data',
-    '螃蟹有痛觉吗？': 'fl-cat-data',
-    '日本恶性事件记录': 'fl-cat-society',
-    '隧道火灾怎么逃生': 'fl-cat-safety',
-    '戒网瘾学校之后': 'fl-cat-society',
-    '师生冲突对比': 'fl-cat-society',
-    '隧道 · 九十秒': 'fl-cat-safety',
-    '计算机网络入门教程': 'fl-cat-tools',
-    '骚扰电话怎么投诉才管用': 'fl-cat-safety',
+    '开源榜': 'fl-cat-tools',
     '投资理财五个公式笔记': 'fl-cat-tools',
-    '南京 2·23 高层火灾复盘': 'fl-cat-society',
-    '车主年检维权指南': 'fl-cat-safety',
-    '手机被盗应急指南': 'fl-cat-safety',
+    'Git 与 GitHub 中文教程': 'fl-cat-tools',
     'Visa / Mastercard 多币种余额账本': 'fl-cat-tools',
     'Android 每日打卡提醒': 'fl-cat-tools',
-    'Git 与 GitHub 中文教程': 'fl-cat-tools',
-    '家庭教育 · 女儿勇敢自信话题': 'fl-cat-data',
-    '开源榜': 'fl-cat-tools',
+    '计算机网络入门教程': 'fl-cat-tools',
+    '隧道火灾怎么逃生': 'fl-cat-safety',
+    '隧道 · 九十秒': 'fl-cat-safety',
+    '12321 投诉骚扰电话指南': 'fl-cat-safety',
+    '南京 2·23 高层火灾复盘': 'fl-cat-safety',
+    '车主年检维权指南': 'fl-cat-safety',
+    '手机被盗应急指南': 'fl-cat-safety',
+    '莆田系医院名单查询': 'fl-cat-society',
+    '螃蟹有痛觉吗？': 'fl-cat-society',
+    '两起恶性事件记录': 'fl-cat-society',
+    '戒网瘾学校之后': 'fl-cat-society',
+    '师生冲突对比': 'fl-cat-society',
+    '家庭教育 · Switch 退货话题讨论': 'fl-cat-society',
+    '家庭教育 · 女儿勇敢自信话题': 'fl-cat-society',
+    '车载 ETC 与 NOA 收费对比': 'fl-cat-data',
+    '婚恋数据溯源核查': 'fl-cat-data',
+    '哈韩的一个理由': 'fl-cat-data',
+    '成都地铁 16 年': 'fl-cat-data',
   };
 
   // 与根仓库 22 站分类模板同一套 CSS；末尾一条只让本页注入版贴紧外层白卡，
