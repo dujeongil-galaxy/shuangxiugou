@@ -1588,6 +1588,10 @@ function withLegalCorpus(parts, smallTalk){
      3) 引用原文其实属于另一条              → 直接把条号纠正过去。
    只改「第X条」这几个字，其余一个字不动；证据不足时保持原样。 */
 var SXG_ART_IDX = null;
+/* 条号校验的两个门槛：引用原文与某条条文重合度 >= KEEP 才认这个条号；
+   整组都对不上、但和另一条重合度 >= FIX 时，改判过去。 */
+var SXG_CITE_KEEP = 0.35;
+var SXG_CITE_FIX = 0.5;
 var SXG_CN_NUM = { '零':0,'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9 };
 var SXG_CN_DIGIT = ['零','一','二','三','四','五','六','七','八','九'];
 function sxgCn2num(s){
@@ -1695,37 +1699,62 @@ function sxgGuardCitations(text){
   while ((m = re.exec(text))){
     var no = sxgCn2num(m[1]);
     if (!isFinite(no)) continue;
-    items.push({ start: m.index, end: m.index + m[0].length, no: no });
+    items.push({ start: m.index, end: m.index + m[0].length, no: no, raw: m[0] });
   }
   if (!items.length) return text;
+  /* 模型最爱写「第三十一条和第三十三条的规定」这种并列引用，按单个条号判会把话说岔，
+     所以先把中间只隔「和/与/及/、/空格」的相邻条号并成一组，整组一起判。 */
+  var groups = [], cur = null, i, j, k;
+  for (i = 0; i < items.length; i++){
+    if (cur){
+      var gap = text.slice(cur.end, items[i].start);
+      if (gap.length <= 6 && /^[和与及、,，\s（）()0-9]*$/.test(gap)){
+        cur.items.push(items[i]); cur.end = items[i].end; continue;
+      }
+      groups.push(cur);
+    }
+    cur = { start: items[i].start, end: items[i].end, items: [items[i]] };
+  }
+  if (cur) groups.push(cur);
+
   var out = text, fixed = 0;
-  for (var i = items.length - 1; i >= 0; i--){ // 倒序，避免下标错位
-    var it = items[i];
-    var law = sxgLawAt(text, it.start) || SXG_LAW_FULL;
+  for (var gi = groups.length - 1; gi >= 0; gi--){ // 倒序替换，避免下标错位
+    var gp = groups[gi];
+    var law = sxgLawAt(text, gp.start) || SXG_LAW_FULL;
     var idx = idxAll[law];
-    if (!idx) continue; // 没有这部法的资料，保守不动
-    var frag = sxgGrams(sxgClaim(text, it.end));
-    var self = idx[it.no];
-    var suffix = text.slice(it.end);
-    var eat = suffix.match(/^\s*的\s*(相关)?规定/);
-    var dropEnd = eat ? it.end + eat[0].length : it.end;
-    if (!self){ // 情形1：资料库里没这条
-      out = out.slice(0, it.start) + '相关规定' + out.slice(dropEnd); fixed++; continue;
+    if (!idx) continue; // 这部法没进资料库，保守不动
+    var frag = sxgGrams(sxgClaim(text, gp.end));
+    if (frag.len < 6) continue; // 引用太短，判断不了
+    var best = { no: 0, score: 0 }, keep = [];
+    for (j = 0; j < gp.items.length; j++){
+      var it = gp.items[j];
+      it.score = idx[it.no] ? sxgContain(frag, idx[it.no]) : 0;
+      if (it.score >= SXG_CITE_KEEP) keep.push(it);
+      if (it.score > best.score) best = { no: it.no, score: it.score };
     }
-    if (frag.len < 10) continue; // 引用太短，判断不了，保留
-    var selfScore = sxgContain(frag, self);
-    var best = { no: it.no, score: selfScore }, k;
     for (k in idx){
-      if (Number(k) === it.no) continue;
-      var sc = sxgContain(frag, idx[k]);
-      if (sc > best.score) best = { no: Number(k), score: sc };
+      var s2 = sxgContain(frag, idx[k]);
+      if (s2 > best.score) best = { no: Number(k), score: s2 };
     }
-    if (best.no !== it.no && best.score >= 0.5 && best.score - selfScore >= 0.2){ // 情形3：写的是另一条
-      out = out.slice(0, it.start) + '第' + sxgNum2cn(best.no) + '条' + out.slice(it.end); fixed++; continue;
+    if (keep.length === gp.items.length) continue; // 全部对得上资料库，不动
+    var suffix = text.slice(gp.end);
+    var eat = suffix.match(/^\s*的\s*(相关)?规定/);
+    var dropEnd = eat ? gp.end + eat[0].length : gp.end;
+    if (!keep.length && best.score >= SXG_CITE_FIX && idx[best.no]){
+      // 情形3：内容其实属于另一条 —— 直接把整组换成那一条
+      out = out.slice(0, gp.start) + '第' + sxgNum2cn(best.no) + '条' + out.slice(gp.end);
+      fixed++; continue;
     }
-    if (selfScore < 0.15 && best.score < 0.15){ // 情形2：内容与该条无关
-      out = out.slice(0, it.start) + '相关规定' + out.slice(dropEnd); fixed++;
+    if (keep.length){
+      // 情形2：组里有对有错 —— 只留对得上的条号
+      var raws = [];
+      for (j = 0; j < keep.length; j++) raws.push(keep[j].raw);
+      out = out.slice(0, gp.start) + raws.join('和') + out.slice(gp.end);
+      fixed++; continue;
     }
+    // 情形1：条号在资料库里没有，或引用与该条无关 —— 退成「相关规定」
+    out = out.slice(0, gp.start) + '相关规定' + out.slice(dropEnd);
+    fixed++;
   }
   if (fixed && window.console) console.log('[citation-guard] 条号纠正 ' + fixed + ' 处');
   return out;
