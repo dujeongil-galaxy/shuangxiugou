@@ -5999,7 +5999,69 @@
       };
 
       // 品牌logo映射表
+      // 品牌logo映射表（2026-12-18 优化：优先用 assets/logo-opt/ 下的 128px WebP，
+      // 单张从几十~数百 KB 降到 1~5KB，53 张合计约 119KB；原图路径保留在 brandLogosFull 供回退）
       var brandLogos = {
+        'IKEA': './assets/logo-opt/ikea.webp?v=1',
+        '蜂花': './assets/logo-opt/fenghua.webp?v=1',
+        '迪卡侬': './assets/logo-opt/decathlon.webp?v=1',
+        '飞利浦': './assets/logo-opt/philips.webp?v=1',
+        '百事': './assets/logo-opt/pepsi.webp?v=1',
+        'vivo': './assets/logo-opt/vivo.webp?v=1',
+        '字节': './assets/logo-opt/bytedance.webp?v=1',
+        '快手': './assets/logo-opt/kuaishou.webp?v=1',
+        '小红书': './assets/logo-opt/xiaohongshu.webp?v=1',
+        '米哈游': './assets/logo-opt/mihoyo.webp?v=1',
+        '携程': './assets/logo-opt/ctrip.webp?v=1',
+        '奇瑞': './assets/logo-opt/chery.webp?v=1',
+        '海底捞': './assets/logo-opt/haidilao.webp?v=1',
+        '盒马': './assets/logo-opt/hema.webp?v=1',
+        '海尔': './assets/logo-opt/haier.webp?v=1',
+        '格力': './assets/logo-opt/gree.webp?v=1',
+        '美的': './assets/logo-opt/midea.webp?v=1',
+        '大疆': './assets/logo-opt/dji.webp?v=1',
+        '胖东来': './assets/logo-opt/pdl.webp?v=1',
+        '长城': './assets/logo-opt/gwm.webp?v=1',
+        '农夫': './assets/logo-opt/nongfu.webp?v=1',
+        '立白': './assets/logo-opt/liby.webp?v=1',
+        '顺丰': './assets/logo-opt/sf.webp?v=1',
+        'PDD': './assets/logo-opt/pdd.webp?v=1',
+        '康师傅': './assets/logo-opt/kangshifu.webp?v=1',
+        'BYD': './assets/logo-opt/byd.webp?v=1',
+        'VOLVO': './assets/logo-opt/volvo.webp?v=1',
+        'HUAWEI': './assets/logo-opt/huawei.webp?v=1',
+        'APPLE': './assets/logo-opt/apple.webp?v=1',
+        'SONY': './assets/logo-opt/sony.webp?v=1',
+        '瑞幸': './assets/logo-opt/luckin.webp?v=1',
+        '星巴克': './assets/starbucks.svg',
+        '腾讯': './assets/logo-opt/tencent.webp?v=1',
+        '美团': './assets/logo-opt/meituan.webp?v=1',
+        'UNIQLO': './assets/logo-opt/uniqlo.webp?v=1',
+        'TNF': './assets/logo-opt/tnf.webp?v=1',
+        'MSFT': './assets/logo-opt/microsoft.webp?v=1',
+        'SAP': './assets/logo-opt/sap.webp?v=1',
+        '有道': './assets/logo-opt/youdao.webp?v=1',
+        'OSRAM': './assets/osram.svg?v=1',
+        'LOGI': './assets/logo-opt/logi.webp?v=1',
+        '赵一鸣/零食很忙': './assets/logo-opt/snack-logo.webp?v=1',
+        '某烘焙': './assets/logo-opt/mouhongbei.webp?v=1',
+        'PTG': './assets/logo-opt/patagonia.webp?v=1',
+        '星宇': './assets/logo-opt/xingyu.webp?v=1',
+        '霸王': './assets/logo-opt/chagee.webp?v=1',
+        '三星': './assets/logo-opt/samsung.webp?v=1',
+        'CATL': './assets/logo-opt/catl.webp?v=1',
+        'Acer': './assets/logo-opt/acer.webp?v=1',
+        '喜茶': './assets/logo-opt/heytea.webp?v=1',
+        '蜜雪': './assets/logo-opt/mixue.webp?v=1',
+        '库迪': './assets/logo-opt/cotti.webp?v=1',
+        '肯悦': './assets/logo-opt/kenyue.webp?v=1',
+        '名创': './assets/logo-opt/miniso.webp?v=1',
+        '农业银行': './assets/abc.svg',
+        '成都银行': './assets/logo-opt/chengdubank.webp?v=1'
+      };
+
+      // 原图路径（WebP 缺失或解码失败时回退用）
+      var brandLogosFull = {
         'IKEA': './assets/ikea.png',
         '蜂花': './assets/fenghua.png',
         '迪卡侬': './assets/decathlon.png',
@@ -6031,7 +6093,6 @@
         'APPLE': './assets/apple.png',
         'SONY': './assets/sony.png',
         '瑞幸': './assets/luckin.png',
-        '星巴克': './assets/starbucks.svg',
         '腾讯': './assets/tencent.png?v=3',
         '美团': './assets/meituan.png?v=2',
         'UNIQLO': './assets/uniqlo.png?v=2',
@@ -6039,7 +6100,6 @@
         'MSFT': './assets/microsoft.png',
         'SAP': './assets/sap.png',
         '有道': './assets/youdao.png',
-        'OSRAM': './assets/osram.svg?v=1',
         'LOGI': './assets/logi.png',
         '赵一鸣/零食很忙': './assets/snack-logo.png',
         '某烘焙': './assets/mouhongbei.png?v=2',
@@ -6054,7 +6114,6 @@
         '库迪': './assets/cotti.png',
         '肯悦': './assets/kenyue.png',
         '名创': './assets/miniso.png',
-        '农业银行': './assets/abc.svg',
         '成都银行': './assets/chengdubank.png'
       };
 
@@ -6079,10 +6138,20 @@
             var logoImg = document.createElement('img');
             logoImg.src = brandLogos[brandShortName];
             logoImg.alt = brandShortName;
+            // 固定内联尺寸：图片未就绪时不再撑出灰白空块，避免加载过程中的位置跳动
+            logoImg.width = 40;
+            logoImg.height = 40;
+            logoImg.decoding = 'async';
             logoImg.className = 'w-full h-full object-cover rounded-lg';
-            // 图片不存在时自动恢复显示品牌文字，避免出现破图
+            // 小图走 WebP 快速出图；万一 WebP 不可用，回退原图；再失败则恢复品牌文字
+            var triedFullLogo = false;
             logoImg.onerror = function() {
               if (logoDiv.getAttribute('data-logo-fallback')) return;
+              if (!triedFullLogo && brandLogosFull[brandShortName]) {
+                triedFullLogo = true;
+                logoImg.src = brandLogosFull[brandShortName];
+                return;
+              }
               logoDiv.setAttribute('data-logo-fallback', '1');
               logoDiv.textContent = brandShortName;
             };
