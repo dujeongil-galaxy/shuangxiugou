@@ -6136,12 +6136,13 @@
             logoDiv.textContent = '';
             // 创建img标签
             var logoImg = document.createElement('img');
-            logoImg.src = brandLogos[brandShortName];
             logoImg.alt = brandShortName;
             // 固定内联尺寸：图片未就绪时不再撑出灰白空块，避免加载过程中的位置跳动
             logoImg.width = 40;
             logoImg.height = 40;
             logoImg.decoding = 'async';
+            // logo 小图仅 1~5KB，跳过 img-lazy.js 的懒加载，卡片出现即并行请求，避免滚动时才一张张冒出来
+            logoImg.setAttribute('data-eager', '1');
             logoImg.className = 'w-full h-full object-cover rounded-lg';
             // 小图走 WebP 快速出图；万一 WebP 不可用，回退原图；再失败则恢复品牌文字
             var triedFullLogo = false;
@@ -6155,6 +6156,8 @@
               logoDiv.setAttribute('data-logo-fallback', '1');
               logoDiv.textContent = brandShortName;
             };
+            // src 必须最后赋值：img-lazy.js 会劫持 src 的 setter，属性要先挂好才会被跳过懒加载
+            logoImg.src = brandLogos[brandShortName];
             logoDiv.appendChild(logoImg);
           }
         });
