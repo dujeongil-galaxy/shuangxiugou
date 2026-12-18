@@ -11510,6 +11510,41 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     '产业揭秘视频没进视频区，或把 #抖音精选App 这类平台活动标签挂进了题目/副标题');
 }
 
+// ---------- 36n. 冷暴力手册入口：标题栏推荐条，不占站点导航（2026-12-18 站长否掉首版） ----------
+// 首版做法把《冷暴力反杀》当站点导航项塞进 nav .links，与「视频清单 / 同类项目」平级，
+// 同时把 cold-boss.html 自己的章节锚点（三招 / 证据清单 / 计算器）也挂进同一个 nav。
+// 站长看图后判「不合理」。两条硬伤：①导航层级错位——一篇文章不是站点模块；
+// ②nav .links 在 640px 以下 display:none，手机上这个入口等于不存在。
+// 现行判据：nav 只放站点级入口；文章入口进 hero 推荐条；章节跳转走页内目录 .toc。
+{
+  const vd36n = exists('video.html') ? read('video.html') : '';
+  const cb36n = exists('cold-boss.html') ? read('cold-boss.html') : '';
+  const navLinks = (h) => ((h.match(/<div class="links">[\s\S]*?<\/div>/) || [''])[0]);
+  const heroZone = (h) => ((h.match(/<header class="hero">[\s\S]*?<\/header>/) || [''])[0]);
+  check(navLinks(vd36n).length > 0 && !/cold-boss\.html/.test(navLinks(vd36n)),
+    '§36n video.html 顶部 nav 只放站点级入口（不再把《冷暴力反杀》平级塞进导航）',
+    '文章又被写回 nav .links → 导航层级错位，且手机端 nav 隐藏后入口直接消失');
+  const vdHero36n = heroZone(vd36n);
+  check(/class="hero-pick"[^>]*href="cold-boss\.html"|href="cold-boss\.html"[^>]*class="hero-pick"/.test(vdHero36n)
+    && /冷暴力/.test(vdHero36n),
+    '§36n video.html 标题栏（hero）内有《冷暴力反杀》推荐条入口',
+    '入口没落在 hero 里 → 窄屏看不见，或读者在标题栏找不到这篇手册');
+  check(/\.hero-pick\{/.test(vd36n) && /@media\(max-width:640px\)\{\s*\.hero-pick\{/.test(vd36n),
+    '§36n 推荐条样式含窄屏适配（手机上不横向溢出）',
+    '只写桌面样式 → 窄屏下长标题会把推荐条挤破');
+  check(navLinks(cb36n).length > 0 && !/#(moves|evidence|calc|money|order|video)"/.test(navLinks(cb36n)),
+    '§36n cold-boss.html 顶部 nav 不再混排页内章节锚点',
+    '章节锚点又挂回 nav → 顶栏条目跟页面内容一起涨，导航项在各页之间不一致');
+  const toc36n = (cb36n.match(/<div class="toc"[\s\S]*?<\/div>/) || [''])[0];
+  check(/href="#moves"/.test(toc36n) && /href="#evidence"/.test(toc36n) && /href="#calc"/.test(toc36n)
+    && /href="#order"/.test(toc36n) && /\.toc\{/.test(cb36n),
+    '§36n cold-boss.html 页内目录覆盖三招 / 证据清单 / 粗算器 / 行动顺序',
+    '章节跳转没了或目录缺项 → 长文只能一路滚，首版顶栏那三个锚点的功能被删而不是搬家');
+  check(/<section id="order">/.test(cb36n),
+    '§36n cold-boss.html「行动顺序」章节有 id="order"（目录锚点能落地）',
+    '目录指向 #order 但章节没有该 id → 点了不跳转');
+}
+
 
 // ---------- 36v. 留言与参与准则：全站可达 + 只写本站真正能执行的处置（2026-11-17 站长） ----------
 // 站长原意：Google AdSense 后台那条「因乌克兰发生战争…暂停其变现资格」的公告要照着写一条

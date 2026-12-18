@@ -40,6 +40,24 @@
   h1 em{font-style:normal;color:var(--accent)}
   .lead{color:var(--muted);font-size:17px;max-width:700px}
   .hero-stats{display:flex;gap:28px;margin-top:32px;flex-wrap:wrap}
+  /* 标题栏内的重点推荐入口（2026-12-18 站长否掉「塞进 nav」的版本）：
+     nav 只放站点级入口，一篇文章不该和「视频清单 / 同类项目」平级；
+     且 nav .links 在 640px 以下直接隐藏，放上去手机上等于看不见。
+     所以入口挪进 hero：位置仍在标题栏，语义是「站长加更」的单条推荐，窄屏也不丢。 */
+  .hero-pick{
+    display:flex; align-items:center; gap:14px; max-width:700px; margin-top:30px;
+    background:var(--panel2); border:1px solid var(--line); border-left:4px solid var(--accent);
+    border-radius:14px; padding:14px 18px; text-decoration:none; color:var(--text); transition:.2s;
+  }
+  .hero-pick:hover{border-color:var(--accent2); border-left-color:var(--accent2); transform:translateY(-1px)}
+  .hero-pick .k{font-size:12px; font-weight:700; letter-spacing:.5px; color:var(--accent); white-space:nowrap}
+  .hero-pick .t{flex:1; font-size:15px; font-weight:700; line-height:1.5}
+  .hero-pick .a{font-size:13.5px; font-weight:700; color:var(--accent2); white-space:nowrap}
+  @media(max-width:640px){
+    .hero-pick{flex-wrap:wrap; gap:6px; padding:13px 15px}
+    .hero-pick .t{flex:1 0 100%; order:3; font-size:14px}
+    .hero-pick .a{margin-left:auto}
+  }
   .stat b{display:block;font-size:26px;color:var(--accent2)}
   .stat span{font-size:13px;color:var(--muted)}
   section{padding:44px 0;border-top:1px solid var(--line)}
@@ -152,7 +170,6 @@
     <div class="links">
       <a href="./">双休购首页</a>
       <a class="on" href="video.html">视频清单</a>
-      <a href="cold-boss.html">冷暴力反杀</a>
       <a href="#remark">站内备注</a>
       <a href="projects.html">同类项目</a>
     </div>
@@ -164,6 +181,11 @@
     <span class="tag">#视频专区 #双休 #求职避坑 #站长推荐</span>
     <h1>站长推荐 · <em>打工人视频</em></h1>
     <p class="lead">首页右侧那个「视频」按钮，点进来就是这一页：抖音链接 + 一句备注 + 原始 URL。抖音禁止跨域内嵌，本站不做站内播放。</p>
+    <a class="hero-pick" href="cold-boss.html">
+      <span class="k">站长加更 · 文字版</span>
+      <span class="t">公司冷暴力逼离职，3 招合法反杀，把补偿一分不少地拿回来</span>
+      <span class="a">看完整手册 →</span>
+    </a>
   </div>
 </header>
 
