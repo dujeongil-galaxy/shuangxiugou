@@ -165,6 +165,11 @@
       desc: '—— 攒钱买主机被退的亲子与游戏观讨论',
     },
     {
+      href: 'https://dujeongil-galaxy.github.io/windows-install-principle/',
+      text: 'Windows 安装原理',
+      desc: '—— 重装系统时你不知道的那些事：固件、PE、分区表与文件系统一次讲透',
+    },
+    {
       href: 'https://kaiyuanbang.cn/',
       text: '开源榜',
       desc: '中文开发者开源项目发现与选型参考，本站「双休购」已被收录；英文版 reporank.net 切换语言后为同一站点，故只挂一处',
@@ -208,6 +213,7 @@
     'Git 与 GitHub 中文教程': 'fl-cat-tools',
     '家庭教育 · 女儿勇敢自信话题': 'fl-cat-society',
     '家庭教育 · Switch 退货话题讨论': 'fl-cat-society',
+    'Windows 安装原理': 'fl-cat-tools',
     '开源榜': 'fl-cat-tools',
   };
 
