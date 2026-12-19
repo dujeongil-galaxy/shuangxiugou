@@ -9,6 +9,12 @@
 
 ---
 
+### 近期 bug 根因（fix）：`video.html` 顶栏一个多一个少，页内「站内备注」入口缺失、两页导航条目不对等（2026-12-19 · 提交 `169c72a`）
+- **现象**：站长对比两页顶部导航后指出 `cold-boss.html` 的超链接做得可以、`video.html` 却一个多一个少，要求把此前删掉的备注入口加回来，其余入口由助手自行设计、两边链接数量尽量接近。`video.html` 顶栏当时只有 4 项（冷暴力反杀 / 双休购首页 / 视频清单 / 同类项目），而页内 `#remark` 备注区、版本说明、免责说明等正文内容全都没有入口；同页 `cold-boss.html` 顶栏 8 项。
+- **根因**：上一轮为去掉 `#video` 锚点重名，把 `video.html` 的「站内备注」入口整条删掉了（提交 `06cc47ad`），却只做了减法、没有重排：页内可锚定的章节（备注 / 为什么不开新库 / 版本说明 / 免责说明）在正文里真实存在，导航里一个都不指向，访客只能靠滚动找。
+- **修法**：`video.html` —— 顶栏补齐为 8 项（冷暴力反杀 / 双休购首页 / 视频清单 / 站内备注 `#remark` / 为什么不开新库 `#why` / 版本说明 `#ver` / 同类项目 / 免责说明 `#note`），正文补 `id="why"`、`id="ver"`、`id="note"`（`#remark` 原有），并加 `#videos,#remark,#why,#ver,#note{scroll-margin-top:76px}`，避免 sticky 导航盖住锚点标题；`scripts/verify.mjs` §36n 新增三条断言（顶栏必须有「站内备注」锚点、五个目标 id 全部存在、两页 nav 条目数相差不超过 1），同时修掉 §99c 因友链真源增至 28 条而写死 `mapped99 === 27` 的存量红项（改为映射数等于 `LINKS` 条目数且不少于 27）。
+- **验证**：`node scripts/verify.mjs` 通过 3005 项；两页 nav 条目均为 8，`video.html` 含 `href="#remark">站内备注`，`cold-boss.html` 仍为「视频专区」直连 `video.html`、无 `href="#video"`；`#videos/#remark/#why/#ver/#note` 五个锚点目标在源码中均存在。
+
 ### 近期 bug 根因（fix）：友链自动同步重排了钉死顺序、冲掉 JEV 留档注释（2026-12-19 · 提交 `0e8b6a59`）
 - **现象**：根站 `friendlinks.json` 自动分发到双休购后，页脚 27 条链接顺序与站长手写版本完全不同，§36f 的顺序锚点（双休购自身、三条法规、dating、putian、etc、chengdu、crab-pain、formulas、nanjing、baoli-nianjian）全部错位；JEV 撤链留档注释消失；`verify.mjs` 的 §99c / §99e 判红。
 - **根因**：① `renderFooterArrays` 用 `keepLinks.concat(own)` 直接从零组装，完全丢弃原 `LINKS` 顺序；② 替换 `LINKS` 块时只保留了自动生成说明，手写 `//` 注释一并被抹掉；③ 缓存号从手写递增改为内容哈希后，校验仍钉着字面量 `?v=33` 和 `26 条`。
