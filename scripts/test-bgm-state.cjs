@@ -125,8 +125,8 @@ console.log('\n场景 3：关闭状态下跳走再返回');
   ok(p2.audio.length === 1, '重载仍只有 1 个 Audio 实例');
 }
 
-// —— 场景 4：点按钮本身不被手势补播干扰
-console.log('\n场景 4：点 BGM 按钮自身时手势补播让路');
+// —— 场景 4：点按钮本身不被手势补播干扰；被拦下时点击＝重试而不是关闭
+console.log('\n场景 4：点 BGM 按钮自身时手势补播让路，被拦下时点击＝重试播放');
 {
   for (const k of Object.keys(store)) delete store[k];
   const p = makePage({ autoplayAllowed: false, mobile: true });
@@ -134,10 +134,37 @@ console.log('\n场景 4：点 BGM 按钮自身时手势补播让路');
   const btn = p.document.getElementById('sxg-bgm-btn');
   p.fire('doc', 'click', { target: btn });          // 手势命中按钮
   ok(p.audio[0].paused === true, '手势补播跳过按钮自身（否则关了又被拉回来）');
-  btn._ev.click[0]({ stopPropagation() {} });        // 真正的 toggle：默认 on → off
-  ok(p.audio[0].paused === true && store['sxg-bgm'] === 'off', '按钮 toggle 关闭并记 off');
+  // 此刻是「期望开启、却被浏览器拦在暂停态」——这一下点击必须当重试，不能翻转成 off
+  btn._ev.click[0]({ stopPropagation() {} });
+  ok(p.audio[0].paused === false && !store['sxg-bgm'],
+    '被拦下时点击＝重试播放，不写 off（否则用户越点越静音）');
+  btn._ev.click[0]({ stopPropagation() {} });        // 正在播放时才轮到 toggle：on → off
+  ok(p.audio[0].paused === true && store['sxg-bgm'] === 'off', '播放中点击才关闭并记 off');
   btn._ev.click[0]({ stopPropagation() {} });        // 再点：off → on
   ok(p.audio[0].paused === false && store['sxg-bgm'] === 'on', '再点按钮开启并记 on');
+}
+
+// —— 场景 5：桌面端恢复入口（站长第二轮：桌面返回首页被拦后无处可点）
+console.log('\n场景 5：桌面端不常驻，但被浏览器拦下自动播放时露出恢复入口');
+{
+  for (const k of Object.keys(store)) delete store[k];
+  const p = makePage({ autoplayAllowed: false, mobile: false });
+  const btn = p.document.getElementById('sxg-bgm-btn');
+  ok(!!btn, '桌面端也挂了恢复入口（不再 if(!isMobile)return）');
+  ok(p.audio[0].paused === true && btn.style.display === '',
+    '被拦下时桌面入口可见（display 未被置 none）');
+  ok(/浏览器暂未放行/.test(btn.getAttribute('aria-label') || ''),
+    '入口 aria 写清「浏览器暂未放行，点击重试」');
+  p.audio[0].play = function () { this.paused = false; this._fire('play'); return Promise.resolve(); };
+  btn._ev.click[0]({ stopPropagation() {} });
+  ok(p.audio[0].paused === false && btn.style.display === 'none',
+    '播放一放行桌面入口立刻收起，不长期占位');
+}
+{
+  for (const k of Object.keys(store)) delete store[k];
+  const q = makePage({ autoplayAllowed: true, mobile: false });
+  ok(q.document.getElementById('sxg-bgm-btn').style.display === 'none',
+    '正常放行时桌面端不显示悬浮球（不打扰访客）');
 }
 
 console.log(`\n结果：通过 ${pass} 项，失败 ${fail} 项`);

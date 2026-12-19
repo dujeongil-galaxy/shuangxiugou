@@ -11333,8 +11333,14 @@
     var a=window.__sxgBgm;
     var isMobile=/Mobi|Android|iPhone|iPad|iPod|IEMobile|Windows Phone/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
     var btn=null;
+    // 入口可见性：手机端常驻悬浮球（既有设计不动）；桌面端不常驻，只在
+    // 「期望开启却没在响」时临时露出。原因：桌面访客从任何子页返回首页都会走整页加载，
+    // 新文档没有用户激活，浏览器默认策略下带声音的自动播放会被拦（这不是我们的 bug，
+    // 但页面上要是连个可点的地方都没有，用户看到的就是「BGM 又被自动关了」且无法自救）。
+    var needShow=function(){return isMobile||(want==='on'&&a.paused);};
     var paint=function(){
       if(!btn)return;
+      btn.style.display=needShow()?'':'none';
       btn.textContent=(want==='on'&&!a.paused)?'\uD83C\uDFB5':'\uD83D\uDD07';
       btn.setAttribute('aria-label',want!=='on'?'BGM 已关，点击开启'
         :(a.paused?'BGM 已开，浏览器暂未放行，点击重试':'BGM 已开，点击关闭'));
@@ -11358,6 +11364,9 @@
       window.addEventListener(evs[i],gesture,{capture:true,passive:true});
     }
     var toggle=function(){
+      // 期望开、却因浏览器策略没在响：这一下点击是「重试播放」，绝不能翻转成关闭。
+      // 否则访客听到静音想点回来，反而把开关按成 off（aria 文案写的就是「点击重试」）。
+      if(want==='on'&&a.paused){resume();return;}
       want=(want==='on')?'off':'on';
       setWant(want);
       if(want==='on'){resume();}
@@ -11369,7 +11378,8 @@
       paint();
     };
     var mount=function(){
-      if(!isMobile)return;
+      // 桌面端也挂（不再直接 return）：常驻与否交给 paint() 按 needShow() 决定，
+      // 这样「被浏览器拦下自动播放」时桌面端也有一个可点回来的入口。
       if(document.getElementById('sxg-bgm-btn')){btn=document.getElementById('sxg-bgm-btn');paint();return;}
       btn=document.createElement('button');
       btn.id='sxg-bgm-btn';
@@ -11380,6 +11390,7 @@
       st.width='48px';st.height='48px';st.borderRadius='50%';st.border='1px solid #99d6cc';
       st.background='#ffffff';st.fontSize='20px';st.lineHeight='1';
       st.zIndex='2147483000';st.padding='0';st.touchAction='manipulation';
+      if(!isMobile)st.display='none';
       btn.addEventListener('click',function(e){e.stopPropagation();toggle();},true);
       document.body.appendChild(btn);
       paint();

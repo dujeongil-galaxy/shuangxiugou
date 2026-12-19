@@ -17697,9 +17697,64 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
   check(vid101.length > 0 && !/kinrou-bgm|__sxgBgm|sxg-bgm-btn/.test(vid101),
     '§101f video.html 不碰首页 BGM（无暂停/关闭调用，返回首页状态由首页自己恢复）',
     '子页去 pause 首页音频 → 返回后静音且无法解释是哪一页关的');
+  // §101g：全站其余页面一律不得接触首页 BGM。首页 BGM 是 index.html 自己的
+  // window.__sxgBgm + localStorage['sxg-bgm']，其他文档拿不到那个实例；能把它弄停的
+  // 只有两种写法——写状态键、或自己也建一个同名音频抢着播/暂停。历史上面板类页面
+  // 就曾各自带音乐，一旦回归就会和首页互相 pause，故按白名单（只允许 index.html）静态卡死。
+  const htmlAll101 = (() => {
+    const out = [];
+    const skip = new Set(['node_modules', '.git', '.github', 'assets']);
+    const walk = (dir) => {
+      for (const e of readdirSync(join(ROOT, dir || '.'), { withFileTypes: true })) {
+        const rel = dir ? `${dir}/${e.name}` : e.name;
+        if (e.isDirectory()) { if (!skip.has(e.name)) walk(rel); }
+        else if (e.name.endsWith('.html')) out.push(rel);
+      }
+    };
+    walk('');
+    return out;
+  })();
+  const NEEDLES101 = ['kinrou-bgm', '__sxgBgm', 'sxg-bgm-btn', "setItem('sxg-bgm'", 'new Audio(', '<audio', '.pause('];
+  const dirty101 = htmlAll101.filter((p) => p !== 'index.html').filter((p) => {
+    const t = readFileSync(join(ROOT, p), 'utf8');
+    return NEEDLES101.some((n) => t.includes(n));
+  });
+  check(htmlAll101.length > 200 && dirty101.length === 0,
+    `§101g 全站 ${htmlAll101.length} 个页面中，除 index.html 外无一触碰首页 BGM（无同名音频实例 / 无 pause / 不写状态键）`,
+    `以下页面动了 BGM，返回首页时可能互相 pause：${dirty101.slice(0, 6).join('、')}${dirty101.length > 6 ? ` 等 ${dirty101.length} 个` : ''}`);
+  check(vid101.indexOf('sxg-bgm') === -1 && vid101.indexOf('.pause(') === -1,
+    '§101g2 video.html 单点复核：既无 sxg-bgm 状态键也无 pause 调用',
+    '子页里出现 pause/sxg-bgm → 用户返回首页必然静音，且无从判断是哪一页关的');
+
+  // §101h：静音必须有可点的恢复入口。桌面端返回首页走整页加载，新文档没有用户激活，
+  // 浏览器默认策略会拦掉带声音的自动播放——这拦不掉，但页面上必须留一个能点回来的地方，
+  // 否则用户看到的就是「BGM 又被自动关了」且毫无办法。手机端维持常驻悬浮球不动。
+  check(!/if\(!isMobile\)return;/.test(idx101)
+    && /var needShow=function\(\)\{return isMobile\|\|\(want==='on'&&a\.paused\);\}/.test(idx101)
+    && /btn\.style\.display=needShow\(\)/.test(idx101),
+    '§101h 桌面端也在被浏览器拦下自动播放时露出 BGM 恢复入口（手机端仍常驻）',
+    '桌面端 if(!isMobile)return → 静音时页面上没有任何入口，用户只能刷新或忍着');
+  check(/if\(!isMobile\)st\.display='none'/.test(idx101),
+    '§101h2 桌面端入口默认隐藏（仅异常静音时出现），放行播放后自动收起',
+    '桌面端常驻悬浮球 → 正常访客平白多一个按钮，且与左下角横幅抢位置');
+
+  // §101i：被拦下时点这个按钮必须是「重试播放」，不能翻转成关闭。
+  // 原 toggle 无条件翻转：用户听到静音、按提示去点，结果把期望状态写成 off，越点越没声。
+  check(/var toggle=function\(\)\{\s*\/\/[\s\S]{0,400}?if\(want==='on'&&a\.paused\)\{resume\(\);return;\}/.test(idx101),
+    '§101i 被拦下时点按钮＝重试播放，不翻转成关闭（杜绝「越点越静音」）',
+    'toggle 无条件翻转 → 用户看到静音去点，反而把 sxg-bgm 写成 off，之后再也不播');
+
   const bad101 = idx101.replace("addEventListener('pageshow'", "addEventListener('pageshow-disabled'");
   check(bad101 !== idx101 && !/addEventListener\('pageshow',function\(\)\{resume\(\)/.test(bad101),
     '§101 故障注入：把 pageshow 恢复监听改坏后 §101d 应判红',
+    '注入后仍全绿 → 断言失效，等于没校验');
+  const badToggle101 = idx101.replace("if(want==='on'&&a.paused){resume();return;}", '');
+  check(badToggle101 !== idx101 && !/if\(want==='on'&&a\.paused\)\{resume\(\);return;\}/.test(badToggle101),
+    '§101 故障注入：删掉「点击＝重试」分支后 §101i 应判红',
+    '注入后仍全绿 → 断言失效，等于没校验');
+  const badShow101 = idx101.replace('return isMobile||(want===\'on\'&&a.paused);', 'return isMobile;');
+  check(badShow101 !== idx101 && !/return isMobile\|\|\(want==='on'&&a\.paused\);/.test(badShow101),
+    '§101 故障注入：把 needShow 退回「仅手机显示」后 §101h 应判红',
     '注入后仍全绿 → 断言失效，等于没校验');
 }
 
