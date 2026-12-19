@@ -11307,62 +11307,70 @@
 <!-- SRC-BTN:START -->
 <a class="src-btn" href="https://github.com/dujeongil-galaxy/shuangxiugou" target="_blank" rel="noopener" data-src-btn="1" style="display:block;width:max-content;margin:18px auto;padding:7px 15px;border:1px solid #059669;border-radius:999px;background:#ecfdf5;color:#047857;font-size:12px;font-weight:600;text-decoration:none">查看源码 ↗</a>
 <!-- SRC-BTN:END -->
+<!-- BGM 播放器（2026-12-19 修复「从 video.html 返回首页后 BGM 被自动关闭」）：
+     旧实现把同一首 mp3 建了两份 Audio（上一段匿名实例 + 本段 __sxgBgm），两份都自动播放、
+     手势兜底互相打架：点 BGM 按钮时捕获阶段的 kick 先把匿名实例拉起来，紧接着 toggle 又把
+     除 __sxgBgm 外全部 audio/video 暂停，按钮一按就成静音。更关键的是全页只有 pagehide 里的
+     pause，既没有状态记忆也没有恢复——跳去 video.html 再回首页（bfcache 恢复时音频已被暂停且
+     无 pageshow 恢复；新文档加载又受浏览器自动播放策略限制）就永久静音，按钮停在 🔇。
+     现收敛为唯一实例 window.__sxgBgm（perf-diag.js 的「音乐」探针仍读它）：
+     · 期望状态存 localStorage['sxg-bgm'] = 'on' | 'off'，只有用户点按钮才写，页面切换不写；
+     · 加载 / pageshow（含 bfcache 恢复）/ 重新可见时按期望状态恢复播放，
+       自动播放被浏览器拒绝时退化为「首个用户手势补播」；
+     · pagehide 只暂停、不改状态（离开页面 ≠ 用户主动关掉），此前关闭的返回后仍保持关闭。 -->
 <script>
 (function(){
   try{
-    var a=new Audio('assets/kinrou-bgm.mp3');
-    a.loop=true;a.volume=0.6;a.preload='auto';
-    var started=false;
-    var kick=function(){
-      if(started)return; started=true;
-      a.play().catch(function(){});
-    };
-    a.play().then(function(){started=true}).catch(function(){
-      var evs=['pointerdown','mousedown','touchstart','keydown','click'];
-      for(var i=0;i<evs.length;i++){
-        document.addEventListener(evs[i],kick,{capture:true,passive:true});
-        window.addEventListener(evs[i],kick,{capture:true,passive:true});
-      }
-    });
-  }catch(e){}
-})();
-</script>
-<script>
-(function(){
-  try{
-    if(window.__sxgBgm&&!window.__sxgBgm.src)return;
-    var isMobile=/Mobi|Android|iPhone|iPad|iPod|IEMobile|Windows Phone/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-    if(!window.__sxgBgm){
-      var a=new Audio('assets/kinrou-bgm.mp3');
-      a.loop=true;a.volume=0.6;a.preload='auto';
-      window.__sxgBgm=a;
+    var KEY='sxg-bgm';
+    var getWant=function(){try{return localStorage.getItem(KEY)==='off'?'off':'on'}catch(e){return 'on'}};
+    var setWant=function(v){try{localStorage.setItem(KEY,v)}catch(e){}};
+    var want=getWant(); // 缺省 on：保持首访自动播放的既有行为
+    if(!window.__sxgBgm||!window.__sxgBgm.src){
+      var a0=new Audio('assets/kinrou-bgm.mp3');
+      a0.loop=true;a0.volume=0.6;a0.preload='auto';
+      window.__sxgBgm=a0;
     }
     var a=window.__sxgBgm;
-    var started=false;
+    var isMobile=/Mobi|Android|iPhone|iPad|iPod|IEMobile|Windows Phone/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
     var btn=null;
-    var paint=function(){if(btn)btn.textContent=a.paused?'\uD83D\uDD07':'\uD83C\uDFB5';};
-    var toggle=function(){
-      if(a.paused){a.play().then(function(){started=true;paint()}).catch(function(){})}
-      else{
-        a.pause();
-        var els=document.querySelectorAll('audio,video');
-        for(var i=0;i<els.length;i++){try{if(els[i]!==a)els[i].pause()}catch(e){}}
-        paint();
-      }
+    var paint=function(){
+      if(!btn)return;
+      btn.textContent=(want==='on'&&!a.paused)?'\uD83C\uDFB5':'\uD83D\uDD07';
+      btn.setAttribute('aria-label',want!=='on'?'BGM 已关，点击开启'
+        :(a.paused?'BGM 已开，浏览器暂未放行，点击重试':'BGM 已开，点击关闭'));
     };
-    var kick=function(e){
-      if(e&&e.target&&e.target.id==='sxg-bgm-btn')return;
-      if(!started){a.play().then(function(){started=true;paint()}).catch(function(){})}
+    var resume=function(){
+      if(want!=='on'||!a.paused){paint();return;}
+      var p=a.play();
+      if(p&&p.then)p.then(function(){paint()}).catch(function(){});
+      paint();
     };
-    var evs=['pointerdown','mousedown','touchstart','keydown'];
+    // 手势兜底只处理「期望开启且确实没在响」；点 BGM 按钮本身交给按钮的 toggle
+    var gesture=function(e){
+      var t=e&&e.target;
+      if(t&&t.closest&&t.closest('#sxg-bgm-btn'))return;
+      if(want!=='on'||!a.paused)return;
+      resume();
+    };
+    var evs=['pointerdown','mousedown','touchstart','keydown','click','wheel'];
     for(var i=0;i<evs.length;i++){
-      document.addEventListener(evs[i],kick,{capture:true,passive:true});
-      window.addEventListener(evs[i],kick,{capture:true,passive:true});
+      document.addEventListener(evs[i],gesture,{capture:true,passive:true});
+      window.addEventListener(evs[i],gesture,{capture:true,passive:true});
     }
-    document.addEventListener('visibilitychange',function(){if(started)kick()},{capture:true});
+    var toggle=function(){
+      want=(want==='on')?'off':'on';
+      setWant(want);
+      if(want==='on'){resume();}
+      else{
+        try{a.pause()}catch(e){}
+        var els=document.querySelectorAll('audio,video');
+        for(var j=0;j<els.length;j++){try{if(els[j]!==a)els[j].pause()}catch(e){}}
+      }
+      paint();
+    };
     var mount=function(){
       if(!isMobile)return;
-      if(document.getElementById('sxg-bgm-btn'))return;
+      if(document.getElementById('sxg-bgm-btn')){btn=document.getElementById('sxg-bgm-btn');paint();return;}
       btn=document.createElement('button');
       btn.id='sxg-bgm-btn';
       btn.setAttribute('aria-label','BGM');
@@ -11374,12 +11382,17 @@
       st.zIndex='2147483000';st.padding='0';st.touchAction='manipulation';
       btn.addEventListener('click',function(e){e.stopPropagation();toggle();},true);
       document.body.appendChild(btn);
+      paint();
     };
-    window.addEventListener('pagehide',function(){try{a.pause()}catch(e){}});
-    if(document.body){mount()}
-    else{document.addEventListener('DOMContentLoaded',mount);window.addEventListener('load',mount)}
+    // 离开页面只暂停、不记状态；返回时（含 bfcache 恢复与标签页重新可见）按期望状态恢复
+    window.addEventListener('pagehide',function(){try{a.pause()}catch(e){}paint();});
+    window.addEventListener('pageshow',function(){resume();paint();});
+    document.addEventListener('visibilitychange',function(){
+      if(document.visibilityState!=='hidden'){resume();paint();}
+    },{capture:true});
+    if(document.body){mount()}else{document.addEventListener('DOMContentLoaded',mount);window.addEventListener('load',mount)}
     a.addEventListener('play',paint);a.addEventListener('pause',paint);
-    a.play().then(function(){started=true;paint()}).catch(function(){});
+    resume();paint();
   }catch(e){}
 })();
 </script>

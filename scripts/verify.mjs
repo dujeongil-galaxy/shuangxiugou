@@ -17665,6 +17665,44 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
     '只说「确定删除吗」→ 用户以为还能从云端撤回，事后无法解释');
 }
 
+// ---------- §101 首页 BGM 跨页状态保持（2026-12-19 站长反馈）----------
+// 现象：从 video.html 返回首页后首页 BGM 被自动关闭，按钮停在 🔇。
+// 根因：同一首 mp3 建了两份 Audio（匿名实例 + __sxgBgm），两份都自动播放、手势兜底互相打架；
+//      全页只有 pagehide 里的 pause，既没有状态记忆也没有恢复——bfcache 返回时音频已被暂停
+//      且无 pageshow 恢复，新文档加载又受自动播放策略限制，于是永久静音。
+// 定规：唯一实例 + localStorage['sxg-bgm'] 存期望状态（只有点按钮才写）+ pageshow/可见性恢复，
+//      pagehide 只暂停不改状态（离开页面 ≠ 用户主动关掉）。
+{
+  const idx101 = exists('index.html') ? read('index.html') : '';
+  const vid101 = exists('video.html') ? read('video.html') : '';
+  const inst101 = (idx101.match(/new Audio\(/g) || []).length;
+  check(inst101 === 1 && /window\.__sxgBgm\s*=\s*a0/.test(idx101),
+    '§101a 首页 BGM 只有一个 Audio 实例并挂到 window.__sxgBgm（perf-diag 探针仍可读）',
+    `当前 new Audio( 出现 ${inst101} 次 → 两份实例同时自动播放，手势兜底互相打架，按钮一按就静音`);
+  check(/var KEY='sxg-bgm'/.test(idx101) && /localStorage\.getItem\(KEY\)/.test(idx101)
+    && /localStorage\.setItem\(KEY,\s*v\)/.test(idx101),
+    '§101b 期望状态存 localStorage 单一键 sxg-bgm，页面切换不写、只有 toggle 写',
+    '状态不落盘 → 返回首页只能靠浏览器自动播放撞运气，开着的 BGM 会永久静音');
+  const ph101 = (idx101.match(/addEventListener\('pagehide'[^\n]*/g) || []);
+  check(ph101.length >= 1 && ph101.every((l) => !/setWant/.test(l)),
+    '§101c pagehide 只暂停不改期望状态（离开页面不等于用户主动关闭）',
+    'pagehide 里写 off → 每次跳走都被记成用户关闭，返回后永远不播');
+  check(/addEventListener\('pageshow',function\(\)\{resume\(\)/.test(idx101)
+    && /visibilityState!=='hidden'/.test(idx101),
+    '§101d pageshow（含 bfcache 恢复）与标签页重新可见时按期望状态恢复播放',
+    '只靠 DOM 加载时的 play() → 返回首页走 bfcache 不重跑脚本，音频停在暂停态');
+  check(/closest\('#sxg-bgm-btn'\)/.test(idx101) && /want!=='on'\|\|!a\.paused/.test(idx101),
+    '§101e 手势补播跳过 BGM 按钮本身，且只在「期望开启且确实没在响」时补播',
+    '手势兜底不看按钮 → 用户刚点关闭又被补播拉回来；不看期望状态 → 关闭的用户永远被强行放歌');
+  check(vid101.length > 0 && !/kinrou-bgm|__sxgBgm|sxg-bgm-btn/.test(vid101),
+    '§101f video.html 不碰首页 BGM（无暂停/关闭调用，返回首页状态由首页自己恢复）',
+    '子页去 pause 首页音频 → 返回后静音且无法解释是哪一页关的');
+  const bad101 = idx101.replace("addEventListener('pageshow'", "addEventListener('pageshow-disabled'");
+  check(bad101 !== idx101 && !/addEventListener\('pageshow',function\(\)\{resume\(\)/.test(bad101),
+    '§101 故障注入：把 pageshow 恢复监听改坏后 §101d 应判红',
+    '注入后仍全绿 → 断言失效，等于没校验');
+}
+
 // ---------- 汇总 ----------
 console.log('\n' + '='.repeat(60));
 if (QUIET === false) {
