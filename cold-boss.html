@@ -36,15 +36,8 @@
     nav .wrap{height:auto;flex-wrap:wrap;justify-content:flex-start;gap:8px 16px;padding:10px 20px}
     nav .links{flex-wrap:wrap;gap:6px 14px;font-size:13px}
   }
-  /* 页内目录（2026-12-18 站长否掉「章节锚点塞进 nav」的版本）：
-     顶栏只留站点级入口，章节跳转单独一条目录，条目多也不挤顶栏；窄屏同样可用。 */
-  .toc{display:flex;flex-wrap:wrap;gap:8px 10px;margin-top:30px}
-  .toc a{
-    font-size:13px;color:var(--muted);text-decoration:none;background:var(--panel2);
-    border:1px solid var(--line);border-radius:999px;padding:6px 14px;transition:.2s;
-  }
-  .toc a:hover{color:var(--accent2);border-color:var(--accent2)}
-  .toc a b{color:var(--text);font-weight:700}
+  /* 2026-12-19：章节导航回到顶栏（原版本机 cold-boss-counterattack/index.html 的做法：
+     章节锚点就在 nav .links 里，普通超链接，不另做页内胶囊目录）。 */
   /* Hero */
   header.hero{padding:64px 0 40px}
   .tag{display:inline-block;font-size:13px;color:var(--accent);border:1px solid var(--accent);
@@ -175,8 +168,13 @@
     <div class="brand">双休购 · 冷暴力反杀</div>
     <div class="links">
       <a href="./">双休购首页</a>
-      <a href="video.html">视频清单</a>
-      <a href="projects.html">同类项目</a>
+      <a href="video.html">视频专区</a>
+      <a href="#story">逼退经过</a>
+      <a href="#moves">三招反杀</a>
+      <a href="#evidence">证据清单</a>
+      <a href="#money">钱怎么算</a>
+      <a href="#calc">补偿粗算器</a>
+      <a href="#order">行动顺序</a>
     </div>
   </div>
 </nav>
@@ -190,15 +188,6 @@
       <div class="stat"><b>3步</b><span>固定证据链的合法动作</span></div>
       <div class="stat"><b>N / N+1 / 2N</b><span>三种补偿与赔偿金口径</span></div>
       <div class="stat"><b>0 次失态</b><span>不吵架、不旷工、不裸辞</span></div>
-    </div>
-    <div class="toc" role="navigation" aria-label="本页目录">
-      <a href="#story"><b>逼退经过</b></a>
-      <a href="#moves"><b>三招反杀</b></a>
-      <a href="#evidence"><b>证据清单</b></a>
-      <a href="#money"><b>钱怎么算</b></a>
-      <a href="#calc"><b>补偿粗算器</b></a>
-      <a href="#order"><b>行动顺序</b></a>
-      <a href="#video"><b>视频专区</b></a>
     </div>
   </div>
 </header>
@@ -393,7 +382,7 @@
     <p style="margin-top:8px">
       <span class="pill">#双休购</span><span class="pill">#职场冷暴力</span><span class="pill">#劳动仲裁</span><span class="pill">#被迫离职</span>
     </p>
-    <p style="margin-top:12px"><a href="./" style="color:var(--accent2);text-decoration:none">返回双休购首页</a> · <a href="video.html" style="color:var(--accent2);text-decoration:none">站长推荐视频清单</a></p>
+    <p style="margin-top:12px"><a href="./" style="color:var(--accent2);text-decoration:none">返回双休购首页</a> · <a href="video.html" style="color:var(--accent2);text-decoration:none">站长推荐视频清单</a> · <a href="projects.html" style="color:var(--accent2);text-decoration:none">同类项目</a></p>
   </div>
 </footer>
 

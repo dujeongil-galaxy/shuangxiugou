@@ -11550,14 +11550,23 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
   check(!/class="hero-pick"/.test(heroZone(vd36n)),
     '§36n video.html hero 内不再重复放推荐条（避免双入口）',
     'hero 又塞了推荐条 → 同一篇文章两个入口，层级混乱');
-  check(linkBlock(cb36n).length > 0 && !/#(moves|evidence|calc|money|order|video)"/.test(linkBlock(cb36n)),
-    '§36n cold-boss.html 顶部 nav 不再混排页内章节锚点',
-    '章节锚点又挂回 nav → 顶栏条目跟页面内容一起涨，导航项在各页之间不一致');
-  const toc36n = (cb36n.match(/<div class="toc"[\s\S]*?<\/div>/) || [''])[0];
-  check(/href="#moves"/.test(toc36n) && /href="#evidence"/.test(toc36n) && /href="#calc"/.test(toc36n)
-    && /href="#order"/.test(toc36n) && /\.toc\{/.test(cb36n),
-    '§36n cold-boss.html 页内目录覆盖三招 / 证据清单 / 粗算器 / 行动顺序',
-    '章节跳转没了或目录缺项 → 长文只能一路滚，首版顶栏那三个锚点的功能被删而不是搬家');
+  /* 2026-12-19 站长再次追问「导航栏呢」：核对本机原版 D:\web\cold-boss-counterattack\index.html，
+     章节锚点（story/moves/evidence/money/calc/video）本来就在 nav .links 里，页面没有页内目录。
+     c66d65e4 把章节从顶栏挪进自建 .toc 胶囊目录属于自作主张，现钉回原版形态：
+     ① 顶栏必须含全部章节锚点；② 不许再自建胶囊目录。 */
+  const cbNavLinks36n = linkBlock(navZone(cb36n));
+  /* 视频专区单列一项、直连 video.html：站长要 nav 里只有一个「视频专区」，不能和 #video 锚点重名 */
+  const navSecs36n = ['story', 'moves', 'evidence', 'money', 'calc', 'order'];
+  check(navSecs36n.every((k) => new RegExp('href="#' + k + '"').test(cbNavLinks36n)),
+    '§36n cold-boss.html 顶栏 nav 含全部章节锚点（原版本机做法：章节导航就在标题栏）',
+    '章节锚点又不在 nav 里 → 原版顶栏导航被换掉，用户点不到各章节');
+  check(/<a href="video\.html">视频专区<\/a>/.test(cbNavLinks36n)
+    && !/href="#video"/.test(cbNavLinks36n),
+    '§36n cold-boss.html 顶栏「视频专区」直连 video.html，且不与页内锚点重名',
+    '视频专区入口缺失或与 #video 锚点重名 → 导航里冒出两个同名视频入口');
+  check(!/class="toc"/.test(cb36n) && !/\.toc\{/.test(cb36n),
+    '§36n cold-boss.html 不再自建页内胶囊目录（章节已在顶栏，胶囊/边框是站长否掉的样式）',
+    '页内胶囊目录又冒出来 → 同一批锚点两处重复，且胶囊描边正是站长明确不要的样式');
   check(/<section id="order">/.test(cb36n),
     '§36n cold-boss.html「行动顺序」章节有 id="order"（目录锚点能落地）',
     '目录指向 #order 但章节没有该 id → 点了不跳转');
