@@ -9,6 +9,12 @@
 
 ---
 
+### 近期 bug 根因（fix）：从 `video.html` 返回首页后首页 BGM 被自动关闭（2026-12-19 · 提交 `f429b1f`）
+- **现象**：站长打开首页音乐（`assets/kinrou-bgm.mp3`）后点进 `video.html`，再从该页返回 `https://dujeongil-galaxy.github.io/shuangxiugou/` 首页，BGM 不再响，按钮停在 🔇——用户此前明确开启的状态被悄悄关掉了；再点一次才恢复。
+- **根因**：三层叠加。① 首页 `index.html` 尾部有两段互不相识的脚本，同一首 mp3 建了两个 `Audio` 实例（前一段匿名实例、后一段挂 `window.__sxgBgm`），两份都调 `play()`、各自挂手势兜底，谁在响取决于谁先成功，按钮管不到另一个；② 全页只有 `pagehide` 里的 `a.pause()`，没有任何"用户是否开着 BGM"的状态记忆；③ 没有 `pageshow` 恢复——从站内页返回时浏览器走 bfcache、脚本不重跑，音频停在 `pause()` 后的暂停态；若走整页重载，自动播放策略又会拒绝无声 `play()`。于是"开着 → 跳走 → 返回"必然变成静音，而页面没有任何一处记录过用户其实想开着。
+- **修法**：`index.html` 的 BGM 段收敛为**唯一实例** `window.__sxgBgm`（`perf-diag.js` 的音乐探针仍读它）；期望状态存 `localStorage['sxg-bgm'] = 'on' | 'off'`，**只有点按钮 toggle 才写**；加载 / `pageshow`（含 bfcache 恢复）/ `visibilitychange` 转可见时按期望状态 `resume()`，被浏览器拒绝就退化为「首个用户手势补播」；`pagehide` 只暂停、**不写状态**（离开页面 ≠ 用户主动关掉）；手势补播跳过 `#sxg-bgm-btn` 本身，避免"刚关又被拉回来"；暂停时的 `audio,video` 联动保留。`scripts/verify.mjs` 新增 §101a–§101f 六条断言 + 故障注入，`scripts/test-bgm-state.cjs`（本机专用）用桩环境模拟两页往返，锁住"开着往返仍开、关着往返仍关"。
+- **验证**：`node scripts/verify.mjs` 通过 3015 项全绿（§101a 单一实例 / §101b 状态单点 / §101c pagehide 不改状态 / §101d pageshow 恢复 / §101e 手势让路按钮 / §101f `video.html` 不碰首页 BGM）；`node scripts/test-bgm-state.cjs` 20 项通过 0 失败（首访自动播放被拒→手势补播、开启态往返仍播放、关闭态往返与整页重载仍关闭、点按钮不被手势干扰）；首页内联脚本 `node --check` 语法通过。
+
 ### 近期 bug 根因（fix）：`video.html` 顶栏一个多一个少，页内「站内备注」入口缺失、两页导航条目不对等（2026-12-19 · 提交 `169c72a`）
 - **现象**：站长对比两页顶部导航后指出 `cold-boss.html` 的超链接做得可以、`video.html` 却一个多一个少，要求把此前删掉的备注入口加回来，其余入口由助手自行设计、两边链接数量尽量接近。`video.html` 顶栏当时只有 4 项（冷暴力反杀 / 双休购首页 / 视频清单 / 同类项目），而页内 `#remark` 备注区、版本说明、免责说明等正文内容全都没有入口；同页 `cold-boss.html` 顶栏 8 项。
 - **根因**：上一轮为去掉 `#video` 锚点重名，把 `video.html` 的「站内备注」入口整条删掉了（提交 `06cc47ad`），却只做了减法、没有重排：页内可锚定的章节（备注 / 为什么不开新库 / 版本说明 / 免责说明）在正文里真实存在，导航里一个都不指向，访客只能靠滚动找。
