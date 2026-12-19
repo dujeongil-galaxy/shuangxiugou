@@ -175,6 +175,11 @@
       desc: '—— 初二学生遭 15 人围堵霸凌后持刀反击，羁押 336 天、无罪宣判',
     },
     {
+      href: 'https://dujeongil-galaxy.github.io/docile-kid-loses-out/',
+      text: '家庭教育 · 懂事孩子吃亏话题',
+      desc: '—— 越懂事的孩子越容易吃亏，家长该重视的信号与底气练习',
+    },
+    {
       href: 'https://kaiyuanbang.cn/',
       text: '开源榜',
       desc: '中文开发者开源项目发现与选型参考，本站「双休购」已被收录；英文版 reporank.net 切换语言后为同一站点，故只挂一处',
@@ -220,6 +225,7 @@
     '家庭教育 · Switch 退货话题讨论': 'fl-cat-society',
     'Windows 安装原理': 'fl-cat-tools',
     '吉首校园正当防卫案': 'fl-cat-society',
+    '家庭教育 · 懂事孩子吃亏话题': 'fl-cat-society',
     '开源榜': 'fl-cat-tools',
   };
 
