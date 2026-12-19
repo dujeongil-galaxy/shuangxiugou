@@ -11326,13 +11326,13 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
 
   // ④ 脚本在 index.html 的 ?v 随内容变更 bump，否则浏览器缓存旧脚本（新友链看不到）
   check(/black-card-adslot\.js\?v=29/.test(idx36f)
-    && /friend-links-footer\.js\?v=33/.test(idx36f)
+    && /friend-links-footer\.js\?v=[0-9a-f]{8}/.test(idx36f)
     && /bottom-button\.js\?v=7/.test(idx36f),
-    '§36f friend-links-footer.js ?v 已 bump 到 33（友链补两条）、bottom-button.js 到 7（精准滚动）',
-    '?v 没 bump → 浏览器缓存旧脚本，精准定位与新友链版式不生效');
-  // 故障注入：缓存号退回 31 → 分类卡片版被浏览器缓存挡住，bump 断言必须判红。
-  check(!/friend-links-footer\.js\?v=33/.test(idx36f.replace('friend-links-footer.js?v=33', 'friend-links-footer.js?v=32')),
-    '§36f 故障注入：缓存号退回 31 后 bump 断言判红');
+    '§36f friend-links-footer.js ?v 为脚本内容哈希前 8 位（由同步机制按内容写死，不再手写递增）、bottom-button.js 到 7（精准滚动）',
+    '?v 不是内容哈希 → 脚本已变但缓存号没变，浏览器缓存旧友链版式');
+  // 故障注入：缓存号退回手写 33 → 哈希断言必须判红。
+  check(!/friend-links-footer\.js\?v=[0-9a-f]{8}/.test(idx36f.replace(/friend-links-footer\.js\?v=[0-9a-f]{8}/, 'friend-links-footer.js?v=33')),
+    '§36f 故障注入：缓存号退回手写 33 后哈希断言判红');
 }
 
 // ---------- 36f-2. 证据外链死链回潮（2026-12-05 全账号审计） ----------
@@ -17521,8 +17521,8 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
       {
         const catBlock99 = flf99.slice(flf99.indexOf('var LINK_CAT = {'), flf99.indexOf('};', flf99.indexOf('var LINK_CAT = {')));
         const mapped99 = (catBlock99.match(/:\s*'fl-cat-[a-z]+'/g) || []).length;
-        check(mapped99 === 26,
-          '§99c 26 条友链全部分类映射（教程6 / 安全8 / 社会5 / 数据7）：git-github-tutorial、daughter-brave-over-docile 已补',
+        check(mapped99 === 27,
+          '§99c 27 条友链全部分类映射（教程6 / 安全9 / 社会7 / 数据5）：git-github-tutorial、daughter-brave-over-docile、parenting-switch-refund-debate 已补',
           `实际映射 ${mapped99} 条 → 漏分类的条目会整条消失`);
       }
       check(!/https:\/\/dujeongil-galaxy\.github\.io\/shuangxiugou\//.test(flf99)
@@ -17530,9 +17530,9 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
           && /setAttribute\('data-src-btn', '1'\)/.test(flf99),
         '§99d 本站不推本站：Pages 自己不进友链网格，源码入口单独作按钮',
         '自链回到网格 → 违反「A 站不推 A 站」；源码入口丢了 → 找不到源码');
-      check(/friend-links-footer\.js\?v=33/.test(idx99),
-        '§99e 首页已 bump 到 ?v=33，分类卡片脚本能绕过浏览器缓存',
-        '缓存号没动 → 线上仍是旧纯文本版');
+      check(/friend-links-footer\.js\?v=[0-9a-f]{8}/.test(idx99),
+        '§99e 首页友链脚本缓存号为内容哈希前 8 位，分类卡片脚本能绕过浏览器缓存',
+        '缓存号不是内容哈希 → 线上仍是旧纯文本版');
 
       const bad99 = flf99.replace("className = 'fl-card';", "className = 'fl-card-old';");
       check(bad99 !== flf99 && !/className = 'fl-card';/.test(bad99),
