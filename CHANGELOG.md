@@ -1,4 +1,9 @@
-### fix(video)+feat(video)：视频清单改每页 5 条并每次重排，两页窄屏导航不再整体隐藏，校验断言按实现形态重写（2026-12-19 · 提交 `1fbb4cc6`）
+### fix(friendlinks)：友链页脚按原顺序渲染并保留 JEV 留档注释，校验改判缓存哈希与 27 条（2026-12-19 · 提交 `0e8b6a59`）
+
+- `scripts/gen-friendlinks.mjs`：新增 `orderByExisting`，页脚 `LINKS` 按原脚本顺序落位（visa 条目由 href/text 兜底仍守原位），新站插在最后一条本站项目之后、站长手写外链之前；`parseFooterSource` 额外返回 `order` 与 `comments`，JEV 撤链留档注释随生成保留。
+- 首页 `friend-links-footer.js?v=` 改为脚本内容 sha1 前 8 位（`95beb652`）；`scripts/verify.mjs` §36f / §99e 由 `?v=33` 改判 `[0-9a-f]{8}` 内容哈希并重写故障注入，§99c 期望映射数 26 → 27。
+
+### fix(video)+feat(video)：视频清单改每页 5 条并每次重排，两页窄屏导航不再整体隐藏，校验断言按实现形态重写（2026-12-19 · 提交 `366e3470`）
 
 - 现象：站长质疑 `/video.html` 的「版本说明：本页 2026-12-19 新版上线」，要求先核对本机时间与首次推送到线上的日期；要求清单一页 5 条、超出翻页、顺序随机且以后也随机，并写入 `README.md`；同时指出 `cold-boss.html` 与 `video.html` 线上顶部「导航栏没了」，质问为什么推送后全改了。
 - 根因：版本说明的日期按「改动当天」而非页面真实首次上线日填写；清单一次性铺开全部条目，无分页、无随机；两页共用 `@media(max-width:640px){nav .links{display:none}}`，窄屏把站内页间链接整条隐藏，线上与本地源码逐字一致、结构未被推送改写，丢的是手机端可见性；校验侧多处断言把实现写法钉成固定字面（§68b/§68i/§68j/§69d/§69e 与 §36m 的「第一条」），实现重构后长期判红；`scripts/test-ai-cf-stream.cjs` 抽取 `askCF` 时漏注入 `sxgSafeGuard` / `window` 等运行时依赖，直接 ReferenceError；记账中 `44f494e` 属 rebase 前旧对象，已不在 main 历史，反查判红。

@@ -9,7 +9,13 @@
 
 ---
 
-### 近期 bug 根因（fix + feat）：两页顶部导航在窄屏被整体隐藏（线上与本地源码一致、并非推送改动），视频清单无分页且无随机，版本说明日期按改动日写（2026-12-19 · 提交 `1fbb4cc6`）
+### 近期 bug 根因（fix）：友链自动同步重排了钉死顺序、冲掉 JEV 留档注释（2026-12-19 · 提交 `0e8b6a59`）
+- **现象**：根站 `friendlinks.json` 自动分发到双休购后，页脚 27 条链接顺序与站长手写版本完全不同，§36f 的顺序锚点（双休购自身、三条法规、dating、putian、etc、chengdu、crab-pain、formulas、nanjing、baoli-nianjian）全部错位；JEV 撤链留档注释消失；`verify.mjs` 的 §99c / §99e 判红。
+- **根因**：① `renderFooterArrays` 用 `keepLinks.concat(own)` 直接从零组装，完全丢弃原 `LINKS` 顺序；② 替换 `LINKS` 块时只保留了自动生成说明，手写 `//` 注释一并被抹掉；③ 缓存号从手写递增改为内容哈希后，校验仍钉着字面量 `?v=33` 和 `26 条`。
+- **修法**：`parseFooterSource` 解析出 `order`（原 `LINKS` 全部条目顺序）与 `comments`（原块内手写注释）；新增 `orderByExisting`——按 href、缺失时按 text 找回原位置，新条目以「最后一条本账号项目 + 0.5」为插入点，站长手写外链仍殿后；`patchFooterJs` 把注释写回 `LINKS` 头部；首页缓存号写脚本内容 sha1 前 8 位；§36f / §99e 断言与故障注入同步改判内容哈希，§99c 期望 27 条。
+- **验证**：以原版脚本为输入连跑两次，输出 `action1=synced / action2=unchanged`（幂等）；顺序锚点 `orderKept=true`，新站 `parenting-switch-refund-debate` 落位第 25、`kaiyuanbang` 殿后；JEV 两条留档注释在位；`mapped=27`；`node scripts/verify.mjs --quiet` 中友链相关断言全绿。
+
+### 近期 bug 根因（fix + feat）：两页顶部导航在窄屏被整体隐藏（线上与本地源码一致、并非推送改动），视频清单无分页且无随机，版本说明日期按改动日写（2026-12-19 · 提交 `366e3470`）
 - **现象**：站长看线上 `/video.html`，先质疑「本页 2026-12-19 新版上线」这个日期，要求核对本机时间与首次推送到线上的日期；随后指出 `cold-boss.html` 与 `video.html` 手机端顶部看不到站内导航，质问「之前本机怎么做的就怎么做，为什么推送到线上就全部改了」；同时要求视频清单一页 5 条、超出翻页、顺序随机且以后也随机，并写进 README。
 - **根因**：① 版本说明的日期取自「本次改动当天」，而非页面真实的首次上线日（线上首次推送为 UTC 2026-12-17）；② 清单把所有条目一次铺开，既无分页也无随机机制，条目越多页面越长；③ 两页共用同一条 `@media(max-width:640px){nav .links{display:none}}`，窄屏把 `nav .links` 整块隐藏，站点级页间链接在手机端全部消失——线上页面与本地源码逐字比对一致，nav 结构没有在推送时被改写，丢的是可见性，属于自己写死的历史规则；④ 校验侧把实现写法钉死：§68b/§68i/§68j/§69d/§69e 依赖 `withReplyDirective` 单行字面拼接与 `out.splice(1, 0, blocks)`，而实际实现早已重构成「head + 正文 + tail」三段式、语料改为排在提问之前；§36m 要求「第一条是余淼杰」，与新的随机排序直接冲突；⑤ `scripts/test-ai-cf-stream.cjs` 抽取 `askCF` 时未注入 `sxgSafeGuard`、`window`、`withLegalCorpus` 等运行时依赖，测试一跑就 ReferenceError。
 - **改法**：`video.html` 版本说明改为「本页 2026-12-17 首次上线」；清单尾部加 `#vd-pager` 分页条与客户端脚本（`PER = 5`、Fisher–Yates 用 `Math.random()` 每次打开重排、按 `Math.ceil((n + 1) / PER) === cur` 切片、页数 ≤1 隐藏分页条、翻页滚动回 `#videos`），静态源码保留全部条目以兼顾收录与无脚本降级；`video.html` / `cold-boss.html` 的 640px 媒体查询改为 `nav .wrap` 换行 + `nav .links` 换行平铺；`README.md` 新增「视频清单页规则」长期章节；`scripts/verify.mjs` §36m 改钉「在案」、§36n 反转为「不得 `display:none` 且必须 `flex-wrap:wrap`」、新增 §36p 钉分页与随机（带两条故障注入）、§68b/§68i/§68j/§69d/§69e 按实际形态分段校验；`scripts/test-ai-cf-stream.cjs` 补齐抽取链与依赖注入。
