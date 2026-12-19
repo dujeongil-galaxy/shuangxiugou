@@ -170,6 +170,11 @@
       desc: '—— 重装系统时你不知道的那些事：固件、PE、分区表与文件系统一次讲透',
     },
     {
+      href: 'https://dujeongil-galaxy.github.io/jishou-defense-case/',
+      text: '吉首校园正当防卫案',
+      desc: '—— 初二学生遭 15 人围堵霸凌后持刀反击，羁押 336 天、无罪宣判',
+    },
+    {
       href: 'https://kaiyuanbang.cn/',
       text: '开源榜',
       desc: '中文开发者开源项目发现与选型参考，本站「双休购」已被收录；英文版 reporank.net 切换语言后为同一站点，故只挂一处',
@@ -214,6 +219,7 @@
     '家庭教育 · 女儿勇敢自信话题': 'fl-cat-society',
     '家庭教育 · Switch 退货话题讨论': 'fl-cat-society',
     'Windows 安装原理': 'fl-cat-tools',
+    '吉首校园正当防卫案': 'fl-cat-society',
     '开源榜': 'fl-cat-tools',
   };
 
