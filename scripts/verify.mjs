@@ -11570,6 +11570,24 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
   check(/<section id="order">/.test(cb36n),
     '§36n cold-boss.html「行动顺序」章节有 id="order"（目录锚点能落地）',
     '目录指向 #order 但章节没有该 id → 点了不跳转');
+  /* 2026-12-19 站长：cold-boss 顶栏超链接形态算做得不错，video 页一边多一边少；要求把之前删掉的
+     「站内备注」加回来，其余入口由 AI 设计，尽量让两页链接条数接近。钉两头：
+     ① 「站内备注」锚点必须回到 video 顶栏（站长点名项，不许再删）；
+     ② 两页顶栏条目数相差不超过 1（「差不多」口径，不硬钉相等，免得正文改版被卡）。
+     页内锚点目标（#why / #ver / #note）的 id 存在性另钉，防止导航指向不存在的锚点。 */
+  const vdNavLinks36n = linkBlock(vdNav36n);
+  const navCount36n = (h) => (linkBlock(h).match(/<a\s/g) || []).length;
+  const vdN36n = navCount36n(vdNav36n);
+  const cbN36n = navCount36n(navZone(cb36n));
+  check(/<a href="#remark">站内备注<\/a>/.test(vdNavLinks36n),
+    '§36n video.html 顶栏重新带上「站内备注」锚点入口',
+    '站内备注入口又不见了 → 站长 2026-12-19 明确要求加回的导航项丢了');
+  check(['videos', 'remark', 'why', 'ver', 'note'].every((k) => new RegExp('<[a-z0-9]+[^>]*id="' + k + '"').test(vd36n)),
+    '§36n video.html 顶栏页内锚点（视频清单/站内备注/为什么不开新库/版本说明/免责说明）目标 id 全部存在',
+    '导航指向的锚点在正文里找不到 → 点了原地不动');
+  check(Math.abs(vdN36n - cbN36n) <= 1,
+    '§36n video.html 与 cold-boss.html 顶栏导航条目数相差不超过 1（两边链接差不多）',
+    `两页顶栏条目数差太多（video ${vdN36n} 条 / cold-boss ${cbN36n} 条）→ 站长要求两边链接数量接近`);
 }
 
 // ---------- 36p. 视频清单：每页 5 条 + 每次打开重新随机（2026-12-19 定规，长期有效） ----------
@@ -17529,10 +17547,15 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
         '样式缺失 / 重复插入 → 桌面分类错位、手机端挤成两列');
       {
         const catBlock99 = flf99.slice(flf99.indexOf('var LINK_CAT = {'), flf99.indexOf('};', flf99.indexOf('var LINK_CAT = {')));
+        /* 2026-12-19：友链真源同步（595ae6a9 起条目增至 28 条）后，原先写死的「恰好 27 条」
+           判据一直在报红。断言本意是「一条都不能漏分类」，改为「映射数 == LINKS 条目数」，
+           加友链时不必再回来改数字，漏分类照样抓得到。 */
+        const linksCount99 = (flf99.slice(flf99.indexOf('var LINKS = ['), flf99.indexOf('var CATEGORIES'))
+          .match(/href:\s*'/g) || []).length;
         const mapped99 = (catBlock99.match(/:\s*'fl-cat-[a-z]+'/g) || []).length;
-        check(mapped99 === 27,
-          '§99c 27 条友链全部分类映射（教程6 / 安全9 / 社会7 / 数据5）：git-github-tutorial、daughter-brave-over-docile、parenting-switch-refund-debate 已补',
-          `实际映射 ${mapped99} 条 → 漏分类的条目会整条消失`);
+        check(mapped99 === linksCount99 && mapped99 >= 27,
+          `§99c 友链每条都有分类映射（清单 ${linksCount99} 条 / 映射 ${mapped99} 条；教程/安全/社会/数据四类）`,
+          `映射 ${mapped99} 条 vs 清单 ${linksCount99} 条 → 漏分类的条目会整条消失`);
       }
       check(!/https:\/\/dujeongil-galaxy\.github\.io\/shuangxiugou\//.test(flf99)
           && /srcBtn\.href = 'https:\/\/github\.com\/dujeongil-galaxy\/shuangxiugou'/.test(flf99)
