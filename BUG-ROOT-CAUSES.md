@@ -9,6 +9,12 @@
 
 ---
 
+### 近期 bug 根因（fix）：桌面端返回首页仍会被浏览器拦成静音，且没有任何入口可以点回来（2026-12-19 · 提交 `51f7e9d5`）
+- **现象**：上一修（`f429b1f`）之后，站长在桌面浏览器里从站内页返回首页，BGM 依旧没有响，按钮区看不到任何东西；手机上能看到悬浮球，桌面上连"点一下恢复"的地方都没有。全站其余页面是否也在偷偷关掉首页 BGM，当时也没有任何机器扫描。
+- **根因**：① 上一修只覆盖了 bfcache 路径。站内返回若不是 bfcache，而是一次整页加载，新文档没有用户激活，浏览器的自动播放策略会把带声音的 `play()` 直接拒掉——这不是代码能绕过的，页面必须留一个可见入口；② `mount()` 开头写着 `if(!isMobile)return;`，桌面端根本不会挂出 `#sxg-bgm-btn`，被拒之后就彻底没有入口，用户看到的就是"BGM 又被自动关了"且无处可点；③ `toggle()` 无条件翻转状态：按钮 `aria-label` 在暂停态写的是「点击重试」，可一点却把 `localStorage['sxg-bgm']` 写成 `off`——用户越点越静音，还把"想开着"的意愿永久记成了关闭。此外全站 229 个页面从未做过"谁也不许碰首页 BGM"的静态扫描，同款 bug 换个页面就能复发。
+- **修法**：`index.html` 的 `mount()` 去掉桌面端提前 `return`，桌面端也挂按钮但初始 `display:none`；新增 `needShow()`：`isMobile || (want==='on' && a.paused)`，`paint()` 每次按它决定显隐——手机端照旧常驻，桌面端只在"期望开着却没在响"时露头，浏览器一放行立刻收起；`toggle()` 开头加 `if(want==='on' && a.paused){resume();return;}`，被拦下时点击＝重试播放，不再翻转成关闭。`scripts/verify.mjs` 新增 §101g/§101g2/§101h/§101h2/§101i 与两条故障注入：§101g 递归扫全站 229 个 `.html`，除 `index.html` 外任何页面出现 `kinrou-bgm` / `__sxgBgm` / `sxg-bgm-btn` / `setItem('sxg-bgm'` / `new Audio(` / `<audio` / `.pause(` 即判红。
+- **验证**：`node scripts/verify.mjs` 通过 3022 项全绿（原 3014 项）；`node scripts/test-bgm-state.cjs`（本机专用）扩到 5 个场景 26 项全通过——新增"被拦下时点击＝重试且不写 off""桌面端被拦时入口可见""放行后自动收起""正常放行时不显示悬浮球"；新增 `scripts/cdp-bgm-crosspage.cjs`（本机专用，本地静态服务器 + 无头 Edge + CDP）真机跑 7 个场景全通过：首页首访唯一实例、无手势从子页整页返回时静止音但入口可见、手势后放行、`video.html` 不碰 BGM、点击回首页恢复、`history.back()` 走 bfcache（`pageshow.persisted=true`）恢复、8 个代表性子页往返均恢复。
+
 ### 近期 bug 根因（fix）：从 `video.html` 返回首页后首页 BGM 被自动关闭（2026-12-19 · 提交 `f429b1f`）
 - **现象**：站长打开首页音乐（`assets/kinrou-bgm.mp3`）后点进 `video.html`，再从该页返回 `https://dujeongil-galaxy.github.io/shuangxiugou/` 首页，BGM 不再响，按钮停在 🔇——用户此前明确开启的状态被悄悄关掉了；再点一次才恢复。
 - **根因**：三层叠加。① 首页 `index.html` 尾部有两段互不相识的脚本，同一首 mp3 建了两个 `Audio` 实例（前一段匿名实例、后一段挂 `window.__sxgBgm`），两份都调 `play()`、各自挂手势兜底，谁在响取决于谁先成功，按钮管不到另一个；② 全页只有 `pagehide` 里的 `a.pause()`，没有任何"用户是否开着 BGM"的状态记忆；③ 没有 `pageshow` 恢复——从站内页返回时浏览器走 bfcache、脚本不重跑，音频停在 `pause()` 后的暂停态；若走整页重载，自动播放策略又会拒绝无声 `play()`。于是"开着 → 跳走 → 返回"必然变成静音，而页面没有任何一处记录过用户其实想开着。

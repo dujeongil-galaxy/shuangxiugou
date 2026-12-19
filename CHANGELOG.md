@@ -1,3 +1,10 @@
+### fix(bgm)：桌面端被拦下自动播放时露出恢复入口，点击即重试而非翻转成关闭；全站 229 页审计无人碰首页 BGM（2026-12-19 · 提交 `51f7e9d5`）
+
+- 现象：`f429b1f` 之后桌面端从站内页返回首页仍静音，且桌面端没有 BGM 按钮可点——被浏览器拦下后用户无从恢复。
+- 根因：上一修只覆盖 bfcache；非 bfcache 整页返航无用户激活，自动播放必被拒，而 `mount()` 的 `if(!isMobile)return;` 让桌面端连入口都不挂；`toggle()` 无条件翻转，用户在"点击重试"提示下点一下反而把 `sxg-bgm` 写成 `off`，越点越静音。
+- 改法：桌面端也挂 `#sxg-bgm-btn`（初始隐藏），`needShow()` 按 `isMobile || (want==='on' && a.paused)` 控制显隐，放行即收起；`toggle()` 在"期望开却没响"时走 `resume()` 并 return；新增 `scripts/cdp-bgm-crosspage.cjs`（本机专用）做跨页真机验收；`verify.mjs` 加 §101g/§101g2/§101h/§101h2/§101i 与两条故障注入，§101g 递归扫全站 229 个 `.html` 锁"只有 index.html 碰 BGM"。
+- 验证：`verify.mjs` 3022 项全绿（原 3014）；`test-bgm-state.cjs` 26 项全通过；`cdp-bgm-crosspage.cjs` 7 场景全通过（含 bfcache `pageshow.persisted=true`、8 个代表性子页往返）。
+
 ### fix(bgm)：首页 BGM 收敛为单一实例并记住用户开关，从 `video.html` 返回首页不再被静音（2026-12-19 · 提交 `f429b1f`）
 
 - 现象：站长在首页开启背景音乐后进入 `video.html`，返回首页时 BGM 已被关掉，按钮停在 🔇，需再点一次才恢复；用户明确开启的状态被悄悄丢弃。
