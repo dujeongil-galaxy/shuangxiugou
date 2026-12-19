@@ -180,6 +180,16 @@
       desc: '—— 越懂事的孩子越容易吃亏，家长该重视的信号与底气练习',
     },
     {
+      href: 'https://dujeongil-galaxy.github.io/doctor-and-the-accused/',
+      text: '医生该救谁',
+      desc: '—— 失去女儿的母亲与命悬一线的嫌疑人，四角度伦理辨析',
+    },
+    {
+      href: 'https://dujeongil-galaxy.github.io/vocational-student-rights/',
+      text: '职业学校学生权益保护指南',
+      desc: '—— 职业学校学生权益保护指南：毕业证、实习、校园管理、投诉与依法维权。',
+    },
+    {
       href: 'https://kaiyuanbang.cn/',
       text: '开源榜',
       desc: '中文开发者开源项目发现与选型参考，本站「双休购」已被收录；英文版 reporank.net 切换语言后为同一站点，故只挂一处',
@@ -226,6 +236,8 @@
     'Windows 安装原理': 'fl-cat-tools',
     '吉首校园正当防卫案': 'fl-cat-society',
     '家庭教育 · 懂事孩子吃亏话题': 'fl-cat-society',
+    '医生该救谁': 'fl-cat-society',
+    '职业学校学生权益保护指南': 'fl-cat-data',
     '开源榜': 'fl-cat-tools',
   };
 
