@@ -143,7 +143,14 @@ const warns = [];
 const notes = [];
 
 function ok(msg) { passCount++; if (!QUIET) console.log(`  \x1b[32m✓\x1b[0m ${msg}`); }
-function err(msg, detail) { errors.push({ msg, detail }); console.log(`  \x1b[31m✗\x1b[0m ${msg}`); if (detail) console.log(`      ${detail}`); }
+function err(msg, detail) {
+  errors.push({ msg, detail });
+  console.log(`  \x1b[31m✗\x1b[0m ${msg}`);
+  if (detail) console.log(`      ${detail}`);
+  // CI 上把失败项写进 GitHub annotation，便于从 PR/commit 页面直接读到失败原因
+  // （日志正文需 admin 权限才能经 API 拉取，annotation 是唯一对外可见的通道）。
+  if (process.env.CI) console.log(`::error::${msg}${detail ? ' — ' + String(detail).slice(0, 300) : ''}`);
+}
 function warn(msg, detail) { warns.push({ msg, detail }); console.log(`  \x1b[33m!\x1b[0m ${msg}`); if (detail) console.log(`      ${detail}`); }
 function note(msg) { notes.push(msg); console.log(`  \x1b[90m·\x1b[0m ${msg}`); }
 function section(title) { if (!QUIET) console.log(`\n\x1b[1m${title}\x1b[0m`); }

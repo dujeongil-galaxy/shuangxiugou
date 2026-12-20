@@ -15,7 +15,11 @@ let pass = 0, fail = 0;
 const fails = [];
 const check = (label, cond, detail) => {
   if (cond) { pass++; console.log('  ✓', label); }
-  else { fail++; fails.push(label); console.log('  ✗', label, detail !== undefined ? JSON.stringify(detail) : ''); }
+  else {
+    fail++; fails.push(label);
+    console.log('  ✗', label, detail !== undefined ? JSON.stringify(detail) : '');
+    if (process.env.CI) console.log(`::error::[蚂蚁阿福测试] ${label}${detail !== undefined ? ' — ' + JSON.stringify(detail) : ''}`);
+  }
 };
 
 console.log('=== 蚂蚁阿福广告位验证（左侧 / 吸底 / 弹窗菜单）===\n');
