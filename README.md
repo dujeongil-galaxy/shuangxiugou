@@ -372,9 +372,9 @@ U 级 = 证据缺失级：必须附「证据缺失说明」、不得自相矛盾
 
 > 完整版单独放在 **[最近更新.md](./最近更新.md)**（每条附改动时间 + 真实提交哈希，按时间倒序），全量事实记录见 [CHANGELOG.md](./CHANGELOG.md)。这里只留最近三条，避免 README 过长影响观感。
 
+- **2026-12-20 · 提交 `b0afb5dc`**（feat）：新增「劳动维权」弹窗按钮（桌面竖列 / 手机 dock / 悬浮球三端同序，插在提醒与视频之间），点开展示 24 家成都市劳动维权机构电话与地址，落款只写来自四川省、先汇集成都市渠道，无投诉帖链接、无具体籍贯；「当前版本号」改为「最近更新日期 YYYY-MM-DD」，按 HEAD 提交日（北京时间）写入、不再自指退一拍。verify 新增 §78L、重写 §20g、修 §80e，全量 3031 项全绿。
 - **2026-12-16 · 提交 `f97e09e`**（fix）：取消自动登录，notes/ai 改为会话级独立登录。此前两页都读 localStorage 历史 sat 自动放行、且共用一个令牌，等于一次登录两边通吃、关标签页仍记住。改为各自 sessionStorage（notes=sxg_notes_session / ai=sxg_ai_session）+ 独立 inflight 标记，进新标签页必须登录一次、关标签页即失效；回调页按标记分别回传 sat，门禁写本页会话态不落盘；AI 页删「前往首页登录」，登录仍走 Worker /auth/github。另在 Worker resolveEntitlement 对站长 UID 230189353 豁免撤销、恒 full 满档解禁限流（源码已入库，部署待授权）。verify 新增 §76g（会话独立）/§95n（owner 豁免）+ 故障注入，全量 2973 项全绿。
 - **2026-12-16 · 提交 `e2537a64`**（fix）：随笔页卡在「✅ 已确认站长本人」却不解密正文——12-15 删密码框改自动解锁后埋的竞态：门禁 verify 异步落定只重绘面板、不通知解密，而 tryUnlock 被 focus/storage/message 抢先在 checking 态触发就 return，之后再无触发点，于是永远停在锁屏。修复：门禁确认本人且 key 就绪即派发 `sxg-notes-owner-ready`，随笔页监听即刻解密，门禁 bump v8。verify 新增 §95l/§95m + 故障注入，全量 2969 项全绿。
-- **2026-12-16 · 提交 `ae17e8e`**（test）：补 `scripts/test-ai-reply-depth.cjs` 的 GATE 门禁桩，修复登录架构重写后 `askCF` 从全局 `GATE` 取 sat、测试桩未注入导致 CI「拼音搜索测试」job 抛 GATE is not defined 而爆红；桩补 `getSession()` 后 17 项全过、全量 verify 2966 项全绿。
 **更早的逐条记录（含根因、文件与验证方式、真实哈希）见 [最近更新.md](./最近更新.md)。**
 
 ---
