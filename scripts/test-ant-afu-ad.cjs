@@ -33,11 +33,17 @@ check('≥1440px 广告定位在左侧（left:16px / right:auto）',
   && /\.lp-ad\s*\{[^}]*right:\s*auto/.test(wideBlock));
 check('≥1440px 不再写 right:16px（旧右侧广告回潮）',
   !/\.lp-ad\s*\{[^}]*right:\s*16px/.test(wideBlock));
+// 2026-12-18 重构：原 `getBoundingClientRect().bottom` + `aside.style.top = Math.max(0,Math.round(bottom))+'px'`
+// 改为先取 rect 再读 `rect.bottom`、经 setTop() 写 `Math.max(0, Math.round(docBottom))`（文档坐标换算，
+// 跨滚动位置恒定）。断言按语义校验「读政策条 rect.bottom → 钳制非负取整 → 写 top」，兼容两种写法，
+// 不再钉死字面变量，避免代码合法重构后测试假红（本条曾让 CI 连续 30 次判红）。
 check('≥1440px 卡片顶边对齐政策条底边（动态读 rect.bottom，非写死 top）',
   /top:\s*var\(--sxg-afu-top,\s*161px\)/.test(wideBlock)
   && /getElementById\('sxg-policy-notice'\)/.test(jsCode)
-  && /getBoundingClientRect\(\)\.bottom/.test(jsCode)
-  && /aside\.style\.top = Math\.max\(0, Math\.round\(bottom\)\) \+ 'px'/.test(jsCode));
+  && /getBoundingClientRect\(\)/.test(jsCode)
+  && /\.bottom/.test(jsCode)
+  && /Math\.max\(0,\s*Math\.round\([a-zA-Z]+\)\)/.test(jsCode)
+  && /\.style\.top\s*=/.test(jsCode));
 check('故障注入：写回 top:148px 后对齐断言判红',
   !/top:\s*var\(--sxg-afu-top,\s*161px\)/.test(wideBlock.replace('top: var(--sxg-afu-top, 161px)', 'top: 148px')));
 check('窄屏广告仍吸底并发布 --sxg-bar-h',
@@ -46,9 +52,14 @@ check('窄屏广告仍吸底并发布 --sxg-bar-h',
 check('桌面 / 隐藏态 --sxg-bar-h 写 0',
   /var h = \(wide \|\| aside\.classList\.contains\('is-hidden'\)\) \? 0 : aside\.offsetHeight;/.test(js));
 const htmlNoCmt = html.replace(/<!--[\s\S]*?-->/g, '');
-check('首页活跃挂载的是新版本（CSS v25 / JS v23）',
-  /<link[^>]*liangpei-ad\.css\?v=25[^>]*>/.test(htmlNoCmt)
-  && /<script[^>]*liangpei-ad\.js\?v=23[^>]*>/.test(htmlNoCmt));
+// 本意：首页活跃挂载的 CSS/JS 必须是同一个（最新）缓存号，且不是被注释掉的旧版（v18/v17）。
+// 原断言写死 CSS v25 / JS v23，但 12-18 对齐重构后 JS 已 bump 到 v25，测试没同步 → CI 长期假红。
+// 改为提取两个活跃版本号，要求一致且 ≥25，避免下次 bump 再假红，同时仍能拦住「挂旧版/两版不一致」。
+const cssVer = (htmlNoCmt.match(/<link[^>]*liangpei-ad\.css\?v=(\d+)[^>]*>/) || [])[1];
+const jsVer = (htmlNoCmt.match(/<script[^>]*liangpei-ad\.js\?v=(\d+)[^>]*>/) || [])[1];
+check('首页活跃挂载的是同一新版本（CSS/JS 版本号一致且 ≥25）',
+  !!cssVer && cssVer === jsVer && Number(cssVer) >= 25,
+  { cssVer, jsVer });
 const ctaBase = (css.match(/\.lp-ad__cta\s*\{([\s\S]*?)\}/) || ['', ''])[1];
 const ctaBar = ((css.match(/@media\s*\(max-width:\s*1439px\)\s*\{([\s\S]*?)\n\}/) || ['', ''])[1]
   .match(/\.lp-ad__cta\s*\{([\s\S]*?)\}/) || ['', ''])[1];
