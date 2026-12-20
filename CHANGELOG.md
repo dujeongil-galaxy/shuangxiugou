@@ -1,3 +1,11 @@
+### test(ci)：修复 CI 连续 30 次全红的两个存量假红（2026-12-20 · 提交 `6f55dafe`）
+
+- 现象：推送后 verify job 与 pinyin job 双双判红，但本地全量 verify 3031 项全绿、所有测试脚本本地都过——CI 连续 #977–#1002 全红，早于本次劳动维权改动。
+- 定位手段：CI 日志正文经 API 拉取需 admin 权限，改在 verify 的 `err()` 与测试 `check()` 失败分支于 `process.env.CI` 下输出 `::error::` annotation（提交 `af5cdf50`），让失败项直接出现在 commit 页面。
+- 根因①（verify job）：`CHANGELOG.md` / `BUG-ROOT-CAUSES.md` 引用 `44f494e`，该提交是 rebase 前悬空对象——本地 `git cat-file -e` 能找到、CI 完整 clone 找不到，§9 提交号真实性判红。换成 rebase 后 content 一致的现行哈希 `99c57012`。
+- 根因②（pinyin job step 13）：`test-ad-logo.cjs` 断言写死 CSS `v25` / JS `v23`、标题却写 v24/v22，而 index.html 实际 CSS/JS 同为 `v25`——12-18 对齐重构 bump 后测试没同步，长期假红。改为提取两个活跃版本号、要求同版且 ≥24，避免下次合法 bump 再假红。
+- 验证：本地全量 verify 3031 项全绿；`test-ad-logo.cjs` 27 项全绿（Node 22/24 均过）；哈希可达性按 CI 口径（只认 main 历史）复核无不可达引用。
+
 ### fix(labor)：弹窗打开时从顶部开始，不再聚焦把卡片滚到底部（2026-12-20 · 提交 `ca1fdd73`）
 
 - 现象：点开劳动维权弹窗，期望从顶部看到标题、表头与第 1 条，实际却停在第 8 条左右，标题与表头滚出视野。
