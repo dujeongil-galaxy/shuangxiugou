@@ -2,7 +2,7 @@
 
 - 现象：推送后 verify job 与 pinyin job 双双判红，但本地全量 verify 3031 项全绿、所有测试脚本本地都过——CI 连续 #977–#1002 全红，早于本次劳动维权改动。
 - 定位手段：CI 日志正文经 API 拉取需 admin 权限，改在 verify 的 `err()` 与测试 `check()` 失败分支于 `process.env.CI` 下输出 `::error::` annotation（提交 `af5cdf50`），让失败项直接出现在 commit 页面。
-- 根因①（verify job）：`CHANGELOG.md` / `BUG-ROOT-CAUSES.md` 引用 `44f494e`，该提交是 rebase 前悬空对象——本地 `git cat-file -e` 能找到、CI 完整 clone 找不到，§9 提交号真实性判红。换成 rebase 后 content 一致的现行哈希 `99c57012`。
+- 根因①（verify job）：`CHANGELOG.md` / `BUG-ROOT-CAUSES.md` 引用了 rebase 前的旧哈希（7 位，已不在 main 历史），该对象是悬空对象——本地 `git cat-file -e` 能找到、CI 完整 clone 找不到，§9 提交号真实性判红。换成 rebase 后 content 一致的现行哈希 `99c57012`。
 - 根因②（pinyin job step 13）：`test-ad-logo.cjs` 断言写死 CSS `v25` / JS `v23`、标题却写 v24/v22，而 index.html 实际 CSS/JS 同为 `v25`——12-18 对齐重构 bump 后测试没同步，长期假红。改为提取两个活跃版本号、要求同版且 ≥24，避免下次合法 bump 再假红。
 - 验证：本地全量 verify 3031 项全绿；`test-ad-logo.cjs` 27 项全绿（Node 22/24 均过）；哈希可达性按 CI 口径（只认 main 历史）复核无不可达引用。
 
@@ -49,7 +49,7 @@
 ### fix(video)+feat(video)：视频清单改每页 5 条并每次重排，两页窄屏导航不再整体隐藏，校验断言按实现形态重写（2026-12-19 · 提交 `366e3470`）
 
 - 现象：站长质疑 `/video.html` 的「版本说明：本页 2026-12-19 新版上线」，要求先核对本机时间与首次推送到线上的日期；要求清单一页 5 条、超出翻页、顺序随机且以后也随机，并写入 `README.md`；同时指出 `cold-boss.html` 与 `video.html` 线上顶部「导航栏没了」，质问为什么推送后全改了。
-- 根因：版本说明的日期按「改动当天」而非页面真实首次上线日填写；清单一次性铺开全部条目，无分页、无随机；两页共用 `@media(max-width:640px){nav .links{display:none}}`，窄屏把站内页间链接整条隐藏，线上与本地源码逐字一致、结构未被推送改写，丢的是手机端可见性；校验侧多处断言把实现写法钉成固定字面（§68b/§68i/§68j/§69d/§69e 与 §36m 的「第一条」），实现重构后长期判红；`scripts/test-ai-cf-stream.cjs` 抽取 `askCF` 时漏注入 `sxgSafeGuard` / `window` 等运行时依赖，直接 ReferenceError；记账中该提交原记 `44f494e`（rebase 前旧对象，已不在 main 历史，不可核验），现行哈希为 `99c57012`，content 一致。
+- 根因：版本说明的日期按「改动当天」而非页面真实首次上线日填写；清单一次性铺开全部条目，无分页、无随机；两页共用 `@media(max-width:640px){nav .links{display:none}}`，窄屏把站内页间链接整条隐藏，线上与本地源码逐字一致、结构未被推送改写，丢的是手机端可见性；校验侧多处断言把实现写法钉成固定字面（§68b/§68i/§68j/§69d/§69e 与 §36m 的「第一条」），实现重构后长期判红；`scripts/test-ai-cf-stream.cjs` 抽取 `askCF` 时漏注入 `sxgSafeGuard` / `window` 等运行时依赖，直接 ReferenceError；记账中该提交原记 rebase 前的旧哈希（已不在 main 历史，不可核验），现行哈希为 `99c57012`，content 一致。
 - 改法：`video.html` 版本说明改为「本页 2026-12-17 首次上线」，清单尾部新增 `#vd-pager` 与客户端脚本（`PER = 5`、Fisher–Yates 每次重排、按 `Math.ceil((n + 1) / PER) === cur` 切片、页数 ≤1 隐藏分页条、翻页滚动回 `#videos`），卡片说明同步写分页与随机口径；`video.html` / `cold-boss.html` 的 640px 媒体查询改为 `nav .wrap` 与 `nav .links` 换行平铺，窄屏保留全部站点链接；`README.md` 新增「视频清单页规则」长期章节；`scripts/verify.mjs` §36m 置顶断言改为「在案」、§36n 窄屏断言反转、新增 §36p（含两条故障注入）、§68b/§68i/§68j/§69d/§69e 改按实现形态分段校验；`scripts/test-ai-cf-stream.cjs` 补齐抽取链与依赖注入。
 - 验证：本机当前日期为 2026-12-19（时区 +0800）；线上 `video.html` 首次推送记录为 UTC 2026-12-17（按 +0800 折算仍属 2026-12-17）；`test-ai-cf-stream.cjs` 10 项通过、`test-sponsor-coin-gate.cjs` 52 项通过；全量 `node scripts\verify.mjs` 通过 3004 项、全部检查通过。
 

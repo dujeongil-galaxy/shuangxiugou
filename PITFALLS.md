@@ -1,6 +1,6 @@
 ## rebase 前的旧提交哈希是悬空对象：本地 cat-file 找得到、CI 完整 clone 找不到（2026-12-20）
 
-记账文档引用了 `44f494e`，它是 rebase 前的旧提交对象，已被重写为 `99c57012`（content 一致）。本地工作区因 reflog / 悬空对象仍在，`git cat-file -e 44f494e` 成功，所以 §9「提交号真实性」本地全绿；但 CI 的 `actions/checkout` 完整 clone 只含 main 可达对象，悬空对象不在其中，`cat-file -e` 失败 → verify job 判红，且本地无论如何都复现不出来。教训：① 判断哈希真实性要用 `git merge-base --is-ancestor <h> HEAD`（可达性），不能用 `cat-file -e`（对象存在性）——前者才等价于 CI 的干净 clone；② rebase 后旧哈希必须在所有文档里换成现行哈希，不能只在「最近更新」注明「已重写」就以为万事大吉，§9 扫的是全部反引号哈希；③ 同类还有第二个坑——测试断言钉死缓存号（CSS v25/JS v23、标题写 v24/v22），代码 bump 到同版 v25 后测试没同步，CI 长期假红。修法统一为「提取活跃版本号、要求同版且 ≥下限」的语义校验，而非钉死字面。CI 日志正文经 API 拉取需 admin 权限，定位这类「本地全绿、CI 红」的终极手段是在 `err()` / `check()` 失败分支于 `process.env.CI` 下输出 `::error::` annotation，让失败项直接显示在 commit 页面——这是唯一不依赖日志权限的对外可见通道。
+记账文档引用了 rebase 前的旧哈希（7 位），它是悬空对象，已被重写为 `99c57012`（content 一致）。本地工作区因 reflog / 悬空对象仍在，`git cat-file -e` 对旧哈希成功，所以 §9「提交号真实性」本地全绿；但 CI 的 `actions/checkout` 完整 clone 只含 main 可达对象，悬空对象不在其中，`cat-file -e` 失败 → verify job 判红，且本地无论如何都复现不出来。教训：① 判断哈希真实性要用 `git merge-base --is-ancestor <h> HEAD`（可达性），不能用 `cat-file -e`（对象存在性）——前者才等价于 CI 的干净 clone；② rebase 后旧哈希必须在所有文档里换成现行哈希，不能只在「最近更新」注明「已重写」就以为万事大吉，§9 扫的是全部反引号哈希；③ 同类还有第二个坑——测试断言钉死缓存号（CSS v25/JS v23、标题写 v24/v22），代码 bump 到同版 v25 后测试没同步，CI 长期假红。修法统一为「提取活跃版本号、要求同版且 ≥下限」的语义校验，而非钉死字面。CI 日志正文经 API 拉取需 admin 权限，定位这类「本地全绿、CI 红」的终极手段是在 `err()` / `check()` 失败分支于 `process.env.CI` 下输出 `::error::` annotation，让失败项直接显示在 commit 页面——这是唯一不依赖日志权限的对外可见通道。
 
 ## 弹窗打开时给底部按钮 focus，浏览器会把可滚动容器拽到底部（2026-12-20）
 
