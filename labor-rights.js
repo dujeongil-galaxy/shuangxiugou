@@ -6,7 +6,7 @@
        劳动维权服务机构的投诉举报电话与办公地址。
      · 位置：不放进友情链接区、不挨 TOP、不压在 AI 按钮上方 —— 因此放在
        「提醒」与「视频」之间，属核心功能区；双端同序。
-     · 弹窗落款只写「整理者来自四川省，目前先汇集成都市的劳动维权窗口与
+     · 弹窗落款只写「站长来自四川省，目前先汇集成都市的劳动维权窗口与
        联系电话」，不写具体籍贯城市，不放任何投诉帖 / 来源帖链接，避免暴露身份。
      · 数据取自公开的成都市劳动维权服务机构电话表（24 家，含各区县人社局）。
 
@@ -144,7 +144,7 @@
       + '<div class="sxlr-scroll"><table class="sxlr-tbl">'
       + '<thead><tr><th>编号</th><th>机构名称</th><th>投诉举报电话</th><th>办公地址</th></tr></thead>'
       + '<tbody>' + buildRows() + '</tbody></table></div>'
-      + '<p class="sxlr-note">整理者来自四川省，目前先汇集成都市的劳动维权窗口与联系电话，供有需要的人参考；信息以各机构最新公布为准，建议拨打前先核实。</p>'
+      + '<p class="sxlr-note">站长来自四川省，目前先汇集成都市的劳动维权窗口与联系电话，供有需要的人参考；信息以各机构最新公布为准，建议拨打前先核实。</p>'
       + '<button type="button" class="sxlr-ok" data-sxg-labor-close>我知道了</button>'
       + '</div>';
     document.body.appendChild(m);
@@ -164,8 +164,11 @@
     var m = ensureModal();
     m.classList.add('is-open');
     document.body.style.overflow = 'hidden';
+    // 每次打开都从顶部开始：先归零卡片滚动，再禁止聚焦把视口拽到底部按钮。
+    var card = m.querySelector('.sxlr-card');
+    if (card) card.scrollTop = 0;
     var ok = m.querySelector('.sxlr-ok');
-    if (ok) ok.focus();
+    if (ok) ok.focus({ preventScroll: true });
   }
 
   function close() {

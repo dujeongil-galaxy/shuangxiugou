@@ -16536,9 +16536,9 @@ section('78L. 劳动维权弹窗按钮');
   const idxLr = read('index.html');
 
   check(exists('labor-rights.js')
-      && /<script defer src="\.\/labor-rights\.js\?v=1"><\/script>/.test(idxLr)
+      && /<script defer src="\.\/labor-rights\.js\?v=3"><\/script>/.test(idxLr)
       && idxLr.indexOf('./labor-rights.js') < idxLr.indexOf('./float-stack-scale.js'),
-    '§78L-a 挂载 labor-rights.js?v=1 且排在竖列补丁之前（按钮先建后搬）');
+    '§78L-a 挂载 labor-rights.js?v=3 且排在竖列补丁之前（按钮先建后搬）');
 
   check(/var BTN_ID = 'sxg-labor-rights-btn'/.test(lr78)
       && /var MODAL_ID = 'sxg-labor-rights-modal'/.test(lr78)
@@ -16551,7 +16551,7 @@ section('78L. 劳动维权弹窗按钮');
   const lr78NoOrgs = lr78.replace(/var ORGS = \[[\s\S]*?\n  \];/, '');
   check(!/ly\.scol\.com\.cn|4019552|问政四川/.test(lr78)
       && !/成都人|成都市人|站长.{0,6}成都(?!市)/.test(lr78NoOrgs)
-      && /整理者来自四川省/.test(lr78)
+      && /站长来自四川省/.test(lr78)
       && /成都市的劳动维权/.test(lr78),
     '§78L-c 隐私：不放投诉帖链接、不写「成都人」、落款只写「来自四川省 / 暂提供成都市渠道」',
     '链接或籍贯暴露 → 站长身份可被反查，违反绝对匿名要求');
@@ -16591,9 +16591,9 @@ section('78L. 劳动维权弹窗按钮');
     '§78L-g 新脚本零 bundle 改动（红线：压缩包多一个字符就白屏）');
 
   // 故障注入：抹掉隐私落款 / 摘出竖列清单，都必须判红。
-  const badPrivacyLr = lr78.replace(/整理者来自四川省/g, '整理者来自成都');
+  const badPrivacyLr = lr78.replace(/站长来自四川省/g, '站长来自成都');
   const badIdsLr = idsLr.replace("'sxg-labor-rights-btn',", '');
-  check(!/整理者来自四川省/.test(badPrivacyLr)
+  check(!/站长来自四川省/.test(badPrivacyLr)
       && !badIdsLr.includes("'sxg-labor-rights-btn'"),
     '§78L-h 故障注入：落款改写成「成都」/ 从竖列清单摘除劳动维权后判红');
 }
