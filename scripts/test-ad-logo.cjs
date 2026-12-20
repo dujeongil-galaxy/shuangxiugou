@@ -40,9 +40,15 @@ const htmlNoComments = html.replace(/<!--[\s\S]*?-->/g, '');
 check('旧良配 CSS/JS 挂载仍只在注释里',
   !/<link[^>]*liangpei-ad\.css\?v=18[^>]*>/i.test(htmlNoComments)
   && !/<script[^>]*liangpei-ad\.js\?v=17[^>]*>/i.test(htmlNoComments));
-check('蚂蚁阿福推广 CSS/JS 已活跃挂载（v24 / v22）',
-  /<link[^>]*liangpei-ad\.css\?v=25[^>]*>/i.test(htmlNoComments)
-  && /<script[^>]*liangpei-ad\.js\?v=23[^>]*>/i.test(htmlNoComments));
+// 本意：首页活跃挂载的 CSS/JS 必须是同一个（最新）缓存号。
+// 原断言写死 CSS v25 / JS v23，标题又写 v24/v22，三重错配；12-18 对齐重构后
+// JS 已 bump 到 v25，测试没同步 → CI 长期假红。改为提取活跃版本号，要求一致且 ≥24，
+// 既能拦住「挂旧版 / 两版不一致」，又不会在下次合法 bump 时再次假红。
+const adCssVer = (htmlNoComments.match(/<link[^>]*liangpei-ad\.css\?v=(\d+)[^>]*>/i) || [])[1];
+const adJsVer = (htmlNoComments.match(/<script[^>]*liangpei-ad\.js\?v=(\d+)[^>]*>/i) || [])[1];
+check('蚂蚁阿福推广 CSS/JS 已活跃挂载（同版且 ≥24）',
+  !!adCssVer && adCssVer === adJsVer && Number(adCssVer) >= 24,
+  { adCssVer, adJsVer });
 
 // ---------- 2. 图片等比、白底 ----------
 console.log('\n--- 图片样式 ---');
