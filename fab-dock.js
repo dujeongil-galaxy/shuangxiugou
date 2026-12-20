@@ -39,6 +39,7 @@
   var ORDER  = [
     'sxg-nav',            // 导航容器（手机端隐藏，四项已提升为一级）
     'sxg-remind-btn',     // 提醒
+    'sxg-labor-rights-btn', // 劳动维权（2026-12-20 站长指令，labor-rights.js 创建）
     'sxg-video-btn',      // 视频
     'sxg-bottom-btn',     // 滑到底部
     'sxg-ai-fab',         // AI 劳动法小助手
@@ -68,6 +69,7 @@
        与 share-entry.js 里同步改成 PC 原文。菜单 158px 足够容纳这些文案。 */
     'sxg-nav':            '☰ 导航',
     'sxg-remind-btn':     '提醒',
+    'sxg-labor-rights-btn': '劳动维权',
     'sxg-video-btn':      '视频',
     'sxg-bottom-btn':     '↓ 到底',
     'sxg-ai-fab':         'AI 对话',

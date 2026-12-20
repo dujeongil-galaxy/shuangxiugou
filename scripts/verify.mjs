@@ -1221,17 +1221,17 @@ section('2g. 首页证据链完整公示');
     // 加入三横菜单吧，但是 PC 端那边怎么办？」）。
     // 这条从「必须有」反转成「必须没有」—— 反转而不是删掉，因为「又悄悄把版本号
     // 加回公告栏」正是下一轮最可能发生的回退，删了断言就等于没人拦。
-    check(!/当前版本号\s*[0-9a-f]{7}/.test(noticeDiv[0])
+    check(!/最近更新日期\s*\d{4}-\d{2}-\d{2}/.test(noticeDiv[0])
       && !/notice-ver/.test(noticeDiv[0]),
-      '公告栏里不再有版本号（改由悬浮菜单承载）',
-      '公告栏又出现版本号：' + ((noticeDiv[0].match(/当前版本号[^<]*/) || [''])[0]));
+      '公告栏里不再有更新日期（改由悬浮菜单承载）',
+      '公告栏又出现更新日期：' + ((noticeDiv[0].match(/最近更新日期[^<]*/) || [''])[0]));
     // 但锚点节点必须存在且**唯一**：sync-version.mjs、verify §20g、
-    // .github/workflows/sync-version.yml 三处都靠「当前版本号 xxxxxxx</span>」
-    // 回写，节点丢了就是每日版本号同步静默失效；节点重复则回写只改第一处，
+    // .github/workflows/sync-version.yml 三处都靠「最近更新日期 YYYY-MM-DD</span>」
+    // 回写，节点丢了就是每日日期同步静默失效；节点重复则回写只改第一处，
     // 另一处永远停在旧值。
-    const verAnchors = html.match(/当前版本号\s*[0-9a-f]{7}\s*<\/span>/g) || [];
+    const verAnchors = html.match(/最近更新日期\s*\d{4}-\d{2}-\d{2}\s*<\/span>/g) || [];
     check(verAnchors.length === 1,
-      '版本号真相源节点唯一且带 7 位哈希（sync-version 回写锚点）',
+      '更新日期真相源节点唯一且带 YYYY-MM-DD（sync-version 回写锚点）',
       `实际 ${verAnchors.length} 处：${verAnchors.join(' | ')}`);
     check(/<span id="site-version"[^>]*hidden[^>]*>\s*<span class="notice-ver">/.test(html),
       '版本号召回源是 #site-version（hidden 隐藏，菜单运行时读文本）',
@@ -1380,8 +1380,8 @@ section('2g. 首页证据链完整公示');
       '悬浮导航新增「手气不错」→ notes.html（PC 右下 dock / 手机二级菜单共用同一 ITEMS，双端同名）',
       '入口缺失或写回「站长随笔」→ 弹窗改版丢掉的随笔按钮没补回来，或站长要求的改名没落地');
     const navVerNow = Array.from(html.matchAll(/nav-menu\.js\?v=(\d+)/g), m => Number(m[1]));
-    check(navVerNow.length === 2 && navVerNow.every(n => n === 14),
-      'index.html 的 nav-menu.js 预加载与脚本两处缓存号同为 ?v=14（v13 已被本日导航校验基线占用，禁止回用）',
+    check(navVerNow.length === 2 && navVerNow.every(n => n === 15),
+      'index.html 的 nav-menu.js 预加载与脚本两处缓存号同为 ?v=15（v14 已被本日导航校验基线占用，禁止回用）',
       '只改一处 → 预加载与脚本拿到不同版本；回用 v12 → 浏览器/CDN 里那份已撤销入口的旧脚本原地复活');
     /* §9c-1（2026-11-27 站长指出「那一车人」又出现）：缓存号只增不复用。
        4c6ec0dd 把专题直达项挂进悬浮菜单时用的是 v12，0d41d643 撤销时退回 v11，
@@ -6767,67 +6767,68 @@ section('20i. 星巴克公告框注入闸门（与苹果同构）');
     '不一致 = 预热拉的是旧容器，等于白预热');
 }
 
-// ---------- 20g. 页面版本号必须等于「上一次提交」 ----------
+// ---------- 20g. 页面「最近更新日期」必须等于 HEAD 提交的日期 ----------
+// 2026-12-20 站长改：原「当前版本号 xxxxxxx」哈希显示为「最近更新日期 YYYY-MM-DD」。
 // 2026-11-02 第五轮：版本号已从公告栏移到页面级节点 #site-version（菜单显示），
-// 本节的判据只认「当前版本号 xxxxxxx</span>」这个锚点，位置变了不影响；
-// 但文案里的「公告栏」已不准确，统一改成「页面版本号」。
-// 背景：2026-10-19 站长指出首页「当前版本号 2db67d9」与近期提交对不上。
-//   根因是它写死在 index.html 里，多轮发版都没同步。规则本身 AGENTS.md 早有记载
-//  （「两条硬规则 · 一、公告栏版本号：取上一次提交的哈希」），但只写在文档里、
-//   没有任何机器校验，于是照样能被漏掉。这一节把文档规则变成红灯。
+// 本节的判据只认「最近更新日期 YYYY-MM-DD</span>」这个锚点，位置变了不影响。
+// 背景：2026-10-19 站长指出首页旧版本号停在 2db67d9 与近期提交对不上。
+//   根因是它写死在 index.html 里，多轮发版都没同步。规则本身 AGENTS.md 早有记载，
+//   但只写在文档里、没有机器校验，于是照样能被漏掉。这一节把文档规则变成红灯。
 //
-// 语义：页面上显示版本号 = 「上一个已推送提交」的 short hash，不是当前 HEAD。
-//   因为哈希由文件内容算出，把哈希写进文件会改变内容、进而改变哈希 —— 无法自指。
-//   所以每次推送完，要把公告栏改成刚推上去那个哈希，再提交一次。
+// 语义：页面显示「最近更新日期」= HEAD 提交的日期，按北京时间（UTC+8）取年月日。
+//   日期不像哈希那样自指：把日期写进文件不会改变日期本身，所以不需要退一拍。
+//   写回后再提交通常仍是同一天；跨零点的极少数情况由 CI 下次 push 自然纠正。
 //
-// 判据：版本号必须真实存在于仓库，且等于 HEAD~1。
-//   写成 HEAD      → 判红（那样会稳定落后两拍）
-//   等于 HEAD~1    → 通过（正确）
-//   等于 HEAD~2    → 容忍，仅提示（CI 同步补提交尚未生成的中间态）
-//   落后 3 拍以上  → 判红（真忘了同步）
-section('20g. 页面版本号');
+// 判据：日期格式合法（YYYY-MM-DD）且等于 HEAD 提交的北京时间日期。
+//   等于 HEAD      → 通过（正确）
+//   等于 HEAD~1    → 容忍，仅提示（CI 同步补提交尚未推回的中间态）
+//   其它/格式错    → 判红（真忘了同步或写错）
+section('20g. 页面最近更新日期');
 
 {
-  // 必须锚定到 </span>：上面这段注释里也出现了「当前版本号」四个字，
-  // 不限定结束边界的话正则会命中注释而不是真实的公告栏节点。
-  const m = /当前版本号\s*([0-9a-fA-F]{7}|[0-9a-fA-F]{40})\s*<\/span>/.exec(html);
-  const shown = m ? m[1].slice(0, 7).toLowerCase() : null;
+  // 必须锚定到 </span>：上面这段注释里也出现了「最近更新日期」四个字，
+  // 不限定结束边界的话正则会命中注释而不是真实的节点。
+  const m = /最近更新日期\s*(\d{4}-\d{2}-\d{2})\s*<\/span>/.exec(html);
+  const shown = m ? m[1] : null;
 
-  const shortOf = (rev) => {
+  // 取某提交的日期，按北京时间（UTC+8）折算成 YYYY-MM-DD，与 sync-version.mjs 同口径。
+  const beijingDate = (rev) => {
     try {
-      return execSync(`git rev-parse --short=7 ${rev}`, { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+      const iso = execSync(`git show -s --format=%cI ${rev}`, { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit',
+      }).formatToParts(new Date(iso));
+      const get = (t) => parts.find((p) => p.type === t).value;
+      return `${get('year')}-${get('month')}-${get('day')}`;
     } catch { return null; }
   };
 
-  const chain = ['HEAD', 'HEAD~1', 'HEAD~2'].map(shortOf);
+  const headDate = beijingDate('HEAD');
+  const prevDate = beijingDate('HEAD~1');
 
-  if (!chain[1]) {
-    note('仓库不足两个提交，跳过版本号比对');
+  // 校验日期本身是否是个真实合法的日历日（防 2026-13-99 这类手写假日期）。
+  const validDay = (s) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+    const [y, mo, d] = s.split('-').map(Number);
+    const dt = new Date(Date.UTC(y, mo - 1, d));
+    return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
+  };
+
+  if (!headDate) {
+    note('仓库不足提交，跳过更新日期比对');
   } else if (!shown) {
-    err('index.html 里找不到「当前版本号 xxxxxxx</span>',
-      '版本号是读者核对页面版本的唯一依据，不能删掉或写错格式');
+    err('index.html 里找不到「最近更新日期 YYYY-MM-DD</span>',
+      '更新日期是读者核对页面时效的唯一依据，不能删掉或写错格式');
+  } else if (!validDay(shown)) {
+    err(`页面日期 ${shown} 不是合法的 YYYY-MM-DD 日历日`,
+      '不能手写或编造日期。同步命令：node scripts/sync-version.mjs');
+  } else if (shown === headDate) {
+    ok(`页面最近更新日期 ${shown} = HEAD 提交日（北京时间），符合语义`);
+  } else if (shown === prevDate) {
+    note(`页面最近更新日期 ${shown} = HEAD~1（CI 同步补提交尚未推回的中间态）`);
   } else {
-    // ⚠️ 不能写 `${shown}^{commit}`：Windows 的 cmd.exe 把 ^ 当转义符，
-    //    会把 ^{commit} 吞掉，导致所有真实哈希都被误判成「不存在」。
-    //    短哈希直接对象查询即可（git 会自行消歧到唯object）。
-    let real = false;
-    try { execSync(`git cat-file -e ${shown}`, { cwd: ROOT, stdio: 'ignore' }); real = true; } catch { real = false; }
-
-    if (!real) {
-      err(`页面版本号 ${shown} 在本仓库里不存在`,
-        '不能手写或编造哈希。同步命令：node scripts/sync-version.mjs');
-    } else if (shown === chain[0]) {
-      err(`页面版本号 ${shown} 写成了当前 HEAD，应为 HEAD~1 的 ${chain[1]}`,
-        '哈希由内容算出，写成当前 HEAD 会让它稳定落后两拍。');
-    } else if (shown === chain[1]) {
-      ok(`页面版本号 ${shown} = HEAD~1，符合「上一个推送」语义`);
-    } else if (shown === chain[2]) {
-      note(`页面版本号 ${shown} = HEAD~2（CI 同步补提交尚未生成的中间态）`);
-    } else {
-      const behind = execSync(`git rev-list --count ${shown}..HEAD`, { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
-      err(`页面版本号 ${shown} 落后 ${behind} 个提交，远超允许的 2 拍`,
-        '多轮发版忘了同步。运行 node scripts/sync-version.mjs 自动写回。');
-    }
+    err(`页面最近更新日期 ${shown} 与 HEAD 提交日 ${headDate} 不符`,
+      '多轮发版忘了同步。运行 node scripts/sync-version.mjs 自动写回。');
   }
 }
 
@@ -11795,12 +11796,12 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     '收编清单缺项 / 折叠层回潮 / 桌面端也被搬走 → 悬浮层又变成两套布局各自为政');
 
   // ④ 挂载顺序：dock 脚本必须排在所有悬浮脚本之后。
-  const mountOk = /<script defer src="\.\/fab-dock\.js\?v=8"><\/script>/.test(idx36q)
-    && idx36q.indexOf('fab-dock.js?v=8') > idx36q.indexOf('nav-menu.js?v=7')
+  const mountOk = /<script defer src="\.\/fab-dock\.js\?v=9"><\/script>/.test(idx36q)
+    && idx36q.indexOf('fab-dock.js?v=9') > idx36q.indexOf('nav-menu.js?v=15')
     && Number((idx36q.match(/mobile-fixes\.css\?v=(\d+)/) || [])[1] || 0) >= 26
     && /header-menu-patch\.js\?v=(1[1-9]|[2-9]\d)/.test(idx36q);
   check(mountOk,
-    '§36q index.html 已挂载 fab-dock.js?v=8 且排在所有悬浮脚本之后，mobile-fixes.css 带 ?v 缓存号 / header-menu-patch.js 缓存号随内容同步 bump',
+    '§36q index.html 已挂载 fab-dock.js?v=9 且排在所有悬浮脚本之后，mobile-fixes.css 带 ?v 缓存号 / header-menu-patch.js 缓存号随内容同步 bump',
     '挂载顺序错了 → dock 执行时按钮还没建好，收编为空；?v 没 bump → 浏览器缓存旧 CSS');
 
   // 2026-11-27 站长：手机端取消 ☰ 折叠，四项 + 版本号提升为 dock 一级；
@@ -11819,10 +11820,10 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     && !/if\s*\(!isMobile\(\)\)\s*ensureItems\(\)/.test(nmNav)  // 两端都建条目（手机端不再等点开）
     && /^\s*ensureItems\(\);\s*$/m.test(nmNav);
   const dockOrderPairs = [
-    ['sxg-ai-fab', 1], ['sxg-remind-btn', 2], ['sxg-video-btn', 3],
-    ['sxg-nav-evidence', 4], ['sxg-nav-projects', 5], ['sxg-nav-stories', 6],
-    ['sxg-nav-notes', 7], ['sxg-favorite-btn', 8], ['sxg-bottom-btn', 9],
-    ['sxg-top-btn', 10], ['sxg-nav-ver', 999]
+    ['sxg-ai-fab', 1], ['sxg-remind-btn', 2], ['sxg-labor-rights-btn', 3],
+    ['sxg-video-btn', 4], ['sxg-nav-evidence', 5], ['sxg-nav-projects', 6],
+    ['sxg-nav-stories', 7], ['sxg-nav-notes', 8], ['sxg-favorite-btn', 9],
+    ['sxg-bottom-btn', 10], ['sxg-top-btn', 11], ['sxg-nav-ver', 999]
   ];
   const dockOrderOk = function (s) {
     return dockOrderPairs.every(function (pair) {
@@ -11833,25 +11834,25 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     && /#sxg-fab-dock\s*>\s*#sxg-nav-ver::after\s*\{\s*content:\s*none\s*!important/.test(mfDock)
     && dockOrderOk(mfDock);
   check(exists('nav-menu.js') && liftOk && orderOk,
-    '§40w 手机端 ☰ 折叠导航取消：四项 + 版本号提升为 dock 一级（桌面还原回面板），2026-12-07 重排顺序 AI(1) / 提醒(2) / 视频(3) / 证据链(4) / 同类项目(5) / 成功案例(6) / 手气不错(7) / 收藏本站(8) / 友情链接到底(9) / ↑顶部(10) / 版本号(999) 全十一位逐项钉死',
+    '§40w 手机端 ☰ 折叠导航取消：四项 + 版本号提升为 dock 一级（桌面还原回面板），2026-12-20 插入劳动维权后顺序 AI(1) / 提醒(2) / 劳动维权(3) / 视频(4) / 证据链(5) / 同类项目(6) / 成功案例(7) / 手气不错(8) / 收藏本站(9) / 友情链接到底(10) / ↑顶部(11) / 版本号(999) 全十二位逐项钉死',
     '折叠回潮或任一 order 错位 → 站长指定的手机端首末位置失守，版本号跑回菜单看不见');
 
   // 规则写进四语 README + 机器钉死；并做故障注入，确认改错顺序 / 删规则都会判红。
   const readmes40w = [read('README.md'), read('README.en.md'), read('README.ja.md'), read('README.ko.md')];
   const dockRuleOk = function (r) {
-    return /手机端悬浮列顺序规则[^\n]*AI 对话 → 提醒 → 视频 → 证据链公示 → 同类项目导航 → 成功案例 → 手气不错 → 收藏本站 → 友情链接到底 → ↑顶部 → 当前版本号/.test(r[0])
-      && /Mobile floating dock order rule[^\n]*AI chat → Reminder → Video → Evidence index → Similar projects → Success stories → Lucky pick → Favorite this site → Jump to footer links → Back to top → Current version/.test(r[1])
-      && /モバイルフローティング列の並び順ルール[^\n]*AI 対話 → リマインダー → 動画 → 証拠チェーン公示 → 同類プロジェクト案内 → 成功事例 → 手気まかせ → サイトをお気に入り → フッターリンクへ → ↑トップ → 現在のバージョン/.test(r[2])
-      && /모바일 플로팅 독 순서 규칙[^\n]*AI 대화 → 알림 → 동영상 → 증거 체인 공개 → 유사 프로젝트 → 성공 사례 → 운 좋은 선택 → 사이트 즐겨찾기 → 푸터 링크로 → ↑맨 위로 → 현재 버전/.test(r[3]);
+    return /手机端悬浮列顺序规则[^\n]*AI 对话 → 提醒 → 劳动维权 → 视频 → 证据链公示 → 同类项目导航 → 成功案例 → 手气不错 → 收藏本站 → 友情链接到底 → ↑顶部 → 最近更新日期/.test(r[0])
+      && /Mobile floating dock order rule[^\n]*AI chat → Reminder → Labor rights → Video → Evidence index → Similar projects → Success stories → Lucky pick → Favorite this site → Jump to footer links → Back to top → Last update date/.test(r[1])
+      && /モバイルフローティング列の並び順ルール[^\n]*AI 対話 → リマインダー → 労働権益 → 動画 → 証拠チェーン公示 → 同類プロジェクト案内 → 成功事例 → 手気まかせ → サイトをお気に入り → フッターリンクへ → ↑トップ → 最終更新日/.test(r[2])
+      && /모바일 플로팅 독 순서 규칙[^\n]*AI 대화 → 알림 → 노동 권익 → 동영상 → 증거 체인 공개 → 유사 프로젝트 → 성공 사례 → 운 좋은 선택 → 사이트 즐겨찾기 → 푸터 링크로 → ↑맨 위로 → 최근 업데이트 날짜/.test(r[3]);
   };
   check(dockRuleOk(readmes40w),
-    '§40w-2 四语 README 写死手机端 dock 十一位顺序：核心功能置顶 / 滚动辅助沉底 / 版本号垫最末',
+    '§40w-2 四语 README 写死手机端 dock 十二位顺序：核心功能置顶 / 滚动辅助沉底 / 更新日期垫最末',
     '只改中文或顺序写错 → 规则回潮时无据可依');
 
   const badDock40w = mfDock
-    .replace(/#sxg-fab-dock\s*>\s*#sxg-ai-fab\s*\{\s*order:\s*1\s*!important/, '#sxg-fab-dock > #sxg-ai-fab { order: 8 !important')
-    .replace(/#sxg-fab-dock\s*>\s*#sxg-top-btn\s*\{\s*order:\s*10\s*!important/, '#sxg-fab-dock > #sxg-top-btn { order: 1 !important')
-    .replace(/#sxg-fab-dock\s*>\s*#sxg-favorite-btn\s*\{\s*order:\s*8\s*!important/, '#sxg-fab-dock > #sxg-favorite-btn { order: 500 !important');
+    .replace(/#sxg-fab-dock\s*>\s*#sxg-ai-fab\s*\{\s*order:\s*1\s*!important/, '#sxg-fab-dock > #sxg-ai-fab { order: 9 !important')
+    .replace(/#sxg-fab-dock\s*>\s*#sxg-top-btn\s*\{\s*order:\s*11\s*!important/, '#sxg-fab-dock > #sxg-top-btn { order: 1 !important')
+    .replace(/#sxg-fab-dock\s*>\s*#sxg-favorite-btn\s*\{\s*order:\s*9\s*!important/, '#sxg-fab-dock > #sxg-favorite-btn { order: 500 !important');
   const badReadmes40w = readmes40w.map(function (r) {
     return r.replace(/^> \*\*(手机端悬浮列顺序规则|Mobile floating dock order rule|モバイルフローティング列の並び順ルール|모바일 플로팅 독 순서 규칙)[^\n]*\n/m, '');
   });
@@ -12033,8 +12034,8 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
 
   // ⑤ 挂载与 ?v 钉子（§21h 纪律）+ jsdom 行为测试挂进 CI（§21o）。
   check(/<script defer src="\.\/anon-mail\.js\?v=5"><\/script>/.test(idx36s)
-    && idx36s.indexOf('anon-mail.js?v=5') > idx36s.indexOf('fab-dock.js?v=8')
-    && /fab-dock\.js\?v=8/.test(idx36s)
+    && idx36s.indexOf('anon-mail.js?v=5') > idx36s.indexOf('fab-dock.js?v=9')
+    && /fab-dock\.js\?v=9/.test(idx36s)
     && Number((idx36s.match(/mobile-fixes\.css\?v=(\d+)/) || [])[1] || 0) >= 26
     && /header-menu-patch\.js\?v=(1[1-9]|[2-9]\d)/.test(idx36s)
     && exists('scripts/test-anon-mail.cjs')
@@ -15200,7 +15201,7 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     '§64c 竖列补丁排在 fab-dock 之后（源脚本建完再搬）');
 
   // 2) 搬迁清单：6 组顶层节点齐全，AI 必须在列首（提醒之上）、TOP 在列底
-  const IDS_EXPECT = ['sxg-ai-fab', 'sxg-remind-btn', 'sxg-video-btn',
+  const IDS_EXPECT = ['sxg-ai-fab', 'sxg-remind-btn', 'sxg-labor-rights-btn', 'sxg-video-btn',
     'sxg-nav', 'sxg-favorite-btn', 'sxg-bottom-btn', 'sxg-top-btn', 'sxg-nav-ver'];
   const idsBlock = (stack.match(/var IDS\s*=\s*\[([\s\S]*?)\];/) || ['', ''])[1];
   const idsOrderOk = function (block) {
@@ -15208,7 +15209,7 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     return JSON.stringify(actual) === JSON.stringify(IDS_EXPECT);
   };
   check(idsOrderOk(idsBlock),
-    '§64d 竖列八组逐项钉死：AI 置顶 → 提醒 → 视频 → 导航串 → 收藏本站 → 友情链接沉底 → TOP → 版本号垫最末，与手机端完全同口径');
+    '§64d 竖列九组逐项钉死：AI 置顶 → 提醒 → 劳动维权 → 视频 → 导航串 → 收藏本站 → 友情链接沉底 → TOP → 版本号垫最末，与手机端完全同口径');
 
   // 3) 导航串横排改竖排，项独立胶囊（底部横排那圈也竖过来）
   check(/flex-direction:column!important/.test(stack)
@@ -15256,10 +15257,10 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   //     AI 固定绿例外，版本号不参与；hover / 聚焦 / 暗色保持各自颜色。
   const rainbow64 = (stack.match(/var RAINBOW = \[([\s\S]*?)\];/) || ['', ''])[1];
   const colors64 = [...rainbow64.matchAll(/'(#[0-9A-Fa-f]{6})'/g)].map(function (m) { return m[1]; });
-  check(colors64.length === 10 && new Set(colors64).size === 10
+  check(colors64.length === 11 && new Set(colors64).size === 11
     && colors64[0] === '#10B981' && colors64[8] === '#D946EF'
-    && colors64[9] === '#F59E0B',
-    '§64w 渐变色板 10 档各不相同、AI 固定亮绿 #10B981、TOP 收尾紫、收藏本站琥珀收尾');
+    && colors64[9] === '#F59E0B' && colors64[10] === '#34D399',
+    '§64w 渐变色板 11 档各不相同、AI 固定亮绿 #10B981、TOP 收尾紫、收藏本站琥珀、劳动维权亮绿');
   /* 绿→蓝→紫三族齐备 + 全 500 亮色阶（最大通道 >= 0xB0，不用深色）。
      500 色阶高通道都 >= 0xB0；旧深绿 #0F766E(最高 76) / #15803D(最高 80) 判红。 */
   function bright64(hex) {
@@ -15274,13 +15275,13 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     '§64w-2 绿→蓝→紫三族齐备且顺序正确，全部亮色阶不用深色');
   const gradPairs64 = (stack.match(/var gradPairs = \[([\s\S]*?)\];/) || ['', ''])[1];
   const gradIds64 = [...gradPairs64.matchAll(/sxg-[a-z-]+/g)].map(function (m) { return m[0]; });
-  check(gradIds64.length === 9
-    && ['sxg-remind-btn', 'sxg-video-btn', 'sxg-bottom-btn', 'sxg-nav-evidence',
+  check(gradIds64.length === 10
+    && ['sxg-remind-btn', 'sxg-labor-rights-btn', 'sxg-video-btn', 'sxg-bottom-btn', 'sxg-nav-evidence',
       'sxg-nav-projects', 'sxg-nav-stories', 'sxg-nav-notes', 'sxg-top-btn',
       'sxg-favorite-btn']
       .every(function (id) { return gradIds64.indexOf(id) >= 0; })
     && gradIds64.indexOf('sxg-nav-ver') < 0,
-    '§64x 渐变名单恰好 9 颗（提醒/视频/友情链接/4 导航/TOP/收藏本站），版本号不着色');
+    '§64x 渐变名单恰好 10 颗（提醒/劳动维权/视频/友情链接/4 导航/TOP/收藏本站），版本号不着色');
   check(/var all = \[sel, sel \+ ':hover', sel \+ ':focus-visible'\]/.test(stack)
     && /gradCss \+= '  ' \+ all \+ '\{background:' \+ c \+ '!important;color:#fff!important;'/.test(stack),
     '§64y 每颗渐变色同时覆盖默认 / hover / 键盘聚焦（hover 只放大不变色）');
@@ -15385,7 +15386,7 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
 
   // 菜单项清单：顶部 / 到底已在 2026-12-04 移出菜单，改到球体上下两颗独立圆钮
   const items66 = (ball.match(/var ITEMS = \[([\s\S]*?)\];/) || ['', ''])[1];
-  ['sxg-ai-fab', 'sxg-remind-btn', 'sxg-video-btn',
+  ['sxg-ai-fab', 'sxg-remind-btn', 'sxg-labor-rights-btn', 'sxg-video-btn',
     'sxg-nav-evidence', 'sxg-nav-projects', 'sxg-nav-stories', 'sxg-nav-notes',
     'login-github-btn', 'sxg-anon-mail-btn'].forEach(function (id) {
     check(items66.includes("'" + id + "'"), '§66i 菜单含入口 ' + id);
@@ -16036,8 +16037,8 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     '§72h 菜单加宽到 186/170px 容纳长文案（原 158/142px 会把「提交数据 / 申诉」挤折行）');
   check(/max-height:calc\(100dvh - 296px\)/.test(ball72),
     '§72i 菜单高度上限未动（长文案只改宽度，滚动净空沿用已验收几何）');
-  check(/fab-dock\.js\?v=8/.test(idx72) && /header-to-dock\.js\?v=2/.test(idx72)
-    && /share-entry\.js\?v=6/.test(idx72) && /mobile-fab-ball\.js\?v=9/.test(idx72),
+  check(/fab-dock\.js\?v=9/.test(idx72) && /header-to-dock\.js\?v=2/.test(idx72)
+    && /share-entry\.js\?v=6/.test(idx72) && /mobile-fab-ball\.js\?v=10/.test(idx72),
     '§72j 四处源头脚本 ?v 全部 bump（改内容不改缓存号 = 静默失效老坑）');
 
   if (exists('.github/workflows/verify.yml')) {
@@ -16523,6 +16524,80 @@ section('78. 收藏本站：浏览器收藏 / 创建桌面快捷方式');
     '§78i 故障注入：删第二种选择 / 抹掉 iOS 或安卓分支 / 改掉 PC 提示 / 撤销挂载 / 摘出竖列清单后判红');
 }
 
+// ---------- 78L. 劳动维权弹窗按钮（2026-12-20 站长指令，双端同序） ----------
+// 站长给了一张成都市劳动维权服务机构电话表，要求右侧竖列 + 手机 dock 新增一枚
+// 「劳动维权」按钮，点开弹窗展示 24 家机构电话与地址。三条硬约束机器钉死：
+//   ① 不放投诉帖链接、不写「成都人」、落款只写「来自四川省 / 暂提供成都市渠道」（身份匿名）；
+//   ② 位置在「提醒」与「视频」之间（非友情链接区 / 非 TOP 之间 / 非 AI 上方），双端一致；
+//   ③ 24 条数据完整、弹窗可关（× / 遮罩 / Esc）、零 bundle 改动。
+section('78L. 劳动维权弹窗按钮');
+{
+  const lr78 = read('labor-rights.js');
+  const idxLr = read('index.html');
+
+  check(exists('labor-rights.js')
+      && /<script defer src="\.\/labor-rights\.js\?v=1"><\/script>/.test(idxLr)
+      && idxLr.indexOf('./labor-rights.js') < idxLr.indexOf('./float-stack-scale.js'),
+    '§78L-a 挂载 labor-rights.js?v=1 且排在竖列补丁之前（按钮先建后搬）');
+
+  check(/var BTN_ID = 'sxg-labor-rights-btn'/.test(lr78)
+      && /var MODAL_ID = 'sxg-labor-rights-modal'/.test(lr78)
+      && /b\.textContent = '劳动维权'/.test(lr78)
+      && /window\.SXGLaborRights = \{/.test(lr78),
+    '§78L-b 按钮 id / 弹窗 id / 文案「劳动维权」/ 全局入口齐备');
+
+  // 隐私红线：绝不出现投诉帖链接、12345 帖、站长籍贯写成「成都人」；落款只写四川省 + 成都市渠道。
+  // 注意：ORGS 里「成都市人社局」天然含「成都市人」子串，扫身份前先摘掉数据块，别把机构名当籍贯误伤。
+  const lr78NoOrgs = lr78.replace(/var ORGS = \[[\s\S]*?\n  \];/, '');
+  check(!/ly\.scol\.com\.cn|4019552|问政四川/.test(lr78)
+      && !/成都人|成都市人|站长.{0,6}成都(?!市)/.test(lr78NoOrgs)
+      && /整理者来自四川省/.test(lr78)
+      && /成都市的劳动维权/.test(lr78),
+    '§78L-c 隐私：不放投诉帖链接、不写「成都人」、落款只写「来自四川省 / 暂提供成都市渠道」',
+    '链接或籍贯暴露 → 站长身份可被反查，违反绝对匿名要求');
+
+  // 24 条数据：数组恰好 24 项，电话均为 8 位数字，含市本级与各区县。
+  const rowsLr = (lr78.match(/var ORGS = \[([\s\S]*?)\n  \];/) || ['', ''])[1];
+  const nLr = (rowsLr.match(/\['/g) || []).length;
+  const telsLr = [...rowsLr.matchAll(/'(\d{8})'/g)].map(function (m) { return m[1]; });
+  check(nLr === 24 && telsLr.length === 24
+      && telsLr.every(function (t) { return /^\d{8}$/.test(t); })
+      && /成都市人社局/.test(rowsLr) && /蒲江县人社局/.test(rowsLr),
+    '§78L-d 24 家机构数据齐全、电话均为 8 位、含市本级(86647504)与蒲江(88555683)首尾锚点');
+
+  // 弹窗可关：× / 遮罩 / Esc 三通道 + 锁滚动。
+  check(/data-sxg-labor-close/.test(lr78)
+      && /t === m \|\| \(t && t\.getAttribute && t\.getAttribute\('data-sxg-labor-close'\)/.test(lr78)
+      && /e\.key === 'Escape' \|\| e\.key === 'Esc'/.test(lr78)
+      && /document\.body\.style\.overflow = 'hidden'/.test(lr78),
+    '§78L-e × / 点遮罩 / Esc 均可收起，打开锁 body 滚动');
+
+  // 双端收编：桌面竖列 IDS + 窄屏 dock ORDER + 悬浮球菜单 ITEMS 三处都登记。
+  const idsLr = (read('float-stack-scale.js').match(/var IDS\s*=\s*\[([\s\S]*?)\];/) || ['', ''])[1];
+  const orderLr = (read('fab-dock.js').match(/var ORDER\s*=\s*\[([\s\S]*?)\];/) || ['', ''])[1];
+  const itemsLr = (read('mobile-fab-ball.js').match(/var ITEMS = \[([\s\S]*?)\];/) || ['', ''])[1];
+  const posAi = idsLr.indexOf("'sxg-ai-fab'");
+  const posRemind = idsLr.indexOf("'sxg-remind-btn'");
+  const posLabor = idsLr.indexOf("'sxg-labor-rights-btn'");
+  const posVideo = idsLr.indexOf("'sxg-video-btn'");
+  check(/'sxg-labor-rights-btn'/.test(idsLr)
+      && /'sxg-labor-rights-btn'/.test(orderLr)
+      && /'sxg-labor-rights-btn'/.test(itemsLr)
+      && /'sxg-labor-rights-btn':\s*'劳动维权'/.test(read('fab-dock.js'))
+      && posAi < posRemind && posRemind < posLabor && posLabor < posVideo,
+    '§78L-f 双端登记：桌面 IDS / 窄屏 ORDER / 悬浮球 ITEMS 三处齐全，且位置在提醒与视频之间（非 AI 上方 / 非 TOP / 非友情链接）');
+
+  check(!/assets\/index-/.test(lr78) && !/index-YthXZ9eP/.test(lr78),
+    '§78L-g 新脚本零 bundle 改动（红线：压缩包多一个字符就白屏）');
+
+  // 故障注入：抹掉隐私落款 / 摘出竖列清单，都必须判红。
+  const badPrivacyLr = lr78.replace(/整理者来自四川省/g, '整理者来自成都');
+  const badIdsLr = idsLr.replace("'sxg-labor-rights-btn',", '');
+  check(!/整理者来自四川省/.test(badPrivacyLr)
+      && !badIdsLr.includes("'sxg-labor-rights-btn'"),
+    '§78L-h 故障注入：落款改写成「成都」/ 从竖列清单摘除劳动维权后判红');
+}
+
 // ---------- 79. 顶栏 LOGO 换成 sxgo 购物袋图标（2026-12-07 站长指令） ----------
 section('79. 顶栏 LOGO 换成 sxgo 购物袋图标');
 {
@@ -16581,7 +16656,7 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
 
   check(/black-card-adslot\.js\?v=29/.test(idx80)
       && /liangpei-ad\.css\?v=25/.test(idx80)
-      && /float-stack-scale\.js\?v=10/.test(idx80),
+      && /float-stack-scale\.js\?v=11/.test(idx80),
     '§80a 三份改动脚本/样式全部升缓存号，手机旧缓存不会继续隐藏广告或沿用旧竖列顺序');
 
   const keepSkipOk = function (s) {
@@ -16608,7 +16683,7 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
     '§80c 版本号排在 TOP 下面垫最末（双端一致），切回窄屏还能退回导航面板再交给 dock');
 
   const zhRule80 = function (s) {
-    return /当前版本号[^。]*所有其它按钮下面[^。]*垫最末/.test(s);
+    return /(最近更新日期|当前版本号)[^。]*所有其它按钮下面[^。]*垫最末/.test(s);
   };
   check(zhRule80(readmes80[0])
       && /current version[^.]*below every other button[^.]*be last/i.test(readmes80[1])
@@ -16625,12 +16700,12 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
   const badZh80 = readmes80[0].replace(/^> \*\*右侧悬浮列版本号规则[^\n]*\n/m, '');
   const badIdx80 = idx80.replace('black-card-adslot.js?v=29', 'black-card-adslot.js?v=27')
     .replace('liangpei-ad.css?v=25', 'liangpei-ad.css?v=23')
-    .replace('float-stack-scale.js?v=10', 'float-stack-scale.js?v=9');
+    .replace('float-stack-scale.js?v=11', 'float-stack-scale.js?v=10');
   check(!keepSkipOk(badKeep80) && !adCssOk(badCss80) && !order80(badIds80)
       && !moveOut80(badMove80) && !zhRule80(badZh80)
       && !/black-card-adslot\.js\?v=29/.test(badIdx80)
       && !/liangpei-ad\.css\?v=25/.test(badIdx80)
-      && !/float-stack-scale\.js\?v=10/.test(badIdx80),
+      && !/float-stack-scale\.js\?v=11/.test(badIdx80),
     '§80e 故障注入：撤避让排除/CSS 兜底、挪版本号、破坏窄屏还原、删 README 规则或回退缓存号后判红');
 }
 

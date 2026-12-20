@@ -44,15 +44,17 @@
   var MARK = 'data-sxg-float-stack';
   var BOOT_ID = 'data-sxg-float-stack-ready';
 
-  /* 8 组顶层节点：AI 对话（站长指定必须在提醒之上）/ 提醒 / 视频 /
-     导航串（4 项）/ 收藏本站（2026-12-07 站长指令，按钮由 favorite-site.js 创建）/
+  /* 9 组顶层节点：AI 对话（站长指定必须在提醒之上）/ 提醒 /
+     劳动维权（2026-12-20 站长指令，按钮由 labor-rights.js 创建，放在提醒与视频之间）/
+     视频 / 导航串（4 项）/ 收藏本站（2026-12-07 站长指令，按钮由 favorite-site.js 创建）/
      友情链接到底（2026-12-07 双端互通，从视频下方沉到收藏本站下方）/
-     TOP / 当前版本号。GUESTS（Login / 匿名邮箱）本就在顶栏或由各自脚本安置，
+     TOP / 最近更新日期。GUESTS（Login / 匿名邮箱）本就在顶栏或由各自脚本安置，
      不在此列。数组顺序即竖列从上到下的顺序；与手机端 dock 完全同口径：核心置顶、
      滚动辅助沉底，版本号不是按钮、两端都垫最末（TOP 之上不再插版本号）。 */
   var IDS = [
     'sxg-ai-fab',
     'sxg-remind-btn',
+    'sxg-labor-rights-btn',
     'sxg-video-btn',
     'sxg-nav',
     'sxg-favorite-btn',
@@ -78,7 +80,8 @@
     '#8B5CF6', // 6 成功案例    violet-500 紫
     '#A855F7', // 7 手气不错    purple-500 亮紫
     '#D946EF', // 8 TOP         fuchsia-500 品红收尾
-    '#F59E0B'  // 9 收藏本站    amber-500 琥珀（2026-12-07，与紫族区分）
+    '#F59E0B', // 9 收藏本站    amber-500 琥珀（2026-12-07，与紫族区分）
+    '#34D399'  // 10 劳动维权   emerald-400 亮绿（2026-12-20，追加末尾保持 0-9 索引不变）
   ];
 
   var homes = [];
@@ -156,6 +159,7 @@
     var kidsArr = [
       aiSel,
       S + ' > #sxg-remind-btn',
+      S + ' > #sxg-labor-rights-btn',
       S + ' > #sxg-video-btn',
       S + ' > #sxg-bottom-btn',
       S + ' > #sxg-top-btn',
@@ -169,6 +173,7 @@
        gradCss 放在样式表最后，盖过暗色块的深底换肤。 */
     var gradPairs = [
       [S + ' > #sxg-remind-btn', RAINBOW[1]],
+      [S + ' > #sxg-labor-rights-btn', RAINBOW[10]],
       [S + ' > #sxg-video-btn', RAINBOW[2]],
       [S + ' > #sxg-bottom-btn', RAINBOW[3]],
       [S + ' #sxg-nav-evidence', RAINBOW[4]],
@@ -194,6 +199,7 @@
     var sizeTargets = [
       aiSel,
       S + ' > #sxg-remind-btn',
+      S + ' > #sxg-labor-rights-btn',
       S + ' > #sxg-video-btn',
       S + ' > #sxg-bottom-btn',
       S + ' > #sxg-top-btn',
