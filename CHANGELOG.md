@@ -1,8 +1,15 @@
+### fix(labor)：弹窗打开时从顶部开始，不再聚焦把卡片滚到底部（2026-12-20 · 提交 `ca1fdd73`）
+
+- 现象：点开劳动维权弹窗，期望从顶部看到标题、表头与第 1 条，实际却停在第 8 条左右，标题与表头滚出视野。
+- 根因：`open()` 里 `ok.focus()` 把焦点设到最底部「我知道了」按钮，浏览器对聚焦元素有「自动滚入视口」的默认行为，`.sxlr-card`（`max-height:88vh;overflow:auto`）被拽到底部。
+- 改法：`open()` 先把 `.sxlr-card.scrollTop` 归零，聚焦改 `ok.focus({ preventScroll: true })`；顺带把落款「整理者」改成「站长」（按站长要求）；缓存号 `?v=2` 升 `?v=3`，verify §78L-a 同步。
+- 验证：`node scripts/verify.mjs` 3031 项全绿；本地预览确认服务提供新脚本且首页引用 `labor-rights.js?v=3`。
+
 ### feat(labor)：新增「劳动维权」弹窗按钮（三端同序），「当前版本号」改为「最近更新日期」按 HEAD 提交日写入（2026-12-20 · 提交 `b0afb5dc`）
 
 - 现象：站长要求把公告栏「当前版本号」改成「最近更新日期」（精确到年月日），并新增一枚「劳动维权」按钮；位置有硬约束——不放进友情链接区、不挨 TOP、不压在 AI 上方，手机端同步；同时明确身份绝对匿名，不接受泄露投诉帖。
 - 根因：「当前版本号」原是 HEAD 短哈希写死在 index.html，靠 CI「退一拍」补提交维持一致；哈希自指导致它永远停在上一次发版，读者无从判断页面时效。劳动维权数据来自一张公开机构电话表，直接挂来源帖会被反查到站长身份。
-- 改法：新增 `labor-rights.js`，按钮建在 `favorite-site.js` 之后、`float-stack-scale.js` 之前（先建后搬）；桌面竖列 IDS 扩到 9 组、窄屏 dock ORDER 与悬浮球 ITEMS 都在「提醒」与「视频」之间插入，`mobile-fixes.css` order 扩到 12 位；弹窗展示 24 家机构电话与地址，落款只写「整理者来自四川省，目前先汇集成都市的劳动维权窗口与联系电话」，无投诉帖链接、无具体籍贯。index.html 锚点改为 `最近更新日期 YYYY-MM-DD`，`sync-version.mjs` 与 CI 改按 HEAD 提交日（Asia/Shanghai）写入——日期不自指，不再需要退一拍。四语 README / 细则 / AGENTS 同步。
+- 改法：新增 `labor-rights.js`，按钮建在 `favorite-site.js` 之后、`float-stack-scale.js` 之前（先建后搬）；桌面竖列 IDS 扩到 9 组、窄屏 dock ORDER 与悬浮球 ITEMS 都在「提醒」与「视频」之间插入，`mobile-fixes.css` order 扩到 12 位；弹窗展示 24 家机构电话与地址，落款只写「站长来自四川省，目前先汇集成都市的劳动维权窗口与联系电话」，无投诉帖链接、无具体籍贯。index.html 锚点改为 `最近更新日期 YYYY-MM-DD`，`sync-version.mjs` 与 CI 改按 HEAD 提交日（Asia/Shanghai）写入——日期不自指，不再需要退一拍。四语 README / 细则 / AGENTS 同步。
 - 验证：`node scripts/verify.mjs` 3031 项全绿（原 3022）；新增 §78L（挂载顺序 / 隐私红线 / 24 条数据 / 三端登记 / 零 bundle 改动 / 故障注入），重写 §20g（页面日期 = HEAD 北京时间提交日），修 §80e 故障注入尾部断言；HEAD 提交日与页面日期同为 2026-12-20。
 
 ### fix(bgm)：桌面端被拦下自动播放时露出恢复入口，点击即重试而非翻转成关闭；全站 229 页审计无人碰首页 BGM（2026-12-19 · 提交 `51f7e9d5`）
