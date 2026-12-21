@@ -557,18 +557,21 @@ async function main() {
     const OWNER_UID = '230189353';
     const TEST_KEY = 'test-notes-password';
 
-    // 站长本人令牌 → owner=true，且回带解密 key（网页端删密码框后靠它自动解锁）
+    // 2026-12-17 加固：NOTES_KEY 一律不出网，verify-owner 只回身份结论 +
+    // serverDecrypt 标记；正文改由 Worker 内部 /api/notes/read 解密后下发。
     const ownerSat = await makeSat(OWNER_UID, 'dujeongil-galaxy', 'gh-token-owner');
     const ownerRes = await worker.fetch(jsonReq('/api/verify-owner', { sat: ownerSat }), makeEnv({ notesKey: TEST_KEY }));
     const ownerData = await ownerRes.json();
     check('/api/verify-owner 站长本人 UID → owner=true', ownerData.owner === true && ownerData.status === 'owner', ownerData);
-    check('/api/verify-owner 站长本人回带解密 key（= NOTES_KEY）', ownerData.key === TEST_KEY, ownerData);
+    check('/api/verify-owner 站长本人只回 serverDecrypt 标记（NOTES_KEY 不出网）',
+      ownerData.serverDecrypt === true && ownerData.key === undefined, ownerData);
 
-    // 本人但 Worker 未配 NOTES_KEY → owner=true 但不带 key（前端会提示联系站长，不猜密码）
+    // 本人但 Worker 未配 NOTES_KEY → owner=true、serverDecrypt=false，仍不带 key
     const noKeyRes = await worker.fetch(jsonReq('/api/verify-owner', { sat: ownerSat }), makeEnv());
     const noKeyData = await noKeyRes.json();
-    check('/api/verify-owner 本人但无 NOTES_KEY → owner=true 且不带 key',
-      noKeyData.owner === true && !('key' in noKeyData) && noKeyData.key === undefined, noKeyData);
+    check('/api/verify-owner 本人但无 NOTES_KEY → owner=true 且 serverDecrypt=false',
+      noKeyData.owner === true && noKeyData.serverDecrypt === false
+      && !('key' in noKeyData) && noKeyData.key === undefined, noKeyData);
 
     // 其他 GitHub 账号（不同 UID）→ owner=false，即使 login 写成站长名也不放行，且绝不带 key
     const otherSat = await makeSat('999999999', 'dujeongil-galaxy', 'gh-token-other');
