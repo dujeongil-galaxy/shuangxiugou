@@ -24,10 +24,15 @@ const ENC = path.join(ROOT, 'notes.enc');
 const SOURCE = path.join(ROOT, 'notes-plaintext.md');
 
 /* ---- 加密参数 ----
-   PBKDF2 迭代次数取得较高，是为了让暴力破解变慢。
+   PBKDF2 迭代次数：上限 100000，不能更高。
+   2026-12-21 根因：正文解密已搬进 Cloudflare Worker（/api/notes/read），
+   Workers 的 WebCrypto deriveBits 把 PBKDF2 迭代次数硬限制在 100000，
+   超过会抛 NotSupportedError → /api/notes/read 返回 500（填什么口令都解不开）。
+   旧 notes.enc 用 210000 加密，Worker 从第一天起就解不开，故降为 100000。
+   （照片/LOGO 在浏览器端解密，不受此限，仍是 210000，不要一起改。）
    每次加密都重新随机生成 salt / iv —— 相同密码两次加密结果不同，
    这样密文本身不泄露「两次内容是否相同」。 */
-const ITERATIONS = 210_000;
+const ITERATIONS = 100_000;
 const KEYLEN = 32;
 const SALT_BYTES = 16;
 const IV_BYTES = 12;
