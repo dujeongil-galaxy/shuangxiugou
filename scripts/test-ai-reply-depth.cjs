@@ -33,12 +33,27 @@ const CORPUS_SRC = fs.readFileSync(path.join(ROOT, 'legal-corpus.js'), 'utf8');
 const LEGAL_CHUNKS = JSON.parse(CORPUS_SRC.match(/window\.SXG_LEGAL_CORPUS\s*=\s*(\[[\s\S]*?\]);/)[1]);
 
 function extract(src) {
-  const c = src.match(/var SXG_REPLY_DEPTH_DIRECTIVE = '[^']*';/);
-  const l = src.match(/function withLegalCorpus\(parts\)\{[\s\S]*?\n\}/);
-  const f = src.match(/function withReplyDirective\(parts\)\{[\s\S]*?\n\}/);
-  const a = src.match(/async function askCF\([\s\S]*?\n\}/);
-  if (!c || !l || !f || !a) throw new Error('指令常量 / withLegalCorpus / withReplyDirective / askCF 未找到');
-  return c[0] + '\n' + l[0] + '\n' + f[0] + '\n' + a[0] + '\nreturn askCF;';
+  // 2026-12-17/18 前端两次改口径：withLegalCorpus 多接一个 smallTalk 参数，
+  // 寒暄/意图/多轮指令拆成独立常量，语料也改到提问之前。这里按「现行函数签名」
+  // 抽出整条依赖链，而不是钉死旧形态，否则 Worker 没坏、测试自己先假红。
+  const pick = (re, label) => {
+    const m = src.match(re);
+    if (!m) throw new Error(label + ' 未找到');
+    return m[0];
+  };
+  const snippets = [
+    pick(/var SXG_REPLY_DEPTH_DIRECTIVE = '[^']*';/, 'SXG_REPLY_DEPTH_DIRECTIVE'),
+    pick(/var SXG_TURN_DIRECTIVE = '[^']*';/, 'SXG_TURN_DIRECTIVE'),
+    pick(/var SXG_INTENT_DIRECTIVE = '[^']*';/, 'SXG_INTENT_DIRECTIVE'),
+    pick(/var SXG_SMALLTALK_DIRECTIVE = '[^']*';/, 'SXG_SMALLTALK_DIRECTIVE'),
+    pick(/var SXG_SMALLTALK_RE = \/.*?\/i;/, 'SXG_SMALLTALK_RE'),
+    pick(/function corpusBlocksForRound\(\)\{[\s\S]*?\n\}/, 'corpusBlocksForRound'),
+    pick(/function isSmallTalk\(q\)\{[\s\S]*?\n\}/, 'isSmallTalk'),
+    pick(/function withLegalCorpus\(parts[^)]*\)\{[\s\S]*?\n\}/, 'withLegalCorpus'),
+    pick(/function withReplyDirective\(parts\)\{[\s\S]*?\n\}/, 'withReplyDirective'),
+    pick(/async function askCF\([\s\S]*?\n\}/, 'askCF'),
+  ];
+  return snippets.join('\n') + '\nreturn askCF;';
 }
 
 // 桩 fetch：记录请求 body，回一个最小 SSE 流让 askCF 正常收尾
@@ -61,9 +76,12 @@ function makeAskCF(src, capture) {
   // 2026-12-16 登录架构重写后 labor-ai.html 的 askCF 从页面全局 GATE 取 sat，
   // 抽取出的函数体引用了它；这里补一个门禁桩，让测试与线上代码口径一致。
   const GATE = { getSession: () => '' };
-  const fn = new Function('CFG', 'starStatus', 'fetch', 'AbortController', 'setTimeout', 'clearTimeout', 'TextDecoder', 'currentModelTier', 'window', 'GATE', src);
+  // 条号校验链（sxgGuardCitations 及词典）与本测试关注点无关，用恒等桩替掉；
+  // 否则为了跑 askCF 得把整个校验词典一起抽出来，测试反而更脆。
+  const sxgSafeGuard = (t) => t;
+  const fn = new Function('CFG', 'starStatus', 'fetch', 'AbortController', 'setTimeout', 'clearTimeout', 'TextDecoder', 'currentModelTier', 'window', 'GATE', 'sxgSafeGuard', src);
   const win = { SXG_LEGAL_CORPUS: LEGAL_CHUNKS };
-  return fn(CFG, starStatus, fakeFetch, AbortController, setTimeout, clearTimeout, TextDecoder, currentModelTier, win, GATE);
+  return fn(CFG, starStatus, fakeFetch, AbortController, setTimeout, clearTimeout, TextDecoder, currentModelTier, win, GATE, sxgSafeGuard);
 }
 
 async function main() {
@@ -74,10 +92,13 @@ async function main() {
     const originalParts = [{ type: 'text', text: '加班费怎么算' }];
     await askCF('加班费怎么算', [{ role: 'user', content: '上一句' }], originalParts, () => {});
     const sent = cap.body.parts;
-    check('发模型的 parts[0].text 带完整度指令',
-      typeof sent[0].text === 'string' && sent[0].text.includes('【回答完整度要求】')
-      && sent[0].text.includes('不要为了短只丢一句结论'), sent[0]);
-    check('指令后仍保留用户原问题', sent[0].text.endsWith('加班费怎么算'), sent[0].text);
+    // 2026-12-18 起语料排在提问之前，用户正文固定在最后一条，不再是 parts[0]。
+    const userPart = sent[sent.length - 1];
+    check('发模型的用户正文带完整度指令',
+      typeof userPart.text === 'string' && userPart.text.includes('【回答完整度要求】')
+      && userPart.text.includes('不要为了短只丢一句结论'), userPart);
+    // 末尾还会追加「先判意图 / 条号纪律」指令，所以不能再用 endsWith 钉死原问题。
+    check('指令后仍保留用户原问题', userPart.text.includes('加班费怎么算'), userPart.text);
     check('question 字段保持原样', cap.body.question === '加班费怎么算', cap.body.question);
     check('history 字段保持原样', JSON.stringify(cap.body.history) === JSON.stringify([{ role: 'user', content: '上一句' }]), cap.body.history);
   }
@@ -101,7 +122,8 @@ async function main() {
       { type: 'image_url', image_url: { url: 'data:image/png;base64,AAAA' } },
     ];
     await askCF('这张图是什么', [], parts, () => {});
-    check('带图时仍注入指令', cap.body.parts[0].text.includes('【回答完整度要求】'), cap.body.parts[0]);
+    const injected = cap.body.parts.find((p) => p.type === 'text' && p.text.includes('【回答完整度要求】'));
+    check('带图时仍注入指令', !!injected, injected);
     const sentImg = cap.body.parts.filter(function (p) { return p.type === 'image_url'; });
     check('图片 part 原样保留', sentImg.length === 1
       && JSON.stringify(sentImg[0]) === JSON.stringify(parts[1]), sentImg);
@@ -118,8 +140,10 @@ async function main() {
       return typeof p.text === 'string' && p.text.indexOf('【劳动法全文资料') === 0;
     });
     check('6 块全文语料注入 parts', corpusParts.length === 6, corpusParts.length);
-    check('语料块排在提问之后', sent[0].text.includes('加班费怎么算')
-      && sent[1].text.indexOf('【劳动法全文资料') === 0, sent[0].text.slice(0, 40));
+    // 2026-12-18 改：语料排在提问之前，最后一条才是用户当前问题，避免小模型顺着
+    // 末尾法条往下复述（「你好」→ 复述工时条款）。旧断言「语料在提问之后」已作废。
+    check('语料块排在提问之前', sent[0].text.indexOf('【劳动法全文资料') === 0
+      && sent[sent.length - 1].text.includes('加班费怎么算'), sent[sent.length - 1].text.slice(0, 40));
     const all = corpusParts.map(function (p) { return p.text; }).join('');
     check('语料含三部法律全文标志', all.includes('第一百零七条')
       && all.includes('第九十八条') && all.includes('第三十八条')
