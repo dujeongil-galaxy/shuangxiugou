@@ -135,13 +135,15 @@ async function main() {
       && /重新 Star.*不会恢复/.test(msgs[0].content));
 
     const histMsgs = msgs.slice(1, -1);
-    check('history 截到 8 条', histMsgs.length === 8);
+    // 2026-12-17 站长改：上下文从 4 轮/8 条、每条 200 字扩到 6 轮/12 条、每条 800 字，
+    // 否则 AI 长回答被砍成开头一小段、每轮都被第一句拽回去。
+    check('history 截到 12 条（6 轮）', histMsgs.length === 12);
     check('role 白名单生效（system 注入被滤）', histMsgs.every(m => m.role === 'user' || m.role === 'assistant'));
-    check('每条截 200 字', histMsgs.every(m => m.content.length <= 200));
-    // 2026-11-21 起用户内容统一为 parts 数组（text 段），纯文本请求也走数组形态
+    check('每条截 800 字', histMsgs.every(m => m.content.length <= 800));
+    // 2026-12-18 起纯文本模型只吃 string content；数组 parts 仅带图时给视觉模型。
     const tail = msgs[msgs.length - 1].content;
-    check('用户问题在末位（parts 数组形态）',
-      Array.isArray(tail) && tail.length === 1 && tail[0].type === 'text' && tail[0].text === '加班费怎么算');
+    check('用户问题在末位（纯文本字符串，2026-12-18 归一化）',
+      typeof tail === 'string' && tail === '加班费怎么算');
   }
 
   console.log('== ②b 模型分级：服务端按 sat 实时判档（2026-11-29 加固，前端字段一律作废）==');
@@ -188,7 +190,9 @@ async function main() {
           env.calls[0] && env.calls[0].modelId);
       }
 
-      // 核心加固断言：无有效 sat 时，前端伪造 full + 999 天 + 第 5 档也压回第 0 档
+      // 核心加固断言：无有效 sat 时（含无 sat / 伪造 sat）2026-12-18 起 AI 必须先登录，
+      // 一律 401 login-required，前端伪造的 full/999 天/第 5 档连 AI 都调不到，更别提抬档。
+      // 已登录但没 Star 的「压回第 0 档」由上面 daysList[0]（0 天 + 有效 sat）覆盖。
       for (const body of [
         { question: '问', modelTier: 5, starDays: 999, quotaTier: 'full' },
         { question: '问', modelTier: 5, starDays: 999 },
@@ -196,9 +200,10 @@ async function main() {
       ]) {
         env.calls.length = 0;
         const r = await worker.fetch(makeRequest('POST', body, SITE_ORIGIN), tierEnv);
-        check(`伪造档位/天数（sat=${body.sat ? '伪造' : '无'}）→ 强制压回第 0 档`,
-          r.status === 200 && env.calls.length === 1 && env.calls[0].modelId === TIERS[0],
-          env.calls[0] && env.calls[0].modelId);
+        const d = await r.json();
+        check(`伪造档位/天数（sat=${body.sat ? '伪造' : '无'}）→ 401 login-required，抬档无效`,
+          r.status === 401 && d.error === 'login-required' && env.calls.length === 0,
+          { status: r.status, error: d.error, calls: env.calls.length });
       }
     } finally {
       globalThis.fetch = REAL_FETCH;

@@ -8268,8 +8268,8 @@ section('21c. 首页滑到底部按钮');
         '§21h-3a 前端请求带 sat 令牌（从门禁取，服务端判档的输入），不再只靠本地快照',
         '前端不发 sat → 服务端无从验签，所有用户被压成 guest');
       check(/无有效 sat 时/.test(cfTest) && /伪造档位\/天数/.test(cfTest)
-        && /无视前端 guest\/0 天声明/.test(cfTest),
-        '§21h-3a 故障注入：单测证明伪造 quotaTier/starDays 被压回第 0 档',
+        && /无视前端 guest\/0 天声明/.test(cfTest) && /401 login-required/.test(cfTest),
+        '§21h-3a 故障注入：单测证明无 sat/伪造 sat 一律 401，前端 quotaTier/starDays 抬不了档',
         '没测伪造路径 → 前端声明篡改回归无人发现');
       // 2026-11-30 撤国内线：CN 网关 / 阿里云函数 / 智谱零费率模型整条链路移除。
       // 负向断言锁死「不回流」——前端不得再出现 CN 网关、硅基流动、智谱端点或国内档位字样。
