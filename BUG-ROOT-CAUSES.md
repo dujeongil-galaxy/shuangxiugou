@@ -9,6 +9,13 @@
 
 ---
 
+### 近期 bug 根因（fix）：AI 完整作答测试抽取器钉死旧签名，verify 绿了 pinyin 仍红（2026-12-21 · 提交 `dc7696ec`）
+
+- **现象**：CI #1009 的 verify job 已转绿，但 pinyin job 的「AI 完整作答指令注入测试」在抽取阶段直接抛错「指令常量 / withLegalCorpus / withReplyDirective / askCF 未找到」，进程退出码 1。
+- **根因**：单测 `scripts/test-ai-reply-depth.cjs` 的 `extract()` 用正则钉死旧实现——`withLegalCorpus(parts)` 单参数、指令只有一条常量。2026-12-17/18 前端两次改口径：多轮语料收缩给函数加了 `smallTalk` 参数，寒暄/意图/多轮指令拆成独立常量，语料也改到提问之前；于是抽取器整条断掉。即便抽到了，旧断言还按 `parts[0]` 是用户正文、`endsWith(原问题)` 判，而新实现里 `parts[0]` 是语料块、用户正文末尾追加意图指令。
+- **修法**：`extract()` 按现行签名抽整条依赖链（各指令常量、寒暄识别、语料轮次、withLegalCorpus/withReplyDirective/askCF），与测试关注点无关的条号校验链用恒等桩替掉；断言改查「用户正文含完整度指令与原问题」而非 `parts[0]`/`endsWith`，语料顺序改为「在提问之前」。
+- **验证**：`node scripts/test-ai-reply-depth.cjs` 17 项通过、0 失败；`node scripts/verify.mjs` 3031 项全绿。
+
 ### 近期 bug 根因（fix）：CI 连红——根域名友链回潮 + AI Worker 单测钉死旧口径（2026-12-21 · 提交 `10b4b871`）
 
 - **现象**：main 上「站点一致性校验」#1006–#1008 连续失败。verify job 报 §36f「qpet 与根域名仓库不放友链」；pinyin job 的 AI Worker 测试 6 项失败（history 截 8 条 / 每条 200 字 / parts 数组 / 3 条伪造档位压回第 0 档）。本地复现与 CI 一致，不是「本地全绿、CI 红」的悬案。
