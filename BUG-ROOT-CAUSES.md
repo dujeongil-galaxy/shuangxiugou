@@ -9,6 +9,13 @@
 
 ---
 
+### 近期 bug 根因（fix）：笔记授权单测还在等已下线的解密 key（2026-12-21 · 提交 `e3750e4b`）
+
+- **现象**：CI #1010 的 verify job 绿，pinyin job「笔记授权链路测试」1 项失败：`/api/verify-owner 站长本人回带解密 key` 判红，实际响应是 `{owner:true, status:'owner', serverDecrypt:true}`，没有 key。
+- **根因**：2026-12-17 站长安全加固把正文解密整体搬进 Worker（`/api/notes/read`），NOTES_KEY 不再下发浏览器——原来把「永久钥匙」交到 JS 内存，抓包一次配上公网密文即可永久离线解锁。`test-notes-auth-worker.cjs` 仍按 12-15 的旧口径断言 `key === NOTES_KEY`，于是安全加固做对了、单测反而假红。
+- **修法**：断言改为「owner=true 且 `serverDecrypt=true`、绝不含 key」；未配 NOTES_KEY 时断言 `serverDecrypt=false`，与 verify §95f 的安全口径一致。
+- **验证**：`node scripts/test-notes-auth-worker.cjs` 59 项通过、0 失败；`node scripts/verify.mjs` 3031 项全绿。
+
 ### 近期 bug 根因（fix）：AI 完整作答测试抽取器钉死旧签名，verify 绿了 pinyin 仍红（2026-12-21 · 提交 `dc7696ec`）
 
 - **现象**：CI #1009 的 verify job 已转绿，但 pinyin job 的「AI 完整作答指令注入测试」在抽取阶段直接抛错「指令常量 / withLegalCorpus / withReplyDirective / askCF 未找到」，进程退出码 1。

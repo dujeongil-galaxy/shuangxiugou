@@ -1,3 +1,10 @@
+### fix(test)：笔记授权单测跟上服务端解密加固（2026-12-21 · 提交 `e3750e4b`）
+
+- 现象：CI #1010 的 verify job 绿，pinyin job「笔记授权链路测试」1 项失败：期望 `/api/verify-owner` 回带 NOTES_KEY，实际只回 `serverDecrypt:true`、无 key。
+- 根因：2026-12-17 站长加固把正文解密整体搬进 Worker（`/api/notes/read`），NOTES_KEY 不再下发浏览器；单测仍按 12-15 的旧口径断言 `key === NOTES_KEY`。
+- 改法：断言改为「owner=true 且 `serverDecrypt=true`、绝不含 key」；未配 NOTES_KEY 时断言 `serverDecrypt=false`。
+- 验证：`node scripts/test-notes-auth-worker.cjs` 59 项通过、0 失败；`node scripts/verify.mjs` 3031 项全绿。
+
 ### fix(test)：同步 AI 完整作答测试到现行前端口径（2026-12-21 · 提交 `dc7696ec`）
 
 - 现象：CI #1009 的 verify job 已转绿，但 pinyin job 的「AI 完整作答指令注入测试」在抽取阶段直接抛错——指令常量 / withLegalCorpus / withReplyDirective / askCF 未找到。
