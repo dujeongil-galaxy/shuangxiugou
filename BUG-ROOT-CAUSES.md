@@ -9,6 +9,13 @@
 
 ---
 
+### 近期 bug 根因（fix）：notes.enc 迭代 210000 超 Workers 上限，APP 进阅读一直 500（2026-12-21 · 提交 `a1d61c30`）
+
+- **现象**：APP 点「进入阅读」一直 500，填任何口令都解不开随笔。
+- **根因**：正文解密已搬进 Cloudflare Worker（`/api/notes/read`），Workers 的 WebCrypto `deriveBits` 把 PBKDF2 迭代次数硬上限锁在 100000（workerd issue #1346，超过抛 `NotSupportedError`）；旧 `notes.enc` 用 210000 加密，Worker 派生密钥阶段就抛错返回 500，口令根本没机会参与校验。这份文件从上线第一天起就解不开，与口令对错无关。
+- **正确写法**：走 Worker 服务端解密的密文，迭代次数必须 ≤ 100000。同一口令把 `notes.enc` 以 100000 重新加密（新随机 salt/iv），`encrypt-notes.mjs` 的 `ITERATIONS` 同步降为 100000 并注明原因，防止复发。照片/LOGO 在浏览器端解密、不受 Worker 上限影响，仍是 210000，不要一起改。
+- **验证**：带真口令跑 `verify.mjs` 3085 项全绿（比不带口令多 54 项解密探针，证明新文件能被真口令解开、正文 sha256 探针一致）；`test-notes-agree.cjs` 48 项 / `test-notes-auth-worker.cjs` 59 项全通过。
+
 ### 近期 bug 根因（fix）：笔记授权单测还在等已下线的解密 key（2026-12-21 · 提交 `e3750e4b`）
 
 - **现象**：CI #1010 的 verify job 绿，pinyin job「笔记授权链路测试」1 项失败：`/api/verify-owner 站长本人回带解密 key` 判红，实际响应是 `{owner:true, status:'owner', serverDecrypt:true}`，没有 key。

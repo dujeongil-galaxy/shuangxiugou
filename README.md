@@ -265,9 +265,9 @@ Star 只认第一次点亮。系统检测到取消后，即便重新点亮也不
 **71 条完整根因（现象 / 根因 / 修法 / 验证 / 真实提交哈希）见 [BUG-ROOT-CAUSES.md](./BUG-ROOT-CAUSES.md)**，按时间倒序；README 只留最近三条。
 
 **修 bug 三处留痕（§21n 机器反查）**：`README.md` 本节摘要、`BUG-ROOT-CAUSES.md` 新增章节、`最近更新.md` 顶部条目，都要带真实提交哈希与 commit 时间；verify 按 `git log` 最近一次 `fix:` 提交反查，缺一处判红。最近三条：
+- **2026-12-21 · `a1d61c30`**（fix）：APP 进阅读一直 500——正文解密搬进 Cloudflare Worker 后，PBKDF2 迭代硬上限 100000，而旧 notes.enc 用 210000，派生密钥阶段就抛错，口令没机会校验；同一口令以 100000 重新加密并把 encrypt-notes.mjs 同步降档防复发。verify 3085 项全绿。
 - **2026-12-21 · `e3750e4b`**（fix）：CI #1010 verify 绿、笔记授权单测仍红——12-17 加固后 NOTES_KEY 不再下发，接口只回 `serverDecrypt` 标记；断言改为「owner=true + serverDecrypt=true + 无 key」，59 项全绿。verify 3031 项全绿。
 - **2026-12-21 · `dc7696ec`**（fix）：CI #1009 verify 已绿，但 AI 完整作答测试抽取器钉死旧签名 `withLegalCorpus(parts)`，现行已两参数且语料排在提问之前；改按现行依赖链抽取，断言改查用户正文含指令/原问题，17 项全绿。verify 3031 项全绿。
-- **2026-12-21 · `10b4b871`**（fix）：CI 两处红源：① 远端新增「站点首页」友链指向根域名，撞 2026-11-29「qpet/根域名不放友链」红线，撤下并按内容重算缓存号；② AI Worker 单测仍按旧口径（8 条/200 字/parts/压回第 0 档）断言，Worker 已改 12 条/800 字、纯文本 string、无 sat 返回 401，改后 99 项全绿。verify 3031 项全绿。
 > 首屏加载遮罩是**设计行为、不是 bug**（见上一节），别照着「修」它。
 
 ### 每次改完，按顺序做这四件事
