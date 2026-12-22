@@ -834,6 +834,7 @@ function saveCloudBackup(silent){
       backupInfo.ok = true; backupInfo.reason = '';
       backupInfo.savedAt = d.savedAt || '';
       backupInfo.count = d.count || msgs.length;
+      if (!silent) backupInfo.restoredThisSession = true;
       renderBackup();
       if (!silent) backupToast('已备份到云端：' + backupInfo.count + ' 条对话，' + backupTimeText(backupInfo.savedAt) + '。');
       return true;
@@ -905,8 +906,8 @@ function loadCloudBackup(){
       for (var i = 0; i < list.length; i++) chatLog.push({ role: list[i].role, content: list[i].content });
       if (chat) {
         while (chat.firstChild) chat.removeChild(chat.firstChild);
-        chat.appendChild(empty);
       }
+      backupInfo.restoredThisSession = true;
       for (var j = 0; j < chatLog.length; j++) addMsg(chatLog[j].role === 'user' ? 'user' : 'ai', chatLog[j].content);
       backupBusy = false;
       renderBackup();
@@ -1014,6 +1015,8 @@ function deleteCloudBackup(){
 var backupTimer = null;
 function autoCloudBackup(){
   if (!backupInfo.ok || backupBusy) return;
+  /* 云端已有备份、但本页还没恢复过时不自动覆盖：先恢复或手动点一次备份，才开启自动备份。 */
+  if (backupInfo.savedAt && !backupInfo.restoredThisSession) return;
   if (backupTimer) clearTimeout(backupTimer);
   backupTimer = setTimeout(function(){ backupTimer = null; saveCloudBackup(true); }, 1500);
 }
