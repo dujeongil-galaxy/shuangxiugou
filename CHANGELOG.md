@@ -1,3 +1,8 @@
+### style(notes)：删除锁屏底部「← 返回双休购首页」按钮（2026-12-23 · 提交 `596c9f0d`）
+
+- 按站长要求删除 `notes.html` 底部的 `<a class="home-btn" ...>← 返回双休购首页</a>` 及其上方专属注释；`byd-report.html` 与 `labor-ai.html` 的返回首页入口不受影响。
+- 验证：`node scripts/verify.mjs` 3031 项全绿；首页最近更新日期同步至 2026-12-23。
+
 ### fix(ai)：云端备份保留用户 parts 消息并补回附件提示，同步校验口径（2026-12-22 · 提交 `64a2a5d9`）
 
 - 现象：用户带附件提问在 `chatLog` 中 `content` 为 `parts` 数组，`saveCloudBackup()` 只收字符串，用户消息全被过滤，云端备份只剩 AI 回复；登录校验通过分支少了附件规格提示。
