@@ -115,10 +115,7 @@
     font-weight: 600;
   }
   .gate-p1 { margin: 0.3rem 0 1rem; font-size: 0.95rem; color: var(--ink-2); line-height: 1.7; }
-  .gate-upd { margin: 0.2rem 0 0.8rem; font-size: 0.88rem; color: var(--accent); font-weight: 600; line-height: 1.7; }
-  .gate-p2 { margin: 0.3rem 0 0.6rem; font-size: 0.9rem; color: var(--ink-3); line-height: 1.7; }
   .gate-p3 { margin: 0.3rem 0 1.4rem; font-size: 0.9rem; color: var(--ink-3); line-height: 1.7; }
-  .gate-note { margin: 1.2rem 0 0; font-size: 0.8rem; color: var(--ink-3); }
   /* 密码框不占满 42rem，否则按钮会被推到很远的右边 */
   .lock form { max-width: 100%; }
   .lock__desc {
@@ -128,16 +125,6 @@
     /* .err 有 min-height 预留了 1.4em（密码错时才显示文字），
        所以这里间距压小，否则提示句会离密码框太远。 */
     margin: 0.4rem auto 0;
-  }
-  /* 红字提示：锁屏警示句。
-     用 --hl（暗色下自动提亮），加粗但不放大字号，避免盖过密码框主操作。 */
-  .lock__warn {
-    color: var(--hl);
-    font-weight: 700;
-    font-size: 0.8125rem;
-    line-height: 1.7;
-    max-width: 26rem;
-    margin: 0.15rem auto 0;
   }
   .err { color: #b91c1c; min-height: 1.4em; margin: 0.8rem 0 0; font-size: 0.875rem; }
   .lock__launch-note {
@@ -252,23 +239,17 @@
 
   <div class="lock" id="lock">
     <div class="lock__card">
-      <!-- 图2 基底：Android APP ONLY 引导说明（整段保留） -->
+      <!-- 一屏精简口径（2026-12-22 站长定稿）：网页不看只说一次、申请条件只说一次、
+           删掉过期进度，补齐「7 天内网站打卡满 3 天」；最后一段观点原文保留。 -->
       <div class="gate-badge" aria-hidden="true">ANDROID APP ONLY</div>
       <h1 class="gate-title">JJGO · 站长随笔阅读器</h1>
-      <p class="gate-p1">网页端无法真正禁止截图与 OCR，这份随笔已改为 Android APP 专用。APP 使用系统级防护（FLAG_SECURE）禁止截屏与录屏。</p>
-      <p class="gate-upd">进度说明：随笔正在收尾打磨，接下来休整一周，12 月 22 日起恢复开发，年内一定开放。</p>
-      <p class="gate-p2">本页为 Android APP 专用，不提供网页正文，也不公开提供安装包。</p>
-      <p class="gate-p3">如需阅读，请向站长索取 APP；在 APP 内用 GitHub 登录并申请授权：Star 满 7 天 + MBTI 全屏截图，审核通过即可阅读。</p>
-      <p class="gate-note">仅支持 Android；iOS / 鸿蒙 / 模拟器不提供。</p>
+      <p class="gate-p1">这份随笔不在网页端开放。网页没法真正防截图和 OCR，所以正文只在 Android APP 里读，APP 用系统级防护禁止截屏与录屏。iOS、鸿蒙和模拟器不提供。</p>
+      <p class="gate-p3">想读的话向站长索取 APP，在 APP 内用 GitHub 登录申请：Star 本仓库满 7 天、7 天内网站打卡满 3 天、附 MBTI 全屏截图，审核通过即可阅读。本页不公开提供安装包。</p>
 
       <!-- 门禁（2026-12-15）：GitHub 身份栏由 owner-gate 自动插入这里；
            确认是站长本人即自动解锁正文，不再有密码框 / 打开按钮。 -->
       <p class="err" id="err" role="alert" hidden></p>
-      <!-- 2026-12-11：网页版防截图代码已移除，随笔改为 Android APP 专用；
-           此页仅站长隐藏入口可见，提示同步改为 APP 导向。 -->
-      <p class="lock__warn">网页端不提供正文防护，请在 Android APP 内阅读；<br>引用请连上下文，勿断章取义。</p>
-      <p class="lock__launch-note">定稿即撤密公开，年内一定与大家见面，敬请稍候。<br>
-      访问需在 Android APP 内申请：GitHub Star 持有天数满 7 天，并附 MBTI 全屏测试结果截图，审核通过后开放。</p>
+      <p class="lock__launch-note">引用请连上下文，勿断章取义。定稿后撤密公开。</p>
       <p class="lock__desc">情绪自己留出空间，工具不让情绪干扰。首页负责“可信”，随笔负责“可感”，两者功能不同；如果混在同一页面，评级就会立刻从“数据”变成“站长的立场”，所有 A、B、C 都会被当作站长的个人评价看待。</p>
     </div>
   </div>

@@ -2418,12 +2418,14 @@ if (exists('notes.html')) {
       && /SXG-OWNER-[0-9A-F]{12}/.test(mg),
       'notes 总闸：保留 owner 隐藏入口判据（兼容旧链接）',
       '缺 owner 判据 → 站长旧入口失效');
-    // 图2 引导文案并入门禁卡片（徽章 / 标题 / 截屏说明 / 进度 / 申请流程 / 仅 Android）
+    // 图2 引导文案并入门禁卡片（2026-12-22 一屏精简口径：
+    // 徽章 / 标题 / 系统级防护 / 平台范围 / 申请含 Star 7 天 + 网站打卡 3 天 + MBTI）
     check(/ANDROID APP ONLY/.test(nt) && /JJGO · 站长随笔阅读器/.test(nt)
-      && /FLAG_SECURE/.test(nt) && /12 月 22 日/.test(nt)
-      && /Star 满 7 天/.test(nt) && /仅支持 Android/.test(nt),
-      'notes 卡片：APP ONLY 引导文案并入门禁卡片（徽章/标题/截屏说明/进度/申请流程/仅 Android）',
-      '引导文案缺失 → 图2 基底没落地，访客看不到 APP 专用说明');
+      && /系统级防护禁止截屏与录屏/.test(nt) && /iOS、鸿蒙和模拟器不提供/.test(nt)
+      && /Star 本仓库满 7 天/.test(nt) && /7 天内网站打卡满 3 天/.test(nt)
+      && /MBTI 全屏截图/.test(nt),
+      'notes 卡片：APP ONLY 引导文案并入门禁卡片（徽章/标题/系统级防护/申请流程/平台范围）',
+      '引导文案缺失或与 APP 内规则不符 → 访客看不到 APP 专用说明、申请条件对不上');
     check(!/下载 Android APP/.test(mg) && !/shuangxiugou-notes\.apk/.test(mg)
       && !/\.href\s*=/.test(mg) && !/shuangxiugou-notes\.apk/.test(nt),
       'notes 总闸：不再公开提供 APK 下载（无下载按钮、无 .apk 链接）',
@@ -10989,23 +10991,27 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     '§32h 首页公示区计数由生成器托管同步（罗技 1→3、星宇 2→5），未手改计数');
 
   check(!/lock__agree-hint/.test(nt32) && /lock__launch-note/.test(nt32)
-    && /年内一定|年内上线/.test(nt32) && /GitHub Star/.test(nt32) && /持有天数/.test(nt32)
+    && /引用请连上下文，勿断章取义。定稿后撤密公开/.test(nt32)
+    && /Star 本仓库满 7 天/.test(nt32) && /7 天内网站打卡满 3 天/.test(nt32)
     && /notes\.enc/.test(nt32) && exists('notes.enc'),
-    '§32i 随笔红色提示语清零、统一年内上线公告（含 Star 持有天数），密文容器 notes.enc 未动');
+    '§32i 随笔红色提示语清零、统一一屏精简说明（含 Star 满 7 天 + 网站打卡 3 天 + MBTI），密文容器 notes.enc 未动');
 
-  // §32i-b（2026-12-16 站长点名「复读机」）：进度说明只在顶部 gate-upd 说一次，
-  // 正文 lock__launch-note 不得再逐字重复「收尾打磨 / 休整一周 / 12 月 22 日恢复开发」。
+  // §32i-b（2026-12-22 站长点名「复读机」）：锁屏一屏说完。
+  // 过期进度清零；「网页不看」「申请条件」各只出现一次，且与 APP 内规则一致。
   const noteText32 = (s) => (s.match(/<p class="lock__launch-note">[\s\S]*?<\/p>/) || [])[0] || '';
-  const noRepeat32 = (s) => /<p class="gate-upd">[^<]*收尾打磨[^<]*休整一周[^<]*12 月 22 日/.test(s)
-    && /定稿即撤密公开/.test(noteText32(s))
-    && !/收尾打磨|休整一周|12 月 22 日/.test(noteText32(s));
+  const noRepeat32 = (s) => !/12 月 22 日|年内一定|收尾打磨|休整一周|进度说明/.test(s)
+    && !/gate-upd|gate-p2|gate-note|lock__warn/.test(s)
+    && (s.match(/不在网页端开放/g) || []).length === 1
+    && (s.match(/Star 本仓库满 7 天/g) || []).length === 1
+    && /7 天内网站打卡满 3 天/.test(s)
+    && /引用请连上下文，勿断章取义。定稿后撤密公开/.test(noteText32(s));
   check(noRepeat32(nt32),
-    '§32i-b 进度只在顶部说一次、正文公告不复读「收尾打磨/休整一周/12月22日」',
-    '正文再写一遍同一段进度 → 同一页两次复读，站长点名要去掉');
-  const badNote32 = nt32.replace('定稿即撤密公开，年内一定与大家见面，敬请稍候。',
-    '随笔还在收尾打磨：接下来休整一周，12 月 22 日起恢复开发，年内一定与大家见面——定稿即撤密公开，敬请稍候。');
+    '§32i-b 一屏精简：无过期进度、网页不看/申请条件各只说一次、含网站打卡 3 天',
+    '复读或过期进度回潮 → 同一页多次重复、口径与 APP 内规则不一致');
+  const badNote32 = nt32.replace('这份随笔不在网页端开放。',
+    '这份随笔不在网页端开放。网页端不提供正文防护，请在 Android APP 内阅读；这份随笔不在网页端开放。');
   check(badNote32 !== nt32 && !noRepeat32(badNote32),
-    '§32i-b 故障注入：正文塞回复读文案后判据应转红',
+    '§32i-b 故障注入：塞回重复「网页不看」文案后判据应转红',
     '注入复读仍全绿 → 断言失效，复读回潮没人拦');
 
   check(/test-news-incident\.cjs/.test(wf32) && exists('scripts/test-news-incident.cjs')
