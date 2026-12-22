@@ -116,6 +116,47 @@
   }
   .gate-p1 { margin: 0.3rem 0 1rem; font-size: 0.95rem; color: var(--ink-2); line-height: 1.7; }
   .gate-p3 { margin: 0.3rem 0 1.4rem; font-size: 0.9rem; color: var(--ink-3); line-height: 1.7; }
+  /* v2.0.1 APK 网盘下载区（2026-12-23 站长明确同意公布外链；APK 不入库） */
+  .apk-dl {
+    margin: 0 0 1.4rem;
+    padding: 0.85rem 0.9rem;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--bg-soft);
+    text-align: left;
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  .apk-dl__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.6rem;
+  }
+  .apk-dl__title { font-size: 0.88rem; font-weight: 700; color: var(--ink); }
+  .apk-dl__ver { font-size: 0.75rem; color: var(--accent); }
+  .apk-dl__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem; }
+  .apk-dl__item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+    padding: 0.45rem 0.6rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--accent);
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-decoration: none;
+    line-height: 1.4;
+  }
+  .apk-dl__item:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+  .apk-dl__item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .apk-dl__code { font-size: 0.72rem; font-weight: 500; color: var(--ink-3); white-space: nowrap; }
+  @media (max-width: 440px) { .apk-dl__grid { grid-template-columns: 1fr; } }
   /* 密码框不占满 42rem，否则按钮会被推到很远的右边 */
   .lock form { max-width: 100%; }
   .lock__desc {
@@ -244,7 +285,20 @@
       <div class="gate-badge" aria-hidden="true">ANDROID APP ONLY</div>
       <h1 class="gate-title">JJGO · 站长随笔阅读器</h1>
       <p class="gate-p1">这份随笔不在网页端开放。网页没法真正防截图和 OCR，所以正文只在 Android APP 里读，APP 用系统级防护禁止截屏与录屏。iOS、鸿蒙和模拟器不提供。</p>
-      <p class="gate-p3">想读的话向站长索取 APP，在 APP 内用 GitHub 登录申请：Star 本仓库满 7 天、7 天内网站打卡满 3 天、附 MBTI 全屏截图，审核通过即可阅读。本页不公开提供安装包。</p>
+      <p class="gate-p3">在 APP 内用 GitHub 登录申请：Star 本仓库满 7 天、7 天内网站打卡满 3 天、附 MBTI 全屏截图，审核通过即可阅读。</p>
+
+      <div class="apk-dl" aria-label="v2.0.1 APK 网盘下载">
+        <div class="apk-dl__head">
+          <span class="apk-dl__title">下载 v2.0.1 APK</span>
+          <span class="apk-dl__ver">仅限 Android 系统 · HarmonyOS NEXT 不兼容</span>
+        </div>
+        <div class="apk-dl__grid">
+          <a class="apk-dl__item" href="https://pan.baidu.com/s/1Zm1UWWS8HuFqa8DUh2kxSw?pwd=7bxq" target="_blank" rel="noopener noreferrer">百度云<span class="apk-dl__code">提取码 7bxq</span></a>
+          <a class="apk-dl__item" href="https://pan.quark.cn/s/47c7110a07bb" target="_blank" rel="noopener noreferrer">夸克网盘<span class="apk-dl__code">提取码 q24R</span></a>
+          <a class="apk-dl__item" href="https://drive.google.com/file/d/1eIx623DqhCUKD5vwBOg7BfqvuyUffvWN/view?usp=sharing" target="_blank" rel="noopener noreferrer">Google Drive<span class="apk-dl__code">直达</span></a>
+          <a class="apk-dl__item" href="https://mypikpak.com/s/VP9Tr-e70fkQZInh-Isqm0EBo2" target="_blank" rel="noopener noreferrer">PikPak<span class="apk-dl__code">密码 wwis</span></a>
+        </div>
+      </div>
 
       <!-- 门禁（2026-12-15）：GitHub 身份栏由 owner-gate 自动插入这里；
            确认是站长本人即自动解锁正文，不再有密码框 / 打开按钮。 -->

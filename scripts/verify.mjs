@@ -2426,10 +2426,20 @@ if (exists('notes.html')) {
       && /MBTI 全屏截图/.test(nt),
       'notes 卡片：APP ONLY 引导文案并入门禁卡片（徽章/标题/系统级防护/申请流程/平台范围）',
       '引导文案缺失或与 APP 内规则不符 → 访客看不到 APP 专用说明、申请条件对不上');
+    // 2026-12-23 站长当次明确同意公布 v2.0.1 APK 外链：四家网盘写死在 notes.html，
+    // 依旧禁止 AI 自行上传 .apk 入站点根目录 / notes-mobile-guard.js 拼下载按钮。
+    check(/下载 v2\.0\.1 APK/.test(nt) && /仅限 Android 系统 · HarmonyOS NEXT 不兼容/.test(nt)
+      && /https:\/\/pan\.baidu\.com\/s\/1Zm1UWWS8HuFqa8DUh2kxSw\?pwd=7bxq/.test(nt)
+      && /提取码 7bxq/.test(nt)
+      && /https:\/\/pan\.quark\.cn\/s\/47c7110a07bb/.test(nt) && /提取码 q24R/.test(nt)
+      && /https:\/\/drive\.google\.com\/file\/d\/1eIx623DqhCUKD5vwBOg7BfqvuyUffvWN\/view\?usp=sharing/.test(nt)
+      && /https:\/\/mypikpak\.com\/s\/VP9Tr-e70fkQZInh-Isqm0EBo2/.test(nt) && /密码 wwis/.test(nt),
+      'notes 卡片：按站长当次同意公布 v2.0.1 APK 四网盘外链与提取码（百度/夸克/Google Drive/PikPak）',
+      '外链或提取码缺失 → 访客拿不到 APK，或与站长给的链接对不上');
     check(!/下载 Android APP/.test(mg) && !/shuangxiugou-notes\.apk/.test(mg)
       && !/\.href\s*=/.test(mg) && !/shuangxiugou-notes\.apk/.test(nt),
-      'notes 总闸：不再公开提供 APK 下载（无下载按钮、无 .apk 链接）',
-      '出现下载按钮或 .apk 链接 → 未经同意公开了安装包，违反站长铁律');
+      'notes 总闸：guard 脚本不拼下载按钮、站点不托管 .apk（仅经同意外链分发）',
+      'guard 出现下载按钮或站点出现 .apk → 绕过当次同意范围，违反站长铁律');
     const badMg = ng => ng.replace('window.__SXG_NATIVE_APP__ === true', 'false');
     check(badMg(mg) !== mg && !/window\.__SXG_NATIVE_APP__ === true/.test(badMg(mg)),
       'notes 总闸故障注入：撤掉 APP 标记短路后断言判红',
