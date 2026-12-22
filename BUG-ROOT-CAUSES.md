@@ -9,6 +9,13 @@
 
 ---
 
+### 近期 bug 根因（fix）：AI 页未恢复云端备份就自动备份，覆盖云端已有数据（2026-12-22 · 提交 `82b652b2`）
+
+- **现象**：新开页面时本地会话为空，若云端已有备份，`autoCloudBackup()` 会在 1.5 秒后把空会话自动备份上去，直接覆盖用户云端聊天记录。
+- **根因**：`autoCloudBackup()` 只判断 `backupInfo.ok && !backupBusy`，没有区分「云端已有备份但本页尚未恢复」与「本页已恢复/手动备份过」；另外恢复分支先 `chat.appendChild(empty)` 再逐条 `addMsg`，空状态节点残留。
+- **改法**：`saveCloudBackup()` 与恢复成功分支都置 `backupInfo.restoredThisSession = true`；`autoCloudBackup()` 增加 `if (backupInfo.savedAt && !backupInfo.restoredThisSession) return;`，云端有备份且本页未恢复过就不自动覆盖，须先恢复或手动点一次备份才开启自动备份；恢复分支删掉多余的 `chat.appendChild(empty)`。
+- **验证**：`node scripts/verify.mjs` 3031 项全绿。
+
 ### 近期 bug 根因（fix）：AI 云端恢复报错笼统，掩盖非 JSON / HTTP 状态与代理拦截（2026-12-22 · 提交 `9e1353a9`）
 
 - **现象**：`labor-ai.html` 点「恢复云端备份」失败时一律提示「网络没连上服务端」，用户看不出是服务端返回非 JSON、HTTP 错误还是网络/代理被拦，也分不清云端备份是否还在。

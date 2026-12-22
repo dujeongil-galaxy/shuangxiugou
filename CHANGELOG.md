@@ -1,3 +1,10 @@
+### fix(ai)：未恢复云端备份时不自动备份，防覆盖云端已有数据（2026-12-22 · 提交 `82b652b2`）
+
+- 现象：新开页面本地会话为空，云端已有备份时 `autoCloudBackup()` 仍会在 1.5 秒后自动备份，把云端聊天记录覆盖成空会话。
+- 根因：自动备份只判断 `backupInfo.ok && !backupBusy`，未区分「云端有备份但本页未恢复」；恢复分支还残留 `chat.appendChild(empty)` 空状态节点。
+- 改法：`saveCloudBackup()` 与恢复成功分支置 `backupInfo.restoredThisSession = true`；`autoCloudBackup()` 对 `backupInfo.savedAt && !backupInfo.restoredThisSession` 直接返回，须先恢复或手动备份一次才开启自动备份；删除恢复分支多余的空状态节点。
+- 验证：`node scripts/verify.mjs` 3031 项全绿。
+
 ### fix(ai)：云端备份恢复加错误诊断与自动重试一次（2026-12-22 · 提交 `9e1353a9`）
 
 - 现象：点「恢复云端备份」失败一律提示「网络没连上服务端」，分不清非 JSON、HTTP 错误还是代理/VPN 拦截，也没说明云端备份状态。
