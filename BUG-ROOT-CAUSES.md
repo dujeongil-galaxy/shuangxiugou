@@ -9,6 +9,13 @@
 
 ---
 
+### 近期 bug 根因（fix）：自动云备份违背站长「只手动上传」口径，聊天/刷新/关页都会写云端（2026-12-23 · 提交 `d7567d9b`）
+
+- **现象**：`labor-ai.html` 在每轮 AI 回答落定后 1.5 秒静默调 `saveCloudBackup(true)`，用户没点备份按钮也会把对话写到云端；站长明确要求不自动上传。
+- **根因**：`autoCloudBackup()` 用 `backupTimer` 延时自动备份，前几次修复（错误诊断、`restoredThisSession` 门禁、parts 消息抽取）都是围绕「自动备份」打补丁，没有回到「纯手动」口径。
+- **改法**：`autoCloudBackup()` 改为空函数（保留调用处兼容），删除 `backupTimer` 与定时逻辑；聊天、刷新、关页面都不再写云端，只有用户点「备份到云端」才保存。`scripts/verify.mjs` §100i 从「断言自动静默备份」改为「断言空函数停用自动上传」并加故障注入防止回潮。
+- **验证**：`node scripts/verify.mjs` 3032 项全绿。
+
 ### 近期 bug 根因（fix）：云端备份过滤掉用户 parts 消息，只剩 AI 回复；附件提示漏一处（2026-12-22 · 提交 `64a2a5d9`）
 
 - **现象**：带附件的用户消息在 `chatLog` 里 `content` 是 `parts` 数组（文本 + 附件），`saveCloudBackup()` 只收 `typeof m.content === 'string'`，用户提问全被跳过，云端备份只剩 AI 回复；另登录状态校验通过分支没有恢复附件规格提示。

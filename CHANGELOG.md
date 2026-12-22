@@ -1,3 +1,10 @@
+### fix(ai)：停用自动云备份，改为只手动备份（2026-12-23 · 提交 `d7567d9b`）
+
+- 现象：每轮 AI 回答落定后 1.5 秒静默 `saveCloudBackup(true)`，用户不点按钮也会写云端；站长明确要求云备份只手动、不自动上传。
+- 根因：`autoCloudBackup()` 用 `backupTimer` 定时自动备份，前几轮修复都沿「自动备份」口径打补丁，未回到纯手动。
+- 改法：`autoCloudBackup()` 改为空函数（保留调用处兼容），删除 `backupTimer` 与延时逻辑；聊天、刷新、关页不再写云端，仅点「备份到云端」保存。`verify.mjs` §100i 同步改为钉死空函数 + 故障注入防回潮。
+- 验证：`node scripts/verify.mjs` 3032 项全绿。
+
 ### style(notes)：删除锁屏底部「← 返回双休购首页」按钮（2026-12-23 · 提交 `596c9f0d`）
 
 - 按站长要求删除 `notes.html` 底部的 `<a class="home-btn" ...>← 返回双休购首页</a>` 及其上方专属注释；`byd-report.html` 与 `labor-ai.html` 的返回首页入口不受影响。
