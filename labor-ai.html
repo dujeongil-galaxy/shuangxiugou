@@ -862,37 +862,68 @@ function loadCloudBackup(){
   backupBusy = true;
   renderBackup();
   var sat = GATE ? GATE.getSession() : '';
-  return fetch(backupEndpoint(), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ op: 'load', sat: sat }),
-  }).then(function(r){ return r.json(); }).then(function(d){
-    backupBusy = false;
-    renderBackup();
-    if (!d || !d.ok) {
-      backupToast('恢复没成功：' + ((d && d.message) || '服务端拒绝了这次读取。'), true);
+  function describeError(err){
+    if (!err) return '未知错误';
+    var name = err.name || 'Error';
+    var msg = err.message || String(err);
+    if (name === 'TypeError') {
+      return '浏览器没能连上服务端（' + msg + '），多半是当前网络、代理或 VPN 节点把请求拦了，换个网络/节点再试';
+    }
+    return name + '：' + msg;
+  }
+  function attempt(isRetry){
+    return fetch(backupEndpoint(), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ op: 'load', sat: sat }),
+    }).then(function(r){
+      return r.text().then(function(text){
+        var d = null;
+        try { d = JSON.parse(text); } catch (e) {
+          throw new Error('服务端返回了非 JSON 内容（HTTP ' + r.status + '）' + (text ? '：' + text.slice(0, 120) : '，响应为空'));
+        }
+        if (!r.ok && !(d && d.message)) {
+          throw new Error('服务端返回 HTTP ' + r.status + (d && d.error ? '（' + d.error + '）' : ''));
+        }
+        return d;
+      });
+    }).then(function(d){
+      if (!d || !d.ok) {
+        backupBusy = false;
+        renderBackup();
+        backupToast('恢复没成功：' + ((d && d.message) || '服务端拒绝了这次读取。'), true);
+        return false;
+      }
+      var list = Array.isArray(d.messages) ? d.messages : [];
+      if (!list.length) {
+        backupBusy = false;
+        renderBackup();
+        backupToast('云端没有可恢复的备份记录。', true);
+        return false;
+      }
+      chatLog.length = 0;
+      for (var i = 0; i < list.length; i++) chatLog.push({ role: list[i].role, content: list[i].content });
+      if (chat) {
+        while (chat.firstChild) chat.removeChild(chat.firstChild);
+        chat.appendChild(empty);
+      }
+      for (var j = 0; j < chatLog.length; j++) addMsg(chatLog[j].role === 'user' ? 'user' : 'ai', chatLog[j].content);
+      backupBusy = false;
+      renderBackup();
+      backupToast('已从云端恢复 ' + chatLog.length + ' 条对话（' + backupTimeText(d.savedAt) + '）。');
+      return true;
+    }).catch(function(err){
+      if (!isRetry) {
+        backupToast('恢复时连接中断（' + describeError(err) + '），正在自动重试一次…');
+        return new Promise(function(resolve){ setTimeout(resolve, 1200); }).then(function(){ return attempt(true); });
+      }
+      backupBusy = false;
+      renderBackup();
+      backupToast('恢复没成功（已自动重试一次）：' + describeError(err) + '。云端备份还在，没有被动过。', true);
       return false;
-    }
-    var list = Array.isArray(d.messages) ? d.messages : [];
-    if (!list.length) {
-      backupToast('云端没有可恢复的备份记录。', true);
-      return false;
-    }
-    chatLog.length = 0;
-    for (var i = 0; i < list.length; i++) chatLog.push({ role: list[i].role, content: list[i].content });
-    if (chat) {
-      while (chat.firstChild) chat.removeChild(chat.firstChild);
-      chat.appendChild(empty);
-    }
-    for (var j = 0; j < chatLog.length; j++) addMsg(chatLog[j].role === 'user' ? 'user' : 'ai', chatLog[j].content);
-    backupToast('已从云端恢复 ' + chatLog.length + ' 条对话（' + backupTimeText(d.savedAt) + '）。');
-    return true;
-  }).catch(function(){
-    backupBusy = false;
-    renderBackup();
-    backupToast('恢复没成功：网络没连上服务端。', true);
-    return false;
-  });
+    });
+  }
+  return attempt(false);
 }
 
 /* 删除（2026-12-18 站长要求）：点删除 → 弹窗问一句要不要删 → 同意就把本人 GitHub UID
