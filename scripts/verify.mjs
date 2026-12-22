@@ -17713,10 +17713,18 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
     '§100h 资格每次都问服务端，本地不缓存"已解锁"',
     '缓存解锁状态 → 取消 Star 后页面仍显示可用，规则被前端一句话绕过');
 
-  check(/autoCloudBackup\(\);/.test(la)
+  // 2026-12-23 站长明确要求「云备份只手动、不自动上传」：autoCloudBackup 留空函数兼容调用处。
+  const AUTO_BACKUP_OFF = /function autoCloudBackup\(\)\s*\{\s*\/\*[^*]*\*\/\s*\}/;
+  check(AUTO_BACKUP_OFF.test(la)
+    && /autoCloudBackup\(\);/.test(la)
     && /chatLog\.push\(\{role:"assistant", content: full\}\);/.test(la),
-    '§100i AI 回答落定后自动静默备份，刷新/关页面前的对话能自己留在云端',
-    '只留手动按钮 → 用户永远想不起来点，云备份等于没有');
+    '§100i 云备份只手动：autoCloudBackup 空函数停用自动上传，保留调用兼容',
+    '自动备份回潮 → 站长明确要求不自动上传，聊天/刷新/关页不应写云端');
+  check(!AUTO_BACKUP_OFF.test(la.replace(
+      'function autoCloudBackup(){ /* 已停用自动备份，保留空函数兼容调用处 */ }',
+      'function autoCloudBackup(){ setTimeout(function(){ saveCloudBackup(true); }, 1500); }')),
+    '§100i 故障注入：自动备份一旦恢复写云端，断言判红',
+    '故障注入不红 → 只手动备份口径没被真正钉住');
 
   /* 删除备份（2026-12-18 站长要求）：点删除 → 弹窗问一句 → 同意后用户照着页面上的 GitHub UID
      输一遍，输对才真删。页面那道只防手滑，真正说了算的是服务端 uidConfirm 比对——两条都要有。 */

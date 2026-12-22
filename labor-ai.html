@@ -1011,17 +1011,9 @@ function deleteCloudBackup(){
   });
 }
 
-/* 自动备份：每轮 AI 回答落定后 1.5 秒静默写一次（无备份资格时什么都不做）。
-   这是「云备份」真正的用处——刷新/关标签页前的对话能自己留在云端，
-   用户不必记得点按钮；手动按钮仍然保留，用于立即落盘。 */
-var backupTimer = null;
-function autoCloudBackup(){
-  if (!backupInfo.ok || backupBusy) return;
-  /* 云端已有备份、但本页还没恢复过时不自动覆盖：先恢复或手动点一次备份，才开启自动备份。 */
-  if (backupInfo.savedAt && !backupInfo.restoredThisSession) return;
-  if (backupTimer) clearTimeout(backupTimer);
-  backupTimer = setTimeout(function(){ backupTimer = null; saveCloudBackup(true); }, 1500);
-}
+/* 云备份只手动：站长明确要求不自动上传。聊天、刷新、关页面都不会写云端，
+   只有用户自己点「备份到云端」按钮才会保存。 */
+function autoCloudBackup(){ /* 已停用自动备份，保留空函数兼容调用处 */ }
 
 if (backupSaveBtn) backupSaveBtn.addEventListener('click', function(){ saveCloudBackup(false); });
 if (backupLoadBtn) backupLoadBtn.addEventListener('click', function(){ loadCloudBackup(); });
