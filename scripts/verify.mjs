@@ -7287,30 +7287,31 @@ section('21c. 首页滑到底部按钮');
 
   // ---- AI 公告文案（2026-11-22 站长要求彻底重写）----
   // 第一行动态运行时长（建仓时刻 2026-09-29T16:54:35Z 起算，时分秒齐全）；
-  // 第二行从「2026」开始写 11-21 升级 + 附件上传 + 欢迎 Star，两行显示。
-  // 2026-12-19 站长追加一句：2026-12-18 云备份升级，仍在第二行内、不改两行结构。
+  // 2026-12-23 站长改口径：去掉具体日期，按「11 月 / 12 月」叙述，补多会话规划与申诉教程，
+  // 「欢迎Star on GitHub，谢谢~！」一字不动，仍在第二行内、不改两行结构。
   section('21g-3. AI 公告文案');
   const noticeJs = exists('ai-notice-patch.js') ? read('ai-notice-patch.js') : '';
   check(/var SITE_START = new Date\('2026-09-29T16:54:35Z'\)/.test(noticeJs),
     '公告用 GitHub API 建仓时刻 2026-09-29T16:54:35Z 起算（时分秒齐全，非 0 点兜底）',
     '把建仓时刻写成 2026-09-29T00:00:00Z → 运行时长多算约一天，与真实建仓时刻不符');
   check(/var NOTICE_HEAD = '📢 本站已运行 '/.test(noticeJs)
-    && /var NOTICE_TAIL = '2026-11-21[^']*附件上传[^']*2026-12-18[^']*云端备份[^']*Star on GitHub[^']*'/.test(noticeJs),
-    '公告第一行动态运行时长、第二行从 2026-11-21 起写升级与附件上传，并追加 2026-12-18 云备份',
-    '第二行不从 2026 起写，或丢了附件上传/云备份/欢迎 Star → 站长重写口径丢失');
+    && /var NOTICE_TAIL = '11 月[^']*Star 用户[^']*附件[^']*12 月[^']*云备份[^']*多会话任务[^']*欢迎Star on GitHub，谢谢~！连不上GitHub的请点击【提交数据申诉】按钮查看教程'/.test(noticeJs)
+    && !/2026-11-21|2026-12-18/.test((noticeJs.match(/var NOTICE_TAIL = '([^']*)'/) || [])[1] || ''),
+    '公告第一行动态运行时长、第二行按 11 月/12 月写升级与云备份、多会话规划、欢迎 Star 原句与申诉教程，不回潮具体日期',
+    '丢了附件上传/云备份/多会话/欢迎 Star 原句/申诉教程，或回潮具体日期 → 站长重写口径丢失');
   check(/days \+ '天' \+ hours \+ '时' \+ minutes \+ '分' \+ seconds \+ '秒'/.test(noticeJs)
     && /setInterval\(/.test(noticeJs) && /\}, 1000\)/.test(noticeJs),
     '运行时长按天/时/分/秒逐秒刷新',
     '只写死时长或没有每秒定时器 → 用户看到的天数是陈旧的');
   check(/appendChild\(document\.createElement\('br'\)\)/.test(noticeJs)
     && /timeLine/.test(noticeJs) && /upgradeLine/.test(noticeJs),
-    '公告强制两行，第二行从「2026」开始换行',
+    '公告强制两行，第二行写升级与感谢文案',
     '没有强制换行 → 长文案在窄屏挤成一大坨');
   check(!/(右下角|左下角|左下|右下|🤖)/.test(noticeJs),
     '公告不含方位词或 🤖（PC 右侧 dock / 手机位置不统一）');
   const noticeHtmlNoCmt = html.replace(/<!--[\s\S]*?-->/g, '');
-  check(/<script[^>]*src="\.\/ai-notice-patch\.js\?v=5"/.test(noticeHtmlNoCmt),
-    '首页活跃引用 ai-notice-patch.js?v=5（非注释，文案变更 bump 破缓存）');
+  check(/<script[^>]*src="\.\/ai-notice-patch\.js\?v=6"/.test(noticeHtmlNoCmt),
+    '首页活跃引用 ai-notice-patch.js?v=6（非注释，文案变更 bump 破缓存）');
 
   // labor-ai.html 必须：双线路 + 三档权限矩阵（2026-11-26 站长改版）
   //   full 登录+首次Star 20次/小时+附件开；guest 未登录 5次/24小时+附件锁；
