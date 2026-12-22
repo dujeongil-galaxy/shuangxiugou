@@ -9,6 +9,13 @@
 
 ---
 
+### 近期 bug 根因（fix）：云端备份过滤掉用户 parts 消息，只剩 AI 回复；附件提示漏一处（2026-12-22 · 提交 `64a2a5d9`）
+
+- **现象**：带附件的用户消息在 `chatLog` 里 `content` 是 `parts` 数组（文本 + 附件），`saveCloudBackup()` 只收 `typeof m.content === 'string'`，用户提问全被跳过，云端备份只剩 AI 回复；另登录状态校验通过分支没有恢复附件规格提示。
+- **根因**：备份序列化沿用了纯文本消息的假设，没复用页面已有的 `textOf()` 抽文本函数；提示文案新增一处后，`scripts/verify.mjs` §21u-3 钉死「4 处」且故障注入 `.replace()` 只替换首处，剩 4 处仍满足 `>= 4`，故障注入判红。
+- **改法**：`saveCloudBackup()` 改为 `typeof m.content === 'string' ? m.content : textOf(m.content)` 抽纯文字后再入库；登录校验通过分支补回 `setAttachHint('JPG/PNG/WEBP/PDF/DOCX · 单条消息最多同时上传 3 个附件')`；`verify.mjs` §21u-3 断言改为 5 处且故障注入全量替换。
+- **验证**：`node scripts/verify.mjs` 3031 项全绿。
+
 ### 近期 bug 根因（fix）：AI 页未恢复云端备份就自动备份，覆盖云端已有数据（2026-12-22 · 提交 `82b652b2`）
 
 - **现象**：新开页面时本地会话为空，若云端已有备份，`autoCloudBackup()` 会在 1.5 秒后把空会话自动备份上去，直接覆盖用户云端聊天记录。
