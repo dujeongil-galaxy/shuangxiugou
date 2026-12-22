@@ -8387,13 +8387,15 @@ section('21c. 首页滑到底部按钮');
       && /ATTACH_LIMIT\s*=\s*\{\s*max:\s*3/.test(la),
       '§21u 前端文件入口接受 JPG/PNG/WEBP/PDF/DOCX、最多 3 个（含大小上限常量）',
       '退回纯文本框 → 站长要的「支持图片或文件上传」直接丢失');
-    // 2026-12-16：三处上限提示统一讲清「单条消息最多同时上传 3 个附件」，
-    // 不再只写「最多 3 个」让人分不清是一次还是总量。
-    const hintOK = (s) => (s.match(/JPG\/PNG\/WEBP\/PDF\/DOCX · 单条消息最多同时上传 3 个附件/g) || []).length >= 4;
+    // 2026-12-16：上限提示统一讲清「单条消息最多同时上传 3 个附件」，
+    // 不再只写「最多 3 个」让人分不清是一次还是总量；
+    // 2026-12-22：登录状态校验通过分支补回提示，共 5 处，故障注入需全量替换。
+    const ATTACH_HINT = 'JPG/PNG/WEBP/PDF/DOCX · 单条消息最多同时上传 3 个附件';
+    const hintOK = (s) => s.split(ATTACH_HINT).length - 1 >= 5;
     check(hintOK(la),
-      '§21u-3 四处附件提示均写明单条消息最多同时上传 3 个附件',
+      '§21u-3 五处附件提示均写明单条消息最多同时上传 3 个附件',
       '提示退回含糊的「最多 3 个」→ 用户不确定是一次上限还是总量');
-    check(!hintOK(la.replace('JPG/PNG/WEBP/PDF/DOCX · 单条消息最多同时上传 3 个附件', 'JPG/PNG/WEBP/PDF/DOCX · 最多 3 个')),
+    check(!hintOK(la.split(ATTACH_HINT).join('JPG/PNG/WEBP/PDF/DOCX · 最多 3 个')),
       '§21u-3 故障注入：任一处提示改回旧文案后断言判红',
       '故障注入不红 → 提示口径没被真正钉住');
     check(/function ensurePdfjs/.test(la) && /function ensureMammoth/.test(la)
