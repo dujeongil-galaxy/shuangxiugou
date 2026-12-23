@@ -1,3 +1,8 @@
+### feat(rating)：102 处品牌页换算档位行与增量模板同步 S 级新口径（2026-12-23 · 提交 `c61c59f8`）
+
+- 同步 `brand/*.html` 102 处换算档位行、`bosszhipin.html`/`geely.html` 新规说明、`scripts/import-brands.py` 模板、`scripts/verify.mjs` §2e-2 常量与 `index.html` 注释，S 级简述统一补「+ 早 8 晚 5 或早 9 晚 6 且无夜班无轮班」。
+- 验证：`node scripts/verify.mjs` 3044 项全绿。
+
 ### feat(rating)：S 级新增早 8 晚 5 / 早 9 晚 6 标准作息且无夜班无轮班硬条件（2026-12-23 · 提交 `6ae220ba`）
 
 - 站长新增规则：S 级除月休 8 天严格双休、年假、五险一金外，还须严格遵守早 8 晚 5 或早 9 晚 6，且无夜班、无轮班制度。
