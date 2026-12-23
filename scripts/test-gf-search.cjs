@@ -179,18 +179,22 @@ function snapshot() {
 
   console.log('点「D 级」');
   clickBtn('D');
-  await untilTiers(1, 'D');
+  await until(() => gfMarked() > 0 && snapshot().visibleTiers.length === 0);
+  await stable();
   let s = snapshot();
   check('搜索框仍可见（核心回归：2026-11-03 bug）',
     searchHiddenBy(input).length === 0, searchHiddenBy(input));
   check('过滤确实生效（有节点被打上隐藏标记，否则上一条恒真）', s.marked > 0, s.marked);
   check('被隐藏的节点里没有「无档位容器」（布局容器不许被碰）',
     s.hiddenNoTier.length === 0, s.hiddenNoTier);
-  // D 级当前唯一一家 BOSS直聘 是自定义卡（bosszhipin-card），由 index.html
-  // 的 filterCustomCards 负责显示；bundle 内没有 D 卡。两件事都要成立。
-  check('D 级视图只剩 BOSS直聘 一张卡（自定义卡，bundle 无 D 卡）',
-    s.visibleTiers.length === 1 && s.visibleTiers[0] === 'D' && s.visibleIds[0] === 'bosszhipin-card',
-    { tiers: s.visibleTiers, ids: s.visibleIds });
+  // 2026-12-23 起 D 级 0 家（BOSS直聘按新规月休口径改判 A，首页抵制保留）。
+  check('D 级视图 0 张卡（2026-12-23 起 D 级 0 家）',
+    s.visibleTiers.length === 0, { tiers: s.visibleTiers, ids: s.visibleIds });
+  const dEmpty = doc.getElementById('sxg-gf-empty');
+  check('D 级空态提示写明「本站 D 级 0 家」并指向 BOSS直聘证据链沿革',
+    !!dEmpty && /D 级 0 家/.test(dEmpty.textContent || '')
+      && /ev-bosszhipin/.test(dEmpty.innerHTML || ''),
+    dEmpty ? (dEmpty.textContent || '').slice(0, 100) : '(无空态提示)');
 
   console.log('取消「D 级」');
   clickBtn('D');

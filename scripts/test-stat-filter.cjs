@@ -17,7 +17,7 @@
 //   2026-11-28 新增「三只松鼠」U 级卡（证据不足：双休口径零可采信证据，仅登记员工住宿保障争议）：badge 191→192，可见 190→191，hidden 106→107，U 卡 2→3（S/A/B/C 分档数不变）。
 //   85+42+64=191，另有 5 家 U 不在四格，合计 196（2026-11-20 新增网易游戏 B 级、2026-11-29 新增京东外卖 C 级、2026-12-03 新增茶瀑布 C 级、2026-12-05 新增周记虾铺 U 级）。数字仍写死，新增/改档卡时须同步更新本段。
 //   2026-11-12 长城汽车 C→B 后按 rating-stats-patch.js 的 CORRECTIONS 对齐：B +1 / C -1。
-//   D 级 = 站长人工降级（现仅 BOSS直聘，2026-11-03 平台类目例外），计入避雷格；U 级不计入四格。
+//   2026-12-23 起 D 级 0 家（BOSS直聘按新规月休口径改 A，首页抵制保留）；U 级不计入四格。
 //   2026-11-03：新增中国联通 B 级（站长线下核实一个城市，月休 8 天以上），B 级 +1。
 //   不计入四格，由 u-grade-patch.js 在四格下方补一行说明；
 //   评级行无「待核实」按钮。
@@ -145,10 +145,10 @@ function click(box) {
   // —— 双休红榜：只显示 S/A ——
   click(red);
   let s = snapshot();
-  const okRed = s.visible.length === 85
+  const okRed = s.visible.length === 86
     && s.visible.every((c) => { const t = tierOf(c); return t === 'S' || t === 'A'; })
-    && s.hidden === s.total - 85;
-  check('点「双休红榜」→ 仅 S/A 级可见（85 张；2026-11-12 广发/天府 A 级后 84→86，2026-11-13 小米 A→B 站长要求下调后 86→85）', okRed,
+    && s.hidden === s.total - 86;
+  check('点「双休红榜」→ 仅 S/A 级可见（86 张；2026-12-23 BOSS直聘 D→A 按新规月休口径 +1）', okRed,
     { visible: s.visible.length, hidden: s.hidden,
       tiers: [...new Set(s.visible.map((c) => tierOf(c)))] });
   check('红榜激活态写上 data-sxg-active', red.getAttribute('data-sxg-active') === '1');
@@ -166,30 +166,29 @@ function click(box) {
     s.visible.length === 42 && s.visible.every((c) => tierOf(c) === 'B'),
     { visible: s.visible.length, tiers: [...new Set(s.visible.map((c) => tierOf(c)))] });
 
-  // —— 避雷预警：显示 C + D（D 是 C 的加重版，站长人工降级，同属避雷）——
+  // —— 避雷预警：显示 C + D（2026-12-23 起 D 0 家，实际只剩 C 63 张）——
   click(lei);
   s = snapshot();
-  check('点「避雷预警」→ C/D 级可见（64 张 = C 63 + D 1；85+42+64=191，另有 4 家 U 不在四格；2026-12-03 新增茶瀑布 C 级 +1）',
-    s.visible.length === 64 && s.visible.every((c) => ['C', 'D'].includes(tierOf(c))),
+  check('点「避雷预警」→ C/D 级可见（63 张 = C 63 + D 0；86+42+63=191，另有 5 家 U 不在四格；BOSS直聘改 A 后不再计入避雷格）',
+    s.visible.length === 63 && s.visible.every((c) => ['C', 'D'].includes(tierOf(c))),
     { visible: s.visible.length, tiers: [...new Set(s.visible.map((c) => tierOf(c)))] });
   const dInLei = s.visible.filter((c) => tierOf(c) === 'D');
-  // 2026-11-03 站长拍板：奇瑞 D→C；当前唯一 D 级 = BOSS直聘（自定义卡，平台类目例外）。
-  check('★ D 级卡（BOSS直聘，站长人工介入·平台类目例外）在避雷档可见',
-    dInLei.length === 1 && (dInLei[0].textContent || '').includes('BOSS直聘')
-      && (dInLei[0].id === 'bosszhipin-card'),
+  check('★ D 级卡 0 张（2026-12-23 BOSS直聘按新规改判 A，不许私自加 D）',
+    dInLei.length === 0,
     { found: dInLei.map((c) => (c.id || '') + ':' + (c.textContent || '').slice(0, 12)) });
-  // 自定义卡的 D 徽标由 getGradeTemplateCard 渲染（深红「D级 · 站长强制降级」），
-  // 不是 u-grade-patch 的 data-sxg-dbadge（那只管 bundle 卡，D_BRANDS 现为空）。
-  const dBadgeText = dInLei[0]
-    ? [...dInLei[0].querySelectorAll('span,div')].map((n) => (n.textContent || '').trim())
-        .find((t) => /^D级\s*·\s*站长(强制降级|人工介入)/.test(t))
-    : null;
-  check('★ D 级徽标文案 =「D级 · 站长强制降级」（bundle 无 D 分支，自定义卡渲染）',
-    !!dBadgeText, { badge: dBadgeText || '(无)' });
-  check('★ D 级卡内写明站长人工介入（站长明确要求留痕）',
-    !!dInLei[0] && /站长人工介入/.test(dInLei[0].textContent || ''));
+  // BOSS直聘改 A 后应出现在红榜（S/A），且首页抵制行仍在（评级与抵制分开）。
+  click(red);
+  const redSnap = snapshot();
+  const bossInRed = redSnap.visible.find((c) => c.id === 'bosszhipin-card');
+  check('★ BOSS直聘卡按 A 级出现在「双休红榜」、徽标为 A 级',
+    !!bossInRed && /A\s*级/.test(bossInRed.textContent || '')
+      && /官方双休/.test(bossInRed.textContent || ''),
+    { found: bossInRed ? (bossInRed.textContent || '').slice(0, 80) : '(未在红榜)' });
+  check('★ BOSS直聘卡仍保留「抵制」立场文案（只改评级，不删抵制）',
+    !!bossInRed && /抵制|假岗位|平台双标|规则双标/.test(bossInRed.textContent || ''));
+  click(lei);
   // sxg-d-note 只在 bundle 内有 D 档卡时注入（D_BRANDS 现为空）；
-  // D 级成分说明现写在首页证据板口径区（「目前 1 家：BOSS直聘」），verify §2e 盯着。
+  // D 级成分说明现写在首页证据板口径区（「目前 0 家」），verify §2e 盯着。
   check('★ D 出口说明：bundle 无 D 卡时不注入 sxg-d-note（不出现幽灵计数）',
     !window.document.getElementById('sxg-d-note'));
   const bankInLei = s.visible.filter((c) =>
@@ -236,7 +235,7 @@ function click(box) {
   click(red);
   s = snapshot();
   check('互斥前置：点红榜后隐藏 ' + (s.total - s.visible.length) + ' 张（含 class 隐藏的虚拟卡）',
-    s.hidden === 112, s.hidden); // 2026-12-03 新增茶瀑布卡后 total 197 - 可见 85 = 112
+    s.hidden === 111, s.hidden); // 2026-12-23 BOSS直聘 D→A 后 total 197 - 可见 86 = 111
   const allBtn = rowBtn('全部评级');
   if (allBtn) click(allBtn);
   s = snapshot();
@@ -254,10 +253,10 @@ function click(box) {
     });
     await new Promise((r) => setTimeout(r, 450));
     const lei2 = boxOf('避雷预警');
-    // 四格避雷数字是 bundle 手写常数（59）经 rating-stats-patch 修正为 61（C 60 + D 1），
+    // 四格避雷数字是 bundle 手写常数（59）经 rating-stats-patch 修正为 63（C 63 + D 0），
     // 搜索卸载卡不改变盒子数字
-    check('搜索过滤（C 卡被卸载）后避雷盒仍是修正常数 64',
-      lei2 && lei2.children[0].textContent === '64', lei2 && lei2.children[0].textContent);
+    check('搜索过滤（C 卡被卸载）后避雷盒仍是修正常数 63',
+      lei2 && lei2.children[0].textContent === '63', lei2 && lei2.children[0].textContent);
     // ⚠️ 恢复前先清掉「MO 自愈在卸载窗口期重建的同 id 新卡」：
     // removeChild 后 MutationObserver 会触发 insertAllCustomCards 重建自定义卡
     //（降级插列表末）。若直接把旧节点插回原位，DOM 里会出现同 id 两张卡。

@@ -5,7 +5,7 @@
     <link rel="icon" type="image/svg+xml" href="https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>双休购 ShuangxiuGo 双休go｜查公司双休评级，避雷单休大小周</title>
-<meta name="description" content="双休购（ShuangxiuGo / 双休go）：查 196 家企业双休评级与平均下班时间，580 条证据全部公开可查；S/A/B/C/D 五档评级附司法裁判、劳动监察通报、上市公司 ESG 报告、招聘平台自述与员工实测等来源，避雷单休、大小周与 996 血汗工厂，求职择业、网购消费前先查一查，每条数据均可溯源核实。">
+<meta name="description" content="双休购（ShuangxiuGo / 双休go）：查 196 家企业双休评级与平均下班时间，582 条证据全部公开可查；S/A/B/C/D 五档评级附司法裁判、劳动监察通报、上市公司 ESG 报告、招聘平台自述与员工实测等来源，避雷单休、大小周与 996 血汗工厂，求职择业、网购消费前先查一查，每条数据均可溯源核实。">
     <meta name="keywords" content="双休,双休企业,公司双休评级,查公司双休,双休公司,单休,大小周,996,血汗工厂,避雷,企业评级,工时政策,员工实测,双休求职,双休查询,企业双休,sxg,shuangxiugo,shuangxiugou,双休购,真假双休,双休真假,血汗工厂" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <meta name="theme-color" content="#0F766E" />
@@ -128,7 +128,7 @@
     <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/assets/index-BgVofs0W.css">
     <!-- 预加载关键补丁脚本（与 HTML 解析并行下载，减少隐私窗口无缓存时 RTT 等待） -->
     <link rel="preload" href="./custom-card-actions.js?v=24" as="script">
-    <link rel="preload" href="./u-grade-patch.js?v=25" as="script">
+    <link rel="preload" href="./u-grade-patch.js?v=26" as="script">
     <link rel="preload" href="./search-clear-order-fix.js?v=5" as="script">
     <link rel="preload" href="./logo-vault.js?v=1" as="script">
     <link rel="preload" href="./stat-filter.js?v=9" as="script">
@@ -231,7 +231,7 @@
          → 12px/600 定稿改成 13px/700。中文系统字体大多只有 400/700 两档，
            写 600 常被回落到 400，看着就是又细又小；verify §9b 有下限断言锁着。 -->
     <div id="site-notice" style="background:#ffffff;color:#dc2626;text-align:left;font-size:13px;line-height:1.5;padding:6px 12px;border-bottom:1px solid #fee2e2;font-weight:700;position:relative;z-index:999;display:flex;align-items:center;gap:8px;">
-      <span class="notice-viewport" id="notice-viewport"><span class="notice-track" id="notice-track"><span id="evidence-notice">本站全部数据均附公开证据链：196 家企业 580 条证据已在本页完整公示（招聘口径、员工反馈与官方通报分项标注，来源可查可溯；其中 5 家暂无可点公开链接，已在公示区如实单列），欢迎核实纠错</span><!-- /notice --><span id="sxg-360-notice">&nbsp;&nbsp;关于 360 浏览器：它把 UA 伪装成 Chrome，本站是 GitHub 纯静态页、没有服务端，识不破它 —— 只提示、不拦截；建议改用 Chrome、Edge、Safari 或 Firefox。</span></span></span>
+      <span class="notice-viewport" id="notice-viewport"><span class="notice-track" id="notice-track"><span id="evidence-notice">本站全部数据均附公开证据链：196 家企业 582 条证据已在本页完整公示（招聘口径、员工反馈与官方通报分项标注，来源可查可溯；其中 5 家暂无可点公开链接，已在公示区如实单列），欢迎核实纠错</span><!-- /notice --><span id="sxg-360-notice">&nbsp;&nbsp;关于 360 浏览器：它把 UA 伪装成 Chrome，本站是 GitHub 纯静态页、没有服务端，识不破它 —— 只提示、不拦截；建议改用 Chrome、Edge、Safari 或 Firefox。</span></span></span>
       <span id="sxg-recent-slot"></span>
     </div>
     <!-- 版本号唯一真相源（2026-11-02 第五轮，站长：「版本号不要写这里了，加入三横菜单吧」）
@@ -267,7 +267,7 @@
      本区块由 scripts/gen-evidence-board.py 自动生成，请勿手改。
      改证据请改 brand/*.html 详情页，然后重跑：python scripts/gen-evidence-board.py
      单一真相源在 brand/ 页；scripts/verify.mjs 有防漂移断言逐条比对。
-     由 scripts/gen-evidence-board.py 从 brand/*.html 自动汇总：196 家企业 / 580 条证据 / 517 条带原始链接 / 5 家证据薄弱。 -->
+     由 scripts/gen-evidence-board.py 从 brand/*.html 自动汇总：196 家企业 / 582 条证据 / 519 条带原始链接 / 5 家证据薄弱。 -->
 <style>#evidence-board{max-width:960px;margin:0 auto;padding:28px 16px 40px;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;line-height:1.75;color:#1f2937;font-size:14px}
 #evidence-board h2{font-size:20px;font-weight:700;margin:0 0 6px;color:#0f172a;line-height:1.4}
 #evidence-board a{color:#0f766e}
@@ -316,20 +316,18 @@
 #evidence-board .ev-more{margin-top:10px;font-size:12px}
 #evidence-board .ev-foot{margin:16px 0 0;font-size:12.5px;color:#64748b}
 @media(max-width:640px){#evidence-board{padding:20px 12px 32px}#evidence-board .ev-stat{flex:1 1 44%}#evidence-board .ct{margin-left:0;width:100%}}</style>
-<section id="evidence-board" data-ev-brands="196" data-ev-total="580" data-ev-linked="517" data-ev-weak="5">
-  <h2>全站证据链公示（196 家企业 · 580 条证据）</h2>
+<section id="evidence-board" data-ev-brands="196" data-ev-total="582" data-ev-linked="519" data-ev-weak="5">
+  <h2>全站证据链公示（196 家企业 · 582 条证据）</h2>
   <p class="ev-lead">站长要求「证据链必须首页完整公示，口说无凭」——以下是站内每一条评级的取证清单，含证据类型、取证日期、文书编号与可点击的原始来源链接。数据由各品牌详情页（<code>brand/*.html</code>）自动汇总生成，两处不一致会被 <code>scripts/verify.mjs</code> 判红。</p>
   <p class="ev-lead" style="margin:-8px 0 16px;font-size:13px">其中 <strong>40 家</strong>目前仅有一条来源（第三方榜单聚合，2026-07-11，二手、未抓原文），属<strong>榜单口径换算</strong>而非实测：这些企业的真实双休率未核实，详情页已逐家公示「证据链」——来源、日期、原话、以及尚缺哪几类证据。补齐任一类证据后即重新核实改档。</p>
   <div class="ev-stats">
-    <div class="ev-stat"><b style="color:#0f766e">580</b><i>证据总条数</i></div>
-    <div class="ev-stat"><b style="color:#1d4ed8">517</b><i>带原始链接</i></div>
+    <div class="ev-stat"><b style="color:#0f766e">582</b><i>证据总条数</i></div>
+    <div class="ev-stat"><b style="color:#1d4ed8">519</b><i>带原始链接</i></div>
     <div class="ev-stat"><b style="color:#b45309">63</b><i>无可点链接</i></div>
-    <div class="ev-stat"><b style="color:#475569">7/78/42/63/1</b><i>S/A/B/C/D 家数</i></div>
-    <div class="ev-stat"><b style="color:#450a0a">1 家</b><i>D 级（站长强制降级）</i></div>
+    <div class="ev-stat"><b style="color:#475569">7/79/42/63/0</b><i>S/A/B/C/D 家数</i></div>
     <div class="ev-stat"><b style="color:#64748b">5 家</b><i>U 级（证据不足）</i></div>
     <div class="ev-stat"><b style="color:#be123c">5 家</b><i>证据薄弱企业</i></div>
   </div>
-  <p class="ev-lead" style="margin:-8px 0 16px;font-size:13px">D 级（站长强制降级）<strong>计入首页避雷预警格</strong>：判据是管理层指令性规避法律风险加班（高管邮件主动要求「想办法规避法律风险」）。<strong>该档位不由 AI 判定</strong>，只记录站长的人工介入结论，详情页附「人工干预记录」。</p>
   <p class="ev-lead" style="margin:-8px 0 16px;font-size:13px">U 级（证据不足）<strong>不计入 S/A/B/C 四档</strong>：这几家已尽合理检索仍拿不到可采信的月休天数或双休率，本站不评级、不估算，详情页各附「证据缺失说明」。</p>
   <div class="ev-legend">
     <div>证据强度分级（强 → 弱）</div>
@@ -337,7 +335,7 @@
       <span class="ev-pill" style="border-color:#7c3aed;color:#7c3aed">司法裁判 <b>7</b></span>
       <span class="ev-pill" style="border-color:#be123c;color:#be123c">官方处罚/通报 <b>5</b></span>
       <span class="ev-pill" style="border-color:#0f766e;color:#0f766e">官方公示/备案 <b>29</b></span>
-      <span class="ev-pill" style="border-color:#1d4ed8;color:#1d4ed8">企业官方自述 <b>15</b></span>
+      <span class="ev-pill" style="border-color:#1d4ed8;color:#1d4ed8">企业官方自述 <b>17</b></span>
       <span class="ev-pill" style="border-color:#0369a1;color:#0369a1">ESG/审计报告 <b>9</b></span>
       <span class="ev-pill" style="border-color:#b45309;color:#b45309">媒体报道/调查 <b>80</b></span>
       <span class="ev-pill" style="border-color:#4d7c0f;color:#4d7c0f">招聘平台口径 <b>45</b></span>
@@ -552,6 +550,50 @@
           </li>
         </ol>
         <div class="ev-more"><a href="./brand/volvo.html">查看 Volvo (沃尔沃汽车) 完整详情页 →</a></div>
+      </div>
+    </details>
+    <details id="ev-bosszhipin" data-b="bosszhipin" data-g="A" data-n="6" data-l="3">
+      <summary><span class="g" style="background:#0f766e">A</span><span class="bn">BOSS直聘</span><span class="co">北京华品博睿网络技术有限公司</span><span class="ct">6 条证据</span></summary>
+      <div class="ev-body">
+        <ol class="ev-items">
+          <li>
+            <div class="t">运营主体：北京华品博睿网络技术有限公司</div>
+            <div class="m"><span class="k" style="border-color:#1d4ed8;color:#1d4ed8">企业官方自述</span> <span class="raw">原标注：company_site</span> <span class="d">平台官网公示</span></div>
+            <div class="s">BOSS直聘（zhipin.com）官网登录页公示的运营主体，即本卡定级责任主体；企业服务热线 400 065 5799。</div>
+            <div class="nl">（本条无可点原始链接，详见详情页说明）</div>
+          </li>
+          <li>
+            <div class="t">站长一手亲历：2017 年成都求职被电销轰炸、HR 言语打压、回嘴后封号（换号因设备关联秒封）</div>
+            <div class="m"><span class="k" style="border-color:#c2410c;color:#c2410c">站长一手实测</span> <span class="raw">原标注：first_hand</span> <span class="d">2017</span></div>
+            <div class="s">站长本人经历，见上方「站长备注」全文。该经历用于说明平台规则的双标性，不用于推导双休口径。</div>
+            <div class="nl">（本条无可点原始链接，详见详情页说明）</div>
+          </li>
+          <li>
+            <div class="t">平台虚假招聘 / 诈骗岗位投诉密集（站长长期观察 + 平台类投诉公开讨论）</div>
+            <div class="m"><span class="k" style="border-color:#c2410c;color:#c2410c">站长一手实测</span> <span class="raw">原标注：first_hand</span> <span class="d">长期观察</span></div>
+            <div class="s">「高薪低门槛」「培训贷」「刷单」「传销式招聘」等套路在平台反复出现。本条定性为站长主观判断，附类比为「PDD 假货多」，。</div>
+            <div class="nl">（本条无可点原始链接，详见详情页说明）</div>
+          </li>
+          <li>
+            <div class="t">官方宣布取消「大小周」、恢复双休（2021-09-01 起）</div>
+            <div class="m"><span class="k" style="border-color:#1d4ed8;color:#1d4ed8">企业官方自述</span> <span class="raw">原标注：company_site</span> <span class="d">2021-08-17</span></div>
+            <div class="s">BOSS直聘宣布自 2021-09-01 起无条件取消「大小周」，恢复双休后员工薪资中的「周末加班费」照常发放、薪资总额不变（该部分约占年薪 20%）。据此按新规月休口径落 A 档…</div>
+            <div class="u"><a href="https://www.cls.cn/detail/813962" rel="nofollow noopener" target="_blank">cls.cn/detail/813962</a></div>
+          </li>
+          <li>
+            <div class="t">BOSS直聘自家招聘页：双休（月度值班 1 天）、法休、六险一金（12%）</div>
+            <div class="m"><span class="k" style="border-color:#1d4ed8;color:#1d4ed8">企业官方自述</span> <span class="raw">原标注：company_site</span> <span class="d">2025</span></div>
+            <div class="s">长沙分公司「销售助理（非销售）【大厂双休六险一金】」岗位写明「双休（月度值班 1 天）、法休」「六险一金（12%）」「额外出勤补贴 80 元/天」，岗位标签含带薪年假。量化真实双休…</div>
+            <div class="u"><a href="https://www.zhipin.com/job_detail/8eb3b3ff98967d6303R43d27EVRQ.html" rel="nofollow noopener" target="_blank">zhipin.com/job_detail/8eb3b3ff98967d6303R43d27EVRQ.html</a></div>
+          </li>
+          <li>
+            <div class="t">相关视频：BOSS直聘等招聘网站的骗局套路大全（抖音）</div>
+            <div class="m"><span class="k" style="border-color:#94a3b8;color:#475569">未归类（third_party）</span> <span class="raw">原标注：third_party</span> <span class="d">2026-10-31</span></div>
+            <div class="s">—— 该视频罗列的招聘平台套路，站长当年基本都碰到过；首页视频卡可点击播放（站内播放受平台限制时，可跳转抖音观看）。</div>
+            <div class="u"><a href="https://v.douyin.com/uEMZRkt73Jg/" rel="nofollow noopener" target="_blank">v.douyin.com/uEMZRkt73Jg/</a></div>
+          </li>
+        </ol>
+        <div class="ev-more"><a href="./brand/bosszhipin.html">查看 BOSS直聘 完整详情页 →</a></div>
       </div>
     </details>
     <details id="ev-tianfu" data-b="tianfu" data-g="A" data-n="6" data-l="6">
@@ -5236,38 +5278,6 @@
         <div class="ev-more"><a href="./brand/chabaidao.html">查看 茶百道 完整详情页 →</a></div>
       </div>
     </details>
-    <details id="ev-bosszhipin" data-b="bosszhipin" data-g="D" data-n="4" data-l="1">
-      <summary><span class="g" style="background:#450a0a">D</span><span class="bn">BOSS直聘</span><span class="co">北京华品博睿网络技术有限公司</span><span class="ct">4 条证据</span></summary>
-      <div class="ev-body">
-        <ol class="ev-items">
-          <li>
-            <div class="t">运营主体：北京华品博睿网络技术有限公司</div>
-            <div class="m"><span class="k" style="border-color:#1d4ed8;color:#1d4ed8">企业官方自述</span> <span class="raw">原标注：company_site</span> <span class="d">平台官网公示</span></div>
-            <div class="s">BOSS直聘（zhipin.com）官网登录页公示的运营主体，即本卡定级责任主体；企业服务热线 400 065 5799。</div>
-            <div class="nl">（本条无可点原始链接，详见详情页说明）</div>
-          </li>
-          <li>
-            <div class="t">站长一手亲历：2017 年成都求职被电销轰炸、HR 言语打压、回嘴后封号（换号因设备关联秒封）</div>
-            <div class="m"><span class="k" style="border-color:#c2410c;color:#c2410c">站长一手实测</span> <span class="raw">原标注：first_hand</span> <span class="d">2017</span></div>
-            <div class="s">站长本人经历，见上方「站长备注」全文。该经历用于说明平台规则的双标性，不用于推导双休口径。</div>
-            <div class="nl">（本条无可点原始链接，详见详情页说明）</div>
-          </li>
-          <li>
-            <div class="t">平台虚假招聘 / 诈骗岗位投诉密集（站长长期观察 + 平台类投诉公开讨论）</div>
-            <div class="m"><span class="k" style="border-color:#c2410c;color:#c2410c">站长一手实测</span> <span class="raw">原标注：first_hand</span> <span class="d">长期观察</span></div>
-            <div class="s">「高薪低门槛」「培训贷」「刷单」「传销式招聘」等套路在平台反复出现。本条定性为站长主观判断，附类比为「PDD 假货多」，。</div>
-            <div class="nl">（本条无可点原始链接，详见详情页说明）</div>
-          </li>
-          <li>
-            <div class="t">相关视频：BOSS直聘等招聘网站的骗局套路大全（抖音）</div>
-            <div class="m"><span class="k" style="border-color:#94a3b8;color:#475569">未归类（third_party）</span> <span class="raw">原标注：third_party</span> <span class="d">2026-10-31</span></div>
-            <div class="s">—— 该视频罗列的招聘平台套路，站长当年基本都碰到过；首页视频卡可点击播放（站内播放受平台限制时，可跳转抖音观看）。</div>
-            <div class="u"><a href="https://v.douyin.com/uEMZRkt73Jg/" rel="nofollow noopener" target="_blank">v.douyin.com/uEMZRkt73Jg/</a></div>
-          </li>
-        </ol>
-        <div class="ev-more"><a href="./brand/bosszhipin.html">查看 BOSS直聘 完整详情页 →</a></div>
-      </div>
-    </details>
     <details id="ev-threesquirrel" data-b="threesquirrel" data-g="U" data-n="11" data-l="11">
       <summary><span class="g" style="background:#64748b">U</span><span class="bn">三只松鼠</span><span class="co">三只松鼠</span><span class="ct">11 条证据</span></summary>
       <div class="ev-body">
@@ -5538,8 +5548,8 @@
           <br>② <strong>公开倡导、以加班为荣</strong>——把超时加班当企业文化或竞争力公开炫耀（2026-11-03 新增）；
           <br>③ <strong>劝导／诱导员工放弃法定社保等劳动法定义务</strong>——如让员工签「自愿放弃社保承诺书」、以每月现金补贴替代法定缴费（2026-11-03 新增）。
           D 比 C 更重：C 是「结果差」（月休不足／超时／通报违约／拒不披露），D 是「主观上知道违法、仍在设计怎么绕」——②是当众不把法当回事，③是把规避做成文书、还标好价。
-          <strong>这一档 AI 不得自行判定</strong>——同一句话里的「三班倒」既可能对应做五休二（A）也可能对应做六休一（C），但「想办法规避法律风险」把性质定死了，这种判断只能由人做。D 级只记录站长的人工结论，卡面标「D级 · 站长强制降级」并附「人工干预记录」；D <strong>计入</strong>避雷预警格（C 的加重版，不是另一类）。<strong>目前 1 家：BOSS直聘</strong>。
-          <br><strong>平台类目例外（2026-11-03 站长拍板）</strong>：对不属于用工单位、双休口径不适用的主体（如招聘平台），站长可直接定级，<strong>理由单列、不硬套上面三类判据</strong>——BOSS直聘 即按此条由 C 级改判 D 级（原 C 级：假岗位泛滥、平台规则双标，非用工单位，双休字段本就标「不适用」）。这是 D 级唯一的例外通道：AI 仍不得自行使用，「平台类目」也不能被拿来给企业套 D。
+          <strong>这一档 AI 不得自行判定</strong>——同一句话里的「三班倒」既可能对应做五休二（A）也可能对应做六休一（C），但「想办法规避法律风险」把性质定死了，这种判断只能由人做。D 级只记录站长的人工结论，卡面标「D级 · 站长强制降级」并附「人工干预记录」；D <strong>计入</strong>避雷预警格（C 的加重版，不是另一类）。<strong>目前 0 家</strong>（2026-12-23 起 BOSS直聘按新规月休口径改判 A 级，站长对平台的抵制立场另行保留）。
+          <br><strong>平台类目例外（2026-11-03 站长拍板，2026-12-23 已无在用例）</strong>：对不属于用工单位、双休口径不适用的主体，站长曾可直接定级、<strong>理由单列、不硬套上面三类判据</strong>——BOSS直聘 曾按此条由 C 级改判 D 级。2026-12-23 查到其官方 2021-09-01 起取消「大小周」恢复双休、自家岗位写明双休与六险一金后，改按新规月休口径判 <strong>A 级</strong>；这条通道 AI 仍不得自行使用，「平台类目」也不能被拿来给企业套 D。
           <br><strong>奇瑞汽车已回退 C 级（2026-11-03 站长拍板）</strong>：该品牌 2026-11-02 曾按①类判据人工降为 D，站长 2026-11-03 决定「D级还原为C级吧…不然越改越混乱」，现为 C 级（避雷预警）；那封「请想办法（规避法律风险）」的邮件仍作为①类判据的典型事实保留在详情页。
           <br><strong>判据不追溯（2026-11-03 站长拍板）</strong>：②③ 两类自 2026-11-03 起施行，只适用于此后评定的品牌；此前已定档的结论不翻案。因此<strong>招商银行维持 C 级</strong>——其董事长公开倡导炫耀加班，在 2026-11-02 判据下（只认「规避」动作）不构成 D，该结论按不追溯原则保留，页面已注明理由。
         </p>
@@ -5766,7 +5776,7 @@
           <li><a href="./brand/meiyijia.html">美宜佳</a> —— C 级 · 双休率 0%（口径换算） · 平均下班 —</li>
           <li><a href="./brand/molina.html">茉莉奶白</a> —— C 级 · 双休率 0%（口径换算） · 平均下班 —</li>
           <li><a href="./brand/unicom.html">中国联通</a> —— B 级 · 双休率 30%（推算） · 平均下班 —</li>
-          <li><a href="./brand/bosszhipin.html">BOSS直聘</a> —— D 级（站长人工介入 · 平台类目例外） · 双休率 不适用（平台类目） · 平均下班 —</li>
+          <li><a href="./brand/bosszhipin.html">BOSS直聘</a> —— A 级 · 双休率 未核实 · 平均下班 —</li>
         <!-- IMPORTED-NOSCRIPT-START -->
           <li><strong><a href="./brand/alibaba.html">阿里巴巴</a></strong>：A 级 · 真实双休率 75%（推算） · 平均下班 20:00</li> <a href="./brand/alibaba.html" style="color:#0F766E">详细→</a>
           <li><strong><a href="./brand/ant.html">蚂蚁集团</a></strong>：A 级 · 真实双休率 70%（推算） · 平均下班 —</li> <a href="./brand/ant.html" style="color:#0F766E">详细→</a>
@@ -6620,21 +6630,21 @@
           company: '北京华品博睿网络技术有限公司',
           logo: 'enc:bosszhipin',
           logoAlt: 'BOSS直聘',
-          workPolicy: '不适用（招聘平台类目，非用工单位）',
-          overtime: '—',
+          workPolicy: '官方双休（2021-09-01 起取消大小周；自家岗位写双休、月度值班 1 天）',
+          overtime: '基层员工可保障双休；管理者/销售存在大小周或周末加班',
           doubleRestRate: null,
           offWorkTime: null,
           voteCount: '0',
-          desc: '"招聘平台，不套用双休口径，站长人工介入直接判 D 级（平台类目例外，不套三类 D 判据）：① 平台虚假招聘、诈骗岗位、培训贷等套路长期泛滥，密度如同 PDD 上假货多；② 规则双标——HR 对求职者冷嘲热讽无人管，求职者回嘴即封号、换号因设备关联秒封（站长 2017 年成都求职亲历）。本卡为人工定级，理由与个人经历已在详情页如实交代。"',
+          desc: '"2026-12-23 按新规月休口径判 A 级（月休 6-8 天）：官方 2021-08-17 宣布 2021-09-01 起取消「大小周」恢复双休，周末加班费照发、薪资总额不变；自家招聘岗位写明「双休（月度值班 1 天）、法休」「六险一金（12%）」并带带薪年假标签。量化真实双休率未核实，基层员工可保障双休，管理者/销售存在大小周或周末加班。<strong>评级与抵制立场分开</strong>：平台虚假招聘、诈骗岗位、培训贷等套路长期泛滥，规则双标——HR 对求职者冷嘲热讽无人管，求职者回嘴即封号、换号因设备关联秒封（站长 2017 年成都求职亲历），故仍保留抵制提示，详见详情页。"',
           tags: ['招聘平台', 'BOSS直聘', '虚假招聘', '求职骗局'],
           likeCount: '0',
           dislikeCount: '0',
-          recommendText: '⚠️ D 级 · 站长人工介入（平台类目例外：假岗位泛滥 + 平台双标）',
+          recommendText: '⚠️ A 级（官方双休口径，量化双休率未核实）· 仍抵制该平台：假岗位泛滥 + 平台双标',
           recommendColor: 'red',
           insertAfter: '拼多多',
           keywords: ['BOSS直聘', 'BOSS', '直聘', 'zhipin', '招聘平台', '找工作', '求职', '虚假招聘', '招聘骗局', 'BOSSZhipin', 'bosszhipin'],
           category: '互联网平台',
-          grade: 'D级'
+          grade: 'A级'
         },
         // 以后在这里加新卡片配置就行，格式和上面一样
         // ==IMPORTED-CARDS-START==
@@ -11075,7 +11085,7 @@
        2) 自定义品牌卡（DOM 克隆）没有 React onClick，补上「打卡」「详情证据」功能 -->
   <script defer src="./custom-card-actions.js?v=24"></script>
   <script defer src="./share-modal.js?v=12"></script>
-  <script defer src="./u-grade-patch.js?v=25"></script>
+  <script defer src="./u-grade-patch.js?v=26"></script>
   <script defer src="./luckin-note-patch.js?v=2"></script>
 <script defer src="./rider-douyin-note-patch.js?v=1"></script>
   <!-- 蜜雪冰城地区差异（2026-11-20 站长补充：西南月休 4 天 / 华北员工自述 2024-06 聊天记录月休 2 天，脱敏登记、待核实）：内置卡数据在压缩 bundle 里不能改，独立 DOM 补丁挂红框。 -->
@@ -11101,7 +11111,7 @@
   <!-- 奶茶／新茶饮类 B/C 级平替统一推荐陆喜依（2026-11-08 站长指定） -->
   <script defer src="./luxiyi-alt-patch.js?v=2"></script>
   <script defer src="./search-clear-order-fix.js?v=5"></script>
-  <script defer src="./rating-stats-patch.js?v=19"></script>
+  <script defer src="./rating-stats-patch.js?v=20"></script>
   <script defer src="./ai-notice-patch.js?v=6"></script>
   <!-- 2026-11-14：第三方推广文案整段撤下（对方不希望继续推广），
        仅为该推广服务的排版补丁与首页挂载同步移除。 -->

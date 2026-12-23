@@ -22,8 +22,9 @@
  *
  *        2026-11-03 站长拍板的现状（重要，别按老版本理解）：
  *        - **奇瑞已回退 C 级**（站长：「D级还原为C级吧…不然越改越混乱」），bundle 内不再有 D 档卡；
- *        - **当前唯一 D 级是 BOSS直聘**，它属「平台类目」——不是用工单位、不适用双休判档，
- *          是三类判据之外的**站长主观定级例外**（理由单列，见 brand/bosszhipin.html）；
+ *        - **2026-12-23 起 D 级为 0 家**：BOSS直聘曾按「平台类目例外」判 D，
+ *          查到官方取消大小周恢复双休与自家岗位双休口径后改按新规判 A，
+ *          首页抵制提示另行保留（见 brand/bosszhipin.html）；
  *        - BOSS直聘 在首页只出现在静态证据板（无 bundle 卡片），所以 **D_BRANDS 为空数组**——
  *          本补丁只负责「bundle 卡片上的 D 徽标」，证据板/详情页是手写 HTML，不需要补丁。
  *          将来若真有 bundle 卡被判 D，把品牌名加回 D_BRANDS 即可。
@@ -53,7 +54,7 @@
   var U_BRANDS = ['三星', '宏碁', '三只松鼠', '江苏科盛汽车部件', '周记虾铺'];
   // 与 bundle 内 tier:`D` 的卡一一对应（verify §2e-4 强制核对）。
   // 2026-11-03 起为**空**：奇瑞已回退 C（bundle 内 tier:D 归零），
-  // 当前唯一 D 级 BOSS直聘 是平台类目，只出现在静态证据板 + 详情页，没有 bundle 卡片。
+  // 2026-12-23 起 D 级 0 家；BOSS直聘 已按新规判 A，仍只在静态证据板 + 详情页，无 bundle 卡片。
   // 加品牌 = 站长人工降级，必须同时在详情页写入「人工干预记录」区块。
   var D_BRANDS = [];
 
@@ -601,8 +602,8 @@
     gfEmptyNote();
   }
 
-  /* D 级空态提示（2026-11-03 新增）：
-     D 级现在没有 bundle 卡片 —— 唯一一家 BOSS直聘 是平台类目，只在静态证据板 + 详情页。
+  /* D 级空态提示（2026-11-03 新增，2026-12-23 更新为 0 家）：
+     D 级现在没有 bundle 卡片，也没有自定义卡 —— BOSS直聘 2026-12-23 改判 A 后 D 级为 0 家。
      于是「点 D 级」会筛出空面板，看起来像 bug。这里补一条说明，指向证据板对应条目。
      只在「确实一张 D 卡都没有」时出现；将来若有 D 卡自动消失。 */
   var GF_EMPTY_ID = 'sxg-gf-empty';
@@ -634,11 +635,11 @@
     p.id = GF_EMPTY_ID;
     p.setAttribute('style', 'margin:0 0 14px;padding:10px 12px;border-radius:8px;'
       + 'background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:13px;line-height:1.7');
-    p.innerHTML = '本站 <strong>D 级 1 家</strong>——BOSS直聘（平台类目例外，站长人工介入定级）。'
-      + '它是招聘平台、没有企业用工卡，所以卡片区筛不出结果；'
+    p.innerHTML = '本站 <strong>D 级 0 家</strong>——BOSS直聘 2026-12-23 按新规月休口径改判 A 级'
+      + '（官方 2021-09-01 起取消大小周恢复双休；首页抵制提示另行保留）。'
       + '请到下方 <a href="javascript:void(0)" onclick="window.__sxgOpenEvidenceBoard(\'ev-bosszhipin\')" '
       + 'style="color:#991b1b;font-weight:700;text-decoration:underline;cursor:pointer">'
-      + '「全站证据链公示」</a> 查看它的评级理由（点击自动展开并跳转）。';
+      + '「全站证据链公示」</a> 查看沿革与证据（点击自动展开并跳转）。';
     first.parentNode.insertBefore(p, first);
   }
 

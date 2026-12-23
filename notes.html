@@ -334,7 +334,7 @@
 
 // 授权失败 → 给准确文案；任何一种失败都意味着「没有开始解密」，不猜口令。
 function authErrText(code, st) {
-      if (code === 'not-owner') {
+      if (code === 'not-owner' || code === 'web-owner-only') {
         return '当前 GitHub 账号不是站长本人，本站随笔仅站长本人可读；服务端未放行正文。请点上方按钮换本人账号登录。';
       }
       if (code === 'no-session' || code === 'invalid-session') {
@@ -374,12 +374,22 @@ function authErrText(code, st) {
         return;
       }
       var st = gate.getState();
-      if (!st) return;
-      // 复核中 / 无会话：连一个请求都不发，等下一次触发再说。
-      if (st.status === 'checking' || st.status === 'no-session') return;
+      if (!st || st.status === 'no-session') return;
 
       unlocking = true;
       try {
+        // 登录回跳时 gate 的身份复核是异步的：message/focus 信号到达时
+        // status 往往还是 checking。旧逻辑在这里直接 return，而复核完成
+        // 后没有任何信号再触发 tryUnlock，于是身份显示「已确认站长本人」，
+        // 正文却永远不解密、也不报错。改为等这一轮复核落定再决定：
+        // 是本人就继续取正文（服务端仍会现场复核 UID），不是就停下。
+        if (st.status === 'checking' && typeof gate.check === 'function') {
+          st = await gate.check();
+          if (!st || st.status === 'no-session') { unlocking = false; return; }
+          if (st.status !== 'owner') {
+            throw { code: st.status === 'not-owner' ? 'not-owner' : 'network' };
+          }
+        }
         // 这一行是唯一能拿到正文的地方：身份没通过就 reject，正文一个字节都没有。
         var html = await gate.read();
         if (typeof html !== 'string' || !html) throw { code: 'payload-unavailable' };

@@ -645,8 +645,9 @@ check(tabBadge2e !== undefined && Number(tabBadge2e) === statTotal,
 const EXPECT_GRADE_2E = {
   'icbc-card': 'A级', 'ccb-card': 'A级', 'boc-card': 'A级', 'chengdubank-card': 'A级',
   'abc-card': 'A级', 'taobao-shanguang-card': 'C级',
-  // 2026-11-03 站长拍板：BOSS直聘 C→D（平台类目例外），奇瑞 D→C —— 两张卡都不许再动。
-  'bosszhipin-card': 'D级',
+  // 2026-11-03 站长拍板：BOSS直聘 C→D、奇瑞 D→C；
+  // 2026-12-23 站长拍板：BOSS直聘按新规月休口径 D→A（官方取消大小周恢复双休），首页抵制保留。
+  'bosszhipin-card': 'A级',
   // 2026-11-03 新增：中国联通 B 级（站长线下核实一个城市，月休 8 天以上，见 brand/unicom.html）。
   'unicom-card': 'B级',
   // 2026-11-05 新增：小米 B→A（爱企查公开知识条目「公司普遍每周双休」；原有线下销售岗单休备注保留）。
@@ -659,7 +660,7 @@ const relockedU2e = locked2e
   .filter((c) => c.grade !== EXPECT_GRADE_2E[c.id])
   .map((c) => c.id + '=' + c.grade + '（应 ' + EXPECT_GRADE_2E[c.id] + '）');
 check(relockedU2e.length === 0,
-  '7 家银行 A 级（工/建/中/成都/农行/广发/天府）+ 小米 B 级（2026-11-13 站长要求下调）+ 淘宝闪购 C 级 + BOSS直聘 D 级（锁定，不得回退）',
+  '7 家银行 A 级 + BOSS直聘 A 级（2026-12-23 新规改档）+ 小米 B 级（2026-11-13 站长要求下调）+ 淘宝闪购 C 级（锁定，不得回退）',
   relockedU2e.length ? relockedU2e.join(', ') : '锁定生效');
 check(locked2e.length === 11,
   '11 张锁定卡全部存在（删卡判红）', '实际 ' + locked2e.length);
@@ -669,11 +670,11 @@ check(locked2e.length === 11,
 // 2026-11-02 起：A 级 / C 级计数含榜单导入卡（A 58 张、C 29 张）。
 // 断言仍然写成「基准 + 导入数」的算式，导入批次调整时改 IMPORTED_CARD_COUNT 一处即可，
 // 但两个基准值（4 / 11）必须保持 —— 那是手工卡的既有口径，动了就等于偷偷改档。
-check(byGrade2e('A级') === 7 + 58,
-  '自定义卡 A 级共 65 张（工/建/中/成都/农行 5 家银行 + 2026-11-12 广发银行/四川天府银行 2 家 + 榜单导入 58 张；小米 2026-11-05 B→A、2026-11-13 站长要求下调回 B）',
+check(byGrade2e('A级') === 7 + 58 + 1,
+  '自定义卡 A 级共 66 张（工/建/中/成都/农行 5 家银行 + 2026-11-12 广发银行/四川天府银行 2 家 + 榜单导入 58 张 + 2026-12-23 BOSS直聘 D→A；小米 2026-11-05 B→A、2026-11-13 站长要求下调回 B）',
   '实际 ' + byGrade2e('A级'));
 check(byGrade2e('C级') === 10 + 29 + 7,
-  '自定义卡 C 级共 46 张（手工 10 张 + 榜单导入 29 张 + 2026-11-12 新增零跑汽车 C 级；小米汽车 2026-11-13 建卡 C 级、同日站长人工介入上调 B 级；农行 2026-11-04 由 C 转 A；BOSS直聘 2026-11-03 转入 D 级；2026-11-11 新增吉利汽车 C 级；2026-11-15 新增沪上阿姨 C 级（门店招聘月休 2 天）；2026-11-29 新增京东外卖 C 级（全职骑手官方口径每月休 4 天）、同日新增铂智 C 级（制造端两班倒、月休 4 天）；2026-12-03 新增茶瀑布 C 级（门店月休 2–4 天，多口径并存））',
+  '自定义卡 C 级共 46 张（手工 10 张 + 榜单导入 29 张 + 2026-11-12 新增零跑汽车 C 级；小米汽车 2026-11-13 建卡 C 级、同日站长人工介入上调 B 级；农行 2026-11-04 由 C 转 A；BOSS直聘 2026-11-03 转 D、2026-12-23 按新规改 A；2026-11-11 新增吉利汽车 C 级；2026-11-15 新增沪上阿姨 C 级（门店招聘月休 2 天）；2026-11-29 新增京东外卖 C 级（全职骑手官方口径每月休 4 天）、同日新增铂智 C 级（制造端两班倒、月休 4 天）；2026-12-03 新增茶瀑布 C 级（门店月休 2–4 天，多口径并存））',
   '实际 ' + byGrade2e('C级'));
 // 2026-11-12 新增「零跑汽车」自定义卡（站长指令：新增品牌、证据链由联网核实公开报道；
 // 两条抖音短视频线索归属首页弹窗新版入口、不挂本卡证据链；备注栏必须注明内容存疑）。
@@ -714,10 +715,10 @@ check(byGrade2e('C级') === 10 + 29 + 7,
   check(/零跑汽车/.test(noscriptText2e), 'noscript 主评级清单含零跑汽车（仅主清单、不进详情页 ul，保 177 计数链）', 'noscript 未含零跑汽车');
   check(/brand\/leapmotor\.html/.test(html), '零跑卡已有 brand/leapmotor.html 详情页（自定义卡↔品牌页 1:1，保 178 计数链）', '未发现 brand/leapmotor.html 引用');
 }
-// D 级自定义卡：2026-11-03 起只有 BOSS直聘 一张（平台类目例外）。多一张或少一张都要判红 ——
-// 这一档是「人的结论」，被悄悄批量加卡就等于把站长的判断稀释成普通档位。
-check(byGrade2e('D级') === 1 && customPairs2e.filter((c) => c.grade === 'D级').map((c) => c.id)[0] === 'bosszhipin-card',
-  '自定义卡 D 级恰好 1 张 = BOSS直聘（平台类目例外，不许增删）',
+// D 级自定义卡：2026-12-23 起为 0 张（BOSS直聘按新规月休口径改判 A 级，平台类目 D 例外无在用例）。
+// 这一档是「人的结论」，被悄悄加卡就等于绕过站长拍板，多一张即判红。
+check(byGrade2e('D级') === 0,
+  '自定义卡 D 级 0 张（2026-12-23 BOSS直聘改判 A 后无在用例，不许私自加卡）',
   '实际 ' + byGrade2e('D级') + ' 张：' + customPairs2e.filter((c) => c.grade === 'D级').map((c) => c.id).join(','));
 // 规则③：U 级单独列示、不并入四格统计（红榜/观察/避雷只含 S/A/B/C）
 const fourSum2e = statHong + statZhou + statLei;
@@ -752,9 +753,10 @@ check(badBundleLock.length === 0,
  *     劝员工自愿放弃购买社保的，这种就可以D级了」+ 同时确立「新判据只管往后」
  *     → 招商银行（2026-11-02 定 C）不追溯、维持 C。
  *   2026-11-03 再拍板（同日稍晚）：「D级还原为C级吧，boss直聘那个给D级算了，哎。
- *     不然越改越混乱」→ **奇瑞回退 C**，D 级只留 BOSS直聘 一家，
- *     且 BOSS直聘 是「平台类目例外」——不属于用工单位、双休口径不适用，
- *     三类判据套不上，由站长直接定级、理由单列。
+ *     不然越改越混乱」→ **奇瑞回退 C**，D 级只留 BOSS直聘 一家（平台类目例外）。
+ *   2026-12-23 站长拍板：查到 BOSS直聘 官方 2021-09-01 取消大小周恢复双休、
+ *     自家岗位写双休与六险一金后，按新规月休口径 **D → A**，首页抵制提示保留不动。
+ *     → **D 级现为 0 家**，平台类目例外无在用例。
  *
  * ⚠️ 结构变了（2026-11-03）：D 级**不再对应 bundle 卡片**。
  *   BOSS直聘 在首页只出现在静态证据板，没有 bundle 卡 → bundle 内 tier:`D` 必须为 0，
@@ -762,9 +764,9 @@ check(badBundleLock.length === 0,
  *   那套规则会让「把 D 悄悄塞回卡片」和「卡片没徽标」两种错误都逃过校验。
  * 四条机器规则：
  *   ① bundle 内 tier:`D` = 0，且 D_BRANDS 条数与之相等（两者必须同步为 0）
- *   ② brand/ 里标 D 徽标的页 = 白名单 D_MANUAL_PAGES（非空，防空集恒真）
- *   ③ 每个 D 页必须有「人工干预记录」（data-manual-override）并写明站长介入
- *   ④ 口径区必须写明「不由 AI 判定」+ 平台类目例外 + 奇瑞已回退 C
+ *   ② 自定义卡 D 级 = 0、brand/ 里标 D 徽标的页 = 空白名单（配故障注入防空集恒真）
+ *   ③ 若出现 D 页必须有「人工干预记录」（data-manual-override）并写明站长介入
+ *   ④ 口径区必须写明「不由 AI 判定」+ 平台类目例外的历史 + 奇瑞已回退 C + BOSS直聘改 A
  */
 const bundleTierD = [];
 brandCards.forEach((c, i) => {
@@ -781,38 +783,43 @@ check(dListCount === bundleTierD.length,
   'u-grade-patch.js 的 D_BRANDS 条数 = bundle 内 D 档卡数（现在两边都必须是 0）',
   '清单 ' + dListCount + ' 条 / bundle D 档 ' + bundleTierD.length + ' 张（' + bundleTierD.join(',') + '）');
 
-// D 级页面白名单：改动档位（增/删）必须同步此清单，否则下面那条「页数 = 清单数」会判红。
-const D_MANUAL_PAGES = ['bosszhipin.html'];
+// D 级页面白名单：2026-12-23 起为空白名单（BOSS直聘按新规改判 A）。
+// 空集会让「页数 = 清单数」「每个 D 页留账」恒真，故下方加故障注入验证检测本身有效。
+const D_MANUAL_PAGES = [];
+const dBadgeRe = /class="badge"[^>]*>\s*D\s*级/;
 const dPages = [];
 const badDPage = [];
 for (const f of readdirSync(join(ROOT, 'brand')).filter((x) => x.endsWith('.html'))) {
   const ph = readFileSync(join(ROOT, 'brand', f), 'utf8');
-  if (!/class="badge"[^>]*>\s*D\s*级/.test(ph)) continue;
+  if (!dBadgeRe.test(ph)) continue;
   dPages.push(f);
   if (!/data-manual-override="1"/.test(ph)) badDPage.push(f + '：缺「人工干预记录」区块（data-manual-override）');
   if (!/站长/.test(ph)) badDPage.push(f + '：正文未写明是站长介入');
 }
-check(D_MANUAL_PAGES.length > 0,
-  'D 级白名单非空（空集会让下面两条恒真，这是本站踩过的坑）');
 check(dPages.length === D_MANUAL_PAGES.length && D_MANUAL_PAGES.every((x) => dPages.includes(x)),
-  'brand/ 里标 D 级的页 = 白名单（当前仅 BOSS直聘）',
+  'brand/ 里标 D 级的页 = 空白名单（2026-12-23 起 D 级 0 家）',
   '页面 ' + dPages.join(',') + ' / 白名单 ' + D_MANUAL_PAGES.join(','));
-check(dPages.length > 0 && badDPage.length === 0,
-  'D 级详情页必须附「人工干预记录」并写明站长介入（降了档就必须留账）',
-  badDPage.join('；') || dPages.join(', ') + ' 均已留账');
+check(badDPage.length === 0,
+  '若出现 D 级页必须附「人工干预记录」并写明站长介入（当前 0 家，靠故障注入防恒真）',
+  badDPage.join('；'));
+const bossPage = readFileSync(join(ROOT, 'brand', 'bosszhipin.html'), 'utf8');
+check(dBadgeRe.test(bossPage.replace('A 级评级', 'D 级 · 站长强制降级')) && !dBadgeRe.test(bossPage),
+  '★ 故障注入：给 BOSS直聘 页换回 D 徽标后 D 页检测应判红（防 0 家时断言恒真）');
 check(/D 级（站长人工介入，2026-11-02 设立、2026-11-03 扩充）/.test(html) && /不由 AI 判定|AI 不得自行判定/.test(html),
   'index.html 评级口径区声明 D 级存在、且明确「不由 AI 判定」',
   '口径区 D 级标题被改而本断言未同步，或「不由 AI 判定」字样丢失 → D 会被当成普通档位滥用');
 
-// 平台类目例外（2026-11-03 站长拍板）：BOSS直聘 不是用工单位，三类判据套不上，
-// 走单独通道 —— 但这条通道 AI 不得使用，必须写在口径区里。
-check(/平台类目例外/.test(html) && /BOSS直聘/.test(html),
-  '★ 口径区写明「平台类目例外」并把 BOSS直聘 点名（D 级唯一例外的落点）',
-  '缺例外条款 → BOSS直聘 的 D 级看起来像「违反了三类判据」，或 AI 会照着给企业套 D');
-const bossPage = readFileSync(join(ROOT, 'brand', 'bosszhipin.html'), 'utf8');
-check(/平台类目例外/.test(bossPage) && /不套三类判据|套不上/.test(bossPage) && /2026-11-03/.test(bossPage),
-  '★ BOSS直聘 页必须写清「平台类目例外、不套三类判据、2026-11-03 改判」',
-  '缺一句 → 读者（和未来的 AI）会以为它是按劳动法判据评的 D');
+// 平台类目例外（2026-11-03 站长拍板）：曾用于 BOSS直聘 的 C→D，2026-12-23 已无在用例；
+// 这条通道 AI 不得自行使用，口径区与详情页必须把「历史例外 + 改判 A + 抵制保留」写清。
+check(/平台类目例外/.test(html) && /BOSS直聘/.test(html)
+  && /目前 0 家/.test(html) && /按新规月休口径判/.test(html),
+  '★ 口径区写明「平台类目例外」历史 + BOSS直聘 2026-12-23 改判 A、D 级 0 家',
+  '缺例外沿革或改判说明 → 读者会以为 D 级仍有在用例，或 AI 会照着给企业套 D');
+check(/平台类目例外/.test(bossPage) && /2026-11-03/.test(bossPage)
+  && /A 级评级/.test(bossPage) && /2026-12-23/.test(bossPage)
+  && /官方双休/.test(bossPage) && /抵制/.test(bossPage),
+  '★ BOSS直聘 页写清「平台类目例外」历史、2026-12-23 判 A 依据与抵制立场保留',
+  '缺一句 → 读者（和未来的 AI）会以为它仍是 D 或以为抵制已撤');
 // 奇瑞回退：结论没变（仍 C 级避雷预警），但历史必须留痕，且不许再标 D 徽标。
 const cheryPage = readFileSync(join(ROOT, 'brand', 'chery.html'), 'utf8');
 check(!/class="badge"[^>]*>\s*D\s*级/.test(cheryPage) && /class="badge"[^>]*>\s*C\s*级/.test(cheryPage),
@@ -824,8 +831,8 @@ check(/2026-11-02/.test(cheryPage) && /回退为 C 级/.test(cheryPage) && /2026
 // 证据板 data-g 必须与详情页档位一致（手写 HTML 最容易漏改的一处）。
 const evChery = (html.match(/<details id="ev-chery"[^>]*>/) || [''])[0];
 const evBoss = (html.match(/<details id="ev-bosszhipin"[^>]*>/) || [''])[0];
-check(/data-g="C"/.test(evChery) && /data-g="D"/.test(evBoss),
-  '★ 首页证据板 data-g 与详情页档位一致（chery=C、bosszhipin=D）',
+check(/data-g="C"/.test(evChery) && /data-g="A"/.test(evBoss),
+  '★ 首页证据板 data-g 与详情页档位一致（chery=C、bosszhipin=A）',
   '证据板档位没跟着改 → 过滤/统计与详情页打架：' + evChery + ' / ' + evBoss);
 
 // ---------------------------------------------------------------------------
@@ -7049,9 +7056,9 @@ section('21b-2. 安全事件默认收起 + 分享弹窗接线');
     'README 留痕一句话略过且不提对方名称',
     '留痕缺失或写出对方名称 → 不符合「直接一句话略过」的最新指令');
   // 脚本缓存号：改 u-grade-patch.js 必须同步 ?v=，否则线上仍是旧抵制区
-  check(/u-grade-patch\.js\?v=25/.test(idxUgp)
-    && !/u-grade-patch\.js\?v=23/.test(idxUgp),
-    'index.html 引用 u-grade-patch.js?v=25（缓存号已随改动同步 +1）',
+  check(/u-grade-patch\.js\?v=26/.test(idxUgp)
+    && !/u-grade-patch\.js\?v=25/.test(idxUgp),
+    'index.html 引用 u-grade-patch.js?v=26（缓存号已随 D→A 改动同步 +1）',
     '漏 bump ?v 或仍写旧值 → 浏览器命中旧缓存，新抵制区不生效');
 }
 
@@ -9053,8 +9060,8 @@ section('21c. 首页滑到底部按钮');
   check(/'D 级'/.test(rowTexts) && /'U 级'/.test(rowTexts),
     'stat-filter.js 评级行互斥枚举含「D 级」「U 级」（点 D/U 清五格筛选）',
     'stat-filter 没跟上 → 点 D/U 不清四格筛选，两套过滤层互相覆盖出现空面板');
-  check(/u-grade-patch\.js\?v=25/.test(idx) && /stat-filter\.js\?v=9/.test(idx),
-    'u-grade-patch.js?v=25 / stat-filter.js?v=9（缓存号已随内容 bump；11-16 锚点直达站长备注）',
+  check(/u-grade-patch\.js\?v=26/.test(idx) && /stat-filter\.js\?v=9/.test(idx),
+    'u-grade-patch.js?v=26 / stat-filter.js?v=9（缓存号已随 D→A 内容 bump；11-16 锚点直达站长备注）',
     '缓存号没 bump → 用户拿旧补丁，D/U 按钮注入不生效（2026-11-01 拼音索引同类事故）');
   // 2026-11-03 站长实测 bug：点「D 级 / U 级」后拼音搜索框整块消失。
   // 根因：CARD_SEL（div.bg-white.rounded-2xl.border）命中面比品牌卡宽，
@@ -9491,7 +9498,7 @@ section('21c. 首页滑到底部按钮');
 // 无一手可核验证据，按「员工自述、待核实」单列登记，不替换西南已核实口径，
 // 也不据此单独改判 C 级。蜜雪是内置卡（bundle 不可改），故独立补丁
 // mixue-region-note.js 在渲染层挂红框；详情页是真相源，证据公示区由生成器同步
-// （ev-mixue 5 条、全站 580 条）。
+// （ev-mixue 5 条、全站 582 条）。
 // 隐私红线：不展示聊天截图，不记录昵称/账号/城市/门店等可识别信息。
 // 三层强制：静态断言 + 故障注入（全判红）+ CHANGELOG / 最近更新 / README 三处记账。
 {
@@ -9530,8 +9537,8 @@ section('21c. 首页滑到底部按钮');
     && /员工自述、待核实/.test(detailT),
     '§21t 详情页写明西南 4 天 / 华北员工自述 2 天且华北标为待核实');
   const evMixueT = idxT.slice(idxT.indexOf('id="ev-mixue"'), idxT.indexOf('id="ev-mixue"') + 240);
-  check(/data-n="5" data-l="3"/.test(evMixueT) && /data-ev-total="580"/.test(idxT),
-    '§21t 公示区由生成器同步：ev-mixue 5 条证据 / 全站 580 条');
+  check(/data-n="5" data-l="3"/.test(evMixueT) && /data-ev-total="582"/.test(idxT),
+    '§21t 公示区由生成器同步：ev-mixue 5 条证据 / 全站 582 条');
   check(/华北地区门店员工自述：两天公休（月休 2 天）（待核实）/.test(detailT)
     && /华北地区门店员工自述：两天公休（月休 2 天）（待核实）/.test(idxT)
     && /华北月休 2 天口径更紧/.test(detailT),
@@ -9566,7 +9573,7 @@ section('21c. 首页滑到底部按钮');
 // 2026-11-30 唯一例外：茶百道经站长线下核实改大学城两家门店学期内月休 3 天，
 // 原「西南地区门店月休 4 天」口径作废，详见 §23n（本段其余品牌断言不变）。
 // 内置卡数据在压缩 bundle 不能改 → 独立 DOM 补丁 tea-region-note.js + 复用
-// luckin-note-patch.js；详情页是真相源，证据公示区由生成器同步（580 条）。
+// luckin-note-patch.js；详情页是真相源，证据公示区由生成器同步（582 条）。
 {
   const idxU = read('index.html');
   const bundleU = read('assets/index-YthXZ9eP.js');
@@ -9614,9 +9621,9 @@ section('21c. 首页滑到底部按钮');
     '§21u 瑞幸补丁工时政策栏同步加西南地区限定');
 
   // ④ 公示区由生成器同步：证据总数不变，喜茶证据标题带地区
-  check(/data-ev-total="580"/.test(idxU)
+  check(/data-ev-total="582"/.test(idxU)
     && /站长线下核实：西南地区门店月休 4 天/.test(idxU),
-    '§21u 证据公示区已同步：580 条且喜茶证据标题带地区');
+    '§21u 证据公示区已同步：582 条且喜茶证据标题带地区');
   // ⑤ 铁律：压缩 bundle 里旧文案一字未动（新口径全在渲染层/详情页）
   check(/站长线下核实六休一（月休 4 天）/.test(bundleU)
     && !/西南地区门店线下一手核实：月休 4 天/.test(bundleU),
@@ -10147,8 +10154,8 @@ section('24. 白屏兜底与加载态（防用户误退出）');
   check(/--only/.test(impPy25) && /def guard_full_rebuild/.test(impPy25)
     && /重新生成已存在的卡片配置/.test(impPy25),
     '§25r 导入脚本有增量模式 + 全量重建保护 + 已存在卡可重新生成');
-  check(/'双休红榜':\s*85/.test(read('rating-stats-patch.js')),
-    '§25s 四格红榜补丁同步为 85（2026-11-13 小米 A→B 站长要求下调）');
+  check(/'双休红榜':\s*86/.test(read('rating-stats-patch.js')),
+    '§25s 四格红榜补丁同步为 86（2026-12-23 BOSS直聘 D→A 按新规月休口径）');
 }
 
 // ---------- 26. 淘宝评论补充说明 / 奶茶类 B/C 平替陆喜依 / 天猫链接隐私 / 别名直搜 ----------
@@ -15125,7 +15132,7 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
 }
 
 // ---------- 62. meta description 数字口径与公示区实况一致（2026-12-03 AdSense 复审整改） ----------
-// 站长指出：meta 写 173 家 / 416 条，但公示区可见正文与 brand/ 实况是 196 家 / 580 条。
+// 站长指出：meta 写 173 家 / 416 条，但公示区可见正文与 brand/ 实况是 196 家 / 582 条。
 // Google 抓取时 meta 与可见正文数字矛盾，属「不可靠声明」风险。机器钉死：
 // ① meta 数字与公示区 data-ev-total 同源；② 旧数字 173/416 不得回潮。
 // 注释里的 193/553 爬虫看不到，不纳入断言（那是生成器注释，另案处理）。
@@ -15135,19 +15142,19 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   const seo62 = (idx62.match(/<meta name="description" content="([^"]*)"/) || [])[1] || '';
   const total62 = (idx62.match(/data-ev-total="(\d+)"/) || [])[1] || '';
 
-  check(/196 家企业/.test(seo62) && /580 条证据/.test(seo62),
-    '§62a meta description 写 196 家 / 580 条（与公示区实况一致）');
-  check(total62 === '580',
-    '§62b 公示区 data-ev-total 为 580（与 meta 数字同源）');
+  check(/196 家企业/.test(seo62) && /582 条证据/.test(seo62),
+    '§62a meta description 写 196 家 / 582 条（与公示区实况一致）');
+  check(total62 === '582',
+    '§62b 公示区 data-ev-total 为 582（与 meta 数字同源）');
   check(!/173|416/.test(seo62),
     '§62c meta description 不含旧数字 173 / 416（防止口径回潮）');
 
   // 故障注入：meta 退回旧数字 / 公示区数字被改 → 对应断言必须判红。
-  const seoBad62 = seo62.replace('196 家企业', '173 家企业').replace('580 条证据', '416 条证据');
+  const seoBad62 = seo62.replace('196 家企业', '173 家企业').replace('582 条证据', '416 条证据');
   check(!/196 家企业/.test(seoBad62) && /173|416/.test(seoBad62),
     '§62d 故障注入：meta 退回旧数字后一致断言判红');
-  const totalBad62 = total62.replace('580', '553');
-  check(totalBad62 !== '580',
+  const totalBad62 = total62.replace('582', '553');
+  check(totalBad62 !== '582',
     '§62e 故障注入：公示区数字被改成旧值后同源断言判红');
 }
 
@@ -17890,6 +17897,39 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
   const badShow101 = idx101.replace('return isMobile||(want===\'on\'&&a.paused);', 'return isMobile;');
   check(badShow101 !== idx101 && !/return isMobile\|\|\(want==='on'&&a\.paused\);/.test(badShow101),
     '§101 故障注入：把 needShow 退回「仅手机显示」后 §101h 应判红',
+    '注入后仍全绿 → 断言失效，等于没校验');
+}
+
+// ---------- §102 notes.html 登录回跳复核中的解锁竞态（2026-12-23 站长提供文件） ----------
+// 现象：点 GitHub 授权回跳后，门禁面板已显示「已确认站长本人」，但正文既不解密也不报错。
+// 根因：message/focus 信号到达时 gate 的身份复核还处于 checking；旧 tryUnlock 在
+//       `st.status === 'checking'` 时直接 return，而复核落定后没有任何信号再触发 tryUnlock。
+// 修法：checking 时 await gate.check() 等这一轮复核落定；是本人继续 gate.read()（服务端
+//       仍现场复核 UID），不是本人就按错误码停下。另补 web-owner-only 错误码的准确提示。
+{
+  const notes102 = exists('notes.html') ? read('notes.html') : '';
+  const authErr102 = (notes102.match(/function authErrText\(code, st\) \{[\s\S]*?\n    \}/) || [''])[0];
+  const tryUnlock102 = (notes102.match(/async function tryUnlock\(\) \{[\s\S]*?\n    \}/) || [''])[0];
+
+  check(/code === 'not-owner' \|\| code === 'web-owner-only'/.test(authErr102),
+    '§102a authErrText 把 web-owner-only 与 not-owner 同口径提示（不落回笼统「身份未确认」）',
+    '服务端返回 web-owner-only 时提示含糊 → 站长不知要换本人账号登录');
+  check(!/st\.status === 'checking' \|\| st\.status === 'no-session'\) return;/.test(tryUnlock102)
+    && /st\.status === 'checking' && typeof gate\.check === 'function'/.test(tryUnlock102)
+    && /st = await gate\.check\(\)/.test(tryUnlock102)
+    && /st\.status !== 'owner'/.test(tryUnlock102)
+    && /await gate\.read\(\)/.test(tryUnlock102),
+    '§102b checking 时 await gate.check() 等复核落定，本人再 gate.read()，非本人直接停下',
+    'checking 直接 return 且复核完成后无信号再触发 → 显示已确认本人却永远不给正文');
+  check(/if \(!st \|\| st\.status === 'no-session'\) return;/.test(tryUnlock102)
+    && /unlocking = false; return;/.test(tryUnlock102),
+    '§102c 无会话 / 复核中滑回无会话时及时归还 unlocking 锁（不卡死后续登录）',
+    '锁不释放 → 下一次登录信号来了也进不了 tryUnlock');
+
+  // 故障注入：删掉 await gate.check() 后 §102b 必须判红
+  const bad102 = notes102.replace('st = await gate.check();', '');
+  check(bad102 !== notes102 && !/st = await gate\.check\(\)/.test(bad102),
+    '§102 故障注入：摘掉 await gate.check() 后 §102b 应判红',
     '注入后仍全绿 → 断言失效，等于没校验');
 }
 
