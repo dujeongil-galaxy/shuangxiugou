@@ -1,3 +1,9 @@
+### fix(ui)：BOSS直聘卡片评级说明改为绿色、与红色抵制框分离（2026-12-23 · 提交 `478d2cc9`）
+
+- `index.html` 自定义卡 `bosszhipin-card` 的 `recommendText` 从「⚠️ A 级（官方双休口径，量化双休率未核实）· 仍抵制该平台：假岗位泛滥 + 平台双标」收为「✅ A 级 · 官方取消大小周恢复双休；量化双休率未核实」，`recommendColor` 由 `red` 改 `green`；卡片下方 `insertBossNote()` 的红色抵制框「🚫 抵制垃圾Boss直聘，请使用智联招聘App」原文保留不动。
+- `scripts/verify.mjs` §2e-4 新增断言：评级说明绿色且不含抵制词、红色抵制框仍存在，防两个红框叠显回潮。
+- 验证：`node scripts/verify.mjs` 3041 项全绿。
+
 ### fix(notes/rating)：修随笔登录复核竞态，BOSS直聘按新规月休口径 D→A（2026-12-23 · 提交 `97a62e8f`）
 
 - `notes.html`：`tryUnlock()` 在 `gate.getState().status === 'checking'` 时不再直接 return，改为 `await gate.check()` 等复核落定：本人走 `gate.read()`（服务端仍现场复核 UID）、非本人按错误码停下、无会话归还 `unlocking` 锁；`authErrText` 补 `web-owner-only` 与 `not-owner` 同口径提示。
