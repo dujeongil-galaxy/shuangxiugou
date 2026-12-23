@@ -14944,42 +14944,6 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     '故障注入不红 → 按钮又变成点不动的纯装饰');
 }
 
-// ---------- 58. 星巴克按 2026-12-23 新规复核 A→S ----------
-// 背景：站长核实星巴克中国双休、年假、五险一金，且无夜班（两班倒或三班倒），
-// 符合新 S 级口径；22:30 是连锁门店晚班打烊／交班点而非夜班，新规已撤「早8晚5/早9晚6」。
-{
-  section('58. 星巴克按新规复核改判 S 级');
-  const sb = read('brand/starbucks.html');
-  const idx = read('index.html');
-  const comp = read('companies.html');
-  const proj = read('projects.html');
-  const worker = read('ai-worker/src/worker.js');
-  const labor = read('labor-ai.html');
-  const sbEv = idx.slice(idx.indexOf('id="ev-starbucks"') - 40, idx.indexOf('id="ev-starbucks"') + 120);
-  const sbSeo = (sb.match(/<meta name="description" content="([^"]*)"/) || [])[1] || '';
-  check(/background:#7c3aed">S 级评级/.test(sb) && /双休评级S级/.test(sbSeo)
-    && /data-g="S"/.test(sbEv),
-    '§58a 星巴克详情页徽章/SEO 与首页公示区统一为 S 级');
-  check(/2026-12-23 按新规复核/.test(sb) && /晚班打烊／交班点/.test(sb)
-    && /无夜班（两班倒或三班倒）/.test(sb),
-    '§58b 星巴克详情页写明 A→S 复核依据与 22:30 非夜班边界');
-  check(/S 级 · 2 家/.test(comp) && /A 级 · 84 家/.test(comp)
-    && /background:#6d28d9">S<\/span><a href="\.\/brand\/starbucks\.html"/.test(comp),
-    '§58c companies.html S 区 2 家（含星巴克）、A 区 84 家');
-  check(/2\/84\/42\/63\/0/.test(idx) && /brand\/starbucks\.html">Starbucks \(星巴克中国\)<\/a><\/strong>：S 级/.test(idx)
-    && /brand\/starbucks\.html">Starbucks \(星巴克中国\)<\/a> —— S 级/.test(idx)
-    && /brand\/starbucks\.html">Starbucks \(星巴克中国\)<\/a> —— S 级/.test(proj),
-    '§58d 证据板统计与首页/项目页两处静态名单同步 S 级');
-  check(/星巴克 \(Starbucks\)：S级/.test(worker) && /星巴克 \(Starbucks\)：S级/.test(labor),
-    '§58e 两处 AI 快照同步星巴克 S 级');
-  check(!/星巴克[^\n]{0,40}A 级评级不变/.test(idx),
-    '§58f 首页不再残留「星巴克 A 级评级不变」旧注释');
-  // 故障注入：把公示区档位改回 A，§58a 必须判红
-  const sbEvBad = sbEv.replace('data-g="S"', 'data-g="A"');
-  check(!/data-g="S"/.test(sbEvBad),
-    '§58g 故障注入：星巴克公示区档位回退 A 后断言判红');
-}
-
 // ---------- 57. 苹果/富士康岗位边界补强（2026-12-03，纯文案，不动评级） ----------
 // 背景：2026-12-03 站长给出 7 条来源要求核实后分析两家评级，当时苹果 S 级、富士康 C 级，
 // 补两处文案边界——苹果写明 Apple Store 直营店为轮班、非固定双休，富士康把 2023
@@ -15023,6 +14987,42 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     '§57g 故障注入：抹掉苹果直营店轮班文案后岗位边界断言判红');
   check(!/已被反驳/.test(fxBroken),
     '§57h 故障注入：把富士康传闻改成有效后反驳断言判红');
+}
+
+// ---------- 58. 星巴克按 2026-12-23 新规复核 A→S ----------
+// 背景：站长核实星巴克中国双休、年假、五险一金，且无夜班（两班倒或三班倒），
+// 符合新 S 级口径；22:30 是连锁门店晚班打烊／交班点而非夜班，新规已撤「早8晚5/早9晚6」。
+{
+  section('57i. 星巴克按新规复核改判 S 级');
+  const sb = read('brand/starbucks.html');
+  const idx = read('index.html');
+  const comp = read('companies.html');
+  const proj = read('projects.html');
+  const worker = read('ai-worker/src/worker.js');
+  const labor = read('labor-ai.html');
+  const sbEv = idx.slice(idx.indexOf('id="ev-starbucks"') - 40, idx.indexOf('id="ev-starbucks"') + 120);
+  const sbSeo = (sb.match(/<meta name="description" content="([^"]*)"/) || [])[1] || '';
+  check(/background:#7c3aed">S 级评级/.test(sb) && /双休评级S级/.test(sbSeo)
+    && /data-g="S"/.test(sbEv),
+    '§57j 星巴克详情页徽章/SEO 与首页公示区统一为 S 级');
+  check(/2026-12-23 按新规复核/.test(sb) && /晚班打烊／交班点/.test(sb)
+    && /无夜班（两班倒或三班倒）/.test(sb),
+    '§57k 星巴克详情页写明 A→S 复核依据与 22:30 非夜班边界');
+  check(/S 级 · 2 家/.test(comp) && /A 级 · 84 家/.test(comp)
+    && /background:#6d28d9">S<\/span><a href="\.\/brand\/starbucks\.html"/.test(comp),
+    '§57l companies.html S 区 2 家（含星巴克）、A 区 84 家');
+  check(/2\/84\/42\/63\/0/.test(idx) && /brand\/starbucks\.html">Starbucks \(星巴克中国\)<\/a><\/strong>：S 级/.test(idx)
+    && /brand\/starbucks\.html">Starbucks \(星巴克中国\)<\/a> —— S 级/.test(idx)
+    && /brand\/starbucks\.html">Starbucks \(星巴克中国\)<\/a> —— S 级/.test(proj),
+    '§57m 证据板统计与首页/项目页两处静态名单同步 S 级');
+  check(/星巴克 \(Starbucks\)：S级/.test(worker) && /星巴克 \(Starbucks\)：S级/.test(labor),
+    '§57n 两处 AI 快照同步星巴克 S 级');
+  check(!/星巴克[^\n]{0,40}A 级评级不变/.test(idx),
+    '§57o 首页不再残留「星巴克 A 级评级不变」旧注释');
+  // 故障注入：把公示区档位改回 A，§57j 必须判红
+  const sbEvBad = sbEv.replace('data-g="S"', 'data-g="A"');
+  check(!/data-g="S"/.test(sbEvBad),
+    '§57p 故障注入：星巴克公示区档位回退 A 后断言判红');
 }
 
 // ---------- 58. 江苏科盛汽车部件建卡（站长拍板：休息未核实 / 线索只进备注 / 不进证据链） ----------
