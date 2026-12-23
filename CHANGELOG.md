@@ -1,3 +1,10 @@
+### feat(rating)：按新规复核全部 S 级，6 家旧 S 级改判 A 级、陆喜依保留 S 级（2026-12-23 · 提交 `cc1a954e`）
+
+- 背景：站长明确「达不到 8 天不给 S」，要求先核对站内全部 S 级。共 7 家 S 级：6 家旧规双休率口径（Patagonia/IKEA/Microsoft/SAP/Volvo/Apple）+ 1 家站长指定（陆喜依）。
+- 结论：陆喜依 S 级保留（站长确认未搜到不等于不成立）；其余 6 家按站内已查数据统一改判 A 级——年假与五险一金三项硬证据未齐，按新规「有即 S、没有即 A」落 A；Apple 另有授权经销商单休（月休约 4 天）、直营店轮班非固定双休的岗位分化，不改变总部口径但明确不达 S 级 8 天门槛。
+- 文件：`brand/{patagonia,ikea,microsoft,sap,volvo,apple}.html`、`index.html`、`projects.html`、`companies.html`、`ai-worker/src/worker.js`、`labor-ai.html`、`rating-stats-patch.js`、`scripts/verify.mjs`；证据板重算 `1/85/42/63/0`，S 区 7→1 家、A 区 79→85 家，红榜 S/A 总数不变。
+- 验证：`node scripts/verify.mjs` 3043 项全绿。
+
 ### fix(ui)：BOSS直聘两处超链接改为与顶部「点这里」一致的同色系加粗下划线（2026-12-23 · 提交 `4cd68f6e`）
 
 - `index.html`：绿色 A 级说明内「为什么仍抵制？」改 `color:#065f46;text-decoration:underline;font-weight:700`；`insertBossNote()` 内「智联招聘App」由 `#1d4ed8` 改 `#991b1b` + 下划线（与顶部 `policy-notice.js` 的 `#sxg-policy-notice a` 同色同规则），抵制原文与链接目标不变。
