@@ -820,15 +820,26 @@ check(/平台类目例外/.test(bossPage) && /2026-11-03/.test(bossPage)
   && /官方双休/.test(bossPage) && /抵制/.test(bossPage),
   '★ BOSS直聘 页写清「平台类目例外」历史、2026-12-23 判 A 依据与抵制立场保留',
   '缺一句 → 读者（和未来的 AI）会以为它仍是 D 或以为抵制已撤');
-// 评级与抵制分离（2026-12-23 站长指出两红框叠显很乱）：卡片 recommendText 只写 A 级依据、
-// 用绿色，红色抵制框只留 insertBossNote 一处、原文不动。
+// 评级与抵制分离 + 先评级后抵制（2026-12-23 站长指出两红框叠显很乱、并要求调顺序引入超链接）：
+// 绿色评级说明只述 A 级依据并链到详情页「为什么判 A 级、同时仍保留抵制」；
+// 红色抵制框排在评级说明之后、只留这一处，智联招聘App 为真实超链接。
 const bossRec = (html.match(/id: 'bosszhipin-card'[\s\S]*?recommendText: '([^']*)',\s*\n\s*recommendColor: '([^']*)'/) || []);
-check(bossRec[1] === '✅ A 级 · 官方取消大小周恢复双休；量化双休率未核实'
+check(/^✅ A 级 · 官方取消大小周恢复双休；量化双休率未核实 · <a href="\.\/brand\/bosszhipin\.html#rating-vs-boycott"/.test(bossRec[1] || '')
   && bossRec[2] === 'green'
-  && !/抵制/.test(bossRec[1] || '')
-  && html.includes('抵制垃圾Boss直聘，请使用智联招聘App'),
-  '★ BOSS直聘 卡片评级说明（绿色）与抵制提示（红色，仅一处）分离，不叠两个红框',
-  '评级说明混入抵制词或标红 → 首页两红框叠显、评级与抵制立场糊在一起');
+  && !/抵制/.test((bossRec[1] || '').replace('为什么仍抵制？', ''))
+  && /<h2 id="rating-vs-boycott">为什么判 A 级、同时仍保留抵制<\/h2>/.test(bossPage),
+  '★ BOSS直聘 绿色 A 级说明链到详情页「为什么判 A 级、同时仍保留抵制」锚点，锚点存在',
+  '链接或锚点缺失 → 读者看不到 A 级仍抵制的理由，或点进去落回页顶');
+const bossNoteFn = (html.match(/function insertBossNote\(\)[\s\S]*?\n      \}/) || [''])[0];
+check(/var recAnchor = bossCard\.querySelector\('\[data-recommend-box="1"\]'\)/.test(bossNoteFn)
+  && /note\.previousSibling === recAnchor/.test(bossNoteFn)
+  && /recAnchor\.parentNode\.insertBefore\(note, recAnchor\.nextSibling\)/.test(bossNoteFn)
+  && /抵制垃圾Boss直聘，请使用<a href="https:\/\/www\.zhaopin\.com\/"/.test(bossNoteFn),
+  '★ BOSS直聘 先评级后抵制（抵制框插在绿色评级说明之后）且「智联招聘App」为真实超链接',
+  '插回标签行后 → 红色抵制框又跑到评级说明之前；缺 <a> → 「引入超链接」没落地');
+check(!/insertBefore\(note, recAnchor\.nextSibling\)/.test(
+  bossNoteFn.replace('insertBefore(note, recAnchor.nextSibling)', 'insertBefore(note, recAnchor)')),
+  '★ 故障注入：抵制框改插到评级说明之前时顺序断言应判红');
 // 奇瑞回退：结论没变（仍 C 级避雷预警），但历史必须留痕，且不许再标 D 徽标。
 const cheryPage = readFileSync(join(ROOT, 'brand', 'chery.html'), 'utf8');
 check(!/class="badge"[^>]*>\s*D\s*级/.test(cheryPage) && /class="badge"[^>]*>\s*C\s*级/.test(cheryPage),

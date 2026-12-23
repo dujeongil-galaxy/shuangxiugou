@@ -6639,7 +6639,7 @@
           tags: ['招聘平台', 'BOSS直聘', '虚假招聘', '求职骗局'],
           likeCount: '0',
           dislikeCount: '0',
-          recommendText: '✅ A 级 · 官方取消大小周恢复双休；量化双休率未核实',
+          recommendText: '✅ A 级 · 官方取消大小周恢复双休；量化双休率未核实 · <a href="./brand/bosszhipin.html#rating-vs-boycott" style="color:#047857;text-decoration:underline">为什么仍抵制？</a>',
           recommendColor: 'green',
           insertAfter: '拼多多',
           keywords: ['BOSS直聘', 'BOSS', '直聘', 'zhipin', '招聘平台', '找工作', '求职', '虚假招聘', '招聘骗局', 'BOSSZhipin', 'bosszhipin'],
@@ -10599,9 +10599,12 @@
           return;
         }
 
-        var tagsRow = bossCard.querySelector('.flex-wrap');
-        if (!tagsRow) {
-          diagWarn('insertBossNote 找不到BOSS直聘卡的产品标签行（.flex-wrap），未插入公示框');
+        // 2026-12-23 站长要求「先评级后抵制」：红色抵制框排在绿色评级说明之后。
+        // 锚点优先取卡片内的评级说明框（data-recommend-box），缺失时退回标签行。
+        var recAnchor = bossCard.querySelector('[data-recommend-box="1"]')
+          || bossCard.querySelector('.flex-wrap');
+        if (!recAnchor) {
+          diagWarn('insertBossNote 找不到BOSS直聘卡的评级说明框/标签行，未插入公示框');
           return;
         }
 
@@ -10618,8 +10621,8 @@
           }
         }
         if (note && noteInsideBoss
-                   && note.parentNode === tagsRow.parentNode
-                   && note.previousSibling === tagsRow) {
+                   && note.parentNode === recAnchor.parentNode
+                   && note.previousSibling === recAnchor) {
           return;
         }
 
@@ -10628,9 +10631,9 @@
           note = document.createElement('div');
           note.id = 'boss-note';
           note.style.cssText = 'margin-top:12px;padding:10px 14px;background:#fef2f2;border:1px solid #dc2626;border-radius:8px;color:#dc2626;font-size:14px;font-weight:bold;';
-          note.innerHTML = '🚫 抵制垃圾Boss直聘，请使用<span style="color:#1d4ed8">智联招聘App</span>';
+          note.innerHTML = '🚫 抵制垃圾Boss直聘，请使用<a href="https://www.zhaopin.com/" target="_blank" rel="noopener noreferrer" style="color:#1d4ed8;text-decoration:underline">智联招聘App</a>';
         }
-        tagsRow.parentNode.insertBefore(note, tagsRow.nextSibling);
+        recAnchor.parentNode.insertBefore(note, recAnchor.nextSibling);
       }
 
       // 星巴克「真实双休率」显示覆盖（2026-10-22 站长指示：显示为 98%，A 级评级不变）。
