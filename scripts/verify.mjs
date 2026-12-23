@@ -2485,11 +2485,11 @@ if (exists('notes.html')) {
     // 2026-12-23 站长当次明确同意公布 v2.0.1 APK 外链：四家网盘写死在 notes.html，
     // 依旧禁止 AI 自行上传 .apk 入站点根目录 / notes-mobile-guard.js 拼下载按钮。
     check(/下载 v2\.0\.1 APK/.test(nt) && /仅限 Android 系统 · HarmonyOS NEXT 不兼容/.test(nt)
-      && /href="https:\/\/pan\.baidu\.com\/s\/1Zm1UWWS8HuFqa8DUh2kxSw"/.test(nt)
-      && /提取码 7bxq/.test(nt)
-      && /https:\/\/pan\.quark\.cn\/s\/47c7110a07bb/.test(nt) && /提取码 q24R/.test(nt)
-      && /https:\/\/drive\.google\.com\/file\/d\/1eIx623DqhCUKD5vwBOg7BfqvuyUffvWN\/view\?usp=sharing/.test(nt)
-      && /https:\/\/mypikpak\.com\/s\/VP9Tr-e70fkQZInh-Isqm0EBo2/.test(nt) && /密码 wwis/.test(nt),
+      && /href="https:\/\/pan\.baidu\.com\/s\/1Ue2NV3U2XdgemQ9xruu04A"/.test(nt)
+      && /提取码 cw98/.test(nt)
+      && /https:\/\/pan\.quark\.cn\/s\/d2055b2114b9/.test(nt) && /提取码 Ln4C/.test(nt)
+      && /https:\/\/drive\.google\.com\/file\/d\/1IMTSWpEB9d4RrMYT4MWZsV2kBuQw1VFD\/view\?usp=sharing/.test(nt)
+      && /https:\/\/mypikpak\.com\/s\/VP9YEZq5wBTzsKLo7ZVIHm7Lo2/.test(nt) && /密码 ckn5/.test(nt),
       'notes 卡片：按站长当次同意公布 v2.0.1 APK 四网盘外链与提取码（百度/夸克/Google Drive/PikPak）',
       '外链或提取码缺失 → 访客拿不到 APK，或与站长给的链接对不上');
     check(!/下载 Android APP/.test(mg) && !/shuangxiugou-notes\.apk/.test(mg)
