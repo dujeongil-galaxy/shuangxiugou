@@ -943,32 +943,32 @@ check(bundleUMissed.length === 0 && patchGhost.length === 0
   'u-grade-patch.js 的 U_BRANDS 覆盖 bundle 全部 U 档卡 + 全部自定义 U 卡，无幽灵名',
   'bundle U 档漏登记：' + bundleUMissed.join(',') + ' / 幽灵名：' + patchGhost.join(',')
   + ' / 名单 ' + patchCount + ' 条 vs 期望 ' + (bundleUNames.length + customUCount) + ' 条');
-// ---- 2e-2. 2026-12-23 新规口径落地断言（S+ = 双休 + 法定节假日含年假/工龄假 + 依法购买社保或五险一金；S = 只满足月休8天 / A=6-8 / B=4-6 / C=4天或更少）----
+// ---- 2e-2. 2026-12-23 新规口径落地断言（S+ = 双休 + 法定节假日含年假/工龄假 + 依法购买社保或五险一金 + 无夜班／轮班、不含 22:30 及以后下班的晚班；S = 只满足月休8天 / A=6-8 / B=4-6 / C=4天或更少）----
 // 防两类回退：① 口径区文字被改回旧月休四档；② 详情页口径行仍留旧标准；
 // ③ 数据层改档但 brand/ 详情页徽章没跟着改（首页 A、详情页 C 的自相矛盾）。
 // 已定 196 家档位按「档位不追溯」保留，不因口径更新批量改档。
-check(/S\+ 级<\/strong>：有双休（月休 8 天）、有法定节假日（包含年假、工龄假等等），且依法购买社保或五险一金/.test(html)
+check(/S\+ 级<\/strong>：有双休（月休 8 天）、有法定节假日（包含年假、工龄假等等）、依法购买社保或五险一金，且无夜班／轮班（两班倒或三班倒）、不含 22:30 及以后下班的晚班/.test(html)
   && /S 级<\/strong>：只满足月休 8 天，但不满足 S\+ 的其他附加条件/.test(html)
   && /A 级<\/strong>：月休 6-8 天/.test(html)
   && /B 级<\/strong>：月休 4-6 天/.test(html)
   && /C 级<\/strong>：月休 4 天或更少/.test(html),
-  'index.html 评级口径区写明 S+ / S / A / B / C 新规（S+=双休+法定节假日含年假工龄假+依法购买社保或五险一金；S=只满足月休8天）');
-check(html.includes('S+ = 双休（月休 8 天）+ 法定节假日（包含年假、工龄假等等）+ 依法购买社保或五险一金；S = 只满足月休 8 天、不满足 S+ 附加条件')
+  'index.html 评级口径区写明 S+ / S / A / B / C 新规（S+=双休+法定节假日含年假工龄假+依法购买社保或五险一金+无夜班／轮班、不含22:30及以后下班的晚班；S=只满足月休8天）');
+check(html.includes('S+ = 双休（月休 8 天）+ 法定节假日（包含年假、工龄假等等）+ 依法购买社保或五险一金 + 无夜班／轮班（两班倒或三班倒，不含 22:30 及以后下班的晚班）；S = 只满足月休 8 天、不满足 S+ 附加条件')
   && html.includes('逐家补齐年假、五险一金、月休与排班证据后再复核改档'),
   '★ 首页口径详细段同步 S+ / S 双档定义与补证要求');
-check(read('README.md').includes('S+级**：有双休（月休 8 天）、有法定节假日（包含年假、工龄假等等），且依法购买社保或五险一金')
+check(read('README.md').includes('S+级**：有双休（月休 8 天）、有法定节假日（包含年假、工龄假等等）、依法购买社保或五险一金，且无夜班／轮班（两班倒或三班倒）、不含 22:30 及以后下班的晚班')
   && read('README.md').includes('S级**：只满足月休 8 天，但不满足 S+ 的其他附加条件')
-  && read('README-详情.md').includes('S+ 级 = 有双休（月休 8 天）、有法定节假日（包含年假、工龄假等等）')
-  && read('README.en.md').includes('S+ = two-day weekends (8 days off per month) plus statutory holidays')
-  && read('README.ja.md').includes('S+ = 週休2日（月8日の休み）＋法定休暇')
-  && read('README.ko.md').includes('S+ = 주 2일 휴무(월 8일 휴무)＋법정 휴일')
-  && read('about.html').includes('<strong>S+ 级</strong>：有双休（月休 8 天）、有法定节假日（包含年假、工龄假等等）'),
-  '★ README 四语、README-详情.md 与 about.html 同步 S+ / S 双档新规');
+  && read('README-详情.md').includes('S+ 级 = 有双休（月休 8 天）、有法定节假日（包含年假、工龄假等等）、依法购买社保或五险一金，且无夜班／轮班（两班倒或三班倒）、不含 22:30 及以后下班的晚班')
+  && read('README.en.md').includes('no night shift or rotating shifts (two- or three-shift rotation), and no late shift ending at 22:30 or later')
+  && read('README.ja.md').includes('夜勤・交代制勤務（2交代制／3交代制）なし、かつ22:30以降に退勤する遅番なし')
+  && read('README.ko.md').includes('야근·교대제(2교대/3교대) 없음, 그리고 22:30 이후 퇴근하는 야근조 없음')
+  && read('about.html').includes('<strong>S+ 级</strong>：有双休（月休 8 天）、有法定节假日（包含年假、工龄假等等）、依法购买社保或五险一金，且无夜班／轮班（两班倒或三班倒）、不含 22:30 及以后下班的晚班'),
+  '★ README 四语、README-详情.md 与 about.html 同步 S+ / S 双档新规（含无夜班／轮班与 22:30 排除线）');
 check(html.includes('轮休制周休 2 天（做五休二）属双休、不看休息日是否固定为周六日')
   && html.includes('档位不追溯（2026-12-23 站长拍板）'),
   'index.html 口径区写明「轮休制周休 2 天属双休」与「已定档位不追溯」');
 const OLD_GRADE_LINE = '换算档位（A = 月休 8 天以上；B = 月休 6–8 天；C = 月休不足 6 天或严重超时），';
-const NEW_GRADE_LINE = '换算档位（S+ = 双休 + 法定节假日（含年假、工龄假等）+ 依法购买社保或五险一金；S = 只满足月休 8 天但不满足 S+ 附加条件；A = 月休 6-8 天；B = 月休 4-6 天；C = 月休 4 天或更少；D = 强制降级；U = 证据不足；已定档位不追溯），';
+const NEW_GRADE_LINE = '换算档位（S+ = 双休 + 法定节假日（含年假、工龄假等）+ 依法购买社保或五险一金 + 无夜班／轮班（两班倒或三班倒，不含 22:30 及以后下班的晚班）；S = 只满足月休 8 天但不满足 S+ 附加条件；A = 月休 6-8 天；B = 月休 4-6 天；C = 月休 4 天或更少；D = 强制降级；U = 证据不足；已定档位不追溯），';
 const brandHtmlFiles = readdirSync(join(ROOT, 'brand')).filter((f) => f.endsWith('.html'));
 const oldLineBrand = brandHtmlFiles.filter((f) => readFileSync(join(ROOT, 'brand', f), 'utf8').includes(OLD_GRADE_LINE));
 const newLineBrand = brandHtmlFiles.filter((f) => readFileSync(join(ROOT, 'brand', f), 'utf8').includes(NEW_GRADE_LINE));
@@ -980,12 +980,12 @@ check(impPyGrade.includes(NEW_GRADE_LINE) && !impPyGrade.includes(OLD_GRADE_LINE
   '★ import-brands.py 增量模板口径与新规换算档位行一致（防新增品牌回潮旧口径）');
 {
   const idxBad = html
-    .replace('<li><strong>S+ 级</strong>：有双休（月休 8 天）、有法定节假日（包含年假、工龄假等等），且依法购买社保或五险一金', '<li><strong>S+ 级</strong>：在 A 级基础上更严格')
+    .replace('<li><strong>S+ 级</strong>：有双休（月休 8 天）、有法定节假日（包含年假、工龄假等等）、依法购买社保或五险一金，且无夜班／轮班（两班倒或三班倒）、不含 22:30 及以后下班的晚班', '<li><strong>S+ 级</strong>：在 A 级基础上更严格')
     .replace('<li><strong>B 级</strong>：月休 4-6 天</li>', '<li><strong>B 级</strong>：月休 6-8 天</li>')
     .replace('<li><strong>C 级</strong>：月休 4 天或更少</li>', '<li><strong>C 级</strong>：月休不足 6 天</li>');
-  check(!/S\+ 级<\/strong>：有双休（月休 8 天）、有法定节假日（包含年假、工龄假等等），且依法购买社保或五险一金/.test(idxBad)
+  check(!/S\+ 级<\/strong>：有双休（月休 8 天）、有法定节假日（包含年假、工龄假等等）、依法购买社保或五险一金，且无夜班／轮班/.test(idxBad)
     && !/B 级<\/strong>：月休 4-6 天/.test(idxBad),
-    '★ 故障注入：把口径区改回旧四档后新规断言判红');
+    '★ 故障注入：把口径区改回旧四档或删掉无夜班／轮班与 22:30 排除线后新规断言判红');
 }
 check(!html.includes('查不到直雇统一双休证据即视为无双休'),
   'index.html 已无「查不到直雇统一双休证据即视为无双休」自拟旧口径（活文案）');
@@ -11067,21 +11067,23 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
   check(/data-n="3" data-l="2"/.test(ebLogi32) && /data-n="5" data-l="5"/.test(ebXing32),
     '§32h 首页公示区计数由生成器托管同步（罗技 1→3、星宇 2→5），未手改计数');
 
+  const noteText32 = (s) => (s.match(/<p class="lock__launch-note">[\s\S]*?<\/p>/) || [])[0] || '';
   check(!/lock__agree-hint/.test(nt32) && /lock__launch-note/.test(nt32)
-    && /引用请连上下文，勿断章取义。定稿后撤密公开/.test(nt32)
+    && !/引用请连上下文/.test(noteText32(nt32))
+    && (nt32.match(/引用请连上下文，勿断章取义/g) || []).length === 1
     && /Star 本仓库满 7 天/.test(nt32) && /7 天内网站打卡满 3 天/.test(nt32)
     && /notes\.enc/.test(nt32) && exists('notes.enc'),
-    '§32i 随笔红色提示语清零、统一一屏精简说明（含 Star 满 7 天 + 网站打卡 3 天 + MBTI），密文容器 notes.enc 未动');
+    '§32i 随笔红色提示语清零、统一一屏精简说明（含 Star 满 7 天 + 网站打卡 3 天 + MBTI），引用提示只在文末口径厘清出现一次，密文容器 notes.enc 未动');
 
   // §32i-b（2026-12-22 站长点名「复读机」）：锁屏一屏说完。
   // 过期进度清零；「网页不看」「申请条件」各只出现一次，且与 APP 内规则一致。
-  const noteText32 = (s) => (s.match(/<p class="lock__launch-note">[\s\S]*?<\/p>/) || [])[0] || '';
   const noRepeat32 = (s) => !/12 月 22 日|年内一定|收尾打磨|休整一周|进度说明/.test(s)
     && !/gate-upd|gate-p2|gate-note|lock__warn/.test(s)
     && (s.match(/不在网页端开放/g) || []).length === 1
     && (s.match(/Star 本仓库满 7 天/g) || []).length === 1
     && /7 天内网站打卡满 3 天/.test(s)
-    && /引用请连上下文，勿断章取义。定稿后撤密公开/.test(noteText32(s));
+    && !/引用请连上下文/.test(noteText32(s))
+    && (s.match(/引用请连上下文，勿断章取义/g) || []).length === 1;
   check(noRepeat32(nt32),
     '§32i-b 一屏精简：无过期进度、网页不看/申请条件各只说一次、含网站打卡 3 天',
     '复读或过期进度回潮 → 同一页多次重复、口径与 APP 内规则不一致');
@@ -14999,9 +15001,10 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
 
 // ---------- 58. 星巴克按 2026-12-23 新规复核 A→S ----------
 // 背景：站长核实星巴克中国双休、年假、五险一金，且无夜班（两班倒或三班倒），
-// 符合新 S 级口径；22:30 是连锁门店晚班打烊／交班点而非夜班，新规已撤「早8晚5/早9晚6」。
+// 符合新 S 级口径；但门店最晚 22:30 下班触发 S+「不含 22:30 及以后下班的晚班」排除线，
+// 故不上 S+、最多给到 S，仍保持 S 级（2026-12-24 站长拍板保留夜班／晚班排除条件）。
 {
-  section('57i. 星巴克按新规复核改判 S 级');
+  section('57i. 星巴克按新规复核改判 S 级，不上 S+');
   const sb = read('brand/starbucks.html');
   const idx = read('index.html');
   const comp = read('companies.html');
@@ -15013,9 +15016,9 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   check(/background:#7c3aed">S 级评级/.test(sb) && /双休评级S级/.test(sbSeo)
     && /data-g="S"/.test(sbEv),
     '§57j 星巴克详情页徽章/SEO 与首页公示区统一为 S 级');
-  check(/2026-12-23 按新规复核/.test(sb) && /晚班打烊／交班点/.test(sb)
-    && /无夜班（两班倒或三班倒）/.test(sb),
-    '§57k 星巴克详情页写明 A→S 复核依据与 22:30 非夜班边界');
+  check(/2026-12-23 按新规复核：A 级改判 S 级，不上 S\+/.test(sb) && /晚班打烊／交班点/.test(sb)
+    && /不含 22:30 及以后下班的晚班/.test(sb) && /不能算 S\+，最多给到 S/.test(sb),
+    '§57k 星巴克详情页写明 A→S 复核依据与「22:30 排除 S+、最多 S」边界');
   check(/S 级 · 2 家/.test(comp) && /A 级 · 84 家/.test(comp)
     && /background:#6d28d9">S<\/span><a href="\.\/brand\/starbucks\.html"/.test(comp),
     '§57l companies.html S 区 2 家（含星巴克）、A 区 84 家');
