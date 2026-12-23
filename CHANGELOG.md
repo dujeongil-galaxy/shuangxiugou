@@ -1,3 +1,8 @@
+### docs(notes)：notes.html 门禁卡片补口号与 JJGO 名称释义（2026-12-23 · 提交 `42284b65`）
+
+- 按站长提供文件覆盖 `notes.html`：新增「用 J 人的方式，认真筛选每一个读者。」与 JJGO 名称源于 MBTI「J（Judging）」型人格的说明，配 `.gate-slogan` / `.gate-name-note` 样式。
+- `scripts/verify.mjs` §⑦c 同步钉死两句；3036 项全绿。
+
 ### fix(rating)：import-brands.py 增量模板口径同步新规，加校验防回潮（2026-12-23 · 提交 `9cfb8705`）
 
 - `scripts/import-brands.py` 的详情页模板换算档位行换为新规（S=月休 8 天严格双休+年假+五险一金；A=6-8 天；B=4-6 天；C=4 天或更少；D=强制降级；U=证据不足；已定档位不追溯），避免 `--only <slug>` 增量新增品牌回潮旧口径。
