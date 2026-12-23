@@ -943,32 +943,32 @@ check(bundleUMissed.length === 0 && patchGhost.length === 0
   'u-grade-patch.js 的 U_BRANDS 覆盖 bundle 全部 U 档卡 + 全部自定义 U 卡，无幽灵名',
   'bundle U 档漏登记：' + bundleUMissed.join(',') + ' / 幽灵名：' + patchGhost.join(',')
   + ' / 名单 ' + patchCount + ' 条 vs 期望 ' + (bundleUNames.length + customUCount) + ' 条');
-// ---- 2e-2. 2026-12-23 新规口径落地断言（S+ = 双休 + 法定节假日含年假/工龄假 + 依法购买社保或五险一金 + 无夜班／轮班、无晚班；S = 只满足月休8天 / A=6-8 / B=4-6 / C=4天或更少）----
+// ---- 2e-2. 2026-12-23 新规口径落地断言（S+ = 双休 + 法定节假日含年假/工龄假 + 依法购买社保或五险一金 + 严格 8 小时、不加班（两班倒或三班倒的一律不上 S+）；S = 只满足月休8天 / A=6-8 / B=4-6 / C=4天或更少）----
 // 防两类回退：① 口径区文字被改回旧月休四档；② 详情页口径行仍留旧标准；
 // ③ 数据层改档但 brand/ 详情页徽章没跟着改（首页 A、详情页 C 的自相矛盾）。
 // 已定 196 家档位按「档位不追溯」保留，不因口径更新批量改档。
-check(/S\+ 级<\/strong>：有双休（月休 8 天）、有法定节假日（包含年假、工龄假等等）、依法购买社保或五险一金，且无夜班／轮班（两班倒或三班倒）、无晚班/.test(html)
+check(/S\+ 级<\/strong>：有双休（月休 8 天）、有法定节假日（包含年假、工龄假等等）、依法购买社保或五险一金，且严格 8 小时、不加班（两班倒或三班倒的一律不上 S\+）/.test(html)
   && /S 级<\/strong>：只满足月休 8 天，但不满足 S\+ 的其他附加条件/.test(html)
   && /A 级<\/strong>：月休 6-8 天/.test(html)
   && /B 级<\/strong>：月休 4-6 天/.test(html)
   && /C 级<\/strong>：月休 4 天或更少/.test(html),
-  'index.html 评级口径区写明 S+ / S / A / B / C 新规（S+=双休+法定节假日含年假工龄假+依法购买社保或五险一金+无夜班／轮班、无晚班；S=只满足月休8天）');
-check(html.includes('S+ = 双休（月休 8 天）+ 法定节假日（包含年假、工龄假等等）+ 依法购买社保或五险一金 + 无夜班／轮班（两班倒或三班倒）、无晚班；S = 只满足月休 8 天、不满足 S+ 附加条件')
+  'index.html 评级口径区写明 S+ / S / A / B / C 新规（S+=双休+法定节假日含年假工龄假+依法购买社保或五险一金+严格 8 小时、不加班（两班倒或三班倒的一律不上 S+）；S=只满足月休8天）');
+check(html.includes('S+ = 双休（月休 8 天）+ 法定节假日（包含年假、工龄假等等）+ 依法购买社保或五险一金 + 严格 8 小时、不加班（两班倒或三班倒的一律不上 S+）；S = 只满足月休 8 天、不满足 S+ 附加条件')
   && html.includes('逐家补齐年假、五险一金、月休与排班证据后再复核改档'),
   '★ 首页口径详细段同步 S+ / S 双档定义与补证要求');
-check(read('README.md').includes('S+级**：有双休（月休 8 天）、有法定节假日（包含年假、工龄假等等）、依法购买社保或五险一金，且无夜班／轮班（两班倒或三班倒）、无晚班')
+check(read('README.md').includes('S+级**：有双休（月休 8 天）、有法定节假日（包含年假、工龄假等等）、依法购买社保或五险一金，且严格 8 小时、不加班（两班倒或三班倒的一律不上 S+）')
   && read('README.md').includes('S级**：只满足月休 8 天，但不满足 S+ 的其他附加条件')
-  && read('README-详情.md').includes('S+ 级 = 有双休（月休 8 天）、有法定节假日（包含年假、工龄假等等）、依法购买社保或五险一金，且无夜班／轮班（两班倒或三班倒）、无晚班')
-  && read('README.en.md').includes('no night shift or rotating shifts (two- or three-shift rotation), and no evening or late shift')
-  && read('README.ja.md').includes('夜勤・交代制勤務（2交代制／3交代制）なし、かつ遅番なし')
-  && read('README.ko.md').includes('야근·교대제(2교대/3교대) 없음, 그리고 야근조 없음')
-  && read('about.html').includes('<strong>S+ 级</strong>：有双休（月休 8 天）、有法定节假日（包含年假、工龄假等等）、依法购买社保或五险一金，且无夜班／轮班（两班倒或三班倒）、无晚班'),
-  '★ README 四语、README-详情.md 与 about.html 同步 S+ / S 双档新规（含无夜班／轮班、无晚班）');
+  && read('README-详情.md').includes('S+ 级 = 有双休（月休 8 天）、有法定节假日（包含年假、工龄假等等）、依法购买社保或五险一金，且严格 8 小时、不加班（两班倒或三班倒的一律不上 S+）')
+  && read('README.en.md').includes('strict 8-hour workday and no overtime (two- or three-shift rotation disqualifies from S+)')
+  && read('README.ja.md').includes('厳格な 8 時間勤務・残業なし（2交代制・3交代制は一律 S+ 対象外）')
+  && read('README.ko.md').includes('엄격한 8시간 근무·잔업 없음(2교대·3교대는 일률적으로 S+ 불가)')
+  && read('about.html').includes('<strong>S+ 级</strong>：有双休（月休 8 天）、有法定节假日（包含年假、工龄假等等）、依法购买社保或五险一金，且严格 8 小时、不加班（两班倒或三班倒的一律不上 S+）'),
+  '★ README 四语、README-详情.md 与 about.html 同步 S+ / S 双档新规（含严格 8 小时、不加班与两班倒三班倒一律不上 S+）');
 check(html.includes('轮休制周休 2 天（做五休二）属双休、不看休息日是否固定为周六日')
   && html.includes('档位不追溯（2026-12-23 站长拍板）'),
   'index.html 口径区写明「轮休制周休 2 天属双休」与「已定档位不追溯」');
 const OLD_GRADE_LINE = '换算档位（A = 月休 8 天以上；B = 月休 6–8 天；C = 月休不足 6 天或严重超时），';
-const NEW_GRADE_LINE = '换算档位（S+ = 双休 + 法定节假日（含年假、工龄假等）+ 依法购买社保或五险一金 + 无夜班／轮班（两班倒或三班倒）、无晚班；S = 只满足月休 8 天但不满足 S+ 附加条件；A = 月休 6-8 天；B = 月休 4-6 天；C = 月休 4 天或更少；D = 强制降级；U = 证据不足；已定档位不追溯），';
+const NEW_GRADE_LINE = '换算档位（S+ = 双休 + 法定节假日（含年假、工龄假等）+ 依法购买社保或五险一金 + 严格 8 小时、不加班（两班倒或三班倒的一律不上 S+）；S = 只满足月休 8 天但不满足 S+ 附加条件；A = 月休 6-8 天；B = 月休 4-6 天；C = 月休 4 天或更少；D = 强制降级；U = 证据不足；已定档位不追溯），';
 const brandHtmlFiles = readdirSync(join(ROOT, 'brand')).filter((f) => f.endsWith('.html'));
 const oldLineBrand = brandHtmlFiles.filter((f) => readFileSync(join(ROOT, 'brand', f), 'utf8').includes(OLD_GRADE_LINE));
 const newLineBrand = brandHtmlFiles.filter((f) => readFileSync(join(ROOT, 'brand', f), 'utf8').includes(NEW_GRADE_LINE));
@@ -980,12 +980,12 @@ check(impPyGrade.includes(NEW_GRADE_LINE) && !impPyGrade.includes(OLD_GRADE_LINE
   '★ import-brands.py 增量模板口径与新规换算档位行一致（防新增品牌回潮旧口径）');
 {
   const idxBad = html
-    .replace('<li><strong>S+ 级</strong>：有双休（月休 8 天）、有法定节假日（包含年假、工龄假等等）、依法购买社保或五险一金，且无夜班／轮班（两班倒或三班倒）、无晚班', '<li><strong>S+ 级</strong>：在 A 级基础上更严格')
+    .replace('<li><strong>S+ 级</strong>：有双休（月休 8 天）、有法定节假日（包含年假、工龄假等等）、依法购买社保或五险一金，且严格 8 小时、不加班（两班倒或三班倒的一律不上 S+）', '<li><strong>S+ 级</strong>：在 A 级基础上更严格')
     .replace('<li><strong>B 级</strong>：月休 4-6 天</li>', '<li><strong>B 级</strong>：月休 6-8 天</li>')
     .replace('<li><strong>C 级</strong>：月休 4 天或更少</li>', '<li><strong>C 级</strong>：月休不足 6 天</li>');
-  check(!/S\+ 级<\/strong>：有双休（月休 8 天）、有法定节假日（包含年假、工龄假等等）、依法购买社保或五险一金，且无夜班／轮班/.test(idxBad)
+  check(!/S\+ 级<\/strong>：有双休（月休 8 天）、有法定节假日（包含年假、工龄假等等）、依法购买社保或五险一金，且严格 8 小时、不加班（两班倒或三班倒的一律不上 S\+）/.test(idxBad)
     && !/B 级<\/strong>：月休 4-6 天/.test(idxBad),
-    '★ 故障注入：把口径区改回旧四档或删掉无夜班／轮班、无晚班后新规断言判红');
+    '★ 故障注入：把口径区改回旧四档或删掉严格 8 小时、不加班（两班倒或三班倒一律不上 S+）后新规断言判红');
 }
 check(!html.includes('查不到直雇统一双休证据即视为无双休'),
   'index.html 已无「查不到直雇统一双休证据即视为无双休」自拟旧口径（活文案）');
@@ -15000,8 +15000,8 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
 }
 
 // ---------- 58. 星巴克按 2026-12-23 新规复核 A→S ----------
-// 背景：站长核实星巴克中国双休、年假、五险一金，且无夜班（两班倒或三班倒），
-// 符合新 S 级口径；但门店最晚 22:30 下班触发 S+「无夜班／轮班、无晚班」排除线，
+// 背景：站长核实星巴克中国双休、年假、五险一金；
+// 符合新 S 级口径；但门店最晚 22:30 下班触发 S+「严格 8 小时、不加班」排除线，
 // 故不上 S+、最多给到 S，仍保持 S 级（2026-12-24 站长拍板保留夜班／晚班排除条件）。
 {
   section('57i. 星巴克按新规复核改判 S 级，不上 S+');
@@ -15017,7 +15017,7 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     && /data-g="S"/.test(sbEv),
     '§57j 星巴克详情页徽章/SEO 与首页公示区统一为 S 级');
   check(/2026-12-23 按新规复核：A 级改判 S 级，不上 S\+/.test(sb) && /晚班打烊／交班点/.test(sb)
-    && /无夜班／轮班（两班倒或三班倒）、无晚班/.test(sb) && /不能算 S\+，最多给到 S/.test(sb),
+    && /严格 8 小时、不加班（两班倒或三班倒的一律不上 S\+）/.test(sb) && /不能算 S\+，最多给到 S/.test(sb),
     '§57k 星巴克详情页写明 A→S 复核依据与「存在晚班不上 S+、最多 S」边界');
   check(/S 级 · 2 家/.test(comp) && /A 级 · 84 家/.test(comp)
     && /background:#6d28d9">S<\/span><a href="\.\/brand\/starbucks\.html"/.test(comp),
