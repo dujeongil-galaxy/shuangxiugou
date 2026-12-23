@@ -9,6 +9,13 @@
 
 ---
 
+### 近期 bug 根因（fix）：照片解密单测把异步完成顺序写死，CI #1024 高负载下偶发红（2026-12-23 · 提交 `a4b20db0`）
+
+- **现象**：CI #1024「拼音搜索测试」job 的「照片解密与灯箱测试」步骤失败：`✗ 两张照片都拿到 blob src ["blob:test-2","blob:test-1"]`；`verify.mjs` job 全绿。
+- **根因**：`photo-vault.js` 用 `Promise.all(jobs)` 保证 `urls` 与 `imgs` 下标一一对应，但两张密文各自独立异步 PBKDF2，完成先后随 CPU 负载浮动；单测的 `createObjectURL` mock 按调用先后递增编号，于是 `blob:test-1/2` 与 img 下标不绑定，断言却写死 `imgs[0]=blob:test-1 && imgs[1]=blob:test-2`。
+- **修法**：断言改为「两张各拿到一个互不相同的 `blob:test-[12]`」，与真实业务（URL 绑定内容而非编号）一致；保留数量、非重复与格式校验。
+- **验证**：本机连跑 `node scripts/test-photo-vault.cjs` 5 次全过。
+
 ### 近期 bug 根因（fix）：友链同步把已禁止的根域名「站点首页」带回，CI #1023 §36f 爆红（2026-12-23 · 提交 `aa6b847b`）
 
 - **现象**：自动友链同步提交 `86ef6cfc` 后，CI「站点一致性校验」#1023 判红，§36f「qpet 与根域名仓库不放友链」失败。

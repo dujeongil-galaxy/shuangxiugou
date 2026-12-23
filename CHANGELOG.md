@@ -1,3 +1,7 @@
+### fix(test)：照片解密单测去掉异步 blob 编号顺序依赖，修 CI #1024 偶发红（2026-12-23 · 提交 `a4b20db0`）
+
+- `scripts/test-photo-vault.cjs` 断言不再写死 `imgs[0]=blob:test-1 && imgs[1]=blob:test-2`（两张异步 PBKDF2 完成顺序随负载浮动），改为「两张各拿到互不相同的 `blob:test-[12]`」；本机连跑 5 次全过。
+
 ### style(notes)：百度云链接去掉 `?pwd=7bxq` 查询参数（2026-12-23 · 提交 `f1610de1`）
 
 - 百度云 `href` 改为 `https://pan.baidu.com/s/1Zm1UWWS8HuFqa8DUh2kxSw`，提取码 `7bxq` 仍以文字展示供手动填写；`scripts/verify.mjs` §⑦c 同步钉死无参数链接。
