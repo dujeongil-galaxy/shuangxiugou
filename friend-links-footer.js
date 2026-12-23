@@ -195,11 +195,6 @@
       desc: '—— 位置、记录格式、解析顺序、常见玩法与安全边界',
     },
     {
-      href: 'https://dujeongil-galaxy.github.io/',
-      text: '站点首页',
-      desc: '—— 同一账号下所有项目的入口',
-    },
-    {
       href: 'https://kaiyuanbang.cn/',
       text: '开源榜',
       desc: '中文开发者开源项目发现与选型参考，本站「双休购」已被收录；英文版 reporank.net 切换语言后为同一站点，故只挂一处',
@@ -215,7 +210,6 @@
     { id: 'fl-cat-safety', title: '安全 · 维权 · 应急' },
     { id: 'fl-cat-society', title: '社会事件 · 公共议题' },
     { id: 'fl-cat-data', title: '数据 · 观察 · 随笔' },
-    { id: 'fl-cat-home', title: '站点入口' },
   ];
   var LINK_CAT = {
     '各行业双休公司': 'fl-cat-data',
@@ -250,7 +244,6 @@
     '医生该救谁': 'fl-cat-society',
     '职业学校学生权益保护指南': 'fl-cat-data',
     'hosts 文件科普': 'fl-cat-tools',
-    '站点首页': 'fl-cat-home',
     '开源榜': 'fl-cat-tools',
   };
 
