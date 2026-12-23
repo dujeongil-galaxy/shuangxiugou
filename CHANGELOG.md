@@ -1,3 +1,8 @@
+### fix(ui)：BOSS直聘两处超链接改为与顶部「点这里」一致的同色系加粗下划线（2026-12-23 · 提交 `4cd68f6e`）
+
+- `index.html`：绿色 A 级说明内「为什么仍抵制？」改 `color:#065f46;text-decoration:underline;font-weight:700`；`insertBossNote()` 内「智联招聘App」由 `#1d4ed8` 改 `#991b1b` + 下划线（与顶部 `policy-notice.js` 的 `#sxg-policy-notice a` 同色同规则），抵制原文与链接目标不变。
+- `scripts/verify.mjs` §2e-4 钉死两处链接样式；验证 `node scripts/verify.mjs` 3043 项全绿。
+
 ### fix(ui)：BOSS直聘卡片改为先评级后抵制，引入详情页与智联招聘超链接（2026-12-23 · 提交 `e181ec11`）
 
 - `index.html` `insertBossNote()`：抵制框锚点由标签行改为卡片内绿色评级说明框（ `[data-recommend-box="1"]` ），插在其 `nextSibling`，幂等判断同步修改，实现「先评级后抵制」。
