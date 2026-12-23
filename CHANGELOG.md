@@ -1,3 +1,9 @@
+### feat(rating)：重定义评级体系，新增 S+ 档（2026-12-23 · 提交 `71b812cd`）
+
+- S+ = 有双休（月休 8 天）+ 有法定节假日（包含年假、工龄假等等）+ 依法购买社保或五险一金；S = 只满足月休 8 天、但不满足 S+ 其他附加条件；A = 6-8 天；B = 4-6 天；C = 4 天或更少；D = 强制降级；U = 证据不足单列。已定档位不追溯。
+- 同步 README 四语、README-详情.md、about.html、index.html 口径区与注释、102 处 brand/*.html 换算档位行、import-brands.py 模板、scripts/verify.mjs §2e-2。
+- 验证：`node scripts/verify.mjs` 3052 项全绿、`node scripts/test-verify-self.cjs` 6 项全绿。
+
 ### feat(rating)：星巴克按新规复核 A→S，README 写明新规则与判例（2026-12-23 · 提交 `d1dbbce0`）
 
 - 判据：站长核实星巴克中国双休、年假、五险一金且无夜班（两班倒或三班倒），符合新 S 级口径；22:30 为门店晚班打烊／交班点而非夜班，新规不再以下班时间卡 S。
