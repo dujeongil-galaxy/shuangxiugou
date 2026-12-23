@@ -943,32 +943,40 @@ check(bundleUMissed.length === 0 && patchGhost.length === 0
   'u-grade-patch.js 的 U_BRANDS 覆盖 bundle 全部 U 档卡 + 全部自定义 U 卡，无幽灵名',
   'bundle U 档漏登记：' + bundleUMissed.join(',') + ' / 幽灵名：' + patchGhost.join(',')
   + ' / 名单 ' + patchCount + ' 条 vs 期望 ' + (bundleUNames.length + customUCount) + ' 条');
-// ---- 2e-2. 2026-12-23 新规口径落地断言（S+ = 双休 + 法定节假日含年假/工龄假 + 依法购买社保或五险一金 + 严格 8 小时、不加班（两班倒或三班倒的一律不上 S+）；S = 只满足月休8天 / A=6-8 / B=4-6 / C=4天或更少）----
-// 防两类回退：① 口径区文字被改回旧月休四档；② 详情页口径行仍留旧标准；
-// ③ 数据层改档但 brand/ 详情页徽章没跟着改（首页 A、详情页 C 的自相矛盾）。
+// ---- 2e-2. 2026-12-23 新规口径 + 2026-12-24 夜班定义落地断言（S+ = 全方位达标：双休 + 法定节假日含年假/工龄假 + 依法购买社保或五险一金 + 严格 8 小时不加班 + 无夜班（T-1 23:00 前开始、T+0 04:00 后结束即夜班，不问是否满 8 小时；两班倒或三班倒一律不上 S+；特殊行业值守夜班不由 AI 判 S+）；S = 只看双休 + 严格 8 小时不加班 / A=6-8 / B=4-6 / C=4天或更少）----
+// 防三类回退：① 口径区文字被改回旧月休四档或旧 S/S+ 口径；② 详情页口径行仍留旧标准；
+// ③ 夜班定义、特殊行业例外被删（给 AI 自行给特殊行业值守夜班判 S+ 留后门）。
 // 已定 196 家档位按「档位不追溯」保留，不因口径更新批量改档。
-check(/S\+ 级<\/strong>：有双休（月休 8 天）、有法定节假日（包含年假、工龄假等等）、依法购买社保或五险一金，且严格 8 小时、不加班（两班倒或三班倒的一律不上 S\+）/.test(html)
-  && /S 级<\/strong>：只满足月休 8 天，但不满足 S\+ 的其他附加条件/.test(html)
+const SP_INNER_2E2 = '全方位达标才给——有双休（月休 8 天）、有法定节假日（包含年假、工龄假等等）、依法购买社保或五险一金、严格 8 小时不加班、无夜班（两班倒或三班倒的一律不上 S+）。<strong>夜班定义</strong>：班次在昨日（T-1）23:00 前开始、至今日（T+0）04:00 之后才结束，无论这一班是否满 8 小时，一律记为夜班，出现即不给 S+——本站认为夜班本质上是在透支生命。<strong>特殊行业例外</strong>：安全生产必须有人值守的夜班（含酒店，客人可能凌晨 1 点要求办理入住，无人时可被允许休息）属特殊行业特殊考虑，与富士康式为利益排的夜班性质不同，此类不由 AI 判 S+，标注后交站长人工核实定档';
+const S_INNER_2E2 = '只看两项——有双休（月休 8 天）、严格 8 小时不加班；不满足 S+ 的其他附加条件（法定节假日含年假、工龄假等等、依法购买社保或五险一金、无夜班）';
+check(html.includes('<li><strong>S+ 级</strong>：' + SP_INNER_2E2 + '</li>')
+  && html.includes('<li><strong>S 级</strong>：' + S_INNER_2E2 + '</li>')
   && /A 级<\/strong>：月休 6-8 天/.test(html)
   && /B 级<\/strong>：月休 4-6 天/.test(html)
   && /C 级<\/strong>：月休 4 天或更少/.test(html),
-  'index.html 评级口径区写明 S+ / S / A / B / C 新规（S+=双休+法定节假日含年假工龄假+依法购买社保或五险一金+严格 8 小时、不加班（两班倒或三班倒的一律不上 S+）；S=只满足月休8天）');
-check(html.includes('S+ = 双休（月休 8 天）+ 法定节假日（包含年假、工龄假等等）+ 依法购买社保或五险一金 + 严格 8 小时、不加班（两班倒或三班倒的一律不上 S+）；S = 只满足月休 8 天、不满足 S+ 附加条件')
+  'index.html 评级口径区写明 S+ / S / A / B / C 新规（S+ 全方位达标含夜班定义与特殊行业例外；S 只看双休 + 严格 8 小时不加班）');
+check(html.includes('S+ = 双休（月休 8 天）+ 法定节假日（包含年假、工龄假等等）+ 依法购买社保或五险一金 + 严格 8 小时不加班 + 无夜班（两班倒或三班倒的一律不上 S+）；S = 双休（月休 8 天）+ 严格 8 小时不加班，且不满足 S+ 附加条件')
+  && html.includes('2026-12-24 补夜班定义与特殊行业例外')
   && html.includes('逐家补齐年假、五险一金、月休与排班证据后再复核改档'),
-  '★ 首页口径详细段同步 S+ / S 双档定义与补证要求');
-check(read('README.md').includes('S+级**：有双休（月休 8 天）、有法定节假日（包含年假、工龄假等等）、依法购买社保或五险一金，且严格 8 小时、不加班（两班倒或三班倒的一律不上 S+）')
-  && read('README.md').includes('S级**：只满足月休 8 天，但不满足 S+ 的其他附加条件')
-  && read('README-详情.md').includes('S+ 级 = 有双休（月休 8 天）、有法定节假日（包含年假、工龄假等等）、依法购买社保或五险一金，且严格 8 小时、不加班（两班倒或三班倒的一律不上 S+）')
-  && read('README.en.md').includes('strict 8-hour workday and no overtime (two- or three-shift rotation disqualifies from S+)')
-  && read('README.ja.md').includes('厳格な 8 時間勤務・残業なし（2交代制・3交代制は一律 S+ 対象外）')
-  && read('README.ko.md').includes('엄격한 8시간 근무·잔업 없음(2교대·3교대는 일률적으로 S+ 불가)')
-  && read('about.html').includes('<strong>S+ 级</strong>：有双休（月休 8 天）、有法定节假日（包含年假、工龄假等等）、依法购买社保或五险一金，且严格 8 小时、不加班（两班倒或三班倒的一律不上 S+）'),
-  '★ README 四语、README-详情.md 与 about.html 同步 S+ / S 双档新规（含严格 8 小时、不加班与两班倒三班倒一律不上 S+）');
+  '★ 首页口径详细段同步 S+ / S 双档定义、夜班定义与补证要求');
+check(read('README.md').includes('S+级**（全方位达标才给）：有双休（月休 8 天）')
+  && read('README.md').includes('夜班定义**：班次在昨日（T-1）23:00 前开始、至今日（T+0）04:00 之后才结束')
+  && read('README.md').includes('S级**：只看两项——有双休（月休 8 天）、严格 8 小时不加班')
+  && read('README-详情.md').includes('S+ 级 = 全方位达标：有双休（月休 8 天）')
+  && read('README-详情.md').includes('夜班定义：班次在昨日（T-1）23:00 前开始')
+  && read('README.en.md').includes('safety-mandated night duty in special industries such as hotels is not rated S+ by AI')
+  && read('README.en.md').includes('a night shift is any shift that starts before 23:00 on T-1 and ends after 04:00 on T+0')
+  && read('README.ja.md').includes('前日 T-1 の 23:00 より前に始まり当日 T+0 の 04:00 を過ぎて終わるシフト')
+  && read('README.ja.md').includes('ホテルなど安全管理上どうしても人員を置く夜勤は特殊業種の特殊事情として AI が直接判定せず')
+  && read('README.ko.md').includes('전일 T-1 23:00 이전에 시작하여 당일 T+0 04:00 이후에야 끝나는 근무조')
+  && read('README.ko.md').includes('호텔 등 안전 관리상 반드시 사람이 지켜야 하는 야간 근무는 AI가 직접 판정하지 않고')
+  && read('about.html').includes('<strong>S+ 级</strong>：' + SP_INNER_2E2 + '；<strong>S 级</strong>：' + S_INNER_2E2),
+  '★ README 四语、README-详情.md 与 about.html 同步 S+ / S 双档新规（含夜班定义、特殊行业例外与 S 只看双休 + 严格 8 小时不加班）');
 check(html.includes('轮休制周休 2 天（做五休二）属双休、不看休息日是否固定为周六日')
   && html.includes('档位不追溯（2026-12-23 站长拍板）'),
   'index.html 口径区写明「轮休制周休 2 天属双休」与「已定档位不追溯」');
 const OLD_GRADE_LINE = '换算档位（A = 月休 8 天以上；B = 月休 6–8 天；C = 月休不足 6 天或严重超时），';
-const NEW_GRADE_LINE = '换算档位（S+ = 双休 + 法定节假日（含年假、工龄假等）+ 依法购买社保或五险一金 + 严格 8 小时、不加班（两班倒或三班倒的一律不上 S+）；S = 只满足月休 8 天但不满足 S+ 附加条件；A = 月休 6-8 天；B = 月休 4-6 天；C = 月休 4 天或更少；D = 强制降级；U = 证据不足；已定档位不追溯），';
+const NEW_GRADE_LINE = '换算档位（S+ = 全方位达标：双休 + 法定节假日（含年假、工龄假等）+ 依法购买社保或五险一金 + 严格 8 小时不加班 + 无夜班（两班倒或三班倒一律不上 S+；夜班 = 昨日 T-1 23:00 前开始、今日 T+0 04:00 后结束，不问是否满 8 小时；特殊行业值守夜班不由 AI 判 S+，人工核实）；S = 只看双休 + 严格 8 小时不加班，不含 S+ 附加条件；A = 月休 6-8 天；B = 月休 4-6 天；C = 月休 4 天或更少；D = 强制降级；U = 证据不足；已定档位不追溯），';
 const brandHtmlFiles = readdirSync(join(ROOT, 'brand')).filter((f) => f.endsWith('.html'));
 const oldLineBrand = brandHtmlFiles.filter((f) => readFileSync(join(ROOT, 'brand', f), 'utf8').includes(OLD_GRADE_LINE));
 const newLineBrand = brandHtmlFiles.filter((f) => readFileSync(join(ROOT, 'brand', f), 'utf8').includes(NEW_GRADE_LINE));
@@ -980,12 +988,12 @@ check(impPyGrade.includes(NEW_GRADE_LINE) && !impPyGrade.includes(OLD_GRADE_LINE
   '★ import-brands.py 增量模板口径与新规换算档位行一致（防新增品牌回潮旧口径）');
 {
   const idxBad = html
-    .replace('<li><strong>S+ 级</strong>：有双休（月休 8 天）、有法定节假日（包含年假、工龄假等等）、依法购买社保或五险一金，且严格 8 小时、不加班（两班倒或三班倒的一律不上 S+）', '<li><strong>S+ 级</strong>：在 A 级基础上更严格')
+    .replace(SP_INNER_2E2, '在 A 级基础上更严格')
     .replace('<li><strong>B 级</strong>：月休 4-6 天</li>', '<li><strong>B 级</strong>：月休 6-8 天</li>')
     .replace('<li><strong>C 级</strong>：月休 4 天或更少</li>', '<li><strong>C 级</strong>：月休不足 6 天</li>');
-  check(!/S\+ 级<\/strong>：有双休（月休 8 天）、有法定节假日（包含年假、工龄假等等）、依法购买社保或五险一金，且严格 8 小时、不加班（两班倒或三班倒的一律不上 S\+）/.test(idxBad)
-    && !/B 级<\/strong>：月休 4-6 天/.test(idxBad),
-    '★ 故障注入：把口径区改回旧四档或删掉严格 8 小时、不加班（两班倒或三班倒一律不上 S+）后新规断言判红');
+  check(!idxBad.includes(SP_INNER_2E2) && !/<li><strong>C 级<\/strong>：月休 4 天或更少/.test(idxBad)
+    && !/<li><strong>B 级<\/strong>：月休 4-6 天/.test(idxBad),
+    '★ 故障注入：把口径区 S+ 条改回旧文案或把 B/C 档改回旧四档后新规断言判红');
 }
 check(!html.includes('查不到直雇统一双休证据即视为无双休'),
   'index.html 已无「查不到直雇统一双休证据即视为无双休」自拟旧口径（活文案）');
@@ -15001,8 +15009,8 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
 
 // ---------- 58. 星巴克按 2026-12-23 新规复核 A→S ----------
 // 背景：站长核实星巴克中国双休、年假、五险一金；
-// 符合新 S 级口径；但门店最晚 22:30 下班触发 S+「严格 8 小时、不加班」排除线，
-// 故不上 S+、最多给到 S，仍保持 S 级（2026-12-24 站长拍板保留夜班／晚班排除条件）。
+// 符合新 S 级口径；但门店轮班、最晚 22:30 下班不符合 S+「严格 8 小时不加班」（两班倒或三班倒一律不上 S+）；
+// 22:30 不在夜班定义区间（T-1 23:00 前开始、T+0 04:00 后结束）内，故不上 S+、最多给到 S，仍保持 S 级。
 {
   section('57i. 星巴克按新规复核改判 S 级，不上 S+');
   const sb = read('brand/starbucks.html');
@@ -15017,8 +15025,9 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     && /data-g="S"/.test(sbEv),
     '§57j 星巴克详情页徽章/SEO 与首页公示区统一为 S 级');
   check(/2026-12-23 按新规复核：A 级改判 S 级，不上 S\+/.test(sb) && /晚班打烊／交班点/.test(sb)
-    && /严格 8 小时、不加班（两班倒或三班倒的一律不上 S\+）/.test(sb) && /不能算 S\+，最多给到 S/.test(sb),
-    '§57k 星巴克详情页写明 A→S 复核依据与「存在晚班不上 S+、最多 S」边界');
+    && /严格 8 小时不加班（两班倒或三班倒的一律不上 S\+）/.test(sb)
+    && /22:30 不在夜班定义区间/.test(sb) && /不能算 S\+，最多给到 S/.test(sb),
+    '§57k 星巴克详情页写明 A→S 复核依据、轮班排除 S+ 与「22:30 不属夜班定义区间」边界');
   check(/S 级 · 2 家/.test(comp) && /A 级 · 84 家/.test(comp)
     && /background:#6d28d9">S<\/span><a href="\.\/brand\/starbucks\.html"/.test(comp),
     '§57l companies.html S 区 2 家（含星巴克）、A 区 84 家');
@@ -15041,6 +15050,9 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     && /早九晚六、从不加班；社保情况未知故暂不入 S\+/.test(worker)
     && /早九晚六、从不加班；社保情况未知故暂不入 S\+/.test(labor),
     '§57q 陆喜依详情页与两处 AI 快照同步站长核实的双休／法定节假日连休／早九晚六／从不加班与社保未知边界');
+  check(/门店轮班、最晚 22:30 下班，不符合 S\+「严格 8 小时不加班」与「两班倒或三班倒一律不上 S\+」/.test(worker)
+    && /门店轮班、最晚 22:30 下班，不符合 S\+「严格 8 小时不加班」与「两班倒或三班倒一律不上 S\+」/.test(labor),
+    '§57r 两处 AI 快照同步星巴克排除 S+ 的新口径（轮班 + 严格 8 小时不加班，22:30 非夜班区间）');
 }
 
 // ---------- 58. 江苏科盛汽车部件建卡（站长拍板：休息未核实 / 线索只进备注 / 不进证据链） ----------
