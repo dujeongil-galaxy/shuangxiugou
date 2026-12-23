@@ -937,6 +937,9 @@ const newLineBrand = brandHtmlFiles.filter((f) => readFileSync(join(ROOT, 'brand
 check(oldLineBrand.length === 0 && newLineBrand.length === 102,
   '★ brand/*.html 102 处换算档位口径行全量统一为新规、无旧口径残留',
   '旧口径残留：' + oldLineBrand.join(',') + ' / 新口径 ' + newLineBrand.length + ' 处');
+const impPyGrade = read('scripts/import-brands.py');
+check(impPyGrade.includes(NEW_GRADE_LINE) && !impPyGrade.includes(OLD_GRADE_LINE),
+  '★ import-brands.py 增量模板口径与新规换算档位行一致（防新增品牌回潮旧口径）');
 {
   const idxBad = html
     .replace('<li><strong>S 级</strong>：月休 8 天（严格双休）、有年假、有五险一金等', '<li><strong>S 级</strong>：在 A 级基础上更严格')
