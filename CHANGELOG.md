@@ -1,3 +1,10 @@
+### feat(rating)：S+ 排班条件改为严格 8 小时、不加班（两班倒或三班倒一律不上 S+）（2026-12-24 · 提交 `fabf99cd`）
+
+- S+ 附加条件「无夜班／轮班（两班倒或三班倒）、无晚班」全站改为「严格 8 小时、不加班（两班倒或三班倒的一律不上 S+）」；S 级括号枚举同步为「严格 8 小时、不加班」。
+- 四语 README（en: strict 8-hour workday and no overtime／ja: 厳格な 8 時間勤務・残業なし／ko: 엄격한 8시간 근무·잔업 없음）、README-详情、about、index 口径区、105 处品牌页换算档位行与 import-brands 模板同步。
+- 星巴克（最晚 22:30 下班）与陆喜依（早九晚六、从不加班，社保未知）判例表述同步，仍为 S 级；verify §2e-2／§57i 断言同步。
+- 验证：`node scripts/verify.mjs` 3053 项全绿、`node scripts/test-verify-self.cjs` 6 项全绿。
+
 ### feat(notes)：锁屏页明文公开「一位 AI 读者的总结」，精简重复口径（2026-12-24 · 提交 `7472668e`）
 
 - 站长要求把「一位 AI 读者的总结」以纯明文公开在 `notes.html` 锁屏页，不动一屏卡片既有文案与 `notes.enc`；在 `.lock` 之后新增 `<section class="reader-summary" id="reader-summary">`，宽度／内边距／圆角与 `.lock__card` 对齐（28rem / 1.8rem / 14px），单独放行 `user-select: text`。
