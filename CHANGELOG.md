@@ -1,3 +1,10 @@
+### feat(rating)：撤回 S 级标准作息硬条件，仅保留无夜班（两班倒或三班倒）（2026-12-23 · 提交 `90cf2e2f`）
+
+- 站长收窄规则：去掉「严格遵守早 8 晚 5 或早 9 晚 6」，不再以下班时间卡 S 级，仅要求无夜班（两班倒或三班倒）。
+- S 级 = 月休 8 天严格双休 + 年假 + 五险一金 + 无夜班（两班倒或三班倒）；S/A 区分「有即 S、缺任一即 A」；档位不追溯。
+- 文件：`index.html`、README 四语、`README-详情.md`、`about.html`、102 处 `brand/*.html`、`bosszhipin.html`/`geely.html`、`scripts/import-brands.py`、`scripts/verify.mjs`。
+- 验证：`node scripts/verify.mjs` 3044 项全绿。
+
 ### feat(rating)：102 处品牌页换算档位行与增量模板同步 S 级新口径（2026-12-23 · 提交 `c61c59f8`）
 
 - 同步 `brand/*.html` 102 处换算档位行、`bosszhipin.html`/`geely.html` 新规说明、`scripts/import-brands.py` 模板、`scripts/verify.mjs` §2e-2 常量与 `index.html` 注释，S 级简述统一补「+ 早 8 晚 5 或早 9 晚 6 且无夜班无轮班」。
