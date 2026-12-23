@@ -1,3 +1,7 @@
+### style(notes)：百度云链接去掉 `?pwd=7bxq` 查询参数（2026-12-23 · 提交 `f1610de1`）
+
+- 百度云 `href` 改为 `https://pan.baidu.com/s/1Zm1UWWS8HuFqa8DUh2kxSw`，提取码 `7bxq` 仍以文字展示供手动填写；`scripts/verify.mjs` §⑦c 同步钉死无参数链接。
+
 ### fix(ci)：撤掉同步回流的根域名友链，修 CI #1023 §36f 红（2026-12-23 · 提交 `aa6b847b`）
 
 - 自动友链同步提交 `86ef6cfc` 把根域名「站点首页」与「站点入口」分类带回，CI #1023 §36f 判红。
