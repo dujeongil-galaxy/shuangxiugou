@@ -1,3 +1,10 @@
+### feat(rating)：S 级新增早 8 晚 5 / 早 9 晚 6 标准作息且无夜班无轮班硬条件（2026-12-23 · 提交 `6ae220ba`）
+
+- 站长新增规则：S 级除月休 8 天严格双休、年假、五险一金外，还须严格遵守早 8 晚 5 或早 9 晚 6，且无夜班、无轮班制度。
+- S/A 区分由「年假与五险判定——有即 S、没有即 A」扩为「年假、五险一金与作息排班判定——有即 S、缺任一即 A」；已定档位不追溯，现有 196 家档位不动。
+- 文件：`index.html`、`README.md`、`README-详情.md`、`README.en.md`、`README.ja.md`、`README.ko.md`、`about.html`、`scripts/verify.mjs`（§2e-2 新增断言 + 故障注入同步）。
+- 验证：`node scripts/verify.mjs` 3044 项全绿。
+
 ### feat(rating)：按新规复核全部 S 级，6 家旧 S 级改判 A 级、陆喜依保留 S 级（2026-12-23 · 提交 `cc1a954e`）
 
 - 背景：站长明确「达不到 8 天不给 S」，要求先核对站内全部 S 级。共 7 家 S 级：6 家旧规双休率口径（Patagonia/IKEA/Microsoft/SAP/Volvo/Apple）+ 1 家站长指定（陆喜依）。
