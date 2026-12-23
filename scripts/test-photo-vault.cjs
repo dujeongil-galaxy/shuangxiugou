@@ -235,9 +235,14 @@ function mkImpls(env, fetchImpl, passphrase) {
       env.status.textContent);
     await p;
     const imgs = env.grid.querySelectorAll('img');
+    // 两张密文各自独立异步 PBKDF2，完成先后随 CPU 负载浮动；createObjectURL 的
+    // mock 编号按调用顺序递增，所以 blob:test-1/2 与 img 下标不绑定。只钉「两张
+    // 各拿到一个互不相同的 blob:test-*」，避免 CI 高负载下随机判红。
+    const gotSrc = [imgs[0].getAttribute('src'), imgs[1].getAttribute('src')];
     check('两张照片都拿到 blob src',
-      imgs[0].getAttribute('src') === 'blob:test-1' && imgs[1].getAttribute('src') === 'blob:test-2',
-      [imgs[0].getAttribute('src'), imgs[1].getAttribute('src')]);
+      gotSrc.length === 2 && gotSrc.every((s) => /^blob:test-[12]$/.test(s))
+        && gotSrc[0] !== gotSrc[1],
+      gotSrc);
     check('全部成功 → 网格显示', env.grid.hidden === false);
     check('成功标记 data-vault-done（幂等依据）', env.grid.getAttribute('data-vault-done') === '1');
     check('成功 → 状态位清空并隐藏',
