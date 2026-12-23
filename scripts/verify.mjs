@@ -2447,8 +2447,10 @@ if (exists('notes.html')) {
     check(/ANDROID APP ONLY/.test(nt) && /JJGO · 站长随笔阅读器/.test(nt)
       && /系统级防护禁止截屏与录屏/.test(nt) && /iOS、鸿蒙和模拟器不提供/.test(nt)
       && /Star 本仓库满 7 天/.test(nt) && /7 天内网站打卡满 3 天/.test(nt)
-      && /MBTI 全屏截图/.test(nt),
-      'notes 卡片：APP ONLY 引导文案并入门禁卡片（徽章/标题/系统级防护/申请流程/平台范围）',
+      && /MBTI 全屏截图/.test(nt)
+      && nt.includes('用 J 人的方式，认真筛选每一个读者。')
+      && nt.includes('JJGO 名称灵感来源于 MBTI 中的“J（Judging）”型人格'),
+      'notes 卡片：APP ONLY 引导文案并入门禁卡片（徽章/标题/口号/名称释义/系统级防护/申请流程/平台范围）',
       '引导文案缺失或与 APP 内规则不符 → 访客看不到 APP 专用说明、申请条件对不上');
     // 2026-12-23 站长当次明确同意公布 v2.0.1 APK 外链：四家网盘写死在 notes.html，
     // 依旧禁止 AI 自行上传 .apk 入站点根目录 / notes-mobile-guard.js 拼下载按钮。
