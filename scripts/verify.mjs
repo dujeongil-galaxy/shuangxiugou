@@ -943,24 +943,24 @@ check(bundleUMissed.length === 0 && patchGhost.length === 0
   'u-grade-patch.js 的 U_BRANDS 覆盖 bundle 全部 U 档卡 + 全部自定义 U 卡，无幽灵名',
   'bundle U 档漏登记：' + bundleUMissed.join(',') + ' / 幽灵名：' + patchGhost.join(',')
   + ' / 名单 ' + patchCount + ' 条 vs 期望 ' + (bundleUNames.length + customUCount) + ' 条');
-// ---- 2e-2. 2026-12-23 新规口径落地断言（S=月休8天严格双休+年假+五险一金+早8晚5/早9晚6无夜班无轮班 / A=6-8 / B=4-6 / C=4天或更少）----
+// ---- 2e-2. 2026-12-23 新规口径落地断言（S=月休8天严格双休+年假+五险一金+无夜班（两班倒或三班倒） / A=6-8 / B=4-6 / C=4天或更少）----
 // 防两类回退：① 口径区文字被改回旧月休四档；② 详情页口径行仍留旧标准；
 // ③ 数据层改档但 brand/ 详情页徽章没跟着改（首页 A、详情页 C 的自相矛盾）。
 // 已定 196 家档位按「档位不追溯」保留，不因口径更新批量改档。
-check(/S 级<\/strong>：月休 8 天（严格双休）、有年假、有五险一金，且严格遵守早 8 晚 5 或早 9 晚 6 标准作息、无夜班无轮班/.test(html)
+check(/S 级<\/strong>：月休 8 天（严格双休）、有年假、有五险一金，且无夜班（两班倒或三班倒）/.test(html)
   && /A 级<\/strong>：月休 6-8 天/.test(html)
   && /B 级<\/strong>：月休 4-6 天/.test(html)
   && /C 级<\/strong>：月休 4 天或更少/.test(html)
-  && html.includes('与 A 级的区分在年假、五险一金与作息排班判定'),
-  'index.html 评级口径区写明 2026-12-23 新规四档（S=月休8天严格双休+年假+五险一金+早8晚5/早9晚6且无夜班无轮班 / A=6-8天 / B=4-6天 / C=4天或更少）');
-check(html.includes('S = 月休 8 天（严格双休）+ 年假 + 五险一金 + 早 8 晚 5 或早 9 晚 6 标准作息且无夜班无轮班')
-  && html.includes('逐家补齐年假、五险一金、月休与作息排班证据后再复核改档'),
-  '★ 首页口径详细段同步 2026-12-23 S 级标准作息/无夜班无轮班条款与补证要求');
+  && html.includes('与 A 级的区分在年假、五险一金与排班判定'),
+  'index.html 评级口径区写明 2026-12-23 新规四档（S=月休8天严格双休+年假+五险一金+无夜班（两班倒或三班倒） / A=6-8天 / B=4-6天 / C=4天或更少）');
+check(html.includes('S = 月休 8 天（严格双休）+ 年假 + 五险一金 + 无夜班（两班倒或三班倒）')
+  && html.includes('逐家补齐年假、五险一金、月休与排班证据后再复核改档'),
+  '★ 首页口径详细段同步 2026-12-23 S 级无夜班（两班倒或三班倒）条款与补证要求');
 check(html.includes('轮休制周休 2 天（做五休二）属双休、不看休息日是否固定为周六日')
   && html.includes('档位不追溯（2026-12-23 站长拍板）'),
   'index.html 口径区写明「轮休制周休 2 天属双休」与「已定档位不追溯」');
 const OLD_GRADE_LINE = '换算档位（A = 月休 8 天以上；B = 月休 6–8 天；C = 月休不足 6 天或严重超时），';
-const NEW_GRADE_LINE = '换算档位（S = 月休 8 天严格双休 + 年假 + 五险一金 + 早 8 晚 5 或早 9 晚 6 且无夜班无轮班；A = 月休 6-8 天；B = 月休 4-6 天；C = 月休 4 天或更少；D = 强制降级；U = 证据不足；已定档位不追溯），';
+const NEW_GRADE_LINE = '换算档位（S = 月休 8 天严格双休 + 年假 + 五险一金 + 无夜班（两班倒或三班倒）；A = 月休 6-8 天；B = 月休 4-6 天；C = 月休 4 天或更少；D = 强制降级；U = 证据不足；已定档位不追溯），';
 const brandHtmlFiles = readdirSync(join(ROOT, 'brand')).filter((f) => f.endsWith('.html'));
 const oldLineBrand = brandHtmlFiles.filter((f) => readFileSync(join(ROOT, 'brand', f), 'utf8').includes(OLD_GRADE_LINE));
 const newLineBrand = brandHtmlFiles.filter((f) => readFileSync(join(ROOT, 'brand', f), 'utf8').includes(NEW_GRADE_LINE));
@@ -972,10 +972,10 @@ check(impPyGrade.includes(NEW_GRADE_LINE) && !impPyGrade.includes(OLD_GRADE_LINE
   '★ import-brands.py 增量模板口径与新规换算档位行一致（防新增品牌回潮旧口径）');
 {
   const idxBad = html
-    .replace('<li><strong>S 级</strong>：月休 8 天（严格双休）、有年假、有五险一金，且严格遵守早 8 晚 5 或早 9 晚 6 标准作息、无夜班无轮班', '<li><strong>S 级</strong>：在 A 级基础上更严格')
+    .replace('<li><strong>S 级</strong>：月休 8 天（严格双休）、有年假、有五险一金，且无夜班（两班倒或三班倒）', '<li><strong>S 级</strong>：在 A 级基础上更严格')
     .replace('<li><strong>B 级</strong>：月休 4-6 天</li>', '<li><strong>B 级</strong>：月休 6-8 天</li>')
     .replace('<li><strong>C 级</strong>：月休 4 天或更少</li>', '<li><strong>C 级</strong>：月休不足 6 天</li>');
-  check(!/S 级<\/strong>：月休 8 天（严格双休）、有年假、有五险一金，且严格遵守早 8 晚 5 或早 9 晚 6 标准作息、无夜班无轮班/.test(idxBad)
+  check(!/S 级<\/strong>：月休 8 天（严格双休）、有年假、有五险一金，且无夜班（两班倒或三班倒）/.test(idxBad)
     && !/B 级<\/strong>：月休 4-6 天/.test(idxBad),
     '★ 故障注入：把口径区改回旧四档后新规断言判红');
 }
