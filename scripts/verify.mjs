@@ -2429,7 +2429,7 @@ if (exists('notes.html')) {
     // 2026-12-23 站长当次明确同意公布 v2.0.1 APK 外链：四家网盘写死在 notes.html，
     // 依旧禁止 AI 自行上传 .apk 入站点根目录 / notes-mobile-guard.js 拼下载按钮。
     check(/下载 v2\.0\.1 APK/.test(nt) && /仅限 Android 系统 · HarmonyOS NEXT 不兼容/.test(nt)
-      && /https:\/\/pan\.baidu\.com\/s\/1Zm1UWWS8HuFqa8DUh2kxSw\?pwd=7bxq/.test(nt)
+      && /href="https:\/\/pan\.baidu\.com\/s\/1Zm1UWWS8HuFqa8DUh2kxSw"/.test(nt)
       && /提取码 7bxq/.test(nt)
       && /https:\/\/pan\.quark\.cn\/s\/47c7110a07bb/.test(nt) && /提取码 q24R/.test(nt)
       && /https:\/\/drive\.google\.com\/file\/d\/1eIx623DqhCUKD5vwBOg7BfqvuyUffvWN\/view\?usp=sharing/.test(nt)
