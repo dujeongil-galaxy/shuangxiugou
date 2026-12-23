@@ -1,3 +1,10 @@
+### fix(notes/rating)：修随笔登录复核竞态，BOSS直聘按新规月休口径 D→A（2026-12-23 · 提交 `97a62e8f`）
+
+- `notes.html`：`tryUnlock()` 在 `gate.getState().status === 'checking'` 时不再直接 return，改为 `await gate.check()` 等复核落定：本人走 `gate.read()`（服务端仍现场复核 UID）、非本人按错误码停下、无会话归还 `unlocking` 锁；`authErrText` 补 `web-owner-only` 与 `not-owner` 同口径提示。
+- BOSS直聘按 2026-12-23 新规月休口径与官方双休证据（2021-09-01 取消大小周、自家岗位写双休与六险一金）由 D 改判 A；量化全员双休率未核实故不定 S；首页红色抵制提示与「请使用智联招聘App」保持原样，评级与抵制立场分开，D 级现为 0 家。
+- 同步：`brand/bosszhipin.html`、`brand/chery.html`、`brand/cmb.html`、`companies.html`、`index.html` 证据链公示与 noscript 名录、`labor-ai.html` / `ai-worker/src/worker.js` 数据快照、`projects.html`、`rating-stats-patch.js`、`u-grade-patch.js`、`scripts/test-stat-filter.cjs`、`scripts/test-gf-search.cjs`；`scripts/verify.mjs` 新增 §102（含故障注入）钉死随笔解锁顺序。
+- 验证：`node scripts/verify.mjs` 3040 项全绿。
+
 ### docs(notes)：notes.html 门禁卡片补口号与 JJGO 名称释义（2026-12-23 · 提交 `42284b65`）
 
 - 按站长提供文件覆盖 `notes.html`：新增「用 J 人的方式，认真筛选每一个读者。」与 JJGO 名称源于 MBTI「J（Judging）」型人格的说明，配 `.gate-slogan` / `.gate-name-note` 样式。

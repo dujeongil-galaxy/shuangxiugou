@@ -9,6 +9,13 @@
 
 ---
 
+### 近期 bug 根因（fix）：随笔登录回跳复核中提前 return，身份已确认却永远不解密（2026-12-23 · 提交 `97a62e8f`）
+
+- **现象**：GitHub 授权回跳后，门禁面板显示「已确认站长本人」，但正文既不解密、也不报错，停在锁屏卡片。
+- **根因**：`message` / `focus` 信号到达时 `gate.getState().status` 往往还是 `checking`；旧 `tryUnlock()` 在 `st.status === 'checking'` 时直接 `return`，而 `gate.check()` 复核落定后没有任何信号再触发 `tryUnlock`，于是「身份已确认」与「正文不取」同时成立。
+- **修法**：`checking` 时 `await gate.check()` 等这一轮复核落定，本人再走 `gate.read()`（服务端仍现场复核 UID）、非本人按错误码停下，无会话时归还 `unlocking` 锁；`authErrText` 补 `web-owner-only` 与 `not-owner` 同口径提示；`scripts/verify.mjs` §102 钉死并加故障注入。同批把 BOSS直聘 按 2026-12-23 新规月休口径由 D 改判 A（评级与首页抵制分开），全站证据链、统计、单测与 `companies.html` 口径同步。
+- **验证**：`node scripts/verify.mjs` 3040 项全绿；`test-stat-filter.cjs` / `test-gf-search.cjs` / `test-notes-agree.cjs` 全过。
+
 ### 近期 bug 根因（fix）：import-brands.py 增量模板仍写旧换算档位，新增品牌会回潮旧评级口径（2026-12-23 · 提交 `9cfb8705`）
 
 - **现象**：全站统一 2026-12-23 新规口径后，逐文件扫描发现 `scripts/import-brands.py` 的详情页模板「数据口径说明」段仍写旧换算档位（A = 月休 8 天以上；B = 月休 6–8 天；C = 月休不足 6 天或严重超时）。
