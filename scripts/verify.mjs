@@ -960,7 +960,7 @@ check(html.includes('轮休制周休 2 天（做五休二）属双休、不看�
   && html.includes('档位不追溯（2026-12-23 站长拍板）'),
   'index.html 口径区写明「轮休制周休 2 天属双休」与「已定档位不追溯」');
 const OLD_GRADE_LINE = '换算档位（A = 月休 8 天以上；B = 月休 6–8 天；C = 月休不足 6 天或严重超时），';
-const NEW_GRADE_LINE = '换算档位（S = 月休 8 天严格双休 + 年假 + 五险一金；A = 月休 6-8 天；B = 月休 4-6 天；C = 月休 4 天或更少；D = 强制降级；U = 证据不足；已定档位不追溯），';
+const NEW_GRADE_LINE = '换算档位（S = 月休 8 天严格双休 + 年假 + 五险一金 + 早 8 晚 5 或早 9 晚 6 且无夜班无轮班；A = 月休 6-8 天；B = 月休 4-6 天；C = 月休 4 天或更少；D = 强制降级；U = 证据不足；已定档位不追溯），';
 const brandHtmlFiles = readdirSync(join(ROOT, 'brand')).filter((f) => f.endsWith('.html'));
 const oldLineBrand = brandHtmlFiles.filter((f) => readFileSync(join(ROOT, 'brand', f), 'utf8').includes(OLD_GRADE_LINE));
 const newLineBrand = brandHtmlFiles.filter((f) => readFileSync(join(ROOT, 'brand', f), 'utf8').includes(NEW_GRADE_LINE));
