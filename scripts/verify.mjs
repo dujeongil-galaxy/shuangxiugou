@@ -824,7 +824,7 @@ check(/平台类目例外/.test(bossPage) && /2026-11-03/.test(bossPage)
 // 绿色评级说明只述 A 级依据并链到详情页「为什么判 A 级、同时仍保留抵制」；
 // 红色抵制框排在评级说明之后、只留这一处，智联招聘App 为真实超链接。
 const bossRec = (html.match(/id: 'bosszhipin-card'[\s\S]*?recommendText: '([^']*)',\s*\n\s*recommendColor: '([^']*)'/) || []);
-check(/^✅ A 级 · 官方取消大小周恢复双休；量化双休率未核实 · <a href="\.\/brand\/bosszhipin\.html#rating-vs-boycott"/.test(bossRec[1] || '')
+check(/^✅ A 级 · 官方取消大小周恢复双休；量化双休率未核实 · <a href="\.\/brand\/bosszhipin\.html#rating-vs-boycott" style="color:#065f46;text-decoration:underline;font-weight:700">为什么仍抵制？<\/a>$/.test(bossRec[1] || '')
   && bossRec[2] === 'green'
   && !/抵制/.test((bossRec[1] || '').replace('为什么仍抵制？', ''))
   && /<h2 id="rating-vs-boycott">为什么判 A 级、同时仍保留抵制<\/h2>/.test(bossPage),
@@ -834,9 +834,9 @@ const bossNoteFn = (html.match(/function insertBossNote\(\)[\s\S]*?\n      \}/) 
 check(/var recAnchor = bossCard\.querySelector\('\[data-recommend-box="1"\]'\)/.test(bossNoteFn)
   && /note\.previousSibling === recAnchor/.test(bossNoteFn)
   && /recAnchor\.parentNode\.insertBefore\(note, recAnchor\.nextSibling\)/.test(bossNoteFn)
-  && /抵制垃圾Boss直聘，请使用<a href="https:\/\/www\.zhaopin\.com\/"/.test(bossNoteFn),
-  '★ BOSS直聘 先评级后抵制（抵制框插在绿色评级说明之后）且「智联招聘App」为真实超链接',
-  '插回标签行后 → 红色抵制框又跑到评级说明之前；缺 <a> → 「引入超链接」没落地');
+  && /抵制垃圾Boss直聘，请使用<a href="https:\/\/www\.zhaopin\.com\/" target="_blank" rel="noopener noreferrer" style="color:#991b1b;text-decoration:underline">智联招聘App<\/a>/.test(bossNoteFn),
+  '★ BOSS直聘 先评级后抵制（抵制框插在绿色评级说明之后）且两处超链接与顶部「点这里」同规则：同色系深一档 + 下划线 + 加粗，不用突兀的蓝色',
+  '插回标签行后 → 红色抵制框又跑到评级说明之前；链接用蓝色或样式与顶部不一致 → 未完成统一');
 check(!/insertBefore\(note, recAnchor\.nextSibling\)/.test(
   bossNoteFn.replace('insertBefore(note, recAnchor.nextSibling)', 'insertBefore(note, recAnchor)')),
   '★ 故障注入：抵制框改插到评级说明之前时顺序断言应判红');
