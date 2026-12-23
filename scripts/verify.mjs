@@ -820,6 +820,15 @@ check(/平台类目例外/.test(bossPage) && /2026-11-03/.test(bossPage)
   && /官方双休/.test(bossPage) && /抵制/.test(bossPage),
   '★ BOSS直聘 页写清「平台类目例外」历史、2026-12-23 判 A 依据与抵制立场保留',
   '缺一句 → 读者（和未来的 AI）会以为它仍是 D 或以为抵制已撤');
+// 评级与抵制分离（2026-12-23 站长指出两红框叠显很乱）：卡片 recommendText 只写 A 级依据、
+// 用绿色，红色抵制框只留 insertBossNote 一处、原文不动。
+const bossRec = (html.match(/id: 'bosszhipin-card'[\s\S]*?recommendText: '([^']*)',\s*\n\s*recommendColor: '([^']*)'/) || []);
+check(bossRec[1] === '✅ A 级 · 官方取消大小周恢复双休；量化双休率未核实'
+  && bossRec[2] === 'green'
+  && !/抵制/.test(bossRec[1] || '')
+  && html.includes('抵制垃圾Boss直聘，请使用智联招聘App'),
+  '★ BOSS直聘 卡片评级说明（绿色）与抵制提示（红色，仅一处）分离，不叠两个红框',
+  '评级说明混入抵制词或标红 → 首页两红框叠显、评级与抵制立场糊在一起');
 // 奇瑞回退：结论没变（仍 C 级避雷预警），但历史必须留痕，且不许再标 D 徽标。
 const cheryPage = readFileSync(join(ROOT, 'brand', 'chery.html'), 'utf8');
 check(!/class="badge"[^>]*>\s*D\s*级/.test(cheryPage) && /class="badge"[^>]*>\s*C\s*级/.test(cheryPage),
