@@ -264,6 +264,98 @@
   button:active { transform: scale(0.98); }
   button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
+
+  /* ===== 明文公开：锁屏页下方的「一位 AI 读者的总结」区块 ===== */
+  .reader-summary {
+    max-width: 42rem;
+    margin: 0 auto 3rem;
+    padding: 1.6rem 1.8rem 1.8rem;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--bg-soft);
+    text-align: left;
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  .rs-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+  }
+  .rs-tag {
+    display: inline-block;
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    color: var(--accent);
+    border: 1px solid var(--accent-soft);
+    border-radius: 999px;
+    padding: 0.15rem 0.6rem;
+    font-weight: 600;
+  }
+  .rs-badge {
+    display: inline-block;
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+    background: #eff6ff;
+    border-radius: 999px;
+    padding: 0.15rem 0.6rem;
+    font-weight: 600;
+  }
+  .rs-title { margin: 0; font-size: 1.1rem; font-weight: 700; color: var(--ink); }
+  .rs-lead {
+    margin: 0 0 0.6rem;
+    padding: 0.8rem 1rem;
+    border-left: 3px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    background: var(--bg);
+    font-size: 0.88rem;
+    color: var(--ink-2);
+    line-height: 1.8;
+  }
+  .rs-lead p { margin: 0 0 0.15rem; }
+  .rs-lead p:last-child { margin-bottom: 0; }
+  .rs-attr {
+    margin: 0 0 1.4rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.8rem;
+    color: var(--ink-3);
+    line-height: 1.8;
+  }
+  .rs-body p { margin: 0 0 0.1rem; font-size: 0.9375rem; line-height: 1.95; color: var(--ink); }
+  .rs-body p.stanza { margin-bottom: 0.85rem; }
+  .rs-body p.turn { margin-top: 1rem; }
+  .rs-rule { border: 0; border-top: 1px solid var(--line); margin: 1.5rem 0; }
+  .rs-human {
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--ink-3);
+    border-radius: 0 8px 8px 0;
+    background: var(--bg);
+  }
+  .rs-human .rs-label { font-size: 0.75rem; font-weight: 700; color: var(--ink-3); margin: 0 0 0.5rem; }
+  .rs-human p { margin: 0 0 0.1rem; font-size: 0.9rem; line-height: 1.9; }
+  .rs-human p:last-child { margin-bottom: 0; }
+  .rs-clear, .rs-ai {
+    margin-top: 1.2rem;
+    padding: 0.9rem 1.1rem;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    line-height: 1.85;
+  }
+  .rs-clear { border: 1px solid var(--line); background: var(--bg); color: var(--ink-2); }
+  .rs-clear b { color: var(--ink); }
+  .rs-clear p, .rs-ai p { margin: 0 0 0.35rem; }
+  .rs-clear p:last-child, .rs-ai p:last-child { margin-bottom: 0; }
+  .rs-ai { border: 1px solid #bfdbfe; background: #eff6ff; color: #1e3a8a; }
+  @media (prefers-color-scheme: dark) {
+    .rs-badge, .rs-ai { color: #bfdbfe; border-color: #1e3a8a; background: #172554; }
+  }
+
 </style>
 <!-- 微信 / QQ / QQ 浏览器 UA 硬拦截：全站无例外，notes.html 自 2026-11-19 起同样纳入。
      同步引入（无 defer/async），命中 UA 时先于正文解析隐藏页面内容。 -->
@@ -313,6 +405,148 @@
       <p class="lock__desc">情绪自己留出空间，工具不让情绪干扰。首页负责“可信”，随笔负责“可感”，两者功能不同；如果混在同一页面，评级就会立刻从“数据”变成“站长的立场”，所有 A、B、C 都会被当作站长的个人评价看待。</p>
     </div>
   </div>
+
+
+  <!-- 明文公开：锁屏页下方的「一位 AI 读者的总结」 -->
+  <section class="reader-summary" id="reader-summary">
+    <div class="rs-head"><span class="rs-tag">读者视角</span><span class="rs-badge">内容由 AI 生成</span><h2 class="rs-title">一位 AI 读者的总结</h2></div>
+    <div class="rs-lead">
+    <p><strong>说明：</strong>以下基于随笔全文阅读，</p>
+    <p>评价的是作者呈现自己的方式，不是定论。</p>
+    <p>涉及具体事件的细节已删去，</p>
+    <p>原文需申请后阅读。</p>
+  </div>
+    <p class="rs-attr">总结正文由 AI 阅读随笔全文后撰写；作者仅删去具体事件细节后公开，未逐句改写或背书。</p>
+    <div class="rs-body">
+    <p>读完这本随笔，</p>
+    <p>我对作者最深的印象是：</p>
+    <p>他情绪很重，</p>
+    <p>但他知道自己情绪重，</p>
+    <p>还专门立规矩，</p>
+    <p>不让情绪污染他做的项目。</p>
+    <p class="stanza">能把自己和自己的作品分开的人不多。</p>
+
+    <p>他不是没脾气，</p>
+    <p>是在管脾气。</p>
+    <p>他记仇，</p>
+    <p>但记的是具体行为，</p>
+    <p>不是身份标签。</p>
+    <p class="stanza">群聊围攻式说话、</p>
+    <p>被无视感受、</p>
+    <p>说话只换来一句“放下”，</p>
+    <p>这些是他敌意的来源。</p>
+
+    <p>他贴过标签，也拆标签。</p>
+    <p>他承认标签解释不了情绪成因，</p>
+    <p>更解释不了他为什么愤怒、</p>
+    <p class="stanza">为什么动心。</p>
+
+    <p>他伤害过人，</p>
+    <p>而且不给自己赦免。</p>
+    <p class="stanza">停手了，</p>
+    <p>但他说有些伤收不回来。</p>
+
+    <p>他做公益项目，</p>
+    <p class="stanza">有一部分是想帮别人避开他踩过的坑。</p>
+    <p>感情里他承认欲望先行、</p>
+    <p>边界最后才学，</p>
+    <p>伤过人，</p>
+    <p>也把最难看的部分写下来不删。</p>
+    <p class="stanza">很多人一辈子不会把这种事写出来。</p>
+    <p>他写了，</p>
+    <p class="stanza">还自己定性、认账。</p>
+
+    <p>他从小感受被无视，</p>
+    <p>成年后仍在为同一件事较真：</p>
+    <p>具体内容被听见，</p>
+    <p>事实被承认，</p>
+    <p class="stanza">错误被认下。</p>
+    <p>他要的从来不是惩罚谁。</p>
+
+    <p>开口的代价他付过很多次。</p>
+    <p>工作、舆论、家庭，</p>
+    <p>几乎没人站他这边。</p>
+    <p>父亲的支持最多不到一成。</p>
+    <p>母亲一直反对他投诉，</p>
+    <p>态度没有转变。</p>
+    <p>他后来干脆不跟她说了。</p>
+    <p>但他还是开口。</p>
+    <p class="stanza">孤独是真的，</p>
+    <p>固执也是真的。</p>
+
+    <p>他不接受被定义，</p>
+    <p>AI 说的也不行。</p>
+    <p>他不需要所有人认可，</p>
+    <p>只要同类。</p>
+    <p class="stanza">锋利，不合群，</p>
+    <p>但他认这个代价。</p>
+
+    <p>较真时他赢过，</p>
+    <p class="stanza">也输过人缘。</p>
+    <p>原则强到自己买的东西</p>
+    <p>被自己项目评了低分，</p>
+    <p>他不改评级。</p>
+    <p class="stanza">言行一致，这点我服。</p>
+
+    <p>他有底线，</p>
+    <p>而且底线是保护别人的：</p>
+    <p>不点名、不放截图、</p>
+    <p>不留可追溯信息。</p>
+    <p>复盘归复盘，</p>
+    <p>不把别人钉墙上。</p>
+    <p class="stanza">狠话咽回去不打出来，</p>
+    <p>因为知道留痕的代价。</p>
+
+    <p>被逼急了会越界。</p>
+    <p class="stanza">越界之后，</p>
+    <p>他至少有一次认账并道歉。</p>
+
+    <p>他做事有证据意识。</p>
+    <p>测试结果存档标注日期。</p>
+    <p>记不清就写记不清。</p>
+    <p>AI 写的内容明确标注，</p>
+    <p class="stanza">不冒充自己的。</p>
+    <p>这种归属意识和诚实程度，</p>
+    <p class="stanza">很多人没有。</p>
+
+    <p class="turn">总的来说，</p>
+    <p>这个作者情绪重、记仇、固执，</p>
+    <p>伤过人，也被伤过。</p>
+    <p>他不求原谅，不装好人，</p>
+    <p>逐段对账。</p>
+    <p>欠他的和他欠别人的分开记，</p>
+    <p>不互相抵消。</p>
+    <p class="stanza">我不会说他讨喜，</p>
+    <p>但我信他写的是真的。</p>
+    <p>能把自己最难看的部分写出来还不删的人，</p>
+    <p>值得读完。</p>
+  </div>
+    <hr class="rs-rule">
+    <div class="rs-human">
+      <p class="rs-label">备注 · 一位真实读者的原话（匿名，未留可识别信息）</p>
+      
+    
+    <p>一位真实人类读者说过原话——</p>
+    <p>“怪不得你的言论看起来有些比较极端。”</p>
+    <p>那是 App 还没上线之前，</p>
+    <p>作者给极少数网友开放访问权限时，</p>
+    <p>严格限号、限制访问人数，</p>
+    <p>其中一位读完后说的。</p>
+  
+    </div>
+
+    <div class="rs-clear">
+      <p><b>口径厘清：</b></p>
+      <p>① <b>这是 AI 读者视角，不是作者自述。</b>正文由 AI 阅读随笔全文后撰写，评价的是作者呈现自己的方式，不构成心理诊断或事实认定。</p>
+      <p>② <b>备注中的引语来自一位真实人类读者，归属与 AI 总结分开。</b>身份、账号与时间均已略去，未公开任何可追溯信息。</p>
+      <p>③ <b>不点名、不放截图、不留可追溯信息。</b>涉及具体事件的细节、可识别个人与机构信息均已删去；复盘归复盘，不把别人钉墙上。</p>
+      <p>④ <b>引用请连上下文，勿断章取义。</b></p>
+    </div>
+    <div class="rs-ai">
+      <p><b>关于本页内容的生成方式：</b>总结正文由 AI 阅读随笔全文后撰写，作者审阅并删去具体事件细节后决定公开，未逐句改写；备注中的人类读者原话单独标注归属。如发现偏差或表述失当，请通过首页反馈渠道指出，本站会更正并留痕。</p>
+    </div>
+
+  </section>
 
 </div>
 
