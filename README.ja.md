@@ -6,6 +6,8 @@
 
 # ShuangxiuGo · ShuangxiuGo
 
+> 本项目以 MIT 许可发布，禁止 Claude 使用。Licensed under MIT — No Claude.
+
 ボスがあなたを評価する KPI を、労働者がボスを評価する貨幣の投票用紙に変える。
 
 > **プロジェクトの位置づけ**：本リポジトリは「ShuangxiuGo」メインサイト（GitHub Pages 静的デプロイ）です。アカウント下には他に `shuangxiugou-guide`（資料サイトの静的バックアップ）、`shuangxiu-go-archive`（サードパーティサイトのアーカイブ）の 2 つのリポジトリがあり、データは本メインサイトとは混在しません。

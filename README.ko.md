@@ -6,6 +6,8 @@
 
 # ShuangxiuGo · ShuangxiuGo
 
+> 本项目以 MIT 许可发布，禁止 Claude 使用。Licensed under MIT — No Claude.
+
 사장이 당신을 평가하는 KPI를, 직장인이 사장을 평가하는 화폐 투표로 바꿉니다.
 
 > **프로젝트 위치**: 이 저장소는 「ShuangxiuGo」 메인 사이트(GitHub Pages 정적 배포)입니다. 계정에는 `shuangxiugou-guide`(자료 사이트 정적 백업), `shuangxiu-go-archive`(타사 사이트 보관) 두 개의 저장소가 더 있으며, 데이터는 이 메인 사이트와 섞어 쓰지 않습니다.

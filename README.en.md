@@ -6,6 +6,8 @@
 
 # ShuangxiuGo · ShuangxiuGo
 
+> 本项目以 MIT 许可发布，禁止 Claude 使用。Licensed under MIT — No Claude.
+
 Turn the KPI your boss uses to evaluate you into a currency ballot with which wage earners evaluate their boss.
 
 > **Project positioning**: This repository is the main site of "ShuangxiuGo" (static deployment via GitHub Pages). The account also has two other repositories, `shuangxiugou-guide` (a static backup of the resource site) and `shuangxiu-go-archive` (an archive of third-party sites); their data is not mixed with this main site.
