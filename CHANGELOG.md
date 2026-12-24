@@ -1,3 +1,12 @@
+### feat(notes)：删申请规则公示、全页防复制与键盘右键锁，网盘自动复制提取码并加返回根站首页按钮（2026-12-24 · 提交 `0eadc0c6`）
+
+- 删 `gate-p3` 申请规则公示（「在 APP 内用 GitHub 登录申请：Star 本仓库满 7 天、7 天内网站打卡满 3 天、附 MBTI 全屏截图，审核通过即可阅读。」）及死 CSS；卡片左上角加 `<a class="home-back" href="https://dujeongil-galaxy.github.io/">← 返回首页</a>`，指向 github.io 根站而非 `/shuangxiugou/` 子站，卡片内左上角 `top:1rem; left:1rem`（窄屏 `0.75rem`）。
+- 四个网盘链接加 `data-code`（百度云 `cw98`、夸克 `Ln4C`、PikPak `ckn5`；Google Drive 直达不加）；点击照常 `target="_blank"` 打开新标签页，同时 `navigator.clipboard.writeText` 自动复制提取码/密码（失败回退临时 textarea + `execCommand('copy')`），卡片上短暂显示「已复制 xxx」，1.8 秒后还原。以后新增网盘链接只需加 `data-code` 即自动生效。
+- 全页防复制升级：`.apk-dl`／`.reader-summary` 由放行选中改为 `user-select: none` + `-webkit-touch-callout: none`，仅 `input, textarea` 放行；`window` 捕获阶段锁 `copy/cut/selectstart/dragstart/contextmenu`、`mousedown/auxclick(button===2)`、`keydown/keyup/keypress`（仅临时 textarea 放行复制）；锁挂在 `window` 上，正文 `document.write` 替换页面后仍生效。
+- `.reader-summary` 换成三份 AI 读者评价融合版（人称「你」、收束句「我不会说你讨喜，但我信你写的是真的。」、备注 7 行原版、文末口径厘清 3 条），宽度/内边距/圆角与 `.lock__card` 对齐（28rem / 1.8rem / 14px）。
+- `scripts/verify.mjs` §⑦／§⑦c／§32i／§32i-b 同步：反转旧「防截图代码全部移除」「禁止组合键锁」断言，改为要求防复制 + 键盘全锁 + 右键锁、不提前公示申请规则；新增根站返回按钮、网盘 `data-code` 自动复制及撤掉 `data-code` 判红的故障注入。
+- 验证：`NOTES_KEY` 下 `node scripts/verify.mjs` 3122 项全绿；内联脚本语法检查通过，DOM 桩模拟确认点击复制 `cw98`、按键/右键拦截与左键放行。
+
 ### feat(rating)：196 家按新规复核改档，站内新增评级政策弹窗（2026-12-24 · 提交 `92e4c42b`）
 
 - 陆喜依 S→S+（站长已核实五项全达标）；星巴克 S→A（门店轮班不符合严格 8 小时不加班）；格力、AWS、英特尔、谷歌、IBM、微软、SAP、索尼、罗技、欧司朗、飞利浦汽车生活、Patagonia、沃尔沃、百事食品 14 家 A→S。证据板统计 1/14/71/42/63/0，U 级 5 家。
