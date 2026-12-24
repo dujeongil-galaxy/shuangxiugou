@@ -964,8 +964,10 @@ check(read('README.md').includes('### 评级政策')
   && read('README.md').includes('五项全过，缺一不给：① 双休（月休 8 天以上）')
   && read('README.md').includes('年假天数随工龄递增')
   && read('README.md').includes('有加班实证即不过，偶尔加班也算不过')
-  && read('README.md').includes('特殊行业夜间值守只标注、不破例，有夜班不上 S+，无人工例外')
-  && read('README.md').includes('只看两项：双休（月休 8 天以上）+ 严格 8 小时不加班')
+  && read('README.md').includes('无晚班、无夜班：19:00 后仍常规工作记为晚班')
+  && read('README.md').includes('有夜班不上 S；19:00 晚班线不影响 S 级')
+  && read('README.md').includes('取消“特殊行业”分类')
+  && read('README.md').includes('所有企业使用同一把尺子，不设行业例外')
   && read('README.md').includes('月休 6 天以上，但不满足 S')
   && read('README.md').includes('月休 5 天；或月休 6 天以上但存在大小周/单双休轮换、单班超过 10 小时')
   && read('README.md').includes('已取消大小周且现行双休有证据的、月休 6–8 天轮休非大小周轮换的，不触发封顶')
@@ -976,14 +978,20 @@ check(read('README.md').includes('### 评级政策')
   && read('README-详情.md').includes('S+ 级（全方位达标才给）= 有双休（月休 8 天）')
   && read('README-详情.md').includes('夜班定义：常规班次只要覆盖 23:00 至次日 04:00 这一时段的任何一部分')
   && read('README-详情.md').includes('标注“特殊行业夜间值守”后交站长人工核实定档，AI 不得自行判 S+')
-  && read('README.en.md').includes('special-industry night duty')
+  && read('README.en.md').includes('after 19:00')
+  && read('README.en.md').includes('The "special industry" category is abolished')
+  && read('README.en.md').includes('no industry exceptions')
   && read('README.en.md').includes('any part of 23:00 to 04:00 the next day')
+  && read('README.ja.md').includes('19:00 以降も通常業務が続く場合は晚班')
+  && read('README.ja.md').includes('「特殊業種」分類は廃止')
+  && read('README.ja.md').includes('業種の例外は設けません')
   && read('README.ja.md').includes('23:00 から翌 04:00 までの時間帯のいずれかを含む')
-  && read('README.ja.md').includes('特殊業種夜間当番')
+  && read('README.ko.md').includes('19:00 이후에도 정기 근무가 이어지면 저녁조')
+  && read('README.ko.md').includes('「특수 업종」 분류는 폐지')
+  && read('README.ko.md').includes('업종 예외는 두지 않습니다')
   && read('README.ko.md').includes('23:00부터 다음 날 04:00까지의 시간대 일부라도 포함하는')
-  && read('README.ko.md').includes('특수 업종 야간 당번')
   && read('about.html').includes('<strong>S+ 级</strong>：' + SP_INNER_2E2 + '；<strong>S 级</strong>：' + S_INNER_2E2),
-  '★ README 四语、README-详情.md 与 about.html 同步 S+ / S 双档新规（含夜班定义、特殊行业例外与 S 只看双休 + 严格 8 小时不加班）');
+  '★ README 四语、README-详情.md 与 about.html 同步 S+ / S 双档新规（19:00 晚班线、23:00 夜班线、取消特殊行业分类与无行业例外；about/详情保留 12-24 详情页口径）');
 check(html.includes('轮休制周休 2 天（做五休二）属双休、不看休息日是否固定为周六日')
   && html.includes('2026-12-24 新规则逐家复核'),
   'index.html 口径区写明「轮休制周休 2 天属双休」与新规则逐家复核');
@@ -16825,9 +16833,9 @@ section('78M. 评级政策弹窗按钮');
   const ball78 = read('mobile-fab-ball.js');
 
   check(exists('rating-policy.js')
-      && /<script defer src="\.\/rating-policy\.js\?v=5"><\/script>/.test(idx78)
+      && /<script defer src="\.\/rating-policy\.js\?v=6"><\/script>/.test(idx78)
       && idx78.indexOf('./rating-policy.js') < idx78.indexOf('./float-stack-scale.js'),
-    '§78M-a 挂载 rating-policy.js?v=5 且排在竖列补丁之前（按钮先建后搬）');
+    '§78M-a 挂载 rating-policy.js?v=6 且排在竖列补丁之前（按钮先建后搬）');
 
   check(/var BTN_ID = 'sxg-rating-policy-btn'/.test(rp78)
       && /var MODAL_ID = 'sxg-rating-policy-modal'/.test(rp78)
@@ -16835,7 +16843,8 @@ section('78M. 评级政策弹窗按钮');
       && /window\.SXGRatingPolicy = \{/.test(rp78),
     '§78M-b 按钮 id / 弹窗 id / 文案「评级政策」/ 全局入口齐备');
 
-  check(/五项全过，缺一不给/.test(rp78) && /只看两项：双休（月休 8 天以上）/.test(rp78)
+  check(/五项全过，缺一不给/.test(rp78) && /只看三项：双休（月休 8 天以上）/.test(rp78)
+      && /无夜班（常规班次不覆盖 23:00 至次日 04:00 任一部分）/.test(rp78)
       && /月休 6 天以上，但不满足 S/.test(rp78)
       && /月休 5 天；或月休 6 天以上但存在大小周\/单双休轮换、单班超过 10 小时/.test(rp78)
       && /已取消大小周且现行双休有证据的、月休 6–8 天轮休非大小周轮换的，不触发封顶/.test(rp78)
@@ -16843,24 +16852,36 @@ section('78M. 评级政策弹窗按钮');
       && /证据不足，单独列示/.test(rp78),
     '§78M-c 弹窗完整公示 S+/S/A/B/C/D/U 七档定义（与 README 口径同源）');
 
-  check(/常规班次只要覆盖 23:00 至次日 04:00 这一时段的任何一部分，一律记为夜班/.test(rp78)
+  check(/19:00《新闻联播》开播以后仍常规工作，记为晚班/.test(rp78)
+      && /有晚班不上 S\+/.test(rp78)
+      && /19:00 以后应当是回家吃饭、陪伴家人的时间/.test(rp78)
+      && /常规班次只要覆盖 23:00 至次日 04:00 这一时段的任何一部分，一律记为夜班/.test(rp78)
       && /两班倒、三班倒等包含夜班的轮班制度，同样记为有夜班/.test(rp78)
       && /班次主体覆盖 23:00–04:00 的为整夜倒班/.test(rp78)
-      && /本站认为夜班本质上是在透支生命，能不能眯一会儿改变不了作息被打乱的事实/.test(rp78)
-      && /安全生产、医疗、酒店等必须有人夜间值守的岗位/.test(rp78)
-      && /评级标准不破例：有夜班仍然不上 S\+/.test(rp78)
-      && /特殊行业夜间值守/.test(rp78)
-      && /无人工例外/.test(rp78)
-      && /AI 不得自行判 S\+/.test(rp78),
-    '§78M-d 弹窗公示夜班定义（覆盖 23:00-04:00 任一部分、整夜倒班）、透支生命定性与特殊行业不破例无人工例外');
+      && /23:00 以后应当是睡眠时间；出现夜班即不上 S 和 S\+/.test(rp78)
+      && /取消“特殊行业”分类/.test(rp78)
+      && /所有企业使用同一把尺子，不设行业例外/.test(rp78)
+      && /备注只说明背景，不改变档位/.test(rp78)
+      && /必需的夜班应当通过轮休、补休和津贴补偿/.test(rp78),
+    '§78M-d 弹窗公示 19:00 晚班线（家庭时间）、23:00 夜班线（睡眠时间）、取消特殊行业分类、无行业例外与备注不改档');
 
-  check(/一、判定范围/.test(rp78) && /二、档位定义/.test(rp78)
-      && /三、夜班定义与特殊行业说明/.test(rp78) && /四、证据与改档/.test(rp78)
+  check(/为什么更新评级政策/.test(rp78)
+      && rp78.indexOf('为什么更新评级政策') < rp78.indexOf('一、判定范围')
+      && /旧规则只用23:00作为夜班界线。它保护了睡眠，却漏掉了家庭时间/.test(rp78)
+      && /旧规则中的“特殊行业”也无法客观定义/.test(rp78)
+      && /19:00《新闻联播》开播以后，应当是回家吃饭、陪伴家人的时间；23:00以后，应当是睡眠时间/.test(rp78)
+      && /本站评的是员工实际承受的工作条件，不是岗位的社会价值/.test(rp78)
+      && /现有企业不会仅因公告文字更新就直接改档/.test(rp78)
+      && /一、判定范围/.test(rp78) && /二、档位定义/.test(rp78)
+      && /三、晚班与夜班定义/.test(rp78) && /四、证据与改档/.test(rp78)
       && /整家档位由范围内最差的那个范围决定，不按人数占比、不按主体范围/.test(rp78)
       && /AI 只负责取证与逐项判定，S\+ 定档与改档采纳由站长决定/.test(rp78)
+      && /class="sxrp-credo"/.test(rp78)
+      && /人要工作，也要有家庭和睡眠；必需的夜班值得尊重和补偿，但不能因此把最高评级送出去。/.test(rp78)
+      && /#dc2626/.test(rp78) && /font-weight:800/.test(rp78)
       && !/2026-/.test(rp78) && !/陆喜依|星巴克/.test(rp78)
       && !/GitHub/.test(rp78.split('不用翻 GitHub，')[1] || ''),
-    '§78M-e 弹窗只写新版评级政策（判定范围/档位/夜班/证据与改档），不写日期与历史判例，除「不用翻 GitHub」外不依赖外部仓库');
+    '§78M-e 弹窗最前面为「为什么更新评级政策」完整观点、底部红字加粗收束句，只写新版政策不写日期与历史判例，除「不用翻 GitHub」外不依赖外部仓库');
 
   check(/data-sxg-rating-close/.test(rp78)
       && /t === m \|\| \(t && t\.getAttribute && t\.getAttribute\('data-sxg-rating-close'\)/.test(rp78)
@@ -16885,12 +16906,12 @@ section('78M. 评级政策弹窗按钮');
     '§78M-h 新脚本零 bundle 改动（红线：压缩包多一个字符就白屏）');
 
   const badIds78 = ids78.replace("'sxg-rating-policy-btn',", '');
-  const badNight78 = rp78.replace(/本站认为夜班本质上是在透支生命/, '');
+  const badNight78 = rp78.replace(/19:00 以后应当是回家吃饭、陪伴家人的时间/, '');
   const badScope78 = rp78.replace(/整家档位由范围内最差的那个范围决定，不按人数占比、不按主体范围/, '');
   check(!badIds78.includes("'sxg-rating-policy-btn'")
-      && !/本站认为夜班本质上是在透支生命/.test(badNight78)
+      && !/19:00 以后应当是回家吃饭、陪伴家人的时间/.test(badNight78)
       && !/整家档位由范围内最差的那个范围决定，不按人数占比、不按主体范围/.test(badScope78),
-    '§78M-i 故障注入：从竖列清单摘除评级政策 / 抹掉夜班定性或全覆盖判定范围后判红');
+    '§78M-i 故障注入：从竖列清单摘除评级政策 / 抹掉 19:00 家庭时间表述或全覆盖判定范围后判红');
 }
 
 // ---------- 79. 顶栏 LOGO 换成 sxgo 购物袋图标（2026-12-07 站长指令） ----------
@@ -18244,6 +18265,31 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
       && rd103.every((t) => !/S\+ 1 \/ S 5 \/ A 72 \/ B 48 \/ C 63 \/ D 0 \/ U 7/.test(t)
                           && !/A 88 \/ B 27/.test(t)),
     '§81f 四语 README 同步新版评级政策（全覆盖、S+ 五项全过、大小周/单双休轮换封顶 B 与豁免、A/B/C/D/U），不写日期与历史判例分布');
+  // 四语完整翻译「为什么更新评级政策」：19:00 晚班线、家庭时间、取消特殊行业分类、无行业例外、底部红字加粗句
+  const WHY_LOCAL = [
+    ['为什么更新评级政策', '判定范围', '19:00《新闻联播》开播以后，应当是回家吃饭、陪伴家人的时间',
+      '取消“特殊行业”分类', '不设行业例外',
+      '人要工作，也要有家庭和睡眠；必需的夜班值得尊重和补偿，但不能因此把最高评级送出去。'],
+    ['Why we updated the rating policy', 'Determination scope', 'After 19:00, when the national news begins, should be time to go home, eat with family and accompany them',
+      'The "special industry" category is abolished', 'no industry exceptions',
+      'People need work, but they also need family and sleep; necessary night shifts deserve respect and compensation, but that is no reason to hand out the highest rating.'],
+    ['評価方針を更新する理由', '判定範囲', '19:00 の『新聞連播』が始まった後は、家に帰って食事をし、家族と過ごす時間であるべきです',
+      '「特殊業種」分類は廃止', '業種の例外は設けません',
+      '人には仕事が必要ですが、家族と睡眠も必要です。必要な夜勤には敬意と補償がふさわしいですが、だからといって最高等級を授与する理由にはなりません。'],
+    ['등급 정책을 업데이트하는 이유', '판정 범위', '19:00 뉴스가 시작된 뒤에는 집으로 돌아가 가족과 함께 저녁을 먹는 시간이어야 하고',
+      '「특수 업종」 분류는 폐지', '업종 예외는 두지 않습니다',
+      '사람에게는 일이 필요하지만 가족과 수면도 필요합니다. 필요한 야간 근무에는 존중과 보상이 마땅하지만, 그렇다고 최고 등급을 내줄 이유는 되지 않습니다.'],
+  ];
+  const whyMiss = WHY_LOCAL.filter((arr, i) => {
+    const t = rd103[i];
+    return !(arr.every((q) => t.includes(q))
+      && t.includes('color:#dc2626') && t.includes('<strong>')
+      && t.includes('23:00') && t.includes('04:00')
+      && t.indexOf(arr[0]) < t.indexOf(arr[1]));
+  }).map((arr) => arr[0]);
+  check(whyMiss.length === 0,
+    '§81i 四语 README 完整翻译「为什么更新评级政策」（19:00 家庭时间、取消特殊行业分类、无行业例外、底部红字加粗句），不只翻译规则',
+    '缺项：' + whyMiss.join(' / '));
   // 两处 AI 快照与弹窗同步
   const worker103 = read('ai-worker/src/worker.js');
   const labor103 = read('labor-ai.html');
