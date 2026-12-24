@@ -142,13 +142,13 @@ function click(box) {
       return !!n && /另有\s*\d+\s*家/.test(n.textContent || '');
     })());
 
-  // —— 双休红榜：只显示 S+/S/A（2026-12-24 陆喜依 S+ 计入红榜：S+1 + S14 + A71 = 86） ——
+  // —— 双休红榜：只显示 S+/S/A（2026-12-24 陆喜依 S+ 计入红榜：S+1 + S5 + A72 = 85） ——
   click(red);
   let s = snapshot();
-  const okRed = s.visible.length === 86
+  const okRed = s.visible.length === 85
     && s.visible.every((c) => { const t = tierOf(c); return t === 'S+' || t === 'S' || t === 'A'; })
-    && s.hidden === s.total - 86;
-  check('点「双休红榜」→ 仅 S+/S/A 级可见（86 张；2026-12-24 陆喜依 S+ / 14 家 A→S 复核后仍为 86 张）', okRed,
+    && s.hidden === s.total - 85;
+  check('点「双休红榜」→ 仅 S+/S/A 级可见（85 张；2026-12-24 全覆盖口径英特尔 S→B 后由 86 降为 85）', okRed,
     { visible: s.visible.length, hidden: s.hidden,
       tiers: [...new Set(s.visible.map((c) => tierOf(c)))] });
   check('红榜激活态写上 data-sxg-active', red.getAttribute('data-sxg-active') === '1');
@@ -162,14 +162,14 @@ function click(box) {
   // —— 大小周观察：只显示 B ——
   click(zhou);
   s = snapshot();
-  check('点「大小周观察」→ 仅 B 级可见（42 张，与四格修正后「大小周观察 42」一致：Apple 2026-11-04 S→B，小米 2026-11-05 B→A，长城 2026-11-12 C→B，小米汽车 2026-11-13 C→B 站长人工介入，11-13 新增广汽丰田 B 级，11-13 小米 A→B 站长要求下调）',
-    s.visible.length === 42 && s.visible.every((c) => tierOf(c) === 'B'),
+  check('点「大小周观察」→ 仅 B 级可见（43 张，与四格修正后「大小周观察 43」一致：Apple 2026-11-04 S→B，小米 2026-11-05 B→A，长城 2026-11-12 C→B，小米汽车 2026-11-13 C→B 站长人工介入，11-13 新增广汽丰田 B 级，11-13 小米 A→B 站长要求下调）',
+    s.visible.length === 43 && s.visible.every((c) => tierOf(c) === 'B'),
     { visible: s.visible.length, tiers: [...new Set(s.visible.map((c) => tierOf(c)))] });
 
   // —— 避雷预警：显示 C + D（2026-12-23 起 D 0 家，实际只剩 C 63 张）——
   click(lei);
   s = snapshot();
-  check('点「避雷预警」→ C/D 级可见（63 张 = C 63 + D 0；86+42+63=191，另有 5 家 U 不在四格；BOSS直聘改 A 后不再计入避雷格）',
+  check('点「避雷预警」→ C/D 级可见（63 张 = C 63 + D 0；85+43+63=191，另有 5 家 U 不在四格；BOSS直聘改 A 后不再计入避雷格）',
     s.visible.length === 63 && s.visible.every((c) => ['C', 'D'].includes(tierOf(c))),
     { visible: s.visible.length, tiers: [...new Set(s.visible.map((c) => tierOf(c)))] });
   const dInLei = s.visible.filter((c) => tierOf(c) === 'D');
@@ -235,7 +235,7 @@ function click(box) {
   click(red);
   s = snapshot();
   check('互斥前置：点红榜后隐藏 ' + (s.total - s.visible.length) + ' 张（含 class 隐藏的虚拟卡）',
-    s.hidden === 111, s.hidden); // 2026-12-23 BOSS直聘 D→A 后 total 197 - 可见 86 = 111
+    s.hidden === 112, s.hidden); // 2026-12-23 BOSS直聘 D→A 后 total 197 - 可见 85 = 112
   const allBtn = rowBtn('全部评级');
   if (allBtn) click(allBtn);
   s = snapshot();

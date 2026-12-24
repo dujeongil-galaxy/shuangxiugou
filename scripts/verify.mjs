@@ -670,8 +670,8 @@ check(locked2e.length === 11,
 // 2026-11-02 起：A 级 / C 级计数含榜单导入卡（A 58 张、C 29 张）。
 // 断言仍然写成「基准 + 导入数」的算式，导入批次调整时改 IMPORTED_CARD_COUNT 一处即可，
 // 但两个基准值（4 / 11）必须保持 —— 那是手工卡的既有口径，动了就等于偷偷改档。
-check(byGrade2e('A级') === 7 + 58 + 1 - 4,
-  '自定义卡 A 级共 62 张（工/建/中/成都/农行 5 家银行 + 2026-11-12 广发银行/四川天府银行 2 家 + 榜单导入 58 张 + 2026-12-23 BOSS直聘 D→A；2026-12-24 复核 AWS/英特尔/谷歌/IBM 4 家 A→S；小米 2026-11-05 B→A、2026-11-13 站长要求下调回 B）',
+check(byGrade2e('A级') === 7 + 58 + 1 - 3,
+  '自定义卡 A 级共 63 张（工/建/中/成都/农行 5 家银行 + 2026-11-12 广发银行/四川天府银行 2 家 + 榜单导入 58 张 + 2026-12-23 BOSS直聘 D→A；2026-12-24 复核 AWS/英特尔/谷歌 3 家 A→S，IBM 同日由 S→A 回到 A 级；小米 2026-11-05 B→A、2026-11-13 站长要求下调回 B）',
   '实际 ' + byGrade2e('A级'));
 check(byGrade2e('C级') === 10 + 29 + 7,
   '自定义卡 C 级共 46 张（手工 10 张 + 榜单导入 29 张 + 2026-11-12 新增零跑汽车 C 级；小米汽车 2026-11-13 建卡 C 级、同日站长人工介入上调 B 级；农行 2026-11-04 由 C 转 A；BOSS直聘 2026-11-03 转 D、2026-12-23 按新规改 A；2026-11-11 新增吉利汽车 C 级；2026-11-15 新增沪上阿姨 C 级（门店招聘月休 2 天）；2026-11-29 新增京东外卖 C 级（全职骑手官方口径每月休 4 天）、同日新增铂智 C 级（制造端两班倒、月休 4 天）；2026-12-03 新增茶瀑布 C 级（门店月休 2–4 天，多口径并存））',
@@ -10233,8 +10233,8 @@ section('24. 白屏兜底与加载态（防用户误退出）');
   check(/--only/.test(impPy25) && /def guard_full_rebuild/.test(impPy25)
     && /重新生成已存在的卡片配置/.test(impPy25),
     '§25r 导入脚本有增量模式 + 全量重建保护 + 已存在卡可重新生成');
-  check(/'双休红榜':\s*86/.test(read('rating-stats-patch.js')),
-    '§25s 四格红榜补丁同步为 86（2026-12-23 BOSS直聘 D→A 按新规月休口径）');
+  check(/'双休红榜':\s*85/.test(read('rating-stats-patch.js')),
+    '§25s 四格红榜补丁同步为 85（2026-12-24 全覆盖口径英特尔 S→B）');
 }
 
 // ---------- 26. 淘宝评论补充说明 / 奶茶类 B/C 平替陆喜依 / 天猫链接隐私 / 别名直搜 ----------
@@ -15066,10 +15066,11 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     && /严格 8 小时不加班/.test(sb)
     && /22:30 打烊不覆盖 23:00 至次日 04:00 夜班时段/.test(sb) && /由 S 级改回 A 级/.test(sb),
     '§57k 星巴克详情页写明 S→A 复核依据、轮班排除 S+ 与「22:30 不属夜班定义区间」边界');
-  check(/S\+ 级 · 1 家/.test(comp) && /S 级 · 14 家/.test(comp) && /A 级 · 71 家/.test(comp)
+  check(/S\+ 级 · 1 家/.test(comp) && /S 级 · 5 家/.test(comp) && /A 级 · 72 家/.test(comp)
+    && /B 级 · 48 家/.test(comp) && /U 级 · 7 家/.test(comp)
     && /background:#6d28d9">S\+<\/span><a href="\.\/brand\/luxiyi\.html"/.test(comp),
-    '§57l companies.html S+ 1 家（陆喜依）、S 14 家、A 71 家');
-  check(/1\/14\/71\/42\/63\/0/.test(idx)
+    '§57l companies.html S+ 1 家（陆喜依）、S 5 家、A 72 家、B 48 家、U 7 家');
+  check(/1\/5\/72\/48\/63\/0/.test(idx)
     && /brand\/starbucks\.html">Starbucks \(星巴克中国\)<\/a><\/strong>：A 级/.test(idx)
     && /brand\/starbucks\.html">Starbucks \(星巴克中国\)<\/a> —— A 级/.test(idx)
     && /brand\/starbucks\.html">Starbucks \(星巴克中国\)<\/a> —— A 级/.test(proj)
@@ -15093,15 +15094,21 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   check(/门店轮班、最晚 22:30 下班不符合「严格 8 小时不加班」/.test(worker)
     && /门店轮班、最晚 22:30 下班不符合「严格 8 小时不加班」/.test(labor),
     '§57r 两处 AI 快照同步星巴克排除 S+ 的新口径（轮班 + 严格 8 小时不加班，22:30 非夜班区间）');
-  // 14 家 A→S 复核清单必须在两处快照与品牌页同时落地，防止只改首页不改数据链
-  const A2S = ['gree', 'aws', 'intel', 'google', 'ibm', 'microsoft', 'sap', 'sony',
-    'logitech', 'osram', 'philips-automotive', 'patagonia', 'volvo', 'pepsi'];
-  const missA2S = A2S.filter((slug) => {
+  // 2026-12-24 全覆盖口径定档后：4 家保留 S（待核标注），9 家按站长裁定改档
+  const KEEP_S = ['gree', 'aws', 'google', 'microsoft', 'sap'];
+  const FINAL_GRADE = {
+    intel: 'B', sony: 'B', logitech: 'B', volvo: 'B', pepsi: 'B', osram: 'B',
+    ibm: 'A', patagonia: 'U', 'philips-automotive': 'U',
+  };
+  const missA2S = KEEP_S.filter((slug) => {
     const p = 'brand/' + slug + '.html';
     return !exists(p) || !/class="badge"[^>]*>\s*S\s*级/.test(read(p));
-  });
+  }).concat(Object.entries(FINAL_GRADE).filter(([slug, g]) => {
+    const p = 'brand/' + slug + '.html';
+    return !exists(p) || !new RegExp('class="badge"[^>]*>\\s*' + g + '\\s*级').test(read(p));
+  }).map(([slug]) => slug + '≠' + FINAL_GRADE[slug]));
   check(missA2S.length === 0,
-    '§57s 14 家 A→S 复核清单品牌页徽章全部为 S 级',
+    '§57s 2026-12-24 定档后品牌页徽章与站长裁定一致（5 家保留 S / 6 家 B / IBM A / 2 家 U）',
     missA2S.length ? missA2S.join(', ') : '14 家一致');
 }
 
@@ -16811,9 +16818,9 @@ section('78M. 评级政策弹窗按钮');
   const ball78 = read('mobile-fab-ball.js');
 
   check(exists('rating-policy.js')
-      && /<script defer src="\.\/rating-policy\.js\?v=2"><\/script>/.test(idx78)
+      && /<script defer src="\.\/rating-policy\.js\?v=3"><\/script>/.test(idx78)
       && idx78.indexOf('./rating-policy.js') < idx78.indexOf('./float-stack-scale.js'),
-    '§78M-a 挂载 rating-policy.js?v=2 且排在竖列补丁之前（按钮先建后搬）');
+    '§78M-a 挂载 rating-policy.js?v=3 且排在竖列补丁之前（按钮先建后搬）');
 
   check(/var BTN_ID = 'sxg-rating-policy-btn'/.test(rp78)
       && /var MODAL_ID = 'sxg-rating-policy-modal'/.test(rp78)
@@ -16837,7 +16844,7 @@ section('78M. 评级政策弹窗按钮');
     '§78M-d 弹窗公示最终夜班定义（覆盖 23:00-04:00 任一部分）、透支生命定性与特殊行业不破例说明');
 
   check(/陆喜依 S\+/.test(rp78) && /星巴克 A/.test(rp78)
-      && /14 家 A→S/.test(rp78) && /S\+ 1 · S 14 · A 71 · B 42 · C 63 · D 0 · U 5/.test(rp78)
+      && /全覆盖口径复核处置/.test(rp78) && /S\+ 1 · S 5 · A 72 · B 48 · C 63 · D 0 · U 7/.test(rp78)
       && !/GitHub/.test(rp78.split('不用翻 GitHub，')[1] || ''),
     '§78M-e 弹窗公示本轮复核判例与当前分布，且除「不用翻 GitHub」外不依赖外部仓库');
 
@@ -18144,6 +18151,94 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
   check(bad102 !== notes102 && !/st = await gate\.check\(\)/.test(bad102),
     '§102 故障注入：摘掉 await gate.check() 后 §102b 应判红',
     '注入后仍全绿 → 断言失效，等于没校验');
+}
+
+// ---------- 103. 2026-12-24 全覆盖口径复核最终处置（站长采纳，AI 只执行与同步） ----------
+{
+  section('81. 12 家补查最终处置：6 家 S→B、IBM S→A、2 家 S→U、4 家 S 待核标注');
+  const G = {
+    intel: 'B', sony: 'B', logitech: 'B', volvo: 'B', pepsi: 'B', osram: 'B',
+    ibm: 'A', patagonia: 'U', 'philips-automotive': 'U',
+    aws: 'S', google: 'S', microsoft: 'S', sap: 'S',
+  };
+  const idx103 = read('index.html');
+  const ev103 = idx103.slice(idx103.indexOf('<!-- EVIDENCE-BOARD-START'),
+                             idx103.indexOf('<!-- EVIDENCE-BOARD-END'));
+  const grades103 = [...ev103.matchAll(/data-b="([a-z0-9-]+)" data-g="([^"]+)"/g)];
+  const got103 = Object.fromEntries(grades103.map((m) => [m[1], m[2]]));
+  check(Object.entries(G).every(([k, v]) => got103[k] === v),
+    '§81a 首页证据板 13 家档位与站长裁定逐字一致',
+    Object.entries(G).filter(([k, v]) => got103[k] !== v).map(([k, v]) => k + ':' + got103[k] + '≠' + v).join(', '));
+  const dist103 = grades103.reduce((m, x) => { m[x[2]] = (m[x[2]] || 0) + 1; return m; }, {});
+  check(dist103['S+'] === 1 && dist103.S === 5 && dist103.A === 72
+    && dist103.B === 48 && dist103.C === 63 && dist103.U === 7,
+    '§81b 证据板分布 S+ 1 / S 5 / A 72 / B 48 / C 63 / U 7（共 196 家）',
+    JSON.stringify(dist103));
+  // 每家降档品牌页必须写明依据与三批清单原文引句，不许只改字母
+  const QUOTES = {
+    intel: ['白班7:00-19:15夜班19:00-7:15', '上4休2', '第一批4家多入口取证清单'],
+    sony: ['有倒班及加班', '夜班20元/天', '第二批4家多入口取证清单'],
+    logitech: ['两班制，能接受上夜班', '白班10小时、夜班11小时', '第二批4家多入口取证清单'],
+    volvo: ['每月休息6-8天', '如遇生产任务需配合加班1-3小时', '第二批4家多入口取证清单'],
+    pepsi: ['每天按12h出勤算工资（吃饭不扣工时），月休4-6天', '夜班20:30-8:30', '第三批4家多入口取证清单'],
+    osram: ['每周至少休息1天', '夜班20:00-08:00', '第三批4家多入口取证清单'],
+    ibm: ['周末双休，偶尔加班', 'A 级'],
+    patagonia: ['Patagonia在中国没有雇员', '授权运营，评级对象不存在'],
+    'philips-automotive': ['亮锐（上海）科技有限公司已注销', '现主体直签情况待核实'],
+  };
+  const missQ = Object.entries(QUOTES).filter(([slug, arr]) => {
+    const t = read('brand/' + slug + '.html');
+    return !arr.every((q) => t.includes(q));
+  }).map(([slug]) => slug);
+  check(missQ.length === 0,
+    '§81c 9 家降档品牌页均写明原文引句、处置依据与三批清单来源，不只改字母',
+    missQ.join(', '));
+  // 4 家保留 S 标注卡点与关联运营方单列
+  const PENDING = {
+    aws: ['证据不足，现有 S 待核', '严格 8 小时缺班次起止与扣休工时证据', '西云数据'],
+    google: ['证据不足，现有 S 待核', '严格 8 小时缺班次起止与扣休工时证据'],
+    microsoft: ['证据不足，现有 S 待核', '严格 8 小时缺班次起止与扣休工时证据', '世纪互联'],
+    sap: ['证据不足，现有 S 待核', '严格 8 小时缺班次起止与扣休工时证据', 'FESCO'],
+  };
+  const missP = Object.entries(PENDING).filter(([slug, arr]) => {
+    const t = read('brand/' + slug + '.html');
+    return !arr.every((q) => t.includes(q));
+  }).map(([slug]) => slug);
+  check(missP.length === 0,
+    '§81d AWS/谷歌/微软/SAP 保留 S 并标注待核、严格 8 小时卡点与关联运营方单列',
+    missP.join(', '));
+  // U 级硬规则：证据缺失说明锚点 + 注明评级对象/主体差异
+  check(/id="evidence-gap"/.test(read('brand/patagonia.html'))
+      && /id="evidence-gap"/.test(read('brand/philips-automotive.html'))
+      && !/(判|定级为|定档为)\s*[SABC]\s*级/.test(read('brand/patagonia.html')),
+    '§81e 两家 U 级页附证据缺失说明锚点且无自相矛盾定档结论');
+  // 四语 README 判例与分布一致（译文不改变结论）
+  const S_B = '英特尔、索尼、罗技、沃尔沃、百事食品、欧司朗';
+  const EN_B = '英特尔, 索尼, 罗技, 沃尔沃, 百事食品 and 欧司朗';
+  const JA_B = '英特尔・索尼・罗技・沃尔沃・百事食品・欧司朗';
+  const KO_B = '英特尔·索尼·罗技·沃尔沃·百事食品·欧司朗';
+  check(read('README.md').includes(S_B) && read('README.en.md').includes(EN_B)
+      && read('README.ja.md').includes(JA_B) && read('README.ko.md').includes(KO_B)
+      && ['README.md', 'README.en.md', 'README.ja.md', 'README.ko.md']
+        .every((f) => /S\+ 1 \/ S 5 \/ A 72 \/ B 48 \/ C 63 \/ D 0 \/ U 7/.test(read(f))),
+    '§81f 四语 README 同步 6 家 S→B、IBM S→A、2 家 S→U、4 家 S 待核与 1/5/72/48/63/0/U7 分布');
+  // 两处 AI 快照与弹窗同步
+  const worker103 = read('ai-worker/src/worker.js');
+  const labor103 = read('labor-ai.html');
+  const policy103 = read('rating-policy.js');
+  check(worker103.includes('英特尔：B级') && labor103.includes('英特尔：B级')
+      && worker103.includes('Patagonia：U级') && labor103.includes('Patagonia：U级')
+      && worker103.includes('飞利浦车用 (Philips)：U级') && labor103.includes('飞利浦车用 (Philips)：U级')
+      && policy103.includes('S+ 1 · S 5 · A 72 · B 48 · C 63 · D 0 · U 7'),
+    '§81g 两处 AI 快照与评级政策弹窗同步最终档位与分布');
+  // 榜单/项目页统计与标注同步
+  const comp103 = read('companies.html');
+  const proj103 = read('projects.html');
+  check(/S 级 · 5 家/.test(comp103) && /A 级 · 72 家/.test(comp103)
+      && /B 级 · 48 家/.test(comp103) && /U 级 · 7 家/.test(comp103)
+      && /S\+ 1 家 · S 5 家 · A 72 家 · B 48 家 · C 63 家 · D 0 家 · U 7 家/.test(comp103)
+      && (proj103.match(/证据不足，现有 S 待核/g) || []).length >= 4,
+    '§81h 榜单与项目页同步分组计数、统计与 4 家待核标注');
 }
 
 // ---------- 汇总 ----------
