@@ -9,6 +9,13 @@
 
 ---
 
+### 近期 bug 根因（fix）：S+ 测试/工具单字母档位正则漏改，CI #1057 评级过滤误伤布局判红（2026-12-24 · 提交 `684fb2bf`）
+
+- **现象**：CI #1057「评级过滤 D/U 误伤布局测试」失败 2 项：「被隐藏的节点里没有无档位容器」与「U 级视图下被隐藏的节点里也没有无档位容器」。
+- **根因**：`52c0ad25` 只改了生产与四格筛选三处正则，漏掉了 `scripts/test-gf-search.cjs`、`scripts/_wait-cards.cjs`、`scripts/test-u-filter.cjs` 的 `/^(S|A|B|C|D|U)\s*级/` 与 `scripts/extract-brand-prompt.mjs` 的 `[SABCDU]`；测试脚本把陆喜依 `S+ 级` 卡判为「无档位容器」，误报生产代码误伤布局。
+- **修法**：四处全部纳入 `S+`（含模板字符串里的双反斜杠版），verify §21k-2 扩展为一次钉死生产 2 处 + 测试/工具 5 处，防再次漏改。
+- **验证**：`node scripts/verify.mjs` 3069 项全绿、`node scripts/test-verify-self.cjs` 6 项、`node scripts/test-stat-filter.cjs` 38 项、`node scripts/test-gf-search.cjs` 18 项、`node scripts/test-u-filter.cjs` 全绿。
+
 ### 近期 bug 根因（fix）：S+ 档位未纳入四格筛选与档位识别正则，CI #1056 判红（2026-12-24 · 提交 `52c0ad25`）
 
 - **现象**：CI #1056「四格筛选测试」失败 5 项，可见卡 195 / badge 197 / 红榜 85，比期望各少 1；首页「双休红榜」显示 86 但点开只出 85 张。

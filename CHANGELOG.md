@@ -7,6 +7,12 @@
 - `scripts/verify.mjs` §⑦／§⑦c／§32i／§32i-b 同步：反转旧「防截图代码全部移除」「禁止组合键锁」断言，改为要求防复制 + 键盘全锁 + 右键锁、不提前公示申请规则；新增根站返回按钮、网盘 `data-code` 自动复制及撤掉 `data-code` 判红的故障注入。
 - 验证：`NOTES_KEY` 下 `node scripts/verify.mjs` 3122 项全绿；内联脚本语法检查通过，DOM 桩模拟确认点击复制 `cw98`、按键/右键拦截与左键放行。
 
+### fix(rating)：补齐 S+ 测试与工具档位识别正则，修复 CI #1056 / #1057（2026-12-24 · 提交 `52c0ad25`、`684fb2bf`）
+
+- CI #1056 四格筛选失败：`stat-filter.js` / `u-grade-patch.js` / `test-stat-filter.cjs` 红榜枚举与档位正则未认 `S+`，陆喜依 S+ 卡漏识别；三处纳入 `S+`，红榜 `['S+','S','A']`，缓存号 `stat-filter.js?v=10` / `u-grade-patch.js?v=27` bump（§21k-2 钉死）。
+- CI #1057 D/U 误伤布局失败：`test-gf-search.cjs` / `_wait-cards.cjs` / `test-u-filter.cjs` / `extract-brand-prompt.mjs` 仍用单字母正则，测试把 S+ 卡当无档位容器；四处补齐，§21k-2 扩展钉死全部 7 处。
+- 验证：verify 3069 项、自检 6 项、四格筛选 38 项、D/U 误伤布局 18 项、U 过滤全绿。
+
 ### feat(rating)：196 家按新规复核改档，站内新增评级政策弹窗（2026-12-24 · 提交 `92e4c42b`）
 
 - 陆喜依 S→S+（站长已核实五项全达标）；星巴克 S→A（门店轮班不符合严格 8 小时不加班）；格力、AWS、英特尔、谷歌、IBM、微软、SAP、索尼、罗技、欧司朗、飞利浦汽车生活、Patagonia、沃尔沃、百事食品 14 家 A→S。证据板统计 1/14/71/42/63/0，U 级 5 家。
