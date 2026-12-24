@@ -959,10 +959,19 @@ check(html.includes('S+ = 双休（月休 8 天）+ 法定节假日（包含年�
   && html.includes('2026-12-24 最终方案：夜班定义与特殊行业说明')
   && html.includes('逐家补齐年假、五险一金、月休与排班证据后再复核改档'),
   '★ 首页口径详细段同步 S+ / S 双档定义、夜班定义与补证要求');
-check(read('README.md').includes('S+级**（全方位达标才给）：有双休（月休 8 天）')
-  && read('README.md').includes('夜班定义**：常规班次只要覆盖 23:00 至次日 04:00 这一时段的任何一部分，一律记为夜班')
-  && read('README.md').includes('评级标准不破例：有夜班仍然不上 S+')
-  && read('README.md').includes('S级**：只看两项——有双休（月休 8 天）、严格 8 小时不加班')
+check(read('README.md').includes('### 评级政策')
+  && read('README.md').includes('评级覆盖企业在中国大陆的全部全职正式员工，包括办公室、研发、生产线、门店')
+  && read('README.md').includes('五项全过，缺一不给：① 双休（月休 8 天以上）')
+  && read('README.md').includes('年假天数随工龄递增')
+  && read('README.md').includes('有加班实证即不过，偶尔加班也算不过')
+  && read('README.md').includes('特殊行业夜间值守只标注、不破例，有夜班不上 S+，无人工例外')
+  && read('README.md').includes('只看两项：双休（月休 8 天以上）+ 严格 8 小时不加班')
+  && read('README.md').includes('月休 6 天以上，但不满足 S')
+  && read('README.md').includes('月休 5 天；或月休 6 天以上但存在单班超过 10 小时')
+  && read('README.md').includes('月休 4 天或更少')
+  && read('README.md').includes('红线，强制降级，不看月休')
+  && read('README.md').includes('证据不足，单独列示')
+  && read('README.md').includes('AI 只负责取证与逐项判定，S+ 定档与改档采纳由站长决定')
   && read('README-详情.md').includes('S+ 级（全方位达标才给）= 有双休（月休 8 天）')
   && read('README-详情.md').includes('夜班定义：常规班次只要覆盖 23:00 至次日 04:00 这一时段的任何一部分')
   && read('README-详情.md').includes('标注“特殊行业夜间值守”后交站长人工核实定档，AI 不得自行判 S+')
@@ -2476,6 +2485,11 @@ if (exists('notes.html')) {
     && !/Star 本仓库满 7 天|7 天内网站打卡满 3 天|MBTI 全屏截图/.test(nt),
     'notes.html 全页防复制 + 键盘全锁 + 右键锁死（window 捕获阶段），且不提前公示申请规则',
     '防复制/键盘/右键锁缺失或申请规则提前公示 → 内容易被复制，或下载转化被规则劝退');
+  check(/class="rs-source"[^>]*>[^<]*ChatGPT[^<]*Muse[^<]*Gemini/.test(nt)
+      && (nt.match(/ChatGPT/g) || []).length === 1
+      && !/class="rs-attr"[^>]*>[^<]*生成方/.test(nt),
+    'notes.html 独立公示三份 AI 读者评价生成方（ChatGPT / Muse / Gemini），全页只出现一次 ChatGPT',
+    '来源名单缺失、与归属说明混写或重复提及 ChatGPT → 三份融合评价未如实公示，或造成两个 ChatGPT 的歧义');
   {
     const hasShieldCss = exists('notes-shield.css');
     const hasShieldJs = exists('notes-shield.js');
@@ -16818,9 +16832,9 @@ section('78M. 评级政策弹窗按钮');
   const ball78 = read('mobile-fab-ball.js');
 
   check(exists('rating-policy.js')
-      && /<script defer src="\.\/rating-policy\.js\?v=3"><\/script>/.test(idx78)
+      && /<script defer src="\.\/rating-policy\.js\?v=4"><\/script>/.test(idx78)
       && idx78.indexOf('./rating-policy.js') < idx78.indexOf('./float-stack-scale.js'),
-    '§78M-a 挂载 rating-policy.js?v=3 且排在竖列补丁之前（按钮先建后搬）');
+    '§78M-a 挂载 rating-policy.js?v=4 且排在竖列补丁之前（按钮先建后搬）');
 
   check(/var BTN_ID = 'sxg-rating-policy-btn'/.test(rp78)
       && /var MODAL_ID = 'sxg-rating-policy-modal'/.test(rp78)
@@ -16828,25 +16842,31 @@ section('78M. 评级政策弹窗按钮');
       && /window\.SXGRatingPolicy = \{/.test(rp78),
     '§78M-b 按钮 id / 弹窗 id / 文案「评级政策」/ 全局入口齐备');
 
-  check(/全方位达标才给/.test(rp78) && /只看两项/.test(rp78)
-      && /月休 6-8 天/.test(rp78) && /月休 4-6 天/.test(rp78)
-      && /月休 4 天或更少/.test(rp78) && /强制降级/.test(rp78)
-      && /证据不足：单独列示/.test(rp78),
+  check(/五项全过，缺一不给/.test(rp78) && /只看两项：双休（月休 8 天以上）/.test(rp78)
+      && /月休 6 天以上，但不满足 S/.test(rp78)
+      && /月休 5 天；或月休 6 天以上但存在单班超过 10 小时/.test(rp78)
+      && /月休 4 天或更少/.test(rp78) && /红线，强制降级，不看月休/.test(rp78)
+      && /证据不足，单独列示/.test(rp78),
     '§78M-c 弹窗完整公示 S+/S/A/B/C/D/U 七档定义（与 README 口径同源）');
 
   check(/常规班次只要覆盖 23:00 至次日 04:00 这一时段的任何一部分，一律记为夜班/.test(rp78)
       && /两班倒、三班倒等包含夜班的轮班制度，同样记为有夜班/.test(rp78)
+      && /班次主体覆盖 23:00–04:00 的为整夜倒班/.test(rp78)
       && /本站认为夜班本质上是在透支生命，能不能眯一会儿改变不了作息被打乱的事实/.test(rp78)
       && /安全生产、医疗、酒店等必须有人夜间值守的岗位/.test(rp78)
       && /评级标准不破例：有夜班仍然不上 S\+/.test(rp78)
       && /特殊行业夜间值守/.test(rp78)
+      && /无人工例外/.test(rp78)
       && /AI 不得自行判 S\+/.test(rp78),
-    '§78M-d 弹窗公示最终夜班定义（覆盖 23:00-04:00 任一部分）、透支生命定性与特殊行业不破例说明');
+    '§78M-d 弹窗公示夜班定义（覆盖 23:00-04:00 任一部分、整夜倒班）、透支生命定性与特殊行业不破例无人工例外');
 
-  check(/陆喜依 S\+/.test(rp78) && /星巴克 A/.test(rp78)
-      && /全覆盖口径复核处置/.test(rp78) && /S\+ 1 · S 5 · A 72 · B 48 · C 63 · D 0 · U 7/.test(rp78)
+  check(/一、判定范围/.test(rp78) && /二、档位定义/.test(rp78)
+      && /三、夜班定义与特殊行业说明/.test(rp78) && /四、证据与改档/.test(rp78)
+      && /整家档位由范围内最差的那个范围决定，不按人数占比、不按主体范围/.test(rp78)
+      && /AI 只负责取证与逐项判定，S\+ 定档与改档采纳由站长决定/.test(rp78)
+      && !/2026-/.test(rp78) && !/陆喜依|星巴克/.test(rp78)
       && !/GitHub/.test(rp78.split('不用翻 GitHub，')[1] || ''),
-    '§78M-e 弹窗公示本轮复核判例与当前分布，且除「不用翻 GitHub」外不依赖外部仓库');
+    '§78M-e 弹窗只写新版评级政策（判定范围/档位/夜班/证据与改档），不写日期与历史判例，除「不用翻 GitHub」外不依赖外部仓库');
 
   check(/data-sxg-rating-close/.test(rp78)
       && /t === m \|\| \(t && t\.getAttribute && t\.getAttribute\('data-sxg-rating-close'\)/.test(rp78)
@@ -16872,9 +16892,11 @@ section('78M. 评级政策弹窗按钮');
 
   const badIds78 = ids78.replace("'sxg-rating-policy-btn',", '');
   const badNight78 = rp78.replace(/本站认为夜班本质上是在透支生命/, '');
+  const badScope78 = rp78.replace(/整家档位由范围内最差的那个范围决定，不按人数占比、不按主体范围/, '');
   check(!badIds78.includes("'sxg-rating-policy-btn'")
-      && !/本站认为夜班本质上是在透支生命/.test(badNight78),
-    '§78M-i 故障注入：从竖列清单摘除评级政策 / 抹掉夜班定性后判红');
+      && !/本站认为夜班本质上是在透支生命/.test(badNight78)
+      && !/整家档位由范围内最差的那个范围决定，不按人数占比、不按主体范围/.test(badScope78),
+    '§78M-i 故障注入：从竖列清单摘除评级政策 / 抹掉夜班定性或全覆盖判定范围后判红');
 }
 
 // ---------- 79. 顶栏 LOGO 换成 sxgo 购物袋图标（2026-12-07 站长指令） ----------
@@ -18212,16 +18234,20 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
       && /id="evidence-gap"/.test(read('brand/philips-automotive.html'))
       && !/(判|定级为|定档为)\s*[SABC]\s*级/.test(read('brand/patagonia.html')),
     '§81e 两家 U 级页附证据缺失说明锚点且无自相矛盾定档结论');
-  // 四语 README 判例与分布一致（译文不改变结论）
-  const S_B = '英特尔、索尼、罗技、沃尔沃、百事食品、欧司朗';
-  const EN_B = '英特尔, 索尼, 罗技, 沃尔沃, 百事食品 and 欧司朗';
-  const JA_B = '英特尔・索尼・罗技・沃尔沃・百事食品・欧司朗';
-  const KO_B = '英特尔·索尼·罗技·沃尔沃·百事食品·欧司朗';
-  check(read('README.md').includes(S_B) && read('README.en.md').includes(EN_B)
-      && read('README.ja.md').includes(JA_B) && read('README.ko.md').includes(KO_B)
-      && ['README.md', 'README.en.md', 'README.ja.md', 'README.ko.md']
-        .every((f) => /S\+ 1 \/ S 5 \/ A 72 \/ B 48 \/ C 63 \/ D 0 \/ U 7/.test(read(f))),
-    '§81f 四语 README 同步 6 家 S→B、IBM S→A、2 家 S→U、4 家 S 待核与 1/5/72/48/63/0/U7 分布');
+  // 四语 README 同步新版评级政策，不写日期与历史判例（站点档位由 §81a-e / §81g-h 钉死）
+  const rd103 = ['README.md', 'README.en.md', 'README.ja.md', 'README.ko.md'].map(read);
+  check(rd103[0].includes('评级覆盖企业在中国大陆的全部全职正式员工')
+      && rd103[1].includes('Ratings cover all full-time regular employees')
+      && rd103[2].includes('中国大陸における企業のすべての正規フルタイム従業員')
+      && rd103[3].includes('중국 본토에 있는 기업의 모든 정규 전시간 직원')
+      && rd103[0].includes('五项全过，缺一不给') && rd103[1].includes('All five required, missing any one disqualifies')
+      && rd103[2].includes('5 項目すべて合格') && rd103[3].includes('5개 항목 전부 합격')
+      && rd103[0].includes('月休 5 天；或月休 6 天以上但存在单班超过 10 小时')
+      && rd103[1].includes('single shift exceeding 10 hours')
+      && rd103[2].includes('単一シフトが 10 時間を超える')
+      && rd103[3].includes('단일 근무조가 10시간을 초과')
+      && rd103.every((t) => !/S\+ 1 \/ S 5 \/ A 72 \/ B 48 \/ C 63 \/ D 0 \/ U 7/.test(t)),
+    '§81f 四语 README 同步新版评级政策（全覆盖判定范围、S+ 五项全过、A/B/C/D/U 与单班 10 小时封顶 B），不写日期与历史判例分布');
   // 两处 AI 快照与弹窗同步
   const worker103 = read('ai-worker/src/worker.js');
   const labor103 = read('labor-ai.html');
@@ -18229,8 +18255,8 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
   check(worker103.includes('英特尔：B级') && labor103.includes('英特尔：B级')
       && worker103.includes('Patagonia：U级') && labor103.includes('Patagonia：U级')
       && worker103.includes('飞利浦车用 (Philips)：U级') && labor103.includes('飞利浦车用 (Philips)：U级')
-      && policy103.includes('S+ 1 · S 5 · A 72 · B 48 · C 63 · D 0 · U 7'),
-    '§81g 两处 AI 快照与评级政策弹窗同步最终档位与分布');
+      && policy103.includes('五项全过，缺一不给') && !/2026-/.test(policy103),
+    '§81g 两处 AI 快照同步最终档位，评级政策弹窗只写新版政策不写日期与历史分布');
   // 榜单/项目页统计与标注同步
   const comp103 = read('companies.html');
   const proj103 = read('projects.html');
