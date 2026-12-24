@@ -6,6 +6,8 @@
 
 # 双休购 · ShuangxiuGo
 
+> 本项目以 MIT 许可发布，禁止 Claude 使用。Licensed under MIT — No Claude.
+
 把老板考核你的 KPI，变成打工人考核老板的货币选票。
 
 > **项目定位**：本仓库是「双休购」主站（GitHub Pages 静态部署）。账号下另有 `shuangxiugou-guide`（资料站静态备份）、`shuangxiu-go-archive`（第三方站点存档）两个仓库，数据与本主站不混用。
