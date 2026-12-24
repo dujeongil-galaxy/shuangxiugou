@@ -1,3 +1,7 @@
+## 新增真实档位（S+）只改识别正则、不补徽标注入，筛选仍把该卡当 null 放过（2026-12-25）
+
+bundle 的档位 switch 只有 S/A/B/C 四支，S+ 卡（陆喜依）只写了 `grade: 'S+级'` 而渲染不出 `S+级` 徽标；`u-grade-patch.js` 当时只补 U/D 两档，`stat-filter.js` 与 `gfCardTier` 虽已把正则扩到 `S+`，读不到徽标也只能返回 `null`，`applyTierFilter()` 对 null 一律不动 → 点避雷/大小周时 S+ 卡照样显示，红榜少算 1 张。修法：补丁层补 `data-sxg-tier="S+"` 与 S+ 徽标，同步 bump 缓存号。另两处 jsdom 测试坑：① 一次摘 67 张 C 卡会触发自定义卡自愈分批重建风暴，旧 `nextSibling` 脱离文档、React 反复摘回手工恢复的原生卡，改摘 2 张代表性卡即可验证「卸载不改手写常数」；② `test-gf-search.cjs` 用 25ms 轮询会在慢机上饿死 `setTimeout(0)` 注入链，统一用 `_wait-cards.cjs` 的 1s 轮询。
+
 ## 公示 AI 来源时把名单塞进归属说明，造成同一模型名两义与重复提及（2026-12-24）
 
 `notes.html` 的 `.rs-attr` 原句含「文中『ChatGPT』指对话中的另一位 AI」（随笔正文语境）。若直接把「生成方公示为 ChatGPT、Muse、Gemini」拼进同一段，同一个词立刻两义；退一步改成「随笔正文中『ChatGPT』」虽消了歧，却在相邻两行两次点名 ChatGPT，站长截图直接问「你为什么要说两次 GPT」。正确做法：生成方公示单独成行（`.rs-source`，紧跟标题），归属说明只讲归属边界、不重复任何模型名；校验钉死全页只出现一次 ChatGPT，防止回退。

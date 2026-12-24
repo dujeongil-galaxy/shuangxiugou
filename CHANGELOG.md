@@ -1,3 +1,9 @@
+### fix(stat-filter)：对齐 v2 分布断言并补 S+ 徽标注入，修复四格筛选与评级过滤（2026-12-25 · 提交 `6a6021a`）
+
+- 站点：`u-grade-patch.js` 从补 U/D 扩为补 S+/U/D 三档，新增 `SP_BRANDS=['陆喜依']`、`SP_BADGE_CSS`、`makeSPlusBadge()`、`injectSPlus()`，在 `scan()` 与 MO 定时块调用，`gfCardTier` 加 S+ 兜底；`index.html` 缓存号 `u-grade-patch.js?v=28→29`，verify §21 缓存断言同步。修复陆喜依 S+ 卡无徽标、四格筛选当作 `null` 放过的问题。
+- 测试：`scripts/test-stat-filter.cjs` 更新为 v2 定版（红榜 78 / 大小周 43 / 避雷 68 / D 1 奇瑞 / BOSS直聘 B 级且保留抵制 / `sxg-d-note` 有 D 卡时注入 / 78+43+68+7=196），恢复回归改摘 2 张代表性 C 卡；`scripts/test-gf-search.cjs` 改用 `_wait-cards.cjs` 并对齐 D 1 / U 7、无「D 级 0 家」空态。
+- 验证：`node scripts/verify.mjs` 3078 项全绿；`verify.yml` 拼音搜索 job 全部 65 个脚本本地逐项全绿。`verify-readme-i18n` 2 处历史标题数差异仍单独记账。
+
 ### docs(rating,notes)：评级政策只写新版不写日期，公示三份 AI 评价生成方（2026-12-24 · 提交 `51452507`）
 
 - 按站长新版评级规则重写 `README.md` 与站内 `rating-policy.js` 弹窗：只保留新版政策（中国大陆全部全职正式员工全覆盖、S+ 五项全过、S 只看双休与严格 8 小时、A/B/C/D/U、夜班定义与特殊行业不破例、证据与改档），移除日期与历史复核判例；四语 README 同步，`index.html` 的 `rating-policy.js?v=3→v=4`。

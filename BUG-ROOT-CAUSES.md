@@ -9,6 +9,13 @@
 
 ---
 
+### 近期 bug 根因（fix）：S+ 徽标从未注入导致四格筛选漏识别，v2 定版分布断言陈旧，CI #1066 判红（2026-12-25 · 提交 `6a6021a`）
+
+- **现象**：v2 定版合入 `main` 后 CI #1066「拼音搜索测试」失败 13 项（`scripts/test-stat-filter.cjs` 通过 25 / 失败 13）：红榜期望 85 实测 77、避雷期望 63 实测 68、D 卡期望 0 实测 1（奇瑞）、BOSS直聘期望 A 却在「大小周观察」为 B、以及「U 级出口说明」「互斥前置隐藏数」等旧口径断言。DOM 实测更有隐性站点缺陷：陆喜依 `S+` 卡没有档位徽标，点「避雷预警」「大小周观察」时它作为 `null` 档位从未被隐藏。
+- **根因**：两层叠加。① 站点：`assets/index-YthXZ9eP.js` 的档位 switch 只有 S/A/B/C 四支，`u-grade-patch.js` 只补 U/D 徽标，S+ 自成为真实档位后一直没有注入 `S+级` 徽标与 `data-sxg-tier="S+"`，`stat-filter.js` 与 `gfCardTier` 把它当 `null` 放过；② 测试：`test-stat-filter.cjs` 与 `test-gf-search.cjs` 仍是旧分布（红榜 85、避雷 63、D 0、U 5），且 `test-gf-search.cjs` 的 25ms 轮询在慢机 jsdom 下饿死分批注入链，D/U 按钮迟迟不出现导致超时。
+- **修法**：`u-grade-patch.js` 扩为补 S+/U/D 三档，新增 `SP_BRANDS=['陆喜依']`、`makeSPlusBadge()`、`injectSPlus()` 并在 `scan()`/MO 定时块调用，`gfCardTier` 加 S+ 兜底；`index.html` 缓存号 `u-grade-patch.js?v=28→29`，verify 同步。测试改为 v2 定版断言（红榜 78 = S+1/S5/A72、大小周 43、避雷 68 = C67+D1、D 1 张奇瑞、BOSS直聘 B 级且保留抵制文案、有 D 卡注入 `sxg-d-note`、78+43+68+7=196），并把「恢复全部卡片」改为摘 2 张代表性 C 卡（避免一次摘 67 张触发自愈风暴）、`test-gf-search.cjs` 改用 `_wait-cards.cjs` 1s 轮询并对齐 D 1 / U 7。
+- **验证**：`node scripts/verify.mjs` 3078 项全绿；`verify.yml` 拼音搜索 job 全部 65 个脚本本地逐项全绿（含 `test-stat-filter` 38 项、`test-gf-search` 18 项）。
+
 ### 近期 bug 根因（fix）：S+ 测试/工具单字母档位正则漏改，CI #1057 评级过滤误伤布局判红（2026-12-24 · 提交 `684fb2bf`）
 
 - **现象**：CI #1057「评级过滤 D/U 误伤布局测试」失败 2 项：「被隐藏的节点里没有无档位容器」与「U 级视图下被隐藏的节点里也没有无档位容器」。
