@@ -570,7 +570,7 @@ section('2e. 统计计数一致性（顶部四格 + 页脚清单）');
 //   双休红榜 = S/A 级卡数；大小周观察 = B 级卡数；避雷预警 = C 级卡数（内置 + 自定义）
 //   （U 级恢复但单独列示、不计入四格统计；原 U 级卡已按证据改判 S/A/B/C。）
 //   「某代工烘焙食品 (虚拟对比黑榜)」是上游设计的匿名对比工具，无详情页，不计入任何统计。
-const tier2e = { S: 0, A: 0, B: 0, C: 0, D: 0, U: 0 };
+const tier2e = { 'S+': 0, S: 0, A: 0, B: 0, C: 0, D: 0, U: 0 };
 let builtin2e = 0;
 let virtual2e = 0;
 brandCards.forEach((c, i) => {
@@ -578,7 +578,7 @@ brandCards.forEach((c, i) => {
   const chunk = bundle.slice(c.pos, end);
   if (chunk.includes('id:`some-overtime-snack`')) { virtual2e += 1; return; }
   builtin2e += 1;
-  const tm = chunk.match(/tier:`([SABCDU])`/);
+  const tm = chunk.match(/tier:`([SABCDU]\+?)`/);
   if (tm) tier2e[tm[1]] += 1;
 });
 const cfg2e = html.match(/var customCardsConfig = \[([\s\S]*?)\n      \];/);
@@ -587,7 +587,7 @@ const customPairs2e = cfg2e
   : [];
 const byGrade2e = (g) => customPairs2e.filter((c) => c.grade === g).length;
 const statTotal = builtin2e + customPairs2e.length;
-const statHong = tier2e.S + tier2e.A + byGrade2e('S级') + byGrade2e('A级');
+const statHong = tier2e['S+'] + tier2e.S + tier2e.A + byGrade2e('S+级') + byGrade2e('S级') + byGrade2e('A级');
 const statZhou = tier2e.B + byGrade2e('B级');
 const statLei = tier2e.C + tier2e.D + byGrade2e('C级') + byGrade2e('D级');
 const headerStat = (label, cls) => {
@@ -618,7 +618,7 @@ const effectiveHong = patchHong ? Number(patchHong[1]) : headerStat('双休红�
 const effectiveZhou = patchZhou ? Number(patchZhou[1]) : headerStat('大小周观察', 'text-amber-700/70 text-\\[11px\\]');
 const effectiveLei = patchLei ? Number(patchLei[1]) : headerStat('避雷预警', 'text-rose-700/70 text-\\[11px\\]');
 check(effectiveHong === statHong,
-  '顶部「双休红榜」= S/A 级卡数', '页面 ' + effectiveHong + ' / 计算 ' + statHong + (patchHong ? '（由 rating-stats-patch.js 修正）' : '（改 bundle 顶部统计常数）'));
+  '顶部「双休红榜」= S+/S/A 级卡数', '页面 ' + effectiveHong + ' / 计算 ' + statHong + (patchHong ? '（由 rating-stats-patch.js 修正）' : '（改 bundle 顶部统计常数）'));
 check(effectiveZhou === statZhou,
   '顶部「大小周观察」= B 级卡数', '页面 ' + effectiveZhou + ' / 计算 ' + statZhou + (patchZhou ? '（由 rating-stats-patch.js 修正）' : '（改 bundle 顶部统计常数）'));
 check(effectiveLei === statLei,
@@ -670,8 +670,8 @@ check(locked2e.length === 11,
 // 2026-11-02 起：A 级 / C 级计数含榜单导入卡（A 58 张、C 29 张）。
 // 断言仍然写成「基准 + 导入数」的算式，导入批次调整时改 IMPORTED_CARD_COUNT 一处即可，
 // 但两个基准值（4 / 11）必须保持 —— 那是手工卡的既有口径，动了就等于偷偷改档。
-check(byGrade2e('A级') === 7 + 58 + 1,
-  '自定义卡 A 级共 66 张（工/建/中/成都/农行 5 家银行 + 2026-11-12 广发银行/四川天府银行 2 家 + 榜单导入 58 张 + 2026-12-23 BOSS直聘 D→A；小米 2026-11-05 B→A、2026-11-13 站长要求下调回 B）',
+check(byGrade2e('A级') === 7 + 58 + 1 - 4,
+  '自定义卡 A 级共 62 张（工/建/中/成都/农行 5 家银行 + 2026-11-12 广发银行/四川天府银行 2 家 + 榜单导入 58 张 + 2026-12-23 BOSS直聘 D→A；2026-12-24 复核 AWS/英特尔/谷歌/IBM 4 家 A→S；小米 2026-11-05 B→A、2026-11-13 站长要求下调回 B）',
   '实际 ' + byGrade2e('A级'));
 check(byGrade2e('C级') === 10 + 29 + 7,
   '自定义卡 C 级共 46 张（手工 10 张 + 榜单导入 29 张 + 2026-11-12 新增零跑汽车 C 级；小米汽车 2026-11-13 建卡 C 级、同日站长人工介入上调 B 级；农行 2026-11-04 由 C 转 A；BOSS直聘 2026-11-03 转 D、2026-12-23 按新规改 A；2026-11-11 新增吉利汽车 C 级；2026-11-15 新增沪上阿姨 C 级（门店招聘月休 2 天）；2026-11-29 新增京东外卖 C 级（全职骑手官方口径每月休 4 天）、同日新增铂智 C 级（制造端两班倒、月休 4 天）；2026-12-03 新增茶瀑布 C 级（门店月休 2–4 天，多口径并存））',
@@ -1040,7 +1040,7 @@ section('2g. 首页证据链完整公示');
     const t = read(pagePath);
     // 2026-11-02：U 级重新出现（三星/宏碁证据不足），这里必须包含 U，
     // 否则 truth.grade 变成空串、与公示区的 data-g="U" 对不上，整条契约断言判红。
-    const grade = (t.match(/<span class="badge"[^>]*>\s*([SABCDU])\s*级/) || [])[1] || '';
+    const grade = (t.match(/<span class="badge"[^>]*>\s*([SABCDU]\+?)\s*级/) || [])[1] || '';
     const evBlock = t.match(/<h2>证据来源<\/h2>\s*<ul>([\s\S]*?)<\/ul>/);
     const items = evBlock
       ? [...evBlock[1].matchAll(/<li style="margin:0 0 12px">([\s\S]*?)<\/li>/g)]
@@ -1850,7 +1850,7 @@ if (ns) {
   const badgeGrade = (slug) => {
     const p = join(ROOT, 'brand', `${slug}.html`);
     if (!existsSync(p)) return null;
-    const m = readFileSync(p, 'utf8').match(/class="badge"[^>]*>\s*([SABCDU])\s*级/);
+    const m = readFileSync(p, 'utf8').match(/class="badge"[^>]*>\s*([SABCDU]\+?)\s*级/);
     return m ? m[1] : null;
   };
   const projectsHtml = existsSync(join(ROOT, 'projects.html'))
@@ -1860,7 +1860,7 @@ if (ns) {
     for (const line of text.split('\n')) {
       const sm = line.match(/href="\.\/brand\/([a-z0-9-]+)\.html"/);
       if (!sm) continue;
-      const gm = line.replace(/<[^>]+>/g, '').match(/(?:——|：)\s*([SABCDU])\s*级/);
+      const gm = line.replace(/<[^>]+>/g, '').match(/(?:——|：)\s*([SABCDU]\+?)\s*级/);
       if (!gm) continue;
       const dg = badgeGrade(sm[1]);
       if (dg !== gm[1]) listGradeBad.push(`${label} ${sm[1]}「${gm[1]} 级」≠ 详情页「${dg || '无徽标'}」`);
@@ -2454,19 +2454,26 @@ if (exists('notes.html')) {
     && /ARCHIVE_HREF = '\.\/byd-report\.html#archive-20261116'/.test(read('byd-expose-patch.js')),
     '专题页已进 sitemap，且比亚迪卡片备注栏的都江堰留档入口指向留档锚点',
     '缺 sitemap 或卡面入口 → 新页用户找不到');
-  // ⑦（2026-12-11 口径反转）：网页端拦不住系统级截图/OCR，防截图代码全部移除。
-  //    反查：notes.html 不得再有防搬运事件锁、shield 注入、遮蔽/水印；正文只留
-  //    站长隐藏入口自查，真正防护交给 Android APP 的 FLAG_SECURE。
-  check(!/addEventListener\('contextmenu'/.test(nt)
-    && !/'(copy|cut|selectstart|dragstart)'/.test(nt)
-    && !/e\.key === 'F12'/.test(nt)
-    && !/e\.ctrlKey \|\| e\.altKey \|\| e\.metaKey/.test(nt)
+  // ⑦（2026-12-24 站长新口径）：全页内容防复制 + 键盘全锁 + 右键锁死，不提前公示申请规则。
+  //    CSS 全局禁选中 + window 捕获阶段事件锁（copy/cut/selectstart/dragstart 仅临时输入框放行；
+  //    contextmenu/mousedown(2)/auxclick(2)/keydown/keyup/keypress 一律吞掉，解锁正文后仍生效）；
+  //    无 shield 注入、无遮蔽/水印，真正截屏防护仍交给 Android APP。
+  check(/'copy', 'cut', 'selectstart', 'dragstart'/.test(nt)
+    && /addEventListener\(type, function \(e\)/.test(nt)
+    && /window\.addEventListener\('contextmenu', kill, true\)/.test(nt)
+    && /window\.addEventListener\('mousedown', function \(e\)/.test(nt)
+    && /window\.addEventListener\('auxclick', function \(e\)/.test(nt)
+    && /e\.button === 2/.test(nt)
+    && /\['keydown', 'keyup', 'keypress'\]\.forEach\(function \(type\)/.test(nt)
+    && /window\.addEventListener\(type, kill, true\)/.test(nt)
+    && /e\.stopImmediatePropagation\(\)/.test(nt)
     && !/notes-shield\.css/.test(nt) && !/notes-shield\.js/.test(nt)
     && !/shieldCss/.test(nt) && !/shieldJs/.test(nt)
     && !/document\.write\(out\)/.test(nt)
-    && /document\.write\(html\)/.test(nt),
-    'notes.html 防截图代码已移除：无右键/组合键锁、无 shield 注入，正文仅隐藏入口自查',
-    '防搬运锁回潮 → 网页版又在做拦不住的截图防护，违背 APP 专用口径');
+    && /document\.write\(html\)/.test(nt)
+    && !/Star 本仓库满 7 天|7 天内网站打卡满 3 天|MBTI 全屏截图/.test(nt),
+    'notes.html 全页防复制 + 键盘全锁 + 右键锁死（window 捕获阶段），且不提前公示申请规则',
+    '防复制/键盘/右键锁缺失或申请规则提前公示 → 内容易被复制，或下载转化被规则劝退');
   {
     const hasShieldCss = exists('notes-shield.css');
     const hasShieldJs = exists('notes-shield.js');
@@ -2488,16 +2495,20 @@ if (exists('notes.html')) {
       && /SXG-OWNER-[0-9A-F]{12}/.test(mg),
       'notes 总闸：保留 owner 隐藏入口判据（兼容旧链接）',
       '缺 owner 判据 → 站长旧入口失效');
-    // 图2 引导文案并入门禁卡片（2026-12-22 一屏精简口径：
-    // 徽章 / 标题 / 系统级防护 / 平台范围 / 申请含 Star 7 天 + 网站打卡 3 天 + MBTI）
+    // 图2 引导文案并入门禁卡片（2026-12-24 口径：不提前公示申请规则，先引导下载 APP）
     check(/ANDROID APP ONLY/.test(nt) && /JJGO · 站长随笔阅读器/.test(nt)
       && /系统级防护禁止截屏与录屏/.test(nt) && /iOS、鸿蒙和模拟器不提供/.test(nt)
-      && /Star 本仓库满 7 天/.test(nt) && /7 天内网站打卡满 3 天/.test(nt)
-      && /MBTI 全屏截图/.test(nt)
+      && !/gate-p3|Star 本仓库满 7 天|7 天内网站打卡满 3 天|MBTI 全屏截图/.test(nt)
       && nt.includes('用 J 人的方式，认真筛选每一个读者。')
       && nt.includes('JJGO 名称灵感来源于 MBTI 中的“J（Judging）”型人格'),
-      'notes 卡片：APP ONLY 引导文案并入门禁卡片（徽章/标题/口号/名称释义/系统级防护/申请流程/平台范围）',
-      '引导文案缺失或与 APP 内规则不符 → 访客看不到 APP 专用说明、申请条件对不上');
+      'notes 卡片：APP ONLY 引导文案并入门禁卡片（徽章/标题/口号/名称释义/系统级防护/平台范围，不公示申请规则）',
+      '引导文案缺失或申请规则回潮 → 访客看不到 APP 专用说明、或提前公示劝退下载');
+    // 2026-12-24 站长示意：卡片左上角返回按钮必须指向 github.io 根站，不是 shuangxiugou 子站。
+    check(/<a class="home-back" href="https:\/\/dujeongil-galaxy\.github\.io\/">← 返回首页<\/a>/.test(nt)
+      && /\.lock__card\s*\{[\s\S]{0,60}position:\s*relative/.test(nt)
+      && /\.home-back\s*\{[\s\S]{0,120}position:\s*absolute[\s\S]{0,60}top:\s*1rem;[\s\S]{0,40}left:\s*1rem;/.test(nt),
+      'notes 卡片左上角「返回首页」按钮指向 github.io 根站（非 shuangxiugou 子站）',
+      '按钮缺失或指回子站 → 访客回不到根站首页');
     // 2026-12-23 站长当次明确同意公布 v2.0.1 APK 外链：四家网盘写死在 notes.html，
     // 依旧禁止 AI 自行上传 .apk 入站点根目录 / notes-mobile-guard.js 拼下载按钮。
     check(/下载 v2\.0\.1 APK/.test(nt) && /仅限 Android 系统 · HarmonyOS NEXT 不兼容/.test(nt)
@@ -2508,6 +2519,20 @@ if (exists('notes.html')) {
       && /https:\/\/mypikpak\.com\/s\/VP9YEZq5wBTzsKLo7ZVIHm7Lo2/.test(nt) && /密码 ckn5/.test(nt),
       'notes 卡片：按站长当次同意公布 v2.0.1 APK 四网盘外链与提取码（百度/夸克/Google Drive/PikPak）',
       '外链或提取码缺失 → 访客拿不到 APK，或与站长给的链接对不上');
+    check(/data-code="cw98"/.test(nt) && /data-code="Ln4C"/.test(nt)
+      && /data-code="ckn5"/.test(nt)
+      && /target="_blank" rel="noopener noreferrer" data-code=/.test(nt)
+      && /closest\('\.apk-dl__item\[data-code\]'\)/.test(nt)
+      && /navigator\.clipboard\.writeText\(code\)/.test(nt)
+      && /document\.execCommand\('copy'\)/.test(nt),
+      'notes 网盘链接：点击自动打开新标签页并复制提取码/密码（data-code，Google Drive 直达不复制）',
+      '缺 data-code 或自动复制逻辑 → 打开网盘后还得手动抄提取码');
+    {
+      const badCode = nt.replace('data-code="cw98"', 'data-code=""');
+      check(badCode !== nt && !/data-code="cw98"/.test(badCode),
+        'notes 网盘自动复制故障注入：撤掉 data-code 后断言判红',
+        '故障注入失效 → 属性校验形同虚设');
+    }
     check(!/下载 Android APP/.test(mg) && !/shuangxiugou-notes\.apk/.test(mg)
       && !/\.href\s*=/.test(mg) && !/shuangxiugou-notes\.apk/.test(nt),
       'notes 总闸：guard 脚本不拼下载按钮、站点不托管 .apk（仅经同意外链分发）',
@@ -10150,7 +10175,7 @@ section('24. 白屏兜底与加载态（防用户误退出）');
   const lxy25 = imp25.brands.find((b) => b.slug === 'luxiyi');
   check(!!lxy25, '§25a 数据链真相源含 luxiyi 条目');
   if (lxy25) {
-    check(lxy25.grade === 'S', '§25b 陆喜依评级为 S 级（站长 2026-11-08 指定）');
+    check(lxy25.grade === 'S+', '§25b 陆喜依评级为 S+ 级（站长 2026-11-08 指定 S 级，2026-12-24 已核实五项全达标改判 S+）');
     const so25 = lxy25.sourceOverride || {};
     check(so25.url === 'https://www.cqnews.net/web/content_1547903876716244992.html',
       '§25c 主证据用站长给的华龙网/极目新闻链接（不许套榜单 SRC_URL）');
@@ -10161,7 +10186,7 @@ section('24. 白屏兜底与加载态（防用户误退出）');
       '§25e 证据链条目写明来源、交叉印证与待补缺口');
   }
   const pg25 = exists('brand/luxiyi.html') ? read('brand/luxiyi.html') : '';
-  check(/badge" style="background:#7c3aed">S 级评级/.test(pg25), '§25f 详情页 S 级徽标');
+  check(/badge" style="background:#6d28d9">S\+ 级评级/.test(pg25), '§25f 详情页 S+ 级徽标');
   check(/id="evidence-chain" data-evchain="1"/.test(pg25), '§25g 详情页有显式证据链区块');
   check(!/榜单口径导入|旁证／二手汇总/.test(pg25),
     '§25h 非榜单来源品牌不写「榜单口径导入」等不实表述');
@@ -10172,8 +10197,8 @@ section('24. 白屏兜底与加载态（防用户误退出）');
     '§25j 证据来源含主源与独立转载全文链接');
   const idx25 = read('index.html');
   const card25 = (idx25.match(/\{\s*\n\s*id: 'luxiyi-card'[\s\S]*?\n\s*\}/) || [''])[0];
-  check(/grade: 'S级'/.test(card25) && /doubleRestRate: null/.test(card25),
-    '§25k 首页卡为 S 级且真实双休率留空 null（不估填）');
+  check(/grade: 'S\+级'/.test(card25) && /doubleRestRate: null/.test(card25),
+    '§25k 首页卡为 S+ 级且真实双休率留空 null（不估填）');
   check(/华龙网转载极目新闻/.test(card25), '§25l 卡面可见文案写明真实来源');
   // 标题里的数字不再硬编码（每次新增卡都要改断言等于把漂移搬到校验脚本里），
   // 改为与 brand/ 实际页数咬合：清单标题必须是「真实存在的页数」。
@@ -11079,22 +11104,20 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
   check(!/lock__agree-hint/.test(nt32) && /lock__launch-note/.test(nt32)
     && !/引用请连上下文/.test(noteText32(nt32))
     && (nt32.match(/引用请连上下文，勿断章取义/g) || []).length === 1
-    && /Star 本仓库满 7 天/.test(nt32) && /7 天内网站打卡满 3 天/.test(nt32)
+    && !/Star 本仓库满 7 天|7 天内网站打卡满 3 天|MBTI 全屏截图/.test(nt32)
     && /notes\.enc/.test(nt32) && exists('notes.enc'),
-    '§32i 随笔红色提示语清零、统一一屏精简说明（含 Star 满 7 天 + 网站打卡 3 天 + MBTI），引用提示只在文末口径厘清出现一次，密文容器 notes.enc 未动');
+    '§32i 随笔红色提示语清零、统一一屏精简说明（不提前公示申请规则），引用提示只在文末口径厘清出现一次，密文容器 notes.enc 未动');
 
-  // §32i-b（2026-12-22 站长点名「复读机」）：锁屏一屏说完。
-  // 过期进度清零；「网页不看」「申请条件」各只出现一次，且与 APP 内规则一致。
+  // §32i-b（2026-12-24 站长定）：锁屏一屏说完，不提前公示申请规则。
   const noRepeat32 = (s) => !/12 月 22 日|年内一定|收尾打磨|休整一周|进度说明/.test(s)
     && !/gate-upd|gate-p2|gate-note|lock__warn/.test(s)
     && (s.match(/不在网页端开放/g) || []).length === 1
-    && (s.match(/Star 本仓库满 7 天/g) || []).length === 1
-    && /7 天内网站打卡满 3 天/.test(s)
+    && !/Star 本仓库满 7 天|7 天内网站打卡满 3 天|MBTI 全屏截图/.test(s)
     && !/引用请连上下文/.test(noteText32(s))
     && (s.match(/引用请连上下文，勿断章取义/g) || []).length === 1;
   check(noRepeat32(nt32),
-    '§32i-b 一屏精简：无过期进度、网页不看/申请条件各只说一次、含网站打卡 3 天',
-    '复读或过期进度回潮 → 同一页多次重复、口径与 APP 内规则不一致');
+    '§32i-b 一屏精简：无过期进度、网页不看只说一次、不提前公示申请规则',
+    '复读或申请规则回潮 → 同一页多次重复、或提前公示劝退下载');
   const badNote32 = nt32.replace('这份随笔不在网页端开放。',
     '这份随笔不在网页端开放。网页端不提供正文防护，请在 Android APP 内阅读；这份随笔不在网页端开放。');
   check(badNote32 !== nt32 && !noRepeat32(badNote32),
@@ -11896,12 +11919,12 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     '收编清单缺项 / 折叠层回潮 / 桌面端也被搬走 → 悬浮层又变成两套布局各自为政');
 
   // ④ 挂载顺序：dock 脚本必须排在所有悬浮脚本之后。
-  const mountOk = /<script defer src="\.\/fab-dock\.js\?v=9"><\/script>/.test(idx36q)
-    && idx36q.indexOf('fab-dock.js?v=9') > idx36q.indexOf('nav-menu.js?v=15')
+  const mountOk = /<script defer src="\.\/fab-dock\.js\?v=10"><\/script>/.test(idx36q)
+    && idx36q.indexOf('fab-dock.js?v=10') > idx36q.indexOf('nav-menu.js?v=15')
     && Number((idx36q.match(/mobile-fixes\.css\?v=(\d+)/) || [])[1] || 0) >= 26
     && /header-menu-patch\.js\?v=(1[1-9]|[2-9]\d)/.test(idx36q);
   check(mountOk,
-    '§36q index.html 已挂载 fab-dock.js?v=9 且排在所有悬浮脚本之后，mobile-fixes.css 带 ?v 缓存号 / header-menu-patch.js 缓存号随内容同步 bump',
+    '§36q index.html 已挂载 fab-dock.js?v=10 且排在所有悬浮脚本之后，mobile-fixes.css 带 ?v 缓存号 / header-menu-patch.js 缓存号随内容同步 bump',
     '挂载顺序错了 → dock 执行时按钮还没建好，收编为空；?v 没 bump → 浏览器缓存旧 CSS');
 
   // 2026-11-27 站长：手机端取消 ☰ 折叠，四项 + 版本号提升为 dock 一级；
@@ -11921,9 +11944,9 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     && /^\s*ensureItems\(\);\s*$/m.test(nmNav);
   const dockOrderPairs = [
     ['sxg-ai-fab', 1], ['sxg-remind-btn', 2], ['sxg-labor-rights-btn', 3],
-    ['sxg-video-btn', 4], ['sxg-nav-evidence', 5], ['sxg-nav-projects', 6],
-    ['sxg-nav-stories', 7], ['sxg-nav-notes', 8], ['sxg-favorite-btn', 9],
-    ['sxg-bottom-btn', 10], ['sxg-top-btn', 11], ['sxg-nav-ver', 999]
+    ['sxg-rating-policy-btn', 4], ['sxg-video-btn', 5], ['sxg-nav-evidence', 6],
+    ['sxg-nav-projects', 7], ['sxg-nav-stories', 8], ['sxg-nav-notes', 9],
+    ['sxg-favorite-btn', 10], ['sxg-bottom-btn', 11], ['sxg-top-btn', 12], ['sxg-nav-ver', 999]
   ];
   const dockOrderOk = function (s) {
     return dockOrderPairs.every(function (pair) {
@@ -11934,19 +11957,19 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     && /#sxg-fab-dock\s*>\s*#sxg-nav-ver::after\s*\{\s*content:\s*none\s*!important/.test(mfDock)
     && dockOrderOk(mfDock);
   check(exists('nav-menu.js') && liftOk && orderOk,
-    '§40w 手机端 ☰ 折叠导航取消：四项 + 版本号提升为 dock 一级（桌面还原回面板），2026-12-20 插入劳动维权后顺序 AI(1) / 提醒(2) / 劳动维权(3) / 视频(4) / 证据链(5) / 同类项目(6) / 成功案例(7) / 手气不错(8) / 收藏本站(9) / 友情链接到底(10) / ↑顶部(11) / 版本号(999) 全十二位逐项钉死',
+    '§40w 手机端 ☰ 折叠导航取消：四项 + 版本号提升为 dock 一级（桌面还原回面板），2026-12-20 插入劳动维权、2026-12-24 插入评级政策后顺序 AI(1) / 提醒(2) / 劳动维权(3) / 评级政策(4) / 视频(5) / 证据链(6) / 同类项目(7) / 成功案例(8) / 手气不错(9) / 收藏本站(10) / 友情链接到底(11) / ↑顶部(12) / 版本号(999) 全十三位逐项钉死',
     '折叠回潮或任一 order 错位 → 站长指定的手机端首末位置失守，版本号跑回菜单看不见');
 
   // 规则写进四语 README + 机器钉死；并做故障注入，确认改错顺序 / 删规则都会判红。
   const readmes40w = [read('README.md'), read('README.en.md'), read('README.ja.md'), read('README.ko.md')];
   const dockRuleOk = function (r) {
-    return /手机端悬浮列顺序规则[^\n]*AI 对话 → 提醒 → 劳动维权 → 视频 → 证据链公示 → 同类项目导航 → 成功案例 → 手气不错 → 收藏本站 → 友情链接到底 → ↑顶部 → 最近更新日期/.test(r[0])
-      && /Mobile floating dock order rule[^\n]*AI chat → Reminder → Labor rights → Video → Evidence index → Similar projects → Success stories → Lucky pick → Favorite this site → Jump to footer links → Back to top → Last update date/.test(r[1])
-      && /モバイルフローティング列の並び順ルール[^\n]*AI 対話 → リマインダー → 労働権益 → 動画 → 証拠チェーン公示 → 同類プロジェクト案内 → 成功事例 → 手気まかせ → サイトをお気に入り → フッターリンクへ → ↑トップ → 最終更新日/.test(r[2])
-      && /모바일 플로팅 독 순서 규칙[^\n]*AI 대화 → 알림 → 노동 권익 → 동영상 → 증거 체인 공개 → 유사 프로젝트 → 성공 사례 → 운 좋은 선택 → 사이트 즐겨찾기 → 푸터 링크로 → ↑맨 위로 → 최근 업데이트 날짜/.test(r[3]);
+    return /手机端悬浮列顺序规则[^\n]*AI 对话 → 提醒 → 劳动维权 → 评级政策 → 视频 → 证据链公示 → 同类项目导航 → 成功案例 → 手气不错 → 收藏本站 → 友情链接到底 → ↑顶部 → 最近更新日期/.test(r[0])
+      && /Mobile floating dock order rule[^\n]*AI chat → Reminder → Labor rights → Rating policy → Video → Evidence index → Similar projects → Success stories → Lucky pick → Favorite this site → Jump to footer links → Back to top → Last update date/.test(r[1])
+      && /モバイルフローティング列の並び順ルール[^\n]*AI 対話 → リマインダー → 労働権益 → 評価方針 → 動画 → 証拠チェーン公示 → 同類プロジェクト案内 → 成功事例 → 手気まかせ → サイトをお気に入り → フッターリンクへ → ↑トップ → 最終更新日/.test(r[2])
+      && /모바일 플로팅 독 순서 규칙[^\n]*AI 대화 → 알림 → 노동 권익 → 등급 정책 → 동영상 → 증거 체인 공개 → 유사 프로젝트 → 성공 사례 → 운 좋은 선택 → 사이트 즐겨찾기 → 푸터 링크로 → ↑맨 위로 → 최근 업데이트 날짜/.test(r[3]);
   };
   check(dockRuleOk(readmes40w),
-    '§40w-2 四语 README 写死手机端 dock 十二位顺序：核心功能置顶 / 滚动辅助沉底 / 更新日期垫最末',
+    '§40w-2 四语 README 写死手机端 dock 十三位顺序：核心功能置顶 / 滚动辅助沉底 / 更新日期垫最末',
     '只改中文或顺序写错 → 规则回潮时无据可依');
 
   const badDock40w = mfDock
@@ -12134,8 +12157,8 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
 
   // ⑤ 挂载与 ?v 钉子（§21h 纪律）+ jsdom 行为测试挂进 CI（§21o）。
   check(/<script defer src="\.\/anon-mail\.js\?v=5"><\/script>/.test(idx36s)
-    && idx36s.indexOf('anon-mail.js?v=5') > idx36s.indexOf('fab-dock.js?v=9')
-    && /fab-dock\.js\?v=9/.test(idx36s)
+    && idx36s.indexOf('anon-mail.js?v=5') > idx36s.indexOf('fab-dock.js?v=10')
+    && /fab-dock\.js\?v=10/.test(idx36s)
     && Number((idx36s.match(/mobile-fixes\.css\?v=(\d+)/) || [])[1] || 0) >= 26
     && /header-menu-patch\.js\?v=(1[1-9]|[2-9]\d)/.test(idx36s)
     && exists('scripts/test-anon-mail.cjs')
@@ -14766,7 +14789,7 @@ section('55. 新增品牌卡必须登记「最新新增的企业」');
     const rel = 'brand/' + e.slug + '.html';
     if (!exists(rel)) { badReg.push(e.slug + '（详情页不存在）'); continue; }
     const page = read(rel);
-    const g = (page.match(/class="badge"[^>]*>([A-Z])\s*级/) || [])[1];
+    const g = (page.match(/class="badge"[^>]*>\s*([SABCDU]\+?)\s*级/) || [])[1];
     if (!g) { badReg.push(e.slug + '（详情页无档位徽标）'); continue; }
     if (g !== e.grade) badReg.push(e.slug + '（登记 ' + e.grade + ' ≠ 页面 ' + g + '）');
     const hrefFile = String(e.href || '').split('#')[0].replace(/^\.\//, '');
@@ -15007,13 +15030,13 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     '§57h 故障注入：把富士康传闻改成有效后反驳断言判红');
 }
 
-// ---------- 58. 星巴克按 2026-12-23 新规复核 A→S ----------
-// 背景：站长核实星巴克中国双休、年假、五险一金；
-// 符合新 S 级口径；但门店轮班、最晚 22:30 下班不符合 S+「严格 8 小时不加班」（两班倒或三班倒一律不上 S+）；
-// 22:30 不在夜班定义区间（T-1 23:00 前开始、T+0 04:00 后结束）内，故不上 S+、最多给到 S，仍保持 S 级。
+// ---------- 57. 2026-12-24 全站复核改档：陆喜依 S+，星巴克 S→A，14 家 A→S ----------
+// 背景：站长核实陆喜依五项全达标给 S+；星巴克现行 S 级口径收紧为「双休 + 严格 8 小时不加班」，
+// 门店轮班、最晚 22:30 打烊不符合，故 S→A；22:30 不在夜班定义区间（T-1 23:00 前开始、T+0 04:00 后结束）。
 {
-  section('57i. 星巴克按新规复核改判 S 级，不上 S+');
+  section('57i. 2026-12-24 复核改档落地：陆喜依 S+、星巴克 A、14 家 A→S');
   const sb = read('brand/starbucks.html');
+  const lxy = read('brand/luxiyi.html');
   const idx = read('index.html');
   const comp = read('companies.html');
   const proj = read('projects.html');
@@ -15021,38 +15044,50 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   const labor = read('labor-ai.html');
   const sbEv = idx.slice(idx.indexOf('id="ev-starbucks"') - 40, idx.indexOf('id="ev-starbucks"') + 120);
   const sbSeo = (sb.match(/<meta name="description" content="([^"]*)"/) || [])[1] || '';
-  check(/background:#7c3aed">S 级评级/.test(sb) && /双休评级S级/.test(sbSeo)
-    && /data-g="S"/.test(sbEv),
-    '§57j 星巴克详情页徽章/SEO 与首页公示区统一为 S 级');
-  check(/2026-12-23 按新规复核：A 级改判 S 级，不上 S\+/.test(sb) && /晚班打烊／交班点/.test(sb)
+  check(/background:#0f766e">A 级评级/.test(sb) && /双休评级A级/.test(sbSeo)
+    && /data-g="A"/.test(sbEv),
+    '§57j 星巴克详情页徽章/SEO 与首页公示区统一为 A 级');
+  check(/2026-12-24 按新规复核：S 级改回 A 级，不上 S\+/.test(sb) && /晚班打烊／交班点/.test(sb)
     && /严格 8 小时不加班（两班倒或三班倒的一律不上 S\+）/.test(sb)
-    && /22:30 不在夜班定义区间/.test(sb) && /不能算 S\+，最多给到 S/.test(sb),
-    '§57k 星巴克详情页写明 A→S 复核依据、轮班排除 S+ 与「22:30 不属夜班定义区间」边界');
-  check(/S 级 · 2 家/.test(comp) && /A 级 · 84 家/.test(comp)
-    && /background:#6d28d9">S<\/span><a href="\.\/brand\/starbucks\.html"/.test(comp),
-    '§57l companies.html S 区 2 家（含星巴克）、A 区 84 家');
-  check(/2\/84\/42\/63\/0/.test(idx) && /brand\/starbucks\.html">Starbucks \(星巴克中国\)<\/a><\/strong>：S 级/.test(idx)
-    && /brand\/starbucks\.html">Starbucks \(星巴克中国\)<\/a> —— S 级/.test(idx)
-    && /brand\/starbucks\.html">Starbucks \(星巴克中国\)<\/a> —— S 级/.test(proj),
-    '§57m 证据板统计与首页/项目页两处静态名单同步 S 级');
-  check(/星巴克 \(Starbucks\)：S级/.test(worker) && /星巴克 \(Starbucks\)：S级/.test(labor),
-    '§57n 两处 AI 快照同步星巴克 S 级');
+    && /22:30 亦不在夜班定义区间/.test(sb) && /由 S 级改回 A 级/.test(sb),
+    '§57k 星巴克详情页写明 S→A 复核依据、轮班排除 S+ 与「22:30 不属夜班定义区间」边界');
+  check(/S\+ 级 · 1 家/.test(comp) && /S 级 · 14 家/.test(comp) && /A 级 · 71 家/.test(comp)
+    && /background:#6d28d9">S\+<\/span><a href="\.\/brand\/luxiyi\.html"/.test(comp),
+    '§57l companies.html S+ 1 家（陆喜依）、S 14 家、A 71 家');
+  check(/1\/14\/71\/42\/63\/0/.test(idx)
+    && /brand\/starbucks\.html">Starbucks \(星巴克中国\)<\/a><\/strong>：A 级/.test(idx)
+    && /brand\/starbucks\.html">Starbucks \(星巴克中国\)<\/a> —— A 级/.test(idx)
+    && /brand\/starbucks\.html">Starbucks \(星巴克中国\)<\/a> —— A 级/.test(proj)
+    && /brand\/luxiyi\.html">陆喜依<\/a><\/strong>：S\+ 级/.test(idx)
+    && /brand\/luxiyi\.html">陆喜依<\/a> —— S\+ 级/.test(proj),
+    '§57m 证据板统计与首页/项目页两处静态名单同步陆喜依 S+、星巴克 A');
+  check(/星巴克 \(Starbucks\)：A级/.test(worker) && /星巴克 \(Starbucks\)：A级/.test(labor)
+    && /陆喜依：S\+级/.test(worker) && /陆喜依：S\+级/.test(labor),
+    '§57n 两处 AI 快照同步星巴克 A 级、陆喜依 S+ 级');
   check(!/星巴克[^\n]{0,40}A 级评级不变/.test(idx),
     '§57o 首页不再残留「星巴克 A 级评级不变」旧注释');
-  // 故障注入：把公示区档位改回 A，§57j 必须判红
-  const sbEvBad = sbEv.replace('data-g="S"', 'data-g="A"');
-  check(!/data-g="S"/.test(sbEvBad),
-    '§57p 故障注入：星巴克公示区档位回退 A 后断言判红');
-  const lxy = read('brand/luxiyi.html');
+  // 故障注入：把公示区档位改回 S，§57j 必须判红
+  const sbEvBad = sbEv.replace('data-g="A"', 'data-g="S"');
+  check(!/data-g="A"/.test(sbEvBad),
+    '§57p 故障注入：星巴克公示区档位回退 S 后断言判红');
   check(/2026-12-24 站长核实补充/.test(lxy) && /早九晚六、从来不加班/.test(lxy)
-    && /法定节假日连休/.test(lxy) && /社保缴纳情况尚不清楚/.test(lxy)
-    && /暂不入 S\+，维持 <strong>S 级<\/strong>/.test(lxy)
-    && /早九晚六、从不加班；社保情况未知故暂不入 S\+/.test(worker)
-    && /早九晚六、从不加班；社保情况未知故暂不入 S\+/.test(labor),
-    '§57q 陆喜依详情页与两处 AI 快照同步站长核实的双休／法定节假日连休／早九晚六／从不加班与社保未知边界');
-  check(/门店轮班、最晚 22:30 下班，不符合 S\+「严格 8 小时不加班」与「两班倒或三班倒一律不上 S\+」/.test(worker)
-    && /门店轮班、最晚 22:30 下班，不符合 S\+「严格 8 小时不加班」与「两班倒或三班倒一律不上 S\+」/.test(labor),
+    && /法定节假日连休/.test(lxy) && /依法缴纳社保或五险一金亦已核实/.test(lxy)
+    && /S 级改判 S\+ 级/.test(lxy)
+    && /五项全达标改判 S\+/.test(worker) && /五项全达标改判 S\+/.test(labor),
+    '§57q 陆喜依详情页与两处 AI 快照同步站长核实五项全达标改判 S+');
+  check(/门店轮班、最晚 22:30 下班不符合「严格 8 小时不加班」/.test(worker)
+    && /门店轮班、最晚 22:30 下班不符合「严格 8 小时不加班」/.test(labor),
     '§57r 两处 AI 快照同步星巴克排除 S+ 的新口径（轮班 + 严格 8 小时不加班，22:30 非夜班区间）');
+  // 14 家 A→S 复核清单必须在两处快照与品牌页同时落地，防止只改首页不改数据链
+  const A2S = ['gree', 'aws', 'intel', 'google', 'ibm', 'microsoft', 'sap', 'sony',
+    'logitech', 'osram', 'philips-automotive', 'patagonia', 'volvo', 'pepsi'];
+  const missA2S = A2S.filter((slug) => {
+    const p = 'brand/' + slug + '.html';
+    return !exists(p) || !/class="badge"[^>]*>\s*S\s*级/.test(read(p));
+  });
+  check(missA2S.length === 0,
+    '§57s 14 家 A→S 复核清单品牌页徽章全部为 S 级',
+    missA2S.length ? missA2S.join(', ') : '14 家一致');
 }
 
 // ---------- 58. 江苏科盛汽车部件建卡（站长拍板：休息未核实 / 线索只进备注 / 不进证据链） ----------
@@ -15349,15 +15384,16 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     '§64c 竖列补丁排在 fab-dock 之后（源脚本建完再搬）');
 
   // 2) 搬迁清单：6 组顶层节点齐全，AI 必须在列首（提醒之上）、TOP 在列底
-  const IDS_EXPECT = ['sxg-ai-fab', 'sxg-remind-btn', 'sxg-labor-rights-btn', 'sxg-video-btn',
-    'sxg-nav', 'sxg-favorite-btn', 'sxg-bottom-btn', 'sxg-top-btn', 'sxg-nav-ver'];
+  const IDS_EXPECT = ['sxg-ai-fab', 'sxg-remind-btn', 'sxg-labor-rights-btn',
+    'sxg-rating-policy-btn', 'sxg-video-btn', 'sxg-nav', 'sxg-favorite-btn',
+    'sxg-bottom-btn', 'sxg-top-btn', 'sxg-nav-ver'];
   const idsBlock = (stack.match(/var IDS\s*=\s*\[([\s\S]*?)\];/) || ['', ''])[1];
   const idsOrderOk = function (block) {
     const actual = block.trim().replace(/\s/g, '').split(',').map(function (s) { return s.replace(/'/g, ''); });
     return JSON.stringify(actual) === JSON.stringify(IDS_EXPECT);
   };
   check(idsOrderOk(idsBlock),
-    '§64d 竖列九组逐项钉死：AI 置顶 → 提醒 → 劳动维权 → 视频 → 导航串 → 收藏本站 → 友情链接沉底 → TOP → 版本号垫最末，与手机端完全同口径');
+    '§64d 竖列十组逐项钉死：AI 置顶 → 提醒 → 劳动维权 → 评级政策 → 视频 → 导航串 → 收藏本站 → 友情链接沉底 → TOP → 版本号垫最末，与手机端完全同口径');
 
   // 3) 导航串横排改竖排，项独立胶囊（底部横排那圈也竖过来）
   check(/flex-direction:column!important/.test(stack)
@@ -15405,10 +15441,11 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   //     AI 固定绿例外，版本号不参与；hover / 聚焦 / 暗色保持各自颜色。
   const rainbow64 = (stack.match(/var RAINBOW = \[([\s\S]*?)\];/) || ['', ''])[1];
   const colors64 = [...rainbow64.matchAll(/'(#[0-9A-Fa-f]{6})'/g)].map(function (m) { return m[1]; });
-  check(colors64.length === 11 && new Set(colors64).size === 11
+  check(colors64.length === 12 && new Set(colors64).size === 12
     && colors64[0] === '#10B981' && colors64[8] === '#D946EF'
-    && colors64[9] === '#F59E0B' && colors64[10] === '#34D399',
-    '§64w 渐变色板 11 档各不相同、AI 固定亮绿 #10B981、TOP 收尾紫、收藏本站琥珀、劳动维权亮绿');
+    && colors64[9] === '#F59E0B' && colors64[10] === '#34D399'
+    && colors64[11] === '#0EA5E9',
+    '§64w 渐变色板 12 档各不相同、AI 固定亮绿 #10B981、TOP 收尾紫、收藏本站琥珀、劳动维权亮绿、评级政策亮天蓝');
   /* 绿→蓝→紫三族齐备 + 全 500 亮色阶（最大通道 >= 0xB0，不用深色）。
      500 色阶高通道都 >= 0xB0；旧深绿 #0F766E(最高 76) / #15803D(最高 80) 判红。 */
   function bright64(hex) {
@@ -15423,13 +15460,13 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     '§64w-2 绿→蓝→紫三族齐备且顺序正确，全部亮色阶不用深色');
   const gradPairs64 = (stack.match(/var gradPairs = \[([\s\S]*?)\];/) || ['', ''])[1];
   const gradIds64 = [...gradPairs64.matchAll(/sxg-[a-z-]+/g)].map(function (m) { return m[0]; });
-  check(gradIds64.length === 10
-    && ['sxg-remind-btn', 'sxg-labor-rights-btn', 'sxg-video-btn', 'sxg-bottom-btn', 'sxg-nav-evidence',
+  check(gradIds64.length === 11
+    && ['sxg-remind-btn', 'sxg-labor-rights-btn', 'sxg-rating-policy-btn', 'sxg-video-btn', 'sxg-bottom-btn', 'sxg-nav-evidence',
       'sxg-nav-projects', 'sxg-nav-stories', 'sxg-nav-notes', 'sxg-top-btn',
       'sxg-favorite-btn']
       .every(function (id) { return gradIds64.indexOf(id) >= 0; })
     && gradIds64.indexOf('sxg-nav-ver') < 0,
-    '§64x 渐变名单恰好 10 颗（提醒/劳动维权/视频/友情链接/4 导航/TOP/收藏本站），版本号不着色');
+    '§64x 渐变名单恰好 11 颗（提醒/劳动维权/评级政策/视频/友情链接/4 导航/TOP/收藏本站），版本号不着色');
   check(/var all = \[sel, sel \+ ':hover', sel \+ ':focus-visible'\]/.test(stack)
     && /gradCss \+= '  ' \+ all \+ '\{background:' \+ c \+ '!important;color:#fff!important;'/.test(stack),
     '§64y 每颗渐变色同时覆盖默认 / hover / 键盘聚焦（hover 只放大不变色）');
@@ -15534,7 +15571,7 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
 
   // 菜单项清单：顶部 / 到底已在 2026-12-04 移出菜单，改到球体上下两颗独立圆钮
   const items66 = (ball.match(/var ITEMS = \[([\s\S]*?)\];/) || ['', ''])[1];
-  ['sxg-ai-fab', 'sxg-remind-btn', 'sxg-labor-rights-btn', 'sxg-video-btn',
+  ['sxg-ai-fab', 'sxg-remind-btn', 'sxg-labor-rights-btn', 'sxg-rating-policy-btn', 'sxg-video-btn',
     'sxg-nav-evidence', 'sxg-nav-projects', 'sxg-nav-stories', 'sxg-nav-notes',
     'login-github-btn', 'sxg-anon-mail-btn'].forEach(function (id) {
     check(items66.includes("'" + id + "'"), '§66i 菜单含入口 ' + id);
@@ -16185,8 +16222,8 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     '§72h 菜单加宽到 186/170px 容纳长文案（原 158/142px 会把「提交数据 / 申诉」挤折行）');
   check(/max-height:calc\(100dvh - 296px\)/.test(ball72),
     '§72i 菜单高度上限未动（长文案只改宽度，滚动净空沿用已验收几何）');
-  check(/fab-dock\.js\?v=9/.test(idx72) && /header-to-dock\.js\?v=2/.test(idx72)
-    && /share-entry\.js\?v=6/.test(idx72) && /mobile-fab-ball\.js\?v=10/.test(idx72),
+  check(/fab-dock\.js\?v=10/.test(idx72) && /header-to-dock\.js\?v=2/.test(idx72)
+    && /share-entry\.js\?v=6/.test(idx72) && /mobile-fab-ball\.js\?v=11/.test(idx72),
     '§72j 四处源头脚本 ?v 全部 bump（改内容不改缓存号 = 静默失效老坑）');
 
   if (exists('.github/workflows/verify.yml')) {
@@ -16746,6 +16783,75 @@ section('78L. 劳动维权弹窗按钮');
     '§78L-h 故障注入：落款改写成「成都」/ 从竖列清单摘除劳动维权后判红');
 }
 
+// ---------- 78M. 评级政策弹窗按钮（2026-12-24 站长指令，站内公示分级政策） ----------
+// 站长指出「有些人连 GitHub 都不知道怎么能打开」，要求右侧竖列 + 手机 dock
+// 新增一枚「评级政策」按钮，点开弹窗直接公示 S+/S/A/B/C/D/U 分级标准、
+// 夜班定义与特殊行业例外、陆喜依 S+ / 星巴克 A 判例。位置在「劳动维权」与「视频」之间。
+section('78M. 评级政策弹窗按钮');
+{
+  const rp78 = read('rating-policy.js');
+  const idx78 = read('index.html');
+  const stack78 = read('float-stack-scale.js');
+  const dock78 = read('fab-dock.js');
+  const ball78 = read('mobile-fab-ball.js');
+
+  check(exists('rating-policy.js')
+      && /<script defer src="\.\/rating-policy\.js\?v=1"><\/script>/.test(idx78)
+      && idx78.indexOf('./rating-policy.js') < idx78.indexOf('./float-stack-scale.js'),
+    '§78M-a 挂载 rating-policy.js?v=1 且排在竖列补丁之前（按钮先建后搬）');
+
+  check(/var BTN_ID = 'sxg-rating-policy-btn'/.test(rp78)
+      && /var MODAL_ID = 'sxg-rating-policy-modal'/.test(rp78)
+      && /b\.textContent = '评级政策'/.test(rp78)
+      && /window\.SXGRatingPolicy = \{/.test(rp78),
+    '§78M-b 按钮 id / 弹窗 id / 文案「评级政策」/ 全局入口齐备');
+
+  check(/全方位达标才给/.test(rp78) && /只看两项/.test(rp78)
+      && /月休 6-8 天/.test(rp78) && /月休 4-6 天/.test(rp78)
+      && /月休 4 天或更少/.test(rp78) && /强制降级/.test(rp78)
+      && /证据不足：单独列示/.test(rp78),
+    '§78M-c 弹窗完整公示 S+/S/A/B/C/D/U 七档定义（与 README 口径同源）');
+
+  check(/班次在昨日（T-1）23:00 前开始、至今日（T\+0）04:00 之后才结束/.test(rp78)
+      && /本站认为夜班本质上是在透支生命/.test(rp78)
+      && /安全生产必须有人值守的夜班（含酒店/.test(rp78)
+      && /不由 AI 判 S\+，标注后交站长人工核实定档/.test(rp78),
+    '§78M-d 弹窗公示夜班 T-1/T+0 定义、透支生命定性与特殊行业例外');
+
+  check(/陆喜依 S\+/.test(rp78) && /星巴克 A/.test(rp78)
+      && /14 家 A→S/.test(rp78) && /S\+ 1 · S 14 · A 71 · B 42 · C 63 · D 0 · U 5/.test(rp78)
+      && !/GitHub/.test(rp78.split('不用翻 GitHub，')[1] || ''),
+    '§78M-e 弹窗公示本轮复核判例与当前分布，且除「不用翻 GitHub」外不依赖外部仓库');
+
+  check(/data-sxg-rating-close/.test(rp78)
+      && /t === m \|\| \(t && t\.getAttribute && t\.getAttribute\('data-sxg-rating-close'\)/.test(rp78)
+      && /e\.key === 'Escape' \|\| e\.key === 'Esc'/.test(rp78)
+      && /document\.body\.style\.overflow = 'hidden'/.test(rp78),
+    '§78M-f × / 点遮罩 / Esc 均可收起，打开锁 body 滚动');
+
+  const ids78 = (stack78.match(/var IDS\s*=\s*\[([\s\S]*?)\];/) || ['', ''])[1];
+  const order78 = (dock78.match(/var ORDER\s*=\s*\[([\s\S]*?)\];/) || ['', ''])[1];
+  const items78 = (ball78.match(/var ITEMS = \[([\s\S]*?)\];/) || ['', ''])[1];
+  check(/'sxg-rating-policy-btn'/.test(ids78)
+      && /'sxg-rating-policy-btn'/.test(order78)
+      && /'sxg-rating-policy-btn'/.test(items78)
+      && /'sxg-rating-policy-btn':\s*'评级政策'/.test(dock78)
+      && ids78.indexOf("'sxg-labor-rights-btn'") < ids78.indexOf("'sxg-rating-policy-btn'")
+      && ids78.indexOf("'sxg-rating-policy-btn'") < ids78.indexOf("'sxg-video-btn'")
+      && order78.indexOf("'sxg-labor-rights-btn'") < order78.indexOf("'sxg-rating-policy-btn'")
+      && order78.indexOf("'sxg-rating-policy-btn'") < order78.indexOf("'sxg-video-btn'"),
+    '§78M-g 双端登记：桌面 IDS / 窄屏 ORDER / 悬浮球 ITEMS 三处齐全，且位置在劳动维权与视频之间');
+
+  check(!/assets\/index-/.test(rp78) && !/index-YthXZ9eP/.test(rp78),
+    '§78M-h 新脚本零 bundle 改动（红线：压缩包多一个字符就白屏）');
+
+  const badIds78 = ids78.replace("'sxg-rating-policy-btn',", '');
+  const badNight78 = rp78.replace(/本站认为夜班本质上是在透支生命/, '');
+  check(!badIds78.includes("'sxg-rating-policy-btn'")
+      && !/本站认为夜班本质上是在透支生命/.test(badNight78),
+    '§78M-i 故障注入：从竖列清单摘除评级政策 / 抹掉夜班定性后判红');
+}
+
 // ---------- 79. 顶栏 LOGO 换成 sxgo 购物袋图标（2026-12-07 站长指令） ----------
 section('79. 顶栏 LOGO 换成 sxgo 购物袋图标');
 {
@@ -16804,7 +16910,7 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
 
   check(/black-card-adslot\.js\?v=29/.test(idx80)
       && /liangpei-ad\.css\?v=25/.test(idx80)
-      && /float-stack-scale\.js\?v=11/.test(idx80),
+      && /float-stack-scale\.js\?v=12/.test(idx80),
     '§80a 三份改动脚本/样式全部升缓存号，手机旧缓存不会继续隐藏广告或沿用旧竖列顺序');
 
   const keepSkipOk = function (s) {
@@ -16848,12 +16954,12 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
   const badZh80 = readmes80[0].replace(/^> \*\*右侧悬浮列版本号规则[^\n]*\n/m, '');
   const badIdx80 = idx80.replace('black-card-adslot.js?v=29', 'black-card-adslot.js?v=27')
     .replace('liangpei-ad.css?v=25', 'liangpei-ad.css?v=23')
-    .replace('float-stack-scale.js?v=11', 'float-stack-scale.js?v=10');
+    .replace('float-stack-scale.js?v=12', 'float-stack-scale.js?v=11');
   check(!keepSkipOk(badKeep80) && !adCssOk(badCss80) && !order80(badIds80)
       && !moveOut80(badMove80) && !zhRule80(badZh80)
       && !/black-card-adslot\.js\?v=29/.test(badIdx80)
       && !/liangpei-ad\.css\?v=25/.test(badIdx80)
-      && !/float-stack-scale\.js\?v=11/.test(badIdx80),
+      && !/float-stack-scale\.js\?v=12/.test(badIdx80),
     '§80e 故障注入：撤避让排除/CSS 兜底、挪版本号、破坏窄屏还原、删 README 规则或回退缓存号后判红');
 }
 

@@ -589,20 +589,21 @@ div[class*="border-t"][class*="bg-slate-50"] > div.flex.items-center.gap-2 {
    #sxg-fab-dock > #sxg-nav { display: none !important; }
    #sxg-fab-dock > * { order: 500 !important; }
    /* 2026-12-07 站长：重排手机端 dock 顺序——核心功能置顶、滚动辅助沉底、版本号垫最末。
-      2026-12-20 插入劳动维权（提醒之后、视频之前），其后各项 order 顺延一位。
-      上→下：AI / 提醒 / 劳动维权 / 视频 / 证据链公示 / 同类项目导航 / 成功案例 /
+      2026-12-20 插入劳动维权、2026-12-24 插入评级政策（均在提醒之后、视频之前），其后各项 order 顺延。
+      上→下：AI / 提醒 / 劳动维权 / 评级政策 / 视频 / 证据链公示 / 同类项目导航 / 成功案例 /
       手气不错 / 收藏本站 / 友情链接(到底) / ↑顶部 / 版本号(999)。 */
    #sxg-fab-dock > #sxg-ai-fab        { order: 1 !important; }
    #sxg-fab-dock > #sxg-remind-btn    { order: 2 !important; }
    #sxg-fab-dock > #sxg-labor-rights-btn { order: 3 !important; }
-   #sxg-fab-dock > #sxg-video-btn     { order: 4 !important; }
-   #sxg-fab-dock > #sxg-nav-evidence  { order: 5 !important; }
-   #sxg-fab-dock > #sxg-nav-projects  { order: 6 !important; }
-   #sxg-fab-dock > #sxg-nav-stories   { order: 7 !important; }
-   #sxg-fab-dock > #sxg-nav-notes     { order: 8 !important; }
-   #sxg-fab-dock > #sxg-favorite-btn  { order: 9 !important; }
-   #sxg-fab-dock > #sxg-bottom-btn    { order: 10 !important; }
-   #sxg-fab-dock > #sxg-top-btn       { order: 11 !important; }
+   #sxg-fab-dock > #sxg-rating-policy-btn { order: 4 !important; }
+   #sxg-fab-dock > #sxg-video-btn     { order: 5 !important; }
+   #sxg-fab-dock > #sxg-nav-evidence  { order: 6 !important; }
+   #sxg-fab-dock > #sxg-nav-projects  { order: 7 !important; }
+   #sxg-fab-dock > #sxg-nav-stories   { order: 8 !important; }
+   #sxg-fab-dock > #sxg-nav-notes     { order: 9 !important; }
+   #sxg-fab-dock > #sxg-favorite-btn  { order: 10 !important; }
+   #sxg-fab-dock > #sxg-bottom-btn    { order: 11 !important; }
+   #sxg-fab-dock > #sxg-top-btn       { order: 12 !important; }
   /* 版本号：垫在最底，不是按钮、不可点；68px 内允许两行显示完整「当前版本号 xxx」 */
   #sxg-fab-dock > #sxg-nav-ver {
     order: 999 !important;

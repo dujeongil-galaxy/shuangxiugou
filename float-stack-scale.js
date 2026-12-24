@@ -55,6 +55,7 @@
     'sxg-ai-fab',
     'sxg-remind-btn',
     'sxg-labor-rights-btn',
+    'sxg-rating-policy-btn',
     'sxg-video-btn',
     'sxg-nav',
     'sxg-favorite-btn',
@@ -81,7 +82,8 @@
     '#A855F7', // 7 手气不错    purple-500 亮紫
     '#D946EF', // 8 TOP         fuchsia-500 品红收尾
     '#F59E0B', // 9 收藏本站    amber-500 琥珀（2026-12-07，与紫族区分）
-    '#34D399'  // 10 劳动维权   emerald-400 亮绿（2026-12-20，追加末尾保持 0-9 索引不变）
+    '#34D399', // 10 劳动维权   emerald-400 亮绿（2026-12-20，追加末尾保持 0-9 索引不变）
+    '#0EA5E9'  // 11 评级政策   sky-500 亮天蓝（2026-12-24，追加末尾保持 0-10 索引不变）
   ];
 
   var homes = [];
@@ -160,6 +162,7 @@
       aiSel,
       S + ' > #sxg-remind-btn',
       S + ' > #sxg-labor-rights-btn',
+      S + ' > #sxg-rating-policy-btn',
       S + ' > #sxg-video-btn',
       S + ' > #sxg-bottom-btn',
       S + ' > #sxg-top-btn',
@@ -174,6 +177,7 @@
     var gradPairs = [
       [S + ' > #sxg-remind-btn', RAINBOW[1]],
       [S + ' > #sxg-labor-rights-btn', RAINBOW[10]],
+      [S + ' > #sxg-rating-policy-btn', RAINBOW[11]],
       [S + ' > #sxg-video-btn', RAINBOW[2]],
       [S + ' > #sxg-bottom-btn', RAINBOW[3]],
       [S + ' #sxg-nav-evidence', RAINBOW[4]],
@@ -200,6 +204,7 @@
       aiSel,
       S + ' > #sxg-remind-btn',
       S + ' > #sxg-labor-rights-btn',
+      S + ' > #sxg-rating-policy-btn',
       S + ' > #sxg-video-btn',
       S + ' > #sxg-bottom-btn',
       S + ' > #sxg-top-btn',

@@ -40,6 +40,7 @@
     'sxg-nav',            // 导航容器（手机端隐藏，四项已提升为一级）
     'sxg-remind-btn',     // 提醒
     'sxg-labor-rights-btn', // 劳动维权（2026-12-20 站长指令，labor-rights.js 创建）
+    'sxg-rating-policy-btn', // 评级政策（2026-12-24 站长指令，rating-policy.js 创建）
     'sxg-video-btn',      // 视频
     'sxg-bottom-btn',     // 滑到底部
     'sxg-ai-fab',         // AI 劳动法小助手
@@ -70,6 +71,7 @@
     'sxg-nav':            '☰ 导航',
     'sxg-remind-btn':     '提醒',
     'sxg-labor-rights-btn': '劳动维权',
+    'sxg-rating-policy-btn': '评级政策',
     'sxg-video-btn':      '视频',
     'sxg-bottom-btn':     '↓ 到底',
     'sxg-ai-fab':         'AI 对话',

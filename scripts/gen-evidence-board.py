@@ -91,9 +91,9 @@ KIND_COLOR = {
 }
 
 # 档位 → 徽章色（与 brand/ 页、bundle 一致）
-GRADE_COLOR = {'S': '#7c3aed', 'A': '#0f766e', 'B': '#b45309', 'C': '#be123c',
-               'D': '#450a0a', 'U': '#64748b'}
-GRADE_ORDER = {'S': 0, 'A': 1, 'B': 2, 'C': 3, 'D': 4, 'U': 5}
+GRADE_COLOR = {'S+': '#6d28d9', 'S': '#7c3aed', 'A': '#0f766e', 'B': '#b45309',
+               'C': '#be123c', 'D': '#450a0a', 'U': '#64748b'}
+GRADE_ORDER = {'S+': 0, 'S': 1, 'A': 2, 'B': 3, 'C': 4, 'D': 5, 'U': 6}
 
 
 def norm_kind(raw):
@@ -132,7 +132,7 @@ def parse_brand(path):
         name = re.sub(r'\s*几点下班与加班情况\s*$', '', name).strip()
 
     grade = ''
-    m = re.search(r'<span class="badge"[^>]*>\s*([SABCDU])\s*级', text)
+    m = re.search(r'<span class="badge"[^>]*>\s*([SABCDU]\+?)\s*级', text)
     if m:
         grade = m.group(1)
 
@@ -355,9 +355,9 @@ def render_board(rows, generated_note):
         ('无可点链接', str(unlinked), '#b45309'),
         # 2026-11-02：D 级（站长人工降级，奇瑞）出现后，档位从四档变五档。
         # 标签必须跟着加 D，否则「6/75/31/57」看着像漏了一家（实际那家是 D）。
-        ('S/A/B/C/D 家数', '%d/%d/%d/%d/%d' % (grades.get('S', 0), grades.get('A', 0),
-                                              grades.get('B', 0), grades.get('C', 0),
-                                              d_count), '#475569'),
+        ('S+/S/A/B/C/D 家数', '%d/%d/%d/%d/%d/%d' % (grades.get('S+', 0), grades.get('S', 0),
+                                                    grades.get('A', 0), grades.get('B', 0),
+                                                    grades.get('C', 0), d_count), '#475569'),
     ]
     if d_count:
         stat.append(('D 级（站长强制降级）',
