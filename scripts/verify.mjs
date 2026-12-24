@@ -7120,9 +7120,9 @@ section('21b-2. 安全事件默认收起 + 分享弹窗接线');
     'README 留痕一句话略过且不提对方名称',
     '留痕缺失或写出对方名称 → 不符合「直接一句话略过」的最新指令');
   // 脚本缓存号：改 u-grade-patch.js 必须同步 ?v=，否则线上仍是旧抵制区
-  check(/u-grade-patch\.js\?v=26/.test(idxUgp)
+  check(/u-grade-patch\.js\?v=27/.test(idxUgp)
     && !/u-grade-patch\.js\?v=25/.test(idxUgp),
-    'index.html 引用 u-grade-patch.js?v=26（缓存号已随 D→A 改动同步 +1）',
+    'index.html 引用 u-grade-patch.js?v=27（缓存号已随 D→A 改动同步 +1）',
     '漏 bump ?v 或仍写旧值 → 浏览器命中旧缓存，新抵制区不生效');
 }
 
@@ -9124,9 +9124,17 @@ section('21c. 首页滑到底部按钮');
   check(/'D 级'/.test(rowTexts) && /'U 级'/.test(rowTexts),
     'stat-filter.js 评级行互斥枚举含「D 级」「U 级」（点 D/U 清五格筛选）',
     'stat-filter 没跟上 → 点 D/U 不清四格筛选，两套过滤层互相覆盖出现空面板');
-  check(/u-grade-patch\.js\?v=26/.test(idx) && /stat-filter\.js\?v=9/.test(idx),
-    'u-grade-patch.js?v=26 / stat-filter.js?v=9（缓存号已随 D→A 内容 bump；11-16 锚点直达站长备注）',
+  check(/u-grade-patch\.js\?v=27/.test(idx) && /stat-filter\.js\?v=10/.test(idx),
+    'u-grade-patch.js?v=27 / stat-filter.js?v=10（缓存号已随 S+ 筛选口径 bump；11-16 锚点直达站长备注）',
     '缓存号没 bump → 用户拿旧补丁，D/U 按钮注入不生效（2026-11-01 拼音索引同类事故）');
+  // 2026-12-24 S+ 成为真实档位后，三处档位识别正则与红榜枚举必须同步认 S+，
+  // 否则陆喜依类 S+ 卡在「全部」与「双休红榜」下凭空消失（CI #1056 四格筛选测试因此判红）。
+  const tierReLiteral = '/^(S\\+|S|A|B|C|D|U)\\s*级/';
+  check(/red:\s*\{\s*tiers:\s*\['S\+',\s*'S',\s*'A'\]/.test(sf)
+    && sf.includes(tierReLiteral) && ugp.includes(tierReLiteral)
+    && read('scripts/test-stat-filter.cjs').includes(tierReLiteral),
+    '§21k-2 S+ 纳入双休红榜与三处档位识别正则（stat-filter / u-grade-patch / test-stat-filter）',
+    'S+ 卡被漏识别 → 全部/红榜可见卡数各少 1，四格统计 86 与点击结果 85 不一致');
   // 2026-11-03 站长实测 bug：点「D 级 / U 级」后拼音搜索框整块消失。
   // 根因：CARD_SEL（div.bg-white.rounded-2xl.border）命中面比品牌卡宽，
   // 「搜索+品类+评级过滤」操作区容器同样命中，它没有品牌标题、识别不到档位，

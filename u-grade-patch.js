@@ -117,7 +117,7 @@
     var nodes = card.querySelectorAll('span');
     for (var i = 0; i < nodes.length; i++) {
       var t = (nodes[i].textContent || '').trim();
-      if (t.length < 24 && /^[SABCDU]\s*级/.test(t)) return true;
+      if (t.length < 24 && /^(S\+|[SABCDU])\s*级/.test(t)) return true;
     }
     return false;
   }
@@ -370,7 +370,7 @@
     var nodes = card.querySelectorAll('span,div');
     for (var i = 0; i < nodes.length; i++) {
       var s = (nodes[i].textContent || '').trim();
-      var m = /^(S|A|B|C|D|U)\s*级/.exec(s);        // 与 stat-filter cardTier 同正则
+      var m = /^(S\+|S|A|B|C|D|U)\s*级/.exec(s);    // 与 stat-filter cardTier 同正则
       if (m) return m[1];
     }
     // U/D 徽标可能尚未注入（scan 是异步多拍的）：按品牌名兜底认定

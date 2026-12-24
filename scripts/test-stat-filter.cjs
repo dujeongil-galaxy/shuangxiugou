@@ -61,7 +61,7 @@ function tierOf(card) {
   const nodes = card.querySelectorAll('span,div');
   for (const n of nodes) {
     const s = (n.textContent || '').trim();
-    const m = /^(S|A|B|C|D|U)\s*级/.exec(s);
+    const m = /^(S\+|S|A|B|C|D|U)\s*级/.exec(s);
     if (m) return m[1];
   }
   return null;
@@ -142,13 +142,13 @@ function click(box) {
       return !!n && /另有\s*\d+\s*家/.test(n.textContent || '');
     })());
 
-  // —— 双休红榜：只显示 S/A ——
+  // —— 双休红榜：只显示 S+/S/A（2026-12-24 陆喜依 S+ 计入红榜：S+1 + S14 + A71 = 86） ——
   click(red);
   let s = snapshot();
   const okRed = s.visible.length === 86
-    && s.visible.every((c) => { const t = tierOf(c); return t === 'S' || t === 'A'; })
+    && s.visible.every((c) => { const t = tierOf(c); return t === 'S+' || t === 'S' || t === 'A'; })
     && s.hidden === s.total - 86;
-  check('点「双休红榜」→ 仅 S/A 级可见（86 张；2026-12-23 BOSS直聘 D→A 按新规月休口径 +1）', okRed,
+  check('点「双休红榜」→ 仅 S+/S/A 级可见（86 张；2026-12-24 陆喜依 S+ / 14 家 A→S 复核后仍为 86 张）', okRed,
     { visible: s.visible.length, hidden: s.hidden,
       tiers: [...new Set(s.visible.map((c) => tierOf(c)))] });
   check('红榜激活态写上 data-sxg-active', red.getAttribute('data-sxg-active') === '1');

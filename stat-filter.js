@@ -40,7 +40,7 @@
   };
   var FILTERS = {
     all: { tiers: null, title: '显示全部收录品牌；点击可清除筛选' },
-    red: { tiers: ['S', 'A'], title: '仅显示 S/A 级（模范标杆与合规双休）' },
+    red: { tiers: ['S+', 'S', 'A'], title: '仅显示 S+/S/A 级（全方位达标、模范标杆与合规双休）' },
     zhou: { tiers: ['B'], title: '仅显示 B 级（大小周或数据存疑）' },
     // 避雷预警含 D：D 级（站长人工降级，管理层指令性规避法律风险加班）是 C 的加重版，
     // 不是另一类，所以在避雷格里；否则「避雷预警 58」点了只出 57 家。
@@ -85,7 +85,7 @@
     var nodes = card.querySelectorAll('span,div');
     for (var i = 0; i < nodes.length; i++) {
       var s = (nodes[i].textContent || '').trim();
-      var m = /^(S|A|B|C|D|U)\s*级/.exec(s);
+      var m = /^(S\+|S|A|B|C|D|U)\s*级/.exec(s);
       if (m) return m[1];
     }
     return null;
@@ -190,7 +190,7 @@
   // 下方「评级过滤」行由 bundle 渲染：全部评级/S 级/A 级/B 级/C 级，
   // 「D 级」「U 级」由 u-grade-patch.js 注入（bundle 数组写死只有 S/A/B/C）。
   // 本清单必须与注入按钮文案一致：点 D/U 按钮时同样要清五格筛选（互斥协调）。
-  var ROW_RATING_TEXTS = ['全部评级', 'S 级', 'A 级', 'B 级', 'C 级', 'D 级', 'U 级'];
+  var ROW_RATING_TEXTS = ['全部评级', 'S+ 级', 'S 级', 'A 级', 'B 级', 'C 级', 'D 级', 'U 级'];
 
   // 两套筛选互斥：点 React 评级行（S/A/B/C/全部）时清掉五格筛选，
   // 避免 React 重渲染后 observer 又把 u/red 等 display 状态套回去出现空面板。
