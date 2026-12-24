@@ -1,3 +1,8 @@
+### test(rating)：右侧竖列测试桩同步十组，修复 CI #1058（2026-12-24 · 提交 `b821db18`）
+
+- CI #1058「右侧竖列整合与 hover 放大测试」判红 2 项：`test-float-stack-scale.cjs` 的 DOM 桩与顺序断言仍按九组写死，上一轮新增的「评级政策」按钮（`sxg-rating-policy-btn`）导致 `data-sxg-float-stack-ready` 停在 partial、十组顺序断言失配。
+- 修法：DOM 桩补 `sxg-rating-policy-btn`，期望清单与顺序串同步为十组（劳动维权→评级政策→视频），`api.IDS.length === 10`；`test-float-stack-scale.cjs` 40 项全过。
+
 ### feat(rating)：按站长最终方案统一 S+/S、夜班覆盖定义与特殊行业不破例（2026-12-24 · 提交 `5781e17c`）
 
 - **S+ 五项全达标、缺一不给**：双休（月休 8 天）、法定节假日（含年假、工龄假等等）、依法购买社保或五险一金、严格 8 小时不加班、无夜班。
