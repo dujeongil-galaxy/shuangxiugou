@@ -154,6 +154,9 @@ function snapshot() {
 }
 
 (async () => {
+  // 等自定义卡分批注入完成（与全套其他 DOM 测试同口径）：25ms 轮询在慢机上
+  // 会把 index.html 的 setTimeout(0) 分批注入链饿住，导致 D/U 按钮迟迟不出现。
+  try { await require('./_wait-cards.cjs')(window); } catch (e) { /* 让下方断言报出真实状态 */ }
   // 等首轮 scan（setTimeout 0）把 D/U 按钮注入过滤条
   await until(() => doc.querySelector('[data-sxg-gf-letter="D"]') && doc.querySelector('[data-sxg-gf-letter="U"]'));
 
@@ -179,7 +182,7 @@ function snapshot() {
 
   console.log('点「D 级」');
   clickBtn('D');
-  await until(() => gfMarked() > 0 && snapshot().visibleTiers.length === 0);
+  await until(() => gfMarked() > 0 && snapshot().visibleTiers.length === 1);
   await stable();
   let s = snapshot();
   check('搜索框仍可见（核心回归：2026-11-03 bug）',
@@ -187,14 +190,13 @@ function snapshot() {
   check('过滤确实生效（有节点被打上隐藏标记，否则上一条恒真）', s.marked > 0, s.marked);
   check('被隐藏的节点里没有「无档位容器」（布局容器不许被碰）',
     s.hiddenNoTier.length === 0, s.hiddenNoTier);
-  // 2026-12-23 起 D 级 0 家（BOSS直聘按新规月休口径改判 A，首页抵制保留）。
-  check('D 级视图 0 张卡（2026-12-23 起 D 级 0 家）',
-    s.visibleTiers.length === 0, { tiers: s.visibleTiers, ids: s.visibleIds });
+  // v2 定版 D 级 1 家（奇瑞，站长人工降级，计入避雷格）。
+  check('D 级视图 1 张卡（奇瑞，站长人工降级）',
+    s.visibleTiers.length === 1 && s.visibleTiers[0] === 'D',
+    { tiers: s.visibleTiers, ids: s.visibleIds });
   const dEmpty = doc.getElementById('sxg-gf-empty');
-  check('D 级空态提示写明「本站 D 级 0 家」并指向 BOSS直聘证据链沿革',
-    !!dEmpty && /D 级 0 家/.test(dEmpty.textContent || '')
-      && /ev-bosszhipin/.test(dEmpty.innerHTML || ''),
-    dEmpty ? (dEmpty.textContent || '').slice(0, 100) : '(无空态提示)');
+  check('D 级有卡时不注入「本站 D 级 0 家」空态提示（不出现幽灵计数）',
+    !dEmpty, dEmpty ? (dEmpty.textContent || '').slice(0, 100) : '(无空态提示)');
 
   console.log('取消「D 级」');
   clickBtn('D');
@@ -208,12 +210,12 @@ function snapshot() {
 
   console.log('点「U 级」');
   clickBtn('U');
-  await untilTiers(4, 'U');
+  await untilTiers(7, 'U');
   s = snapshot();
   check('搜索框仍可见（U 分支同样不许误伤）',
     searchHiddenBy(input).length === 0, searchHiddenBy(input));
-  check('U 级视图只剩 U 卡（2026-12-03 新增茶瀑布后 5 张）',
-    s.visibleTiers.length === 5 && s.visibleTiers.every((t) => t === 'U'), s.visibleTiers);
+  check('U 级视图只剩 U 卡（v2 定版 7 张，不计入四格）',
+    s.visibleTiers.length === 7 && s.visibleTiers.every((t) => t === 'U'), s.visibleTiers);
   check('U 级视图下被隐藏的节点里也没有无档位容器',
     s.hiddenNoTier.length === 0, s.hiddenNoTier);
 

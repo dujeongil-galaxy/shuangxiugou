@@ -1,27 +1,14 @@
 // stat-filter 端到端 DOM 测试：真渲染整页 → 真点四格 → 断言筛选结果
 // 跑法：node scripts/test-stat-filter.cjs（需 jsdom，同 CI 其他测试）
 //
-// 预期数字（2026-10-31 U 级废除后口径）：
-//   U 级（待核实·不评级）已废除；2026-10-31 站长按月休口径复核改判：
-//   工/建/中/成都 4 家银行网点轮休制周休 2 天（≈月休 8.6 天）→ A 级；
-//   农行官方口径单休网点占 61%（主体月休 4-5 天）→ 维持 C 级。
-//   badge 卡共 182 张（53 内置含 1 虚拟 + 129 自定义），可见 181 张（虚拟卡 class 隐藏）。
-//   红榜(S/A) 85 + 大小周(B) 35 + 避雷(C 58 + D 1) 59 = 179；另有 2 家 U 级（三星/宏碁，证据不足）
-//   2026-11-13 新增「小米汽车」C 级卡（证据仅招聘/资讯聚合摘要、数值留空）：badge 178→180、可见 177→179、避雷 57→59、C 56→58。
-//   2026-11-13 小米汽车 C→B（站长人工介入，修改日期 2026-11-13；同日补有驾分厂排班证据入链）：B 32→33、C 58→57、避雷 59→58。
-//   2026-11-13 新增「广汽丰田」B 级卡（第 128 张自定义卡）：badge 180→181、可见 179→180、B 33→34（另同日 BYD/奇瑞卡面备注补品牌动态线索，不参与定档）。
-//   2026-11-13 小米 A→B（站长要求下调，修改日期 2026-11-13；首页不另加备注亦为站长要求）：红榜 86→85、B 34→35。
-//   2026-11-12 §38 新增广发银行 / 四川天府银行两张 A 级卡：自定义卡 123→125、可见 175→177、红榜 84→86。
-//   2026-11-15 新增「沪上阿姨」C 级卡（门店招聘月休 2 天）：badge 181→182、可见 180→181、C 57→58、避雷 58→59、hidden 96→97。
-//   2026-11-20 口径复核（本次把数字对齐到当前数据）：badge 191、可见 190、红榜 85、B 42、避雷 61（C 60 + D 1）、hidden 106；
-//   2026-11-28 新增「三只松鼠」U 级卡（证据不足：双休口径零可采信证据，仅登记员工住宿保障争议）：badge 191→192，可见 190→191，hidden 106→107，U 卡 2→3（S/A/B/C 分档数不变）。
-//   85+42+64=191，另有 5 家 U 不在四格，合计 196（2026-11-20 新增网易游戏 B 级、2026-11-29 新增京东外卖 C 级、2026-12-03 新增茶瀑布 C 级、2026-12-05 新增周记虾铺 U 级）。数字仍写死，新增/改档卡时须同步更新本段。
-//   2026-11-12 长城汽车 C→B 后按 rating-stats-patch.js 的 CORRECTIONS 对齐：B +1 / C -1。
-//   2026-12-23 起 D 级 0 家（BOSS直聘按新规月休口径改 A，首页抵制保留）；U 级不计入四格。
-//   2026-11-03：新增中国联通 B 级（站长线下核实一个城市，月休 8 天以上），B 级 +1。
-//   不计入四格，由 u-grade-patch.js 在四格下方补一行说明；
-//   评级行无「待核实」按钮。
-//   2026-11-02：自定义卡 16 → 120（批量导入榜单 104 张），上列数字同步放大，算式仍闭合。
+// 预期数字（v2 定版 196 家逐家复核）：
+//   badge 卡 197 张（196 家真实公司卡含陆喜依 S+ + 1 张虚拟对比黑榜卡），
+//   可见 196 张（虚拟卡由 sxg-vcard-gone class 隐藏）。
+//   红榜(S+1/S5/A72) 78 + 大小周(B43) 43 + 避雷(C67+D1) 68 + U 级 7（不在四格）= 196。
+//   D 级 1 张（奇瑞，站长人工降级，计入避雷格）；BOSS直聘按大小周封顶 B，
+//   首页抵制立场文案仍保留。U 级 7 家由 u-grade-patch.js 在四格下方补出口说明，
+//   不参与四格筛选；sxg-d-note 有 D 卡时注入。
+//   数字仍写死，新增/改档卡时须同步更新本段。
 // 末尾另有苹果「富士康补充说明」框回归（PITFALLS 1.10 第二变体）：
 // 搜索「啊」→ 摘除；清空 → 插回；节点被复用为华为卡 → 不残留；隐藏子树 → 摘除。
 const fs = require('fs');
@@ -136,19 +123,19 @@ function click(box) {
       return !!b && /^U级\s*·\s*证据不足$/.test((b.textContent || '').trim());
     }),
     { badges: uCards.map((c) => { const b = c.querySelector('[data-sxg-ubadge]'); return b ? b.textContent.trim() : '(无)'; }) });
-  check('★ 四格下方有 U 级出口说明（否则四格合计与收录数对不上，看着像算错）',
+  check('★ 四格下方有 U 级出口说明（7 家 U 不在四格，78+43+68+7=196）',
     (() => {
       const n = window.document.getElementById('sxg-u-note');
-      return !!n && /另有\s*\d+\s*家/.test(n.textContent || '');
+      return !!n && /另有\s*7\s*家/.test(n.textContent || '');
     })());
 
-  // —— 双休红榜：只显示 S+/S/A（2026-12-24 陆喜依 S+ 计入红榜：S+1 + S5 + A72 = 85） ——
+  // —— 双休红榜：只显示 S+/S/A（S+1 + S5 + A72 = 78） ——
   click(red);
   let s = snapshot();
-  const okRed = s.visible.length === 85
+  const okRed = s.visible.length === 78
     && s.visible.every((c) => { const t = tierOf(c); return t === 'S+' || t === 'S' || t === 'A'; })
-    && s.hidden === s.total - 85;
-  check('点「双休红榜」→ 仅 S+/S/A 级可见（85 张；2026-12-24 全覆盖口径英特尔 S→B 后由 86 降为 85）', okRed,
+    && s.hidden === s.total - 78;
+  check('点「双休红榜」→ 仅 S+/S/A 级可见（78 张 = S+1/S5/A72；78+43+68+7=196）', okRed,
     { visible: s.visible.length, hidden: s.hidden,
       tiers: [...new Set(s.visible.map((c) => tierOf(c)))] });
   check('红榜激活态写上 data-sxg-active', red.getAttribute('data-sxg-active') === '1');
@@ -166,31 +153,32 @@ function click(box) {
     s.visible.length === 43 && s.visible.every((c) => tierOf(c) === 'B'),
     { visible: s.visible.length, tiers: [...new Set(s.visible.map((c) => tierOf(c)))] });
 
-  // —— 避雷预警：显示 C + D（2026-12-23 起 D 0 家，实际只剩 C 63 张）——
+  // —— 避雷预警：显示 C + D（C67 + D1 = 68，奇瑞 D 计入避雷格）——
   click(lei);
   s = snapshot();
-  check('点「避雷预警」→ C/D 级可见（63 张 = C 63 + D 0；85+43+63=191，另有 5 家 U 不在四格；BOSS直聘改 A 后不再计入避雷格）',
-    s.visible.length === 63 && s.visible.every((c) => ['C', 'D'].includes(tierOf(c))),
+  check('点「避雷预警」→ C/D 级可见（68 张 = C 67 + D 1；78+43+68=189，另有 7 家 U 不在四格，合计 196）',
+    s.visible.length === 68 && s.visible.every((c) => ['C', 'D'].includes(tierOf(c))),
     { visible: s.visible.length, tiers: [...new Set(s.visible.map((c) => tierOf(c)))] });
   const dInLei = s.visible.filter((c) => tierOf(c) === 'D');
-  check('★ D 级卡 0 张（2026-12-23 BOSS直聘按新规改判 A，不许私自加 D）',
-    dInLei.length === 0,
+  check('★ D 级卡 1 张（奇瑞，站长人工降级，计入避雷格）',
+    dInLei.length === 1 && (dInLei[0].textContent || '').includes('奇瑞'),
     { found: dInLei.map((c) => (c.id || '') + ':' + (c.textContent || '').slice(0, 12)) });
-  // BOSS直聘改 A 后应出现在红榜（S/A），且首页抵制行仍在（评级与抵制分开）。
-  click(red);
-  const redSnap = snapshot();
-  const bossInRed = redSnap.visible.find((c) => c.id === 'bosszhipin-card');
-  check('★ BOSS直聘卡按 A 级出现在「双休红榜」、徽标为 A 级',
-    !!bossInRed && /A\s*级/.test(bossInRed.textContent || '')
-      && /官方双休/.test(bossInRed.textContent || ''),
-    { found: bossInRed ? (bossInRed.textContent || '').slice(0, 80) : '(未在红榜)' });
+  // BOSS直聘按大小周封顶 B，应出现在「大小周观察」，且首页抵制行仍在（评级与抵制分开）。
+  click(zhou);
+  const zhouSnap = snapshot();
+  const bossInZhou = zhouSnap.visible.find((c) => c.id === 'bosszhipin-card');
+  check('★ BOSS直聘卡按 B 级出现在「大小周观察」、徽标为 B 级',
+    !!bossInZhou && /B\s*级/.test(bossInZhou.textContent || '')
+      && /官方取消大小周/.test(bossInZhou.textContent || ''),
+    { found: bossInZhou ? (bossInZhou.textContent || '').slice(0, 80) : '(未在大小周观察)' });
   check('★ BOSS直聘卡仍保留「抵制」立场文案（只改评级，不删抵制）',
-    !!bossInRed && /抵制|假岗位|平台双标|规则双标/.test(bossInRed.textContent || ''));
+    !!bossInZhou && /抵制|假岗位|平台双标|规则双标/.test(bossInZhou.textContent || ''));
   click(lei);
-  // sxg-d-note 只在 bundle 内有 D 档卡时注入（D_BRANDS 现为空）；
-  // D 级成分说明现写在首页证据板口径区（「目前 0 家」），verify §2e 盯着。
-  check('★ D 出口说明：bundle 无 D 卡时不注入 sxg-d-note（不出现幽灵计数）',
-    !window.document.getElementById('sxg-d-note'));
+  // sxg-d-note 只在 bundle 内有 D 档卡时注入；v2 定版奇瑞 D，故必须有 D 出口说明且写 1 家。
+  const dNote = window.document.getElementById('sxg-d-note');
+  check('★ D 出口说明：有 D 卡时注入 sxg-d-note 且写明 1 家（不出现幽灵计数）',
+    !!dNote && /其中\s*1\s*家为 D 级/.test(dNote.textContent || ''),
+    { text: dNote ? (dNote.textContent || '').slice(0, 80) : '(无)' });
   const bankInLei = s.visible.filter((c) =>
     ['农业银行', '淘宝闪购'].some((k) => (c.textContent || '').includes(k)));
   // 2026-11-04 农行 C→A（站长线下核实）后，C 级锁定卡只剩淘宝闪购（客服拒答双休）。
@@ -235,7 +223,7 @@ function click(box) {
   click(red);
   s = snapshot();
   check('互斥前置：点红榜后隐藏 ' + (s.total - s.visible.length) + ' 张（含 class 隐藏的虚拟卡）',
-    s.hidden === 112, s.hidden); // 2026-12-23 BOSS直聘 D→A 后 total 197 - 可见 85 = 112
+    s.hidden === 119, s.hidden); // v2 定版 total 197 - 红榜可见 78 = 119
   const allBtn = rowBtn('全部评级');
   if (allBtn) click(allBtn);
   s = snapshot();
@@ -246,17 +234,22 @@ function click(box) {
   (async () => {
     const cCards = [...window.document.querySelectorAll('div.bg-white.rounded-2xl.border')]
       .filter((c) => tierOf(c) === 'C');
-    check('前置：DOM 中 C 级卡 63 张（含 2026-12-03 新增茶瀑布 C 级）', cCards.length === 63, cCards.length);
-    const removed = cCards.map((c) => {
-      const p = c.parentNode; const nx = c.nextSibling;
-      p.removeChild(c); return { c, p, nx };
+    check('前置：DOM 中 C 级卡 67 张（v2 定版 C 67 + D 1 = 避雷 68）', cCards.length === 67, cCards.length);
+    // 只摘 2 张代表性 C 卡（1 张自定义 + 1 张 React 原生）验证「卸载不改变手写常数」；
+    // 一次摘全部 67 张会触发自定义卡自愈分批重建风暴（jsdom 下 MO 反复重入会拖垮测试），
+    // C 总量已由上方前置断言钉死，不靠大规模卸载来凑回归。
+    const sample = [cCards.find((c) => c.id), cCards.find((c) => !c.id)].filter(Boolean);
+    const gridHost = sample[0].parentNode;
+    const removed = sample.map((c) => {
+      const nx = c.nextSibling;
+      c.parentNode.removeChild(c); return { c, nx };
     });
     await new Promise((r) => setTimeout(r, 450));
     const lei2 = boxOf('避雷预警');
-    // 四格避雷数字是 bundle 手写常数（59）经 rating-stats-patch 修正为 63（C 63 + D 0），
+    // 四格避雷数字是 bundle 手写常数经 rating-stats-patch 修正为 68（C 67 + D 1），
     // 搜索卸载卡不改变盒子数字
-    check('搜索过滤（C 卡被卸载）后避雷盒仍是修正常数 63',
-      lei2 && lei2.children[0].textContent === '63', lei2 && lei2.children[0].textContent);
+    check('搜索过滤（C 卡被卸载）后避雷盒仍是修正常数 68',
+      lei2 && lei2.children[0].textContent === '68', lei2 && lei2.children[0].textContent);
     // ⚠️ 恢复前先清掉「MO 自愈在卸载窗口期重建的同 id 新卡」：
     // removeChild 后 MutationObserver 会触发 insertAllCustomCards 重建自定义卡
     //（降级插列表末）。若直接把旧节点插回原位，DOM 里会出现同 id 两张卡。
@@ -267,14 +260,16 @@ function click(box) {
       const dup = c.id && window.document.getElementById(c.id);
       if (dup && dup !== c) { /* 同 id 新卡已由自愈注入，无需恢复旧节点 */ }
     });
-    // 非自定义卡（React 原生卡）没有自愈逻辑，必须恢复
-    removed.forEach(({ c, p, nx }) => {
-      if (c.id) return; // 自定义卡已被自愈重建，恢复旧节点会造成双卡
-      try { nx ? p.insertBefore(c, nx) : p.appendChild(c); }
-      catch (e) { try { p.appendChild(c); } catch (e2) { /* 容器已被替换则放弃恢复 */ } }
+    // 非自定义卡（React 原生卡）没有自愈逻辑，必须插回活着的列表容器
+    const listHost = gridHost.isConnected ? gridHost
+      : window.document.querySelector('div[class*="grid-cols-1"][class*="gap-5"]');
+    removed.forEach(({ c, nx }) => {
+      if (c.id || c.isConnected || !listHost) return;
+      const target = nx && nx.isConnected && nx.parentNode === listHost ? nx : null;
+      try { target ? listHost.insertBefore(c, target) : listHost.appendChild(c); }
+      catch (e) { try { listHost.appendChild(c); } catch (e2) { /* 容器已被替换则放弃恢复 */ } }
     });
-    // 2026-11-05：自愈重建走分批渐进注入，450ms 固定等待等不齐 —— 轮询到 177 张再数
-    try { await require('./_wait-cards.cjs')(window); } catch (e) { /* 落不到 175 时让下方断言报出真实数字 */ }
+    try { await require('./_wait-cards.cjs')(window); } catch (e) { /* 让下方断言报出真实数字 */ }
     await new Promise((r) => setTimeout(r, 450));
     const s2 = snapshot();
   check('恢复全部卡片后可见回到 196 张（无卡丢失、无同 id 双卡）',

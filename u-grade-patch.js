@@ -1,5 +1,5 @@
 /*
- * u-grade-patch.js — bundle 未覆盖档位（U / D）的徽标与备注渲染
+ * u-grade-patch.js — bundle 未覆盖档位（S+ / U / D）的徽标与备注渲染
  *                    文件名沿用旧名（改动面最小），实际职责已扩为「所有 bundle 没有
  *                    case 分支的档位」统一出口。
  *
@@ -44,6 +44,7 @@
   'use strict';
   var UB = 'data-sxg-ubadge';
   var DB = 'data-sxg-dbadge';
+  var SP = 'data-sxg-splus-badge';
   var TIER_ATTR = 'data-sxg-tier';                    // 供 stat-filter.js 读取（不依赖徽标是否已注入）
   var CARD_SEL = 'div.bg-white.rounded-2xl.border';   // 与 stat-filter.js 同选择器
   var NOTE_ID = 'sxg-u-note';
@@ -52,6 +53,10 @@
 
   // 与 bundle 内 tier:`U` 的卡一一对应（verify §2d-3 强制核对）
   var U_BRANDS = ['三星', '宏碁', '三只松鼠', '江苏科盛汽车部件', '周记虾铺', 'Patagonia', '飞利浦汽车生活'];
+  // 与 bundle 内 grade:'S+级' 的卡一一对应（bundle 档位 switch 只有 S/A/B/C，
+  // 不渲染 S+ 徽标；不注入徽标与 data-sxg-tier 会导致 S+ 卡在分档筛选时被当
+  // null 放过，红榜少算 1 张、避雷多露 1 张）。
+  var SP_BRANDS = ['陆喜依'];
   // 与 bundle 内 tier:`D` 的卡一一对应（verify §2e-4 强制核对）。
   // 2026-11-03 起为**空**：奇瑞已回退 C（bundle 内 tier:D 归零），
   // 2026-12-23 起 D 级 0 家；BOSS直聘 已按新规判 A，仍只在静态证据板 + 详情页，无 bundle 卡片。
@@ -95,6 +100,24 @@
     return s;
   }
 
+  var SP_BADGE_CSS = [
+    'display:inline-flex', 'align-items:center', 'gap:4px',
+    'padding:4px 10px', 'border-radius:8px',
+    'font-size:12px', 'font-weight:900', 'letter-spacing:.02em',
+    'background:#6d28d9', 'color:#fff', 'border:2px solid #4c1d95',
+    'margin-left:auto', 'white-space:nowrap', 'flex:none'
+  ].join(';');
+
+  function makeSPlusBadge() {
+    var s = document.createElement('span');
+    s.setAttribute(SP, '1');
+    s.setAttribute('style', SP_BADGE_CSS);
+    s.textContent = 'S+级 · 五项全达标';
+    s.title = 'S+ 级：双休、法定节假日（含随工龄递增的带薪年假与工龄假）、'
+      + '五险一金、严格 8 小时不加班、无夜班，五项全过且均有证据';
+    return s;
+  }
+
   /* 卡内人工干预备注条（写明强制介入要求 AI 降级的说明，需留在卡面）。
      徽标只有几个字，装不下「为什么」；这条说明必须留在卡面上，不能只藏在详情页。 */
   function makeDCardNote() {
@@ -132,6 +155,24 @@
   /* 先注入 D（它同时要备注条），再注入 U。
      两个档位互斥（bundle 里一张卡只有一个 tier），顺序其实无所谓，
      但 D 需要额外节点，放在前面失败时不影响 U。 */
+  function injectSPlus() {
+    var cards = document.querySelectorAll(CARD_SEL);
+    for (var i = 0; i < cards.length; i++) {
+      var card = cards[i];
+      var h = card.querySelector('h3, h2');
+      if (!h) continue;
+      var name = h.textContent || '';
+      if (!nameHit(name, SP_BRANDS)) continue;
+      card.setAttribute(TIER_ATTR, 'S+');             // stat-filter 靠这个认档，不等徽标
+      if (card.querySelector('[' + SP + ']')) continue;
+      if (hasTierBadge(card)) continue;
+      var info = h.parentElement;
+      var head = info && info.parentElement;
+      if (!head) continue;
+      head.appendChild(makeSPlusBadge());
+    }
+  }
+
   function injectU() {
     var cards = document.querySelectorAll(CARD_SEL);
     for (var i = 0; i < cards.length; i++) {
@@ -376,6 +417,7 @@
     // U/D 徽标可能尚未注入（scan 是异步多拍的）：按品牌名兜底认定
     var h = card.querySelector('h3, h2');
     var name = h ? (h.textContent || '') : '';
+    if (nameHit(name, SP_BRANDS)) return 'S+';
     if (nameHit(name, D_BRANDS)) return 'D';
     if (nameHit(name, U_BRANDS)) return 'U';
     return null;
@@ -471,6 +513,7 @@
           // React 重渲染是异步的，等它把全部卡片（含 U/D）渲染进 DOM 后再应用我们的过滤。
           // 用定时器兜底；同时 MO 在 React 重渲染完也会触发 scan()→gfSyncAndApply() 做同样的事。
           setTimeout(function () {
+            try { injectSPlus(); } catch (_) {}
             try { injectU(); } catch (_) {}
             try { injectD(); } catch (_) {}
             gfSetActive(letter);
@@ -659,6 +702,7 @@
     scan._running = true;
     _skipMO = true;  // 开始执行，MO 检测到变化也不触发 scan()
     try {
+      try { injectSPlus(); } catch (e) { warn(e); }
       try { injectD(); } catch (e) { warn(e); }
       try { injectU(); } catch (e) { warn(e); }
       try { injectStatNote(); } catch (e) { warn(e); }
