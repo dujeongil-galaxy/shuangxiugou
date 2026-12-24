@@ -113,7 +113,7 @@ function tierOf(card) {
   if (attr) return attr;
   if ((card.textContent || '').indexOf('虚拟对比黑榜') !== -1) return 'V';
   for (const n of card.querySelectorAll('span,div')) {
-    const mm = /^(S|A|B|C|D|U)\s*级/.exec((n.textContent || '').trim());
+    const mm = /^(S\+|S|A|B|C|D|U)\s*级/.exec((n.textContent || '').trim());
     if (mm) return mm[1];
   }
   return null;

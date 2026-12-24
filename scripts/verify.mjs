@@ -9130,11 +9130,16 @@ section('21c. 首页滑到底部按钮');
   // 2026-12-24 S+ 成为真实档位后，三处档位识别正则与红榜枚举必须同步认 S+，
   // 否则陆喜依类 S+ 卡在「全部」与「双休红榜」下凭空消失（CI #1056 四格筛选测试因此判红）。
   const tierReLiteral = '/^(S\\+|S|A|B|C|D|U)\\s*级/';
+  const tierReEscaped = '/^(S\\+|S|A|B|C|D|U)\\\\s*级/';
   check(/red:\s*\{\s*tiers:\s*\['S\+',\s*'S',\s*'A'\]/.test(sf)
     && sf.includes(tierReLiteral) && ugp.includes(tierReLiteral)
-    && read('scripts/test-stat-filter.cjs').includes(tierReLiteral),
-    '§21k-2 S+ 纳入双休红榜与三处档位识别正则（stat-filter / u-grade-patch / test-stat-filter）',
-    'S+ 卡被漏识别 → 全部/红榜可见卡数各少 1，四格统计 86 与点击结果 85 不一致');
+    && read('scripts/test-stat-filter.cjs').includes(tierReLiteral)
+    && read('scripts/test-gf-search.cjs').includes(tierReLiteral)
+    && read('scripts/_wait-cards.cjs').includes(tierReLiteral)
+    && read('scripts/test-u-filter.cjs').includes(tierReEscaped)
+    && read('scripts/extract-brand-prompt.mjs').includes('[SABCDU]\\+?\\s*级'),
+    '§21k-2 S+ 纳入双休红榜与全部档位识别正则（生产 2 处 + 测试/工具 5 处）',
+    'S+ 卡被漏识别 → 全部/红榜可见卡数各少 1，或 D/U 误伤布局测试把 S+ 卡当无档位容器判红');
   // 2026-11-03 站长实测 bug：点「D 级 / U 级」后拼音搜索框整块消失。
   // 根因：CARD_SEL（div.bg-white.rounded-2xl.border）命中面比品牌卡宽，
   // 「搜索+品类+评级过滤」操作区容器同样命中，它没有品牌标题、识别不到档位，

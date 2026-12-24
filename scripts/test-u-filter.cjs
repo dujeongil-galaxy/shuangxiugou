@@ -89,7 +89,7 @@ async function main() {
     return r.result.value;
   }
   // 收集可见品牌卡及徽标
-  const COLLECT = `(()=>{const cards=[...document.querySelectorAll('div.bg-white.rounded-2xl.border')];const out=[];for(const c of cards){if(!c.offsetParent)continue;if(/虚拟对比黑榜/.test(c.textContent))continue;let badge='';const hs=[...c.querySelectorAll('span,div')];for(const n of hs){if(badge)break;const m=/^(S|A|B|C|D|U)\\s*级/.exec((n.textContent||'').trim());if(m)badge=m[0];}const h=c.querySelector('h3,h2');const disp=c.style.display;out.push((h?h.textContent.slice(0,16):'?')+' | '+badge+' | display='+(disp||'')+(c.getAttribute('data-sxg-gf')?' [GF]':''));}return out;})()`;
+  const COLLECT = `(()=>{const cards=[...document.querySelectorAll('div.bg-white.rounded-2xl.border')];const out=[];for(const c of cards){if(!c.offsetParent)continue;if(/虚拟对比黑榜/.test(c.textContent))continue;let badge='';const hs=[...c.querySelectorAll('span,div')];for(const n of hs){if(badge)break;const m=/^(S\+|S|A|B|C|D|U)\\s*级/.exec((n.textContent||'').trim());if(m)badge=m[0];}const h=c.querySelector('h3,h2');const disp=c.style.display;out.push((h?h.textContent.slice(0,16):'?')+' | '+badge+' | display='+(disp||'')+(c.getAttribute('data-sxg-gf')?' [GF]':''));}return out;})()`;
 
   const report = {};
   // 先看 U 级按钮是否存在 + 当前评级条按钮
@@ -144,7 +144,7 @@ async function main() {
       if((card.textContent||'').indexOf('虚拟对比黑榜')!==-1)return 'V';
       var f=card.getAttribute('data-sxg-tier'); if(f)return f;
       var nodes=card.querySelectorAll('span,div');
-      for(var i=0;i<nodes.length;i++){var s=(nodes[i].textContent||'').trim();var m=/^(S|A|B|C|D|U)\\s*级/.exec(s);if(m)return m[1];}
+      for(var i=0;i<nodes.length;i++){var s=(nodes[i].textContent||'').trim();var m=/^(S\+|S|A|B|C|D|U)\\s*级/.exec(s);if(m)return m[1];}
       return null;
     }
     const cards=[...document.querySelectorAll('div.bg-white.rounded-2xl.border')].filter(c=>c.querySelector('h3,h2'));

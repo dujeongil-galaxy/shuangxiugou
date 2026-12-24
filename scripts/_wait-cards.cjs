@@ -35,10 +35,10 @@ module.exports = function waitCardsReady(window, opts) {
   const timeout = opts.timeout || 90000;
   const doc = window.document;
   const badgeCount = () => [...doc.querySelectorAll('div.bg-white.rounded-2xl.border')]
-    .filter((c) => /^(S|A|B|C|D|U)\s*级/.test(someBadge(c))).length;
+    .filter((c) => /^(S\+|S|A|B|C|D|U)\s*级/.test(someBadge(c))).length;
   function someBadge(card) {
     for (const n of card.querySelectorAll('span,div')) {
-      const m = /^(S|A|B|C|D|U)\s*级/.exec((n.textContent || '').trim());
+      const m = /^(S\+|S|A|B|C|D|U)\s*级/.exec((n.textContent || '').trim());
       if (m) return m[0];
     }
     return '';

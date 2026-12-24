@@ -42,14 +42,14 @@ function extractOne(file) {
   let name = nameM ? clean(nameM[1]) : slug;
   name = name.replace(/\s+双休吗$/, '');
   let tier = null, tierDesc = null;
-  const d = html.match(/name="description" content="[^"]*?([SABCDU])\s*级[^。"]{0,80}/);
+  const d = html.match(/name="description" content="[^"]*?([SABCDU]\+?)\s*级[^。"]{0,80}/);
   if (d) {
     tier = d[1];
-    const m2 = html.match(/name="description" content="[^"]*?[SABCDU]\s*级\s*[·（]([^。"）]*)/);
+    const m2 = html.match(/name="description" content="[^"]*?[SABCDU]\+?\s*级\s*[·（]([^。"）]*)/);
     if (m2) tierDesc = clean(m2[1]);
   } else {
-    const b2 = html.match(/本卡档位为\s*([SABCDU])\s*级（([^）]*)）/);
-    const b = html.match(/class="badge"[^>]*>([SABCDU])\s*级/);
+    const b2 = html.match(/本卡档位为\s*([SABCDU]\+?)\s*级（([^）]*)）/);
+    const b = html.match(/class="badge"[^>]*>([SABCDU]\+?)\s*级/);
     if (b2) { tier = b2[1]; tierDesc = clean(b2[2]); }
     else if (b) tier = b[1];
   }
