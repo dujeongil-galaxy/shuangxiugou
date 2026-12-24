@@ -1,3 +1,9 @@
+### docs(notes)：页末口径厘清替换为不美化承诺并粉色标注（2026-12-24 · 提交 `1390621b`）
+
+- 只改 `notes.html` 公开区块 `.rs-clear` 第 ② 条一句：旧句「涉及具体事件的细节与可识别个人、机构信息均未展开。」整句删掉，替换为「本评价有意保留作者承认过的难看事实，不做美化。看完仍愿意继续的，再申请阅读；接受不了的，请直接离开。」，用一次性内联粉色 `#db2777` + 浅粉底 + 粉色细下划线标注，不动全局 `.hl` 红色与其余 28 处红标。
+- 评价正文、标题、`.rs-attr` 归属说明、真实读者备注、①③ 脚注、登录与门禁逻辑、`notes.enc`、Worker、KV、App 全部未动；`scripts/verify.mjs` 未动。
+- 验证：`NOTES_KEY` 下 `node scripts/verify.mjs` 3123 项全绿。
+
 ### test(rating)：右侧竖列测试桩同步十组，修复 CI #1058（2026-12-24 · 提交 `b821db18`）
 
 - CI #1058「右侧竖列整合与 hover 放大测试」判红 2 项：`test-float-stack-scale.cjs` 的 DOM 桩与顺序断言仍按九组写死，上一轮新增的「评级政策」按钮（`sxg-rating-policy-btn`）导致 `data-sxg-float-stack-ready` 停在 partial、十组顺序断言失配。
