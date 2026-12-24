@@ -982,7 +982,7 @@ check(read('README.md').includes('### 评级政策')
   && read('README.en.md').includes('The "special industry" category is abolished')
   && read('README.en.md').includes('no industry exceptions')
   && read('README.en.md').includes('any part of 23:00 to 04:00 the next day')
-  && read('README.ja.md').includes('19:00 以降も通常業務が続く場合は晚班')
+  && read('README.ja.md').includes('19:00 以降も通常業務が続く場合は遅番')
   && read('README.ja.md').includes('「特殊業種」分類は廃止')
   && read('README.ja.md').includes('業種の例外は設けません')
   && read('README.ja.md').includes('23:00 から翌 04:00 までの時間帯のいずれかを含む')
@@ -18273,7 +18273,7 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
     ['Why we updated the rating policy', 'Determination scope', 'After 19:00, when the national news begins, should be time to go home, eat with family and accompany them',
       'The "special industry" category is abolished', 'no industry exceptions',
       'People need work, but they also need family and sleep; necessary night shifts deserve respect and compensation, but that is no reason to hand out the highest rating.'],
-    ['評価方針を更新する理由', '判定範囲', '19:00 の『新聞連播』が始まった後は、家に帰って食事をし、家族と過ごす時間であるべきです',
+    ['評価方針を更新する理由', '判定範囲', '19:00 のニュース番組が始まった後は、家に帰って食事をし、家族と過ごす時間であるべきです',
       '「特殊業種」分類は廃止', '業種の例外は設けません',
       '人には仕事が必要ですが、家族と睡眠も必要です。必要な夜勤には敬意と補償がふさわしいですが、だからといって最高等級を授与する理由にはなりません。'],
     ['등급 정책을 업데이트하는 이유', '판정 범위', '19:00 뉴스가 시작된 뒤에는 집으로 돌아가 가족과 함께 저녁을 먹는 시간이어야 하고',
