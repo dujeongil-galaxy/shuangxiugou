@@ -55,8 +55,10 @@ check('公告不再提及乌克兰战争', !before.includes('因乌克兰发生�
 
 check('原文前半段以「，」结尾（衔接链接）', before.endsWith('，'), before.slice(-8));
 check('链接文字是「点这里」', linkText === '点这里', linkText);
-check('原文后段是「查看说明。」+ 2026-12-17 同类项目结论续写',
-  after.startsWith('查看说明。') && after.includes('同类项目里本站做得最好'), after);
+check('原文后段是「查看说明。」+ 2026-12-25 可核查同类项目结论',
+  after === '查看说明。同类项目里，把企业评级、逐家证据链、公开口径规则和大陆访问优化同时做全、并持续更新的，只有本站。同类项目导航最后核对日期见 projects 页。', after);
+check('不再出现过时/不可核查的「12 个仓库」「只有 5 个能打开」「本站做得最好」',
+  !/12 个|真能打开站点的只有 5 个|同类项目里本站做得最好/.test(js.replace(/\/\*[\s\S]*?\*\//g, '')));
 check('链接 URL 正确指向优化说明文档',
   href === 'https://dujeongil-galaxy.github.io/shuangxiugou/PERF-CDN.html', href);
 check('链接不是占位符（无 example/placeholder/仓库主页）',
