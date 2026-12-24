@@ -9,6 +9,13 @@
 
 ---
 
+### 近期 bug 根因（fix）：S+ 档位未纳入四格筛选与档位识别正则，CI #1056 判红（2026-12-24 · 提交 `52c0ad25`）
+
+- **现象**：CI #1056「四格筛选测试」失败 5 项，可见卡 195 / badge 197 / 红榜 85，比期望各少 1；首页「双休红榜」显示 86 但点开只出 85 张。
+- **根因**：`stat-filter.js`、`u-grade-patch.js`、`scripts/test-stat-filter.cjs` 的档位识别正则 `/^(S|A|B|C|D|U)\s*级/` 只认单字母，且 `FILTERS.red.tiers` 只有 `['S','A']`；`S+` 成为真实档位后，陆喜依 `S+ 级` 卡被判为 `null`，「全部」视图下因 `tierMatches` 不动它而实际不可见，红榜下也漏掉。
+- **修法**：三处正则统一改为 `/^(S\+|S|A|B|C|D|U)\s*级/`，红榜枚举改 `['S+','S','A']`，互斥枚举加 `'S+ 级'`；`stat-filter.js?v=10` / `u-grade-patch.js?v=27` 同步 bump，verify §21k-2 钉死防回潮。
+- **验证**：`node scripts/verify.mjs` 3069 项全绿、`node scripts/test-verify-self.cjs` 6 项全绿、`node scripts/test-stat-filter.cjs` 38 项全绿。
+
 ### 近期 bug 根因（fix）：加密随笔正文误写入维护权限边界章节（2026-12-24 · 提交 `11c9258`）
 
 - **现象**：`notes.enc` 加密随笔正文里混入了一段维护权限边界章节，不属于随笔内容。
