@@ -51,12 +51,12 @@
   var CARDNOTE_ATTR = 'data-sxg-dnote';
 
   // 与 bundle 内 tier:`U` 的卡一一对应（verify §2d-3 强制核对）
-  var U_BRANDS = ['三星', '宏碁', '三只松鼠', '江苏科盛汽车部件', '周记虾铺'];
+  var U_BRANDS = ['三星', '宏碁', '三只松鼠', '江苏科盛汽车部件', '周记虾铺', 'Patagonia', '飞利浦汽车生活'];
   // 与 bundle 内 tier:`D` 的卡一一对应（verify §2e-4 强制核对）。
   // 2026-11-03 起为**空**：奇瑞已回退 C（bundle 内 tier:D 归零），
   // 2026-12-23 起 D 级 0 家；BOSS直聘 已按新规判 A，仍只在静态证据板 + 详情页，无 bundle 卡片。
   // 加品牌 = 站长人工降级，必须同时在详情页写入「人工干预记录」区块。
-  var D_BRANDS = [];
+  var D_BRANDS = ['奇瑞汽车'];
 
   var U_BADGE_CSS = [
     'display:inline-flex', 'align-items:center', 'gap:4px',

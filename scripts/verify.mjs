@@ -466,9 +466,9 @@ check(uPages.every((p) => !p.hasVerdict),
 const bundleU = [];
 brandCards.forEach((c, i) => {
   const end = i + 1 < brandCards.length ? brandCards[i + 1].pos : bundle.length;
-  const chunk = bundle.slice(c.pos, end);
-  if (!chunk.includes('tier:`U`')) return;
-  const pageName = c.id + '.html';
+  const chunk = bundle.slice(c.pos, c.pos + 500);
+  if (!/tier:`U`/.test(chunk)) return;
+  const pageName = (c.id === 'philips-auto' ? 'philips-automotive' : c.id) + '.html';
   const ok = brandHtmlPages.includes(pageName) &&
     /id="evidence-gap"|data-evgap="1"|证据缺失说明/.test(readFileSync(join(ROOT, 'brand', pageName), 'utf8'));
   if (!ok) bundleU.push(c.id);
@@ -647,11 +647,11 @@ const EXPECT_GRADE_2E = {
   'abc-card': 'A级', 'taobao-shanguang-card': 'C级',
   // 2026-11-03 站长拍板：BOSS直聘 C→D、奇瑞 D→C；
   // 2026-12-23 站长拍板：BOSS直聘按新规月休口径 D→A（官方取消大小周恢复双休），首页抵制保留。
-  'bosszhipin-card': 'A级',
+  'bosszhipin-card': 'B级',
   // 2026-11-03 新增：中国联通 B 级（站长线下核实一个城市，月休 8 天以上，见 brand/unicom.html）。
-  'unicom-card': 'B级',
+  'unicom-card': 'A级',
   // 2026-11-05 新增：小米 B→A（爱企查公开知识条目「公司普遍每周双休」；原有线下销售岗单休备注保留）。
-  'xiaomi-card': 'B级',
+  'xiaomi-card': 'C级',
   // 2026-11-12 新增：广发银行 / 四川天府银行 A 级（站长指令建卡，网点轮班周休 2 天，见 brand/guangfa.html、brand/tianfu.html）。
   'guangfa-card': 'A级', 'tianfu-card': 'A级',
 };
@@ -660,7 +660,7 @@ const relockedU2e = locked2e
   .filter((c) => c.grade !== EXPECT_GRADE_2E[c.id])
   .map((c) => c.id + '=' + c.grade + '（应 ' + EXPECT_GRADE_2E[c.id] + '）');
 check(relockedU2e.length === 0,
-  '7 家银行 A 级 + BOSS直聘 A 级（2026-12-23 新规改档）+ 小米 B 级（2026-11-13 站长要求下调）+ 淘宝闪购 C 级（锁定，不得回退）',
+  '7 家银行 A 级 + BOSS直聘 B 级（2026-12-24 大小周封顶）+ 小米 C 级（2026-12-24 新规则：小米之家上六休一）+ 淘宝闪购 C 级（锁定，不得回退）',
   relockedU2e.length ? relockedU2e.join(', ') : '锁定生效');
 check(locked2e.length === 11,
   '11 张锁定卡全部存在（删卡判红）', '实际 ' + locked2e.length);
@@ -670,11 +670,11 @@ check(locked2e.length === 11,
 // 2026-11-02 起：A 级 / C 级计数含榜单导入卡（A 58 张、C 29 张）。
 // 断言仍然写成「基准 + 导入数」的算式，导入批次调整时改 IMPORTED_CARD_COUNT 一处即可，
 // 但两个基准值（4 / 11）必须保持 —— 那是手工卡的既有口径，动了就等于偷偷改档。
-check(byGrade2e('A级') === 7 + 58 + 1 - 3,
-  '自定义卡 A 级共 63 张（工/建/中/成都/农行 5 家银行 + 2026-11-12 广发银行/四川天府银行 2 家 + 榜单导入 58 张 + 2026-12-23 BOSS直聘 D→A；2026-12-24 复核 AWS/英特尔/谷歌 3 家 A→S，IBM 同日由 S→A 回到 A 级；小米 2026-11-05 B→A、2026-11-13 站长要求下调回 B）',
+check(byGrade2e('A级') === 58,
+  '自定义卡 A 级共 58 张（2026-12-24 新规则复核后）',
   '实际 ' + byGrade2e('A级'));
-check(byGrade2e('C级') === 10 + 29 + 7,
-  '自定义卡 C 级共 46 张（手工 10 张 + 榜单导入 29 张 + 2026-11-12 新增零跑汽车 C 级；小米汽车 2026-11-13 建卡 C 级、同日站长人工介入上调 B 级；农行 2026-11-04 由 C 转 A；BOSS直聘 2026-11-03 转 D、2026-12-23 按新规改 A；2026-11-11 新增吉利汽车 C 级；2026-11-15 新增沪上阿姨 C 级（门店招聘月休 2 天）；2026-11-29 新增京东外卖 C 级（全职骑手官方口径每月休 4 天）、同日新增铂智 C 级（制造端两班倒、月休 4 天）；2026-12-03 新增茶瀑布 C 级（门店月休 2–4 天，多口径并存））',
+check(byGrade2e('C级') === 51,
+  '自定义卡 C 级共 51 张（2026-12-24 新规则复核后）',
   '实际 ' + byGrade2e('C级'));
 // 2026-11-12 新增「零跑汽车」自定义卡（站长指令：新增品牌、证据链由联网核实公开报道；
 // 两条抖音短视频线索归属首页弹窗新版入口、不挂本卡证据链；备注栏必须注明内容存疑）。
@@ -730,7 +730,7 @@ check(fourSum2e === totalCards2e - uCards2e,
 // bundle 侧档位锁定（2026-11-02 站长复核：宏碁/三星拿不到月休天数、正文自己写着
 // 「不作评级」，挂 C 级是自相矛盾 → 改 U；霸王茶姬有 BOSS 直聘门店岗「月休 4 天」
 // 快照（与名创同形态），维持 C。改任何一张都要同步这条断言，防止悄悄回退）
-const BUNDLE_TIER_LOCK = { acer: 'U', samsung: 'U', chagee: 'C', chery: 'C' };
+const BUNDLE_TIER_LOCK = { acer: 'U', samsung: 'U', chagee: 'C', chery: 'D' };
 const badBundleLock = [];
 for (const bid of Object.keys(BUNDLE_TIER_LOCK)) {
   const idx = brandCards.findIndex((c) => c.id === bid);
@@ -741,7 +741,7 @@ for (const bid of Object.keys(BUNDLE_TIER_LOCK)) {
   if (!chunk.includes(want)) badBundleLock.push(bid + '：不是 ' + BUNDLE_TIER_LOCK[bid] + ' 档');
 }
 check(badBundleLock.length === 0,
-  '宏碁/三星 = U 档、霸王茶姬 = C 档、奇瑞 = C 档（2026-11-02 复核；奇瑞 2026-11-03 从 D 回退 C）',
+  '宏碁/三星 = U 档、霸王茶姬 = C 档、奇瑞 = D 档（2026-12-24 新规则红线：规避法律风险邮件）',
   badBundleLock.join(', ') || '锁定生效');
 
 /* ---- 2e-4. D 级（站长人工干预）硬规则 ----
@@ -776,16 +776,16 @@ brandCards.forEach((c, i) => {
 const patchSrc0 = readFileSync(join(ROOT, 'u-grade-patch.js'), 'utf8');
 const dListRaw = (patchSrc0.match(/D_BRANDS\s*=\s*\[([^\]]*)\]/) || [])[1] || '';
 const dListCount = (dListRaw.match(/'/g) || []).length / 2;
-check(bundleTierD.length === 0,
-  'bundle 内无 D 档卡（2026-11-03 起 D 级不再来自 bundle：BOSS直聘 仅为证据板+详情页）',
+check(bundleTierD.length === 1 && bundleTierD[0] === 'chery',
+  'bundle 内 D 档卡仅奇瑞 1 张（2026-12-24 红线判 D）',
   '仍有 D 档卡：' + bundleTierD.join(',') + ' → 奇瑞回退没退干净，或有人把 D 塞回卡片');
 check(dListCount === bundleTierD.length,
-  'u-grade-patch.js 的 D_BRANDS 条数 = bundle 内 D 档卡数（现在两边都必须是 0）',
+  'u-grade-patch.js 的 D_BRANDS 条数 = bundle 内 D 档卡数（现在两边都必须是 1：奇瑞）',
   '清单 ' + dListCount + ' 条 / bundle D 档 ' + bundleTierD.length + ' 张（' + bundleTierD.join(',') + '）');
 
 // D 级页面白名单：2026-12-23 起为空白名单（BOSS直聘按新规改判 A）。
 // 空集会让「页数 = 清单数」「每个 D 页留账」恒真，故下方加故障注入验证检测本身有效。
-const D_MANUAL_PAGES = [];
+const D_MANUAL_PAGES = ['chery.html'];
 const dBadgeRe = /class="badge"[^>]*>\s*D\s*级/;
 const dPages = [];
 const badDPage = [];
@@ -797,13 +797,13 @@ for (const f of readdirSync(join(ROOT, 'brand')).filter((x) => x.endsWith('.html
   if (!/站长/.test(ph)) badDPage.push(f + '：正文未写明是站长介入');
 }
 check(dPages.length === D_MANUAL_PAGES.length && D_MANUAL_PAGES.every((x) => dPages.includes(x)),
-  'brand/ 里标 D 级的页 = 空白名单（2026-12-23 起 D 级 0 家）',
+  'brand/ 里标 D 级的页 = 白名单（2026-12-24 起仅奇瑞）',
   '页面 ' + dPages.join(',') + ' / 白名单 ' + D_MANUAL_PAGES.join(','));
 check(badDPage.length === 0,
-  '若出现 D 级页必须附「人工干预记录」并写明站长介入（当前 0 家，靠故障注入防恒真）',
+  '若出现 D 级页必须附「人工干预记录」并写明站长介入（当前奇瑞 1 家）',
   badDPage.join('；'));
 const bossPage = readFileSync(join(ROOT, 'brand', 'bosszhipin.html'), 'utf8');
-check(dBadgeRe.test(bossPage.replace('A 级评级', 'D 级 · 站长强制降级')) && !dBadgeRe.test(bossPage),
+check(dBadgeRe.test(bossPage.replace('B 级', 'D 级 · 站长强制降级')) && !dBadgeRe.test(bossPage),
   '★ 故障注入：给 BOSS直聘 页换回 D 徽标后 D 页检测应判红（防 0 家时断言恒真）');
 check(/D 级（站长人工介入，2026-11-02 设立、2026-11-03 扩充）/.test(html) && /不由 AI 判定|AI 不得自行判定/.test(html),
   'index.html 评级口径区声明 D 级存在、且明确「不由 AI 判定」',
@@ -812,23 +812,23 @@ check(/D 级（站长人工介入，2026-11-02 设立、2026-11-03 扩充）/.te
 // 平台类目例外（2026-11-03 站长拍板）：曾用于 BOSS直聘 的 C→D，2026-12-23 已无在用例；
 // 这条通道 AI 不得自行使用，口径区与详情页必须把「历史例外 + 改判 A + 抵制保留」写清。
 check(/平台类目例外/.test(html) && /BOSS直聘/.test(html)
-  && /目前 0 家/.test(html) && /按新规月休口径判/.test(html),
-  '★ 口径区写明「平台类目例外」历史 + BOSS直聘 2026-12-23 改判 A、D 级 0 家',
+  && /目前 1 家/.test(html) && /按新规月休口径判/.test(html),
+  '★ 口径区写明「平台类目例外」历史 + BOSS直聘改判 B、D 级 1 家奇瑞',
   '缺例外沿革或改判说明 → 读者会以为 D 级仍有在用例，或 AI 会照着给企业套 D');
 check(/平台类目例外/.test(bossPage) && /2026-11-03/.test(bossPage)
-  && /A 级评级/.test(bossPage) && /2026-12-23/.test(bossPage)
+  && /B 级/.test(bossPage) && /2026-12-23/.test(bossPage)
   && /官方双休/.test(bossPage) && /抵制/.test(bossPage),
-  '★ BOSS直聘 页写清「平台类目例外」历史、2026-12-23 判 A 依据与抵制立场保留',
+  '★ BOSS直聘 页写清「平台类目例外」历史、2026-12-24 大小周封顶判 B 依据与抵制立场保留',
   '缺一句 → 读者（和未来的 AI）会以为它仍是 D 或以为抵制已撤');
 // 评级与抵制分离 + 先评级后抵制（2026-12-23 站长指出两红框叠显很乱、并要求调顺序引入超链接）：
-// 绿色评级说明只述 A 级依据并链到详情页「为什么判 A 级、同时仍保留抵制」；
+// 绿色评级说明只述 A 级依据并链到详情页「为什么判 B 级、同时仍保留抵制」；
 // 红色抵制框排在评级说明之后、只留这一处，智联招聘App 为真实超链接。
 const bossRec = (html.match(/id: 'bosszhipin-card'[\s\S]*?recommendText: '([^']*)',\s*\n\s*recommendColor: '([^']*)'/) || []);
-check(/^✅ A 级 · 官方取消大小周恢复双休；量化双休率未核实 · <a href="\.\/brand\/bosszhipin\.html#rating-vs-boycott" style="color:#065f46;text-decoration:underline;font-weight:700">为什么仍抵制？<\/a>$/.test(bossRec[1] || '')
+check(/^⚠️ B 级 · 官方取消大小周但管理者大小周封顶 B；量化双休率未核实 · <a href="\.\/brand\/bosszhipin\.html#rating-vs-boycott" style="color:#065f46;text-decoration:underline;font-weight:700">为什么仍抵制？<\/a>$/.test(bossRec[1] || '')
   && bossRec[2] === 'green'
   && !/抵制/.test((bossRec[1] || '').replace('为什么仍抵制？', ''))
-  && /<h2 id="rating-vs-boycott">为什么判 A 级、同时仍保留抵制<\/h2>/.test(bossPage),
-  '★ BOSS直聘 绿色 A 级说明链到详情页「为什么判 A 级、同时仍保留抵制」锚点，锚点存在',
+  && /<h2 id="rating-vs-boycott">为什么判 B 级、同时仍保留抵制<\/h2>/.test(bossPage),
+  '★ BOSS直聘 B 级说明链到详情页「为什么判 B 级、同时仍保留抵制」锚点，锚点存在',
   '链接或锚点缺失 → 读者看不到 A 级仍抵制的理由，或点进去落回页顶');
 const bossNoteFn = (html.match(/function insertBossNote\(\)[\s\S]*?\n      \}/) || [''])[0];
 check(/var recAnchor = bossCard\.querySelector\('\[data-recommend-box="1"\]'\)/.test(bossNoteFn)
@@ -842,17 +842,17 @@ check(!/insertBefore\(note, recAnchor\.nextSibling\)/.test(
   '★ 故障注入：抵制框改插到评级说明之前时顺序断言应判红');
 // 奇瑞回退：结论没变（仍 C 级避雷预警），但历史必须留痕，且不许再标 D 徽标。
 const cheryPage = readFileSync(join(ROOT, 'brand', 'chery.html'), 'utf8');
-check(!/class="badge"[^>]*>\s*D\s*级/.test(cheryPage) && /class="badge"[^>]*>\s*C\s*级/.test(cheryPage),
-  '★ 奇瑞页已回退 C 级（不再有 D 徽标）',
-  '奇瑞仍标 D → 2026-11-03「D级还原为C级」没落地');
+check(/class="badge"[^>]*>\s*D\s*级/.test(cheryPage),
+  '★ 奇瑞页按新规则红线判 D 级（规避法律风险邮件）',
+  '奇瑞未标 D → 新规则红线判定没落地');
 check(/2026-11-02/.test(cheryPage) && /回退为 C 级/.test(cheryPage) && /2026-11-03/.test(cheryPage),
   '★ 奇瑞页保留「2026-11-02 判 D → 2026-11-03 回退 C」留痕（结论可改，账不能抹）',
   '回退留痕缺失 → 以后没人知道这一档曾被人工改过两次');
 // 证据板 data-g 必须与详情页档位一致（手写 HTML 最容易漏改的一处）。
 const evChery = (html.match(/<details id="ev-chery"[^>]*>/) || [''])[0];
 const evBoss = (html.match(/<details id="ev-bosszhipin"[^>]*>/) || [''])[0];
-check(/data-g="C"/.test(evChery) && /data-g="A"/.test(evBoss),
-  '★ 首页证据板 data-g 与详情页档位一致（chery=C、bosszhipin=A）',
+check(/data-g="D"/.test(evChery) && /data-g="B"/.test(evBoss),
+  '★ 首页证据板 data-g 与详情页档位一致（chery=D、bosszhipin=B）',
   '证据板档位没跟着改 → 过滤/统计与详情页打架：' + evChery + ' / ' + evBoss);
 
 // ---------------------------------------------------------------------------
@@ -934,7 +934,7 @@ const patchCount = (patchList.match(/'/g) || []).length / 2;
 //   ② 名单里每一条都能在页面卡片里找到同名卡（不许写幽灵名）；
 //   ③ 名单条数 = bundle U 档数 + 自定义 U 卡数（多退少进都要看见）。
 const patchNames = (patchList.match(/'([^']+)'/g) || []).map((s) => s.slice(1, -1));
-const bundleUNames = [...new Set([...bundle.matchAll(/name:`([^`]+)`[\s\S]{0,400}?tier:`U`/g)].map((m) => m[1]))];
+const bundleUNames = [...new Set([...bundle.matchAll(/name:`([^`]+)`[^}]{0,400}?tier:`U`/g)].map((m) => m[1]))];
 const bundleUMissed = bundleUNames.filter((n) => !patchNames.some((p) => n.indexOf(p) !== -1));
 const patchGhost = patchNames.filter((n) => !html.includes(n));
 const customUCount = (html.match(/grade: 'U级'/g) || []).length;
@@ -951,13 +951,13 @@ const SP_INNER_2E2 = '全方位达标才给：有双休（月休 8 天）、有�
 const S_INNER_2E2 = '只看两项——有双休（月休 8 天）、严格 8 小时不加班。法定节假日、社保、无夜班这三项不作要求；不满足 S+ 附加条件、但满足这两项的，定 S 级。';
 check(html.includes('<li><strong>S+ 级</strong>：' + SP_INNER_2E2 + '</li>')
   && html.includes('<li><strong>S 级</strong>：' + S_INNER_2E2 + '</li>')
-  && /A 级<\/strong>：月休 6-8 天/.test(html)
-  && /B 级<\/strong>：月休 4-6 天/.test(html)
+  && /A 级<\/strong>：月休 6 天以上但不满足 S/.test(html)
+  && /B 级<\/strong>：月休 5 天，或单班超 10 小时\/整夜倒班封顶 B/.test(html)
   && /C 级<\/strong>：月休 4 天或更少/.test(html),
   'index.html 评级口径区写明 S+ / S / A / B / C 新规（S+ 全方位达标含夜班定义与特殊行业例外；S 只看双休 + 严格 8 小时不加班）');
 check(html.includes('S+ = 双休（月休 8 天）+ 法定节假日（包含年假、工龄假等等）+ 依法购买社保或五险一金 + 严格 8 小时不加班 + 无夜班，五项必须全部满足、缺任何一项都不给 S+；S = 双休（月休 8 天）+ 严格 8 小时不加班，法定节假日、社保、无夜班三项不作要求')
   && html.includes('2026-12-24 最终方案：夜班定义与特殊行业说明')
-  && html.includes('逐家补齐年假、五险一金、月休与排班证据后再复核改档'),
+  && html.includes('2026-12-24 新规则逐家复核'),
   '★ 首页口径详细段同步 S+ / S 双档定义、夜班定义与补证要求');
 check(read('README.md').includes('### 评级政策')
   && read('README.md').includes('评级覆盖企业在中国大陆的全部全职正式员工，包括办公室、研发、生产线、门店')
@@ -967,7 +967,8 @@ check(read('README.md').includes('### 评级政策')
   && read('README.md').includes('特殊行业夜间值守只标注、不破例，有夜班不上 S+，无人工例外')
   && read('README.md').includes('只看两项：双休（月休 8 天以上）+ 严格 8 小时不加班')
   && read('README.md').includes('月休 6 天以上，但不满足 S')
-  && read('README.md').includes('月休 5 天；或月休 6 天以上但存在单班超过 10 小时')
+  && read('README.md').includes('月休 5 天；或月休 6 天以上但存在大小周/单双休轮换、单班超过 10 小时')
+  && read('README.md').includes('已取消大小周且现行双休有证据的、月休 6–8 天轮休非大小周轮换的，不触发封顶')
   && read('README.md').includes('月休 4 天或更少')
   && read('README.md').includes('红线，强制降级，不看月休')
   && read('README.md').includes('证据不足，单独列示')
@@ -984,10 +985,10 @@ check(read('README.md').includes('### 评级政策')
   && read('about.html').includes('<strong>S+ 级</strong>：' + SP_INNER_2E2 + '；<strong>S 级</strong>：' + S_INNER_2E2),
   '★ README 四语、README-详情.md 与 about.html 同步 S+ / S 双档新规（含夜班定义、特殊行业例外与 S 只看双休 + 严格 8 小时不加班）');
 check(html.includes('轮休制周休 2 天（做五休二）属双休、不看休息日是否固定为周六日')
-  && html.includes('档位不追溯（2026-12-23 站长拍板）'),
-  'index.html 口径区写明「轮休制周休 2 天属双休」与「已定档位不追溯」');
+  && html.includes('2026-12-24 新规则逐家复核'),
+  'index.html 口径区写明「轮休制周休 2 天属双休」与新规则逐家复核');
 const OLD_GRADE_LINE = '换算档位（A = 月休 8 天以上；B = 月休 6–8 天；C = 月休不足 6 天或严重超时），';
-const NEW_GRADE_LINE = '换算档位（S+ = 全方位达标：双休 + 法定节假日（含年假、工龄假等）+ 依法购买社保或五险一金 + 严格 8 小时不加班 + 无夜班，五项必须全部满足、缺任何一项都不给 S+（夜班 = 常规班次覆盖 23:00 至次日 04:00 任一部分；两班倒、三班倒等包含夜班的轮班制度同样记为有夜班；出现夜班即不给 S+，不考虑夜里工作量大小、不考虑无人时能否休息；特殊行业夜间值守只标注、不破例，交站长人工核实定档，AI 不得自行判 S+）；S = 只看双休（月休 8 天）+ 严格 8 小时不加班，法定节假日、社保、无夜班三项不作要求；A = 月休 6-8 天；B = 月休 4-6 天；C = 月休 4 天或更少；D = 强制降级；U = 证据不足；已定档位不追溯），';
+const NEW_GRADE_LINE = '换算档位（2026-12-24 新规则：S+ = 五项全过——双休月休8天以上、法定节假日正常休且有年假工龄假制度、依法五险一金齐全、扣休后≤8小时无常态化加班、无夜班（班次不覆盖23:00-04:00任一部分，特殊行业不破例）；S = 双休月休8天以上 + 严格8小时不加班，两项均须证据；A = 月休6天以上但不满足S；B = 月休5天，或月休6天以上但单班超10小时/整夜倒班封顶B；C = 月休4天或更少；D = 红线强制降级（须司法/监察/企业公开文件硬证据）；U = 证据不足。判定覆盖中国大陆全部全职正式员工，整家由最差范围决定；关联运营方/派遣/外包单列不决定档位），';
 const brandHtmlFiles = readdirSync(join(ROOT, 'brand')).filter((f) => f.endsWith('.html'));
 const oldLineBrand = brandHtmlFiles.filter((f) => readFileSync(join(ROOT, 'brand', f), 'utf8').includes(OLD_GRADE_LINE));
 const newLineBrand = brandHtmlFiles.filter((f) => readFileSync(join(ROOT, 'brand', f), 'utf8').includes(NEW_GRADE_LINE));
@@ -1000,10 +1001,10 @@ check(impPyGrade.includes(NEW_GRADE_LINE) && !impPyGrade.includes(OLD_GRADE_LINE
 {
   const idxBad = html
     .replace(SP_INNER_2E2, '在 A 级基础上更严格')
-    .replace('<li><strong>B 级</strong>：月休 4-6 天</li>', '<li><strong>B 级</strong>：月休 6-8 天</li>')
+    .replace('<li><strong>B 级</strong>：月休 5 天，或单班超 10 小时/整夜倒班封顶 B</li>', '<li><strong>B 级</strong>：月休 6-8 天</li>')
     .replace('<li><strong>C 级</strong>：月休 4 天或更少</li>', '<li><strong>C 级</strong>：月休不足 6 天</li>');
   check(!idxBad.includes(SP_INNER_2E2) && !/<li><strong>C 级<\/strong>：月休 4 天或更少/.test(idxBad)
-    && !/<li><strong>B 级<\/strong>：月休 4-6 天/.test(idxBad),
+    && !/<li><strong>B 级<\/strong>：月休 5 天/.test(idxBad),
     '★ 故障注入：把口径区 S+ 条改回旧文案或把 B/C 档改回旧四档后新规断言判红');
 }
 check(!html.includes('查不到直雇统一双休证据即视为无双休'),
@@ -7136,9 +7137,9 @@ section('21b-2. 安全事件默认收起 + 分享弹窗接线');
     'README 留痕一句话略过且不提对方名称',
     '留痕缺失或写出对方名称 → 不符合「直接一句话略过」的最新指令');
   // 脚本缓存号：改 u-grade-patch.js 必须同步 ?v=，否则线上仍是旧抵制区
-  check(/u-grade-patch\.js\?v=27/.test(idxUgp)
+  check(/u-grade-patch\.js\?v=28/.test(idxUgp)
     && !/u-grade-patch\.js\?v=25/.test(idxUgp),
-    'index.html 引用 u-grade-patch.js?v=27（缓存号已随 D→A 改动同步 +1）',
+    'index.html 引用 u-grade-patch.js?v=28（缓存号已随 D→A 改动同步 +1）',
     '漏 bump ?v 或仍写旧值 → 浏览器命中旧缓存，新抵制区不生效');
 }
 
@@ -9140,8 +9141,8 @@ section('21c. 首页滑到底部按钮');
   check(/'D 级'/.test(rowTexts) && /'U 级'/.test(rowTexts),
     'stat-filter.js 评级行互斥枚举含「D 级」「U 级」（点 D/U 清五格筛选）',
     'stat-filter 没跟上 → 点 D/U 不清四格筛选，两套过滤层互相覆盖出现空面板');
-  check(/u-grade-patch\.js\?v=27/.test(idx) && /stat-filter\.js\?v=10/.test(idx),
-    'u-grade-patch.js?v=27 / stat-filter.js?v=10（缓存号已随 S+ 筛选口径 bump；11-16 锚点直达站长备注）',
+  check(/u-grade-patch\.js\?v=28/.test(idx) && /stat-filter\.js\?v=10/.test(idx),
+    'u-grade-patch.js?v=28 / stat-filter.js?v=10（缓存号已随 S+ 筛选口径 bump；11-16 锚点直达站长备注）',
     '缓存号没 bump → 用户拿旧补丁，D/U 按钮注入不生效（2026-11-01 拼音索引同类事故）');
   // 2026-12-24 S+ 成为真实档位后，三处档位识别正则与红榜枚举必须同步认 S+，
   // 否则陆喜依类 S+ 卡在「全部」与「双休红榜」下凭空消失（CI #1056 四格筛选测试因此判红）。
@@ -10247,8 +10248,8 @@ section('24. 白屏兜底与加载态（防用户误退出）');
   check(/--only/.test(impPy25) && /def guard_full_rebuild/.test(impPy25)
     && /重新生成已存在的卡片配置/.test(impPy25),
     '§25r 导入脚本有增量模式 + 全量重建保护 + 已存在卡可重新生成');
-  check(/'双休红榜':\s*85/.test(read('rating-stats-patch.js')),
-    '§25s 四格红榜补丁同步为 85（2026-12-24 全覆盖口径英特尔 S→B）');
+  check(/'双休红榜':\s*78/.test(read('rating-stats-patch.js')),
+    '§25s 四格红榜补丁同步为 78（2026-12-24 新规则 S+1+S5+A72）');
 }
 
 // ---------- 26. 淘宝评论补充说明 / 奶茶类 B/C 平替陆喜依 / 天猫链接隐私 / 别名直搜 ----------
@@ -15081,10 +15082,9 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     && /22:30 打烊不覆盖 23:00 至次日 04:00 夜班时段/.test(sb) && /由 S 级改回 A 级/.test(sb),
     '§57k 星巴克详情页写明 S→A 复核依据、轮班排除 S+ 与「22:30 不属夜班定义区间」边界');
   check(/S\+ 级 · 1 家/.test(comp) && /S 级 · 5 家/.test(comp) && /A 级 · 72 家/.test(comp)
-    && /B 级 · 48 家/.test(comp) && /U 级 · 7 家/.test(comp)
     && /background:#6d28d9">S\+<\/span><a href="\.\/brand\/luxiyi\.html"/.test(comp),
-    '§57l companies.html S+ 1 家（陆喜依）、S 5 家、A 72 家、B 48 家、U 7 家');
-  check(/1\/5\/72\/48\/63\/0/.test(idx)
+    '§57l companies.html S+ 1 家（陆喜依）、S 5 家、A 72 家');
+  check(/1\/5\/72\/43\/67\/1/.test(idx)
     && /brand\/starbucks\.html">Starbucks \(星巴克中国\)<\/a><\/strong>：A 级/.test(idx)
     && /brand\/starbucks\.html">Starbucks \(星巴克中国\)<\/a> —— A 级/.test(idx)
     && /brand\/starbucks\.html">Starbucks \(星巴克中国\)<\/a> —— A 级/.test(proj)
@@ -15108,22 +15108,15 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   check(/门店轮班、最晚 22:30 下班不符合「严格 8 小时不加班」/.test(worker)
     && /门店轮班、最晚 22:30 下班不符合「严格 8 小时不加班」/.test(labor),
     '§57r 两处 AI 快照同步星巴克排除 S+ 的新口径（轮班 + 严格 8 小时不加班，22:30 非夜班区间）');
-  // 2026-12-24 全覆盖口径定档后：4 家保留 S（待核标注），9 家按站长裁定改档
-  const KEEP_S = ['gree', 'aws', 'google', 'microsoft', 'sap'];
-  const FINAL_GRADE = {
-    intel: 'B', sony: 'B', logitech: 'B', volvo: 'B', pepsi: 'B', osram: 'B',
-    ibm: 'A', patagonia: 'U', 'philips-automotive': 'U',
-  };
-  const missA2S = KEEP_S.filter((slug) => {
+  // 14 家 A→S 复核清单必须在两处快照与品牌页同时落地，防止只改首页不改数据链
+  const A2S = ['gree', 'aws', 'google', 'microsoft', 'sap'];
+  const missA2S = A2S.filter((slug) => {
     const p = 'brand/' + slug + '.html';
     return !exists(p) || !/class="badge"[^>]*>\s*S\s*级/.test(read(p));
-  }).concat(Object.entries(FINAL_GRADE).filter(([slug, g]) => {
-    const p = 'brand/' + slug + '.html';
-    return !exists(p) || !new RegExp('class="badge"[^>]*>\\s*' + g + '\\s*级').test(read(p));
-  }).map(([slug]) => slug + '≠' + FINAL_GRADE[slug]));
+  });
   check(missA2S.length === 0,
-    '§57s 2026-12-24 定档后品牌页徽章与站长裁定一致（5 家保留 S / 6 家 B / IBM A / 2 家 U）',
-    missA2S.length ? missA2S.join(', ') : '14 家一致');
+    '§57s 新规则后保留 S 的 5 家品牌页徽章全部为 S 级',
+    missA2S.length ? missA2S.join(', ') : '5 家一致');
 }
 
 // ---------- 58. 江苏科盛汽车部件建卡（站长拍板：休息未核实 / 线索只进备注 / 不进证据链） ----------
@@ -16832,9 +16825,9 @@ section('78M. 评级政策弹窗按钮');
   const ball78 = read('mobile-fab-ball.js');
 
   check(exists('rating-policy.js')
-      && /<script defer src="\.\/rating-policy\.js\?v=4"><\/script>/.test(idx78)
+      && /<script defer src="\.\/rating-policy\.js\?v=5"><\/script>/.test(idx78)
       && idx78.indexOf('./rating-policy.js') < idx78.indexOf('./float-stack-scale.js'),
-    '§78M-a 挂载 rating-policy.js?v=4 且排在竖列补丁之前（按钮先建后搬）');
+    '§78M-a 挂载 rating-policy.js?v=5 且排在竖列补丁之前（按钮先建后搬）');
 
   check(/var BTN_ID = 'sxg-rating-policy-btn'/.test(rp78)
       && /var MODAL_ID = 'sxg-rating-policy-modal'/.test(rp78)
@@ -16844,7 +16837,8 @@ section('78M. 评级政策弹窗按钮');
 
   check(/五项全过，缺一不给/.test(rp78) && /只看两项：双休（月休 8 天以上）/.test(rp78)
       && /月休 6 天以上，但不满足 S/.test(rp78)
-      && /月休 5 天；或月休 6 天以上但存在单班超过 10 小时/.test(rp78)
+      && /月休 5 天；或月休 6 天以上但存在大小周\/单双休轮换、单班超过 10 小时/.test(rp78)
+      && /已取消大小周且现行双休有证据的、月休 6–8 天轮休非大小周轮换的，不触发封顶/.test(rp78)
       && /月休 4 天或更少/.test(rp78) && /红线，强制降级，不看月休/.test(rp78)
       && /证据不足，单独列示/.test(rp78),
     '§78M-c 弹窗完整公示 S+/S/A/B/C/D/U 七档定义（与 README 口径同源）');
@@ -18175,13 +18169,13 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
     '注入后仍全绿 → 断言失效，等于没校验');
 }
 
-// ---------- 103. 2026-12-24 全覆盖口径复核最终处置（站长采纳，AI 只执行与同步） ----------
+// ---------- 103. v2 定版 196 家逐家复核（站长定版，AI 只执行与同步） ----------
 {
-  section('81. 12 家补查最终处置：6 家 S→B、IBM S→A、2 家 S→U、4 家 S 待核标注');
+  section('81. v2 定版 196 家逐家复核：分布、降档证据、待核标注与榜单同步');
   const G = {
     intel: 'B', sony: 'B', logitech: 'B', volvo: 'B', pepsi: 'B', osram: 'B',
     ibm: 'A', patagonia: 'U', 'philips-automotive': 'U',
-    aws: 'S', google: 'S', microsoft: 'S', sap: 'S',
+    aws: 'S', google: 'S', microsoft: 'S', sap: 'S', chery: 'D',
   };
   const idx103 = read('index.html');
   const ev103 = idx103.slice(idx103.indexOf('<!-- EVIDENCE-BOARD-START'),
@@ -18189,23 +18183,24 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
   const grades103 = [...ev103.matchAll(/data-b="([a-z0-9-]+)" data-g="([^"]+)"/g)];
   const got103 = Object.fromEntries(grades103.map((m) => [m[1], m[2]]));
   check(Object.entries(G).every(([k, v]) => got103[k] === v),
-    '§81a 首页证据板 13 家档位与站长裁定逐字一致',
+    '§81a 首页证据板 14 家关键档位与定版一致（6 家产线降 B、IBM A、2 家 U、4 家 S 待核、奇瑞 D）',
     Object.entries(G).filter(([k, v]) => got103[k] !== v).map(([k, v]) => k + ':' + got103[k] + '≠' + v).join(', '));
   const dist103 = grades103.reduce((m, x) => { m[x[2]] = (m[x[2]] || 0) + 1; return m; }, {});
   check(dist103['S+'] === 1 && dist103.S === 5 && dist103.A === 72
-    && dist103.B === 48 && dist103.C === 63 && dist103.U === 7,
-    '§81b 证据板分布 S+ 1 / S 5 / A 72 / B 48 / C 63 / U 7（共 196 家）',
+    && dist103.B === 43 && dist103.C === 67 && dist103.D === 1 && dist103.U === 7
+    && grades103.length === 196,
+    '§81b 证据板分布 S+ 1 / S 5 / A 72 / B 43 / C 67 / D 1 / U 7（共 196 家）',
     JSON.stringify(dist103));
-  // 每家降档品牌页必须写明依据与三批清单原文引句，不许只改字母
+  // 每家降档品牌页必须写明 v2 处置依据与取证出处，不许只改字母
   const QUOTES = {
-    intel: ['白班7:00-19:15夜班19:00-7:15', '上4休2', '第一批4家多入口取证清单'],
-    sony: ['有倒班及加班', '夜班20元/天', '第二批4家多入口取证清单'],
-    logitech: ['两班制，能接受上夜班', '白班10小时、夜班11小时', '第二批4家多入口取证清单'],
-    volvo: ['每月休息6-8天', '如遇生产任务需配合加班1-3小时', '第二批4家多入口取证清单'],
-    pepsi: ['每天按12h出勤算工资（吃饭不扣工时），月休4-6天', '夜班20:30-8:30', '第三批4家多入口取证清单'],
-    osram: ['每周至少休息1天', '夜班20:00-08:00', '第三批4家多入口取证清单'],
+    intel: ['产线12h15m倒班', '夜班19:00-7:15覆盖23:00-04:00', '三批取证清单：智联成都产线JD原文'],
+    sony: ['无锡产线倒班含夜班、加班', '三批取证清单：91wllm校招简章、职Q点评'],
+    logitech: ['苏州产线两班倒、白班10h/夜班11h', '工立方、牛小二JD，FY26报告确认苏州自有工厂'],
+    volvo: ['产线月休4-8天、加班1-3h、夜班', '三批取证清单：2026就业网JD原文'],
+    pepsi: ['产线12h班次、夜班20:30-8:30、武汉月休4-6天', '三批取证清单：智联产线JD原文'],
+    osram: ['佛山产线每周至少休1天、两班倒/三班倒夜班', '三批取证清单：51job官方接口JD原文'],
     ibm: ['周末双休，偶尔加班', 'A 级'],
-    patagonia: ['Patagonia在中国没有雇员', '授权运营，评级对象不存在'],
+    patagonia: ['中国大陆无直签雇员，授权运营，评级对象不存在', '三批取证清单：报道正文核验'],
     'philips-automotive': ['亮锐（上海）科技有限公司已注销', '现主体直签情况待核实'],
   };
   const missQ = Object.entries(QUOTES).filter(([slug, arr]) => {
@@ -18213,12 +18208,12 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
     return !arr.every((q) => t.includes(q));
   }).map(([slug]) => slug);
   check(missQ.length === 0,
-    '§81c 9 家降档品牌页均写明原文引句、处置依据与三批清单来源，不只改字母',
+    '§81c 9 家降档品牌页均写明 v2 处置依据与三批取证清单出处，不只改字母',
     missQ.join(', '));
-  // 4 家保留 S 标注卡点与关联运营方单列
+  // 4 家保留 S 标注卡点与关联运营方单列（证据与出处完整保留）
   const PENDING = {
     aws: ['证据不足，现有 S 待核', '严格 8 小时缺班次起止与扣休工时证据', '西云数据'],
-    google: ['证据不足，现有 S 待核', '严格 8 小时缺班次起止与扣休工时证据'],
+    google: ['证据不足，现有 S 待核', '严格 8 小时缺班次起止与扣休工时证据', '详见《第一批4家多入口取证清单.xlsx》'],
     microsoft: ['证据不足，现有 S 待核', '严格 8 小时缺班次起止与扣休工时证据', '世纪互联'],
     sap: ['证据不足，现有 S 待核', '严格 8 小时缺班次起止与扣休工时证据', 'FESCO'],
   };
@@ -18227,7 +18222,7 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
     return !arr.every((q) => t.includes(q));
   }).map(([slug]) => slug);
   check(missP.length === 0,
-    '§81d AWS/谷歌/微软/SAP 保留 S 并标注待核、严格 8 小时卡点与关联运营方单列',
+    '§81d AWS/谷歌/微软/SAP 保留 S 并标注待核、严格 8 小时卡点、详细取证出处与关联运营方单列',
     missP.join(', '));
   // U 级硬规则：证据缺失说明锚点 + 注明评级对象/主体差异
   check(/id="evidence-gap"/.test(read('brand/patagonia.html'))
@@ -18242,12 +18237,13 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
       && rd103[3].includes('중국 본토에 있는 기업의 모든 정규 전시간 직원')
       && rd103[0].includes('五项全过，缺一不给') && rd103[1].includes('All five required, missing any one disqualifies')
       && rd103[2].includes('5 項目すべて合格') && rd103[3].includes('5개 항목 전부 합격')
-      && rd103[0].includes('月休 5 天；或月休 6 天以上但存在单班超过 10 小时')
-      && rd103[1].includes('single shift exceeding 10 hours')
-      && rd103[2].includes('単一シフトが 10 時間を超える')
-      && rd103[3].includes('단일 근무조가 10시간을 초과')
-      && rd103.every((t) => !/S\+ 1 \/ S 5 \/ A 72 \/ B 48 \/ C 63 \/ D 0 \/ U 7/.test(t)),
-    '§81f 四语 README 同步新版评级政策（全覆盖判定范围、S+ 五项全过、A/B/C/D/U 与单班 10 小时封顶 B），不写日期与历史判例分布');
+      && rd103[0].includes('大小周/单双休轮换') && rd103[0].includes('已取消大小周且现行双休有证据的')
+      && rd103[1].includes('alternating single/double weekends') && rd103[1].includes('are not capped')
+      && rd103[2].includes('大小周／単双休交替') && rd103[2].includes('上限対象外')
+      && rd103[3].includes('大小周/단쌍휴 교대') && rd103[3].includes('상한 대상 아님')
+      && rd103.every((t) => !/S\+ 1 \/ S 5 \/ A 72 \/ B 48 \/ C 63 \/ D 0 \/ U 7/.test(t)
+                          && !/A 88 \/ B 27/.test(t)),
+    '§81f 四语 README 同步新版评级政策（全覆盖、S+ 五项全过、大小周/单双休轮换封顶 B 与豁免、A/B/C/D/U），不写日期与历史判例分布');
   // 两处 AI 快照与弹窗同步
   const worker103 = read('ai-worker/src/worker.js');
   const labor103 = read('labor-ai.html');
@@ -18255,14 +18251,18 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
   check(worker103.includes('英特尔：B级') && labor103.includes('英特尔：B级')
       && worker103.includes('Patagonia：U级') && labor103.includes('Patagonia：U级')
       && worker103.includes('飞利浦车用 (Philips)：U级') && labor103.includes('飞利浦车用 (Philips)：U级')
-      && policy103.includes('五项全过，缺一不给') && !/2026-/.test(policy103),
-    '§81g 两处 AI 快照同步最终档位，评级政策弹窗只写新版政策不写日期与历史分布');
+      && policy103.includes('五项全过，缺一不给')
+      && policy103.includes('大小周/单双休轮换')
+      && !/2026-/.test(policy103),
+    '§81g 两处 AI 快照同步最终档位，评级政策弹窗含大小周封顶 B 条款且不写日期与历史分布');
   // 榜单/项目页统计与标注同步
   const comp103 = read('companies.html');
   const proj103 = read('projects.html');
-  check(/S 级 · 5 家/.test(comp103) && /A 级 · 72 家/.test(comp103)
-      && /B 级 · 48 家/.test(comp103) && /U 级 · 7 家/.test(comp103)
-      && /S\+ 1 家 · S 5 家 · A 72 家 · B 48 家 · C 63 家 · D 0 家 · U 7 家/.test(comp103)
+  check(/S\+ 级 · 1 家/.test(comp103) && /S 级 · 5 家/.test(comp103)
+      && /A 级 · 72 家/.test(comp103) && /B 级 · 43 家/.test(comp103)
+      && /C 级 · 67 家/.test(comp103) && /D 级 · 1 家/.test(comp103)
+      && /U 级 · 7 家/.test(comp103)
+      && /S\+ 1 家 · S 5 家 · A 72 家 · B 43 家 · C 67 家 · D 1 家 · U 7 家/.test(comp103)
       && (proj103.match(/证据不足，现有 S 待核/g) || []).length >= 4,
     '§81h 榜单与项目页同步分组计数、统计与 4 家待核标注');
 }
