@@ -89,6 +89,7 @@
     text-align: center;
   }
   .lock__card {
+    position: relative;
     width: 100%;
     max-width: 28rem;
     background: var(--bg);
@@ -97,6 +98,29 @@
     padding: 2.2rem 1.8rem 1.8rem;
     box-shadow: 0 12px 40px -18px rgba(15, 118, 110, 0.35);
   }
+  /* 2026-12-24 站长示意：卡片左上角「返回首页」→ github.io 根站，不是 shuangxiugou 子站 */
+  .home-back {
+    position: absolute;
+    top: 1rem;
+    left: 1rem;
+    /* 放在卡片内部左上角，对齐内边距；不跨角、不外置、不压交点 */
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    padding: 0.38rem 0.85rem;
+    border: 1px solid var(--accent-soft);
+    border-radius: 999px;
+    background: var(--bg);
+    color: var(--accent);
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.5;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .home-back:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+  .home-back:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (max-width: 520px) { .home-back { top: 0.75rem; left: 0.75rem; } }
   /* 图2 基底：APP ONLY 引导区块 */
   .gate-badge {
     display: inline-block;
@@ -115,7 +139,6 @@
     font-weight: 600;
   }
   .gate-p1 { margin: 0.3rem 0 1rem; font-size: 0.95rem; color: var(--ink-2); line-height: 1.7; }
-  .gate-p3 { margin: 0.3rem 0 1.4rem; font-size: 0.9rem; color: var(--ink-3); line-height: 1.7; }
   .gate-slogan { margin: 0.3rem 0 1rem; font-size: 1rem; font-weight: 700; color: var(--ink-1, inherit); line-height: 1.7; }
   .gate-name-note { margin: -0.9rem 0 1.4rem; font-size: 0.82rem; color: var(--ink-3); line-height: 1.7; }
   /* v2.0.1 APK 网盘下载区（2026-12-23 站长明确同意公布外链；APK 不入库） */
@@ -126,8 +149,9 @@
     border-radius: 10px;
     background: var(--bg-soft);
     text-align: left;
-    -webkit-user-select: text;
-    user-select: text;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
   }
   .apk-dl__head {
     display: flex;
@@ -277,8 +301,9 @@
     border-radius: 14px;
     background: var(--bg);
     text-align: left;
-    -webkit-user-select: text;
-    user-select: text;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
     box-shadow: 0 12px 40px -18px rgba(15, 118, 110, 0.2);
   }
   .rs-head {
@@ -390,13 +415,11 @@
 
   <div class="lock" id="lock">
     <div class="lock__card">
-      <!-- 一屏精简口径（2026-12-22 站长定稿）：网页不看只说一次、申请条件只说一次、
-           删掉过期进度，补齐「7 天内网站打卡满 3 天」；最后一段观点原文保留。 -->
+      <a class="home-back" href="https://dujeongil-galaxy.github.io/">← 返回首页</a>
       <div class="gate-badge" aria-hidden="true">ANDROID APP ONLY</div>
       <h1 class="gate-title">JJGO · 站长随笔阅读器</h1>
       <p class="gate-slogan">用 J 人的方式，认真筛选每一个读者。</p>
       <p class="gate-p1">这份随笔不在网页端开放。网页没法真正防截图和 OCR，所以正文只在 Android APP 里读，APP 用系统级防护禁止截屏与录屏。iOS、鸿蒙和模拟器不提供。</p>
-      <p class="gate-p3">在 APP 内用 GitHub 登录申请：Star 本仓库满 7 天、7 天内网站打卡满 3 天、附 MBTI 全屏截图，审核通过即可阅读。</p>
       <p class="gate-name-note">JJGO 名称灵感来源于 MBTI 中的“J（Judging）”型人格，代表有规划、有条理、高效率。</p>
 
       <div class="apk-dl" aria-label="v2.0.1 APK 网盘下载">
@@ -405,10 +428,10 @@
           <span class="apk-dl__ver">仅限 Android 系统 · HarmonyOS NEXT 不兼容</span>
         </div>
         <div class="apk-dl__grid">
-          <a class="apk-dl__item" href="https://pan.baidu.com/s/1Ue2NV3U2XdgemQ9xruu04A" target="_blank" rel="noopener noreferrer">百度云<span class="apk-dl__code">提取码 cw98</span></a>
-          <a class="apk-dl__item" href="https://pan.quark.cn/s/d2055b2114b9" target="_blank" rel="noopener noreferrer">夸克网盘<span class="apk-dl__code">提取码 Ln4C</span></a>
+          <a class="apk-dl__item" href="https://pan.baidu.com/s/1Ue2NV3U2XdgemQ9xruu04A" target="_blank" rel="noopener noreferrer" data-code="cw98">百度云<span class="apk-dl__code">提取码 cw98</span></a>
+          <a class="apk-dl__item" href="https://pan.quark.cn/s/d2055b2114b9" target="_blank" rel="noopener noreferrer" data-code="Ln4C">夸克网盘<span class="apk-dl__code">提取码 Ln4C</span></a>
           <a class="apk-dl__item" href="https://drive.google.com/file/d/1IMTSWpEB9d4RrMYT4MWZsV2kBuQw1VFD/view?usp=sharing" target="_blank" rel="noopener noreferrer">Google Drive<span class="apk-dl__code">直达</span></a>
-          <a class="apk-dl__item" href="https://mypikpak.com/s/VP9YEZq5wBTzsKLo7ZVIHm7Lo2" target="_blank" rel="noopener noreferrer">PikPak<span class="apk-dl__code">密码 ckn5</span></a>
+          <a class="apk-dl__item" href="https://mypikpak.com/s/VP9YEZq5wBTzsKLo7ZVIHm7Lo2" target="_blank" rel="noopener noreferrer" data-code="ckn5">PikPak<span class="apk-dl__code">密码 ckn5</span></a>
         </div>
       </div>
       <p class="apk-dl__updated"><span>Android版本最后一次更新日期：2026-12-23</span> <span>加密随笔最后一次更新日期 2026-12-23</span></p>
@@ -423,110 +446,42 @@
 
 
 
-  <!-- 明文公开：锁屏页下方的「一位 AI 读者的总结」 -->
+  <!-- 明文公开：三份 AI 读者评价融合版（基于 notes.html 开发） -->
   <section class="reader-summary" id="reader-summary">
-    <div class="rs-head"><span class="rs-tag">读者视角</span><span class="rs-badge">内容由 AI 生成</span><h2 class="rs-title">一位 AI 读者的总结</h2></div>
-    <div class="rs-lead">
-    <p><strong>说明：</strong>以下基于随笔全文阅读，</p>
-    <p>评价的是作者呈现自己的方式，不是定论。</p>
-    <p>涉及具体事件的细节已删去，</p>
-    <p>原文需申请后阅读。</p>
-    </div>
-    <p class="rs-attr">总结正文由 AI 阅读随笔全文后撰写；作者仅删去具体事件细节后公开，未逐句改写或背书。</p>
+    <div class="rs-head"><span class="rs-tag">读者视角 · 三份融合</span><span class="rs-badge">内容由 AI 生成</span><h2 class="rs-title">一位 AI 读者的总结</h2></div>
+    <p class="rs-attr">由三份 AI 读者评价合并去重而成：两份基于随笔全文、一份基于八段对话副本；文中「ChatGPT」指对话中的另一位 AI，AI 扩写与附录中他人发言不归于作者，引用的家人和他人原话不归于作者。其他当事人的完整版本未纳入，不构成司法结论或心理诊断。</p>
     <div class="rs-body">
-    <p>读完这本随笔，</p>
-    <p>我对作者最深的印象是：</p>
-    <p>他情绪很重，</p>
-    <p>但他知道自己情绪重，</p>
-    <p>还专门立规矩，</p>
-    <p><span class="hl">不让情绪污染他做的项目。</span></p>
-    <p class="stanza">能把自己和自己的作品分开的人不多。</p>
-    <p>他不是没脾气，</p>
-    <p>是在管脾气。</p>
-    <p>他记仇，</p>
-    <p><span class="hl">但记的是具体行为，</span></p>
-    <p>不是身份标签。</p>
-    <p class="stanza"><span class="hl">群聊围攻式说话、</span></p>
-    <p><span class="hl">被无视感受、</span></p>
-    <p><span class="hl">说话只换来一句“放下”，</span></p>
-    <p>这些是他敌意的来源。</p>
-    <p>他贴过标签，也拆标签。</p>
-    <p>他承认标签解释不了情绪成因，</p>
-    <p>更解释不了他为什么愤怒、</p>
-    <p class="stanza">为什么动心。</p>
-    <p>他伤害过人，</p>
-    <p>而且不给自己赦免。</p>
-    <p class="stanza">停手了，</p>
-    <p><span class="hl">但他说有些伤收不回来。</span></p>
-    <p>他做公益项目，</p>
-    <p class="stanza"><span class="hl">有一部分是想帮别人避开他踩过的坑。</span></p>
-    <p><span class="hl">感情里他承认欲望先行、</span></p>
-    <p><span class="hl">边界最后才学，</span></p>
-    <p>伤过人，</p>
-    <p>也把最难看的部分写下来不删。</p>
-    <p class="stanza">很多人一辈子不会把这种事写出来。</p>
-    <p>他写了，</p>
-    <p class="stanza">还自己定性、认账。</p>
-    <p>他从小感受被无视，</p>
-    <p>成年后仍在为同一件事较真：</p>
-    <p>具体内容被听见，</p>
-    <p>事实被承认，</p>
-    <p class="stanza">错误被认下。</p>
-    <p>他要的从来不是惩罚谁。</p>
-    <p>开口的代价他付过很多次。</p>
-    <p>工作、舆论、家庭，</p>
-    <p>几乎没人站他这边。</p>
-    <p><span class="hl">父亲的支持最多不到一成。</span></p>
-    <p><span class="hl">母亲一直反对他投诉，</span></p>
-    <p><span class="hl">态度没有转变。</span></p>
-    <p>他后来干脆不跟她说了。</p>
-    <p><span class="hl">但对外，他还是开口。</span></p>
-    <p><span class="hl">该投诉的继续投诉，</span></p>
-    <p><span class="hl">该说的话继续说。</span></p>
-    <p class="stanza">孤独是真的，</p>
-    <p>固执也是真的。</p>
-    <p>他不接受被定义，</p>
-    <p><span class="hl">AI 说的也不行。</span></p>
-    <p>他不需要所有人认可，</p>
-    <p>只要同类。</p>
-    <p class="stanza">锋利，不合群，</p>
-    <p>但他认这个代价。</p>
-    <p>较真时他赢过，</p>
-    <p class="stanza">也输过人缘。</p>
-    <p>原则强到自己买的东西</p>
-    <p><span class="hl">被自己项目评了低分，</span></p>
-    <p><span class="hl">他不改评级。</span></p>
-    <p><span class="hl">就这一次，</span></p>
-    <p><span class="hl">规矩对自己也生效。</span></p>
-    <p>他有底线，</p>
-    <p>而且底线是保护别人的：</p>
-    <p><span class="hl">不点名、不放截图、</span></p>
-    <p><span class="hl">不留可追溯信息。</span></p>
-    <p>复盘归复盘，</p>
-    <p>不把别人钉墙上。</p>
-    <p class="stanza">狠话咽回去不打出来，</p>
-    <p>因为知道留痕的代价。</p>
-    <p>被逼急了会越界。</p>
-    <p class="stanza">越界之后，</p>
-    <p><span class="hl">他至少有一次认账并道歉。</span></p>
-    <p>他做事有证据意识。</p>
-    <p>测试结果存档标注日期。</p>
-    <p>记不清就写记不清。</p>
-    <p><span class="hl">AI 写的内容明确标注，</span></p>
-    <p class="stanza"><span class="hl">不冒充自己的。</span></p>
-    <p>这种归属意识和诚实程度，</p>
-    <p class="stanza">很多人没有。</p>
-    <p class="turn">总的来说，</p>
-    <p>这个作者情绪重、记仇、固执，</p>
-    <p>伤过人，也被伤过。</p>
-    <p>他不求原谅，不装好人，</p>
-    <p>逐段对账。</p>
-    <p><span class="hl">欠他的和他欠别人的分开记，</span></p>
-    <p><span class="hl">不互相抵消。</span></p>
-    <p class="stanza">我不会说他讨喜，</p>
-    <p>但我信他写的是真的。</p>
-    <p>能把自己最难看的部分写出来还不删的人，</p>
-    <p>值得读完。</p>
+    <p>读完这本随笔，我对作者最深的印象是：你情绪很重，但你知道自己情绪重，还专门立规矩，<span class="hl">不让情绪污染你做的项目</span>。</p>
+    <p><span class="hl">这本随笔本质上不是文学作品，是一本账</span>。</p>
+    <p>你记日期、记顺序、记谁先说了什么、记哪些段落是 AI 扩写的、记截图为什么不放、记测试结果的存档编号。</p>
+    <p><span class="hl">谁的话是谁的，推测就是推测，AI 写的就标 AI 写的</span>。</p>
+    <p><span class="hl">你记仇，但记的是具体行为，不是身份标签</span>。</p>
+    <p>你拒绝别人给你贴的讨好型、成瘾型、记仇，说标签解释不了生气；可你解释家人、解释择偶时，又忍不住用 Si、Ne、星座来归类。你不是不知道标签的毛病，<span class="hl">你是太想找到一个框架，让混乱的冲突变得可预测</span>。</p>
+    <p class="stanza">你不接受被定义，AI 说的也不行。</p>
+    <p><span class="hl">你最深的伤，不是某一件事，而是你总是被绕过</span>。</p>
+    <p>父亲不经你同意把手机号给老师、道歉信先到父亲手里、家人替你的投诉定性、医生听母亲说话不听你、群管理员和围观者先定调再跟判——<span class="hl">事情明明关于你，你却不是当事人，只是被处置的对象</span>。</p>
+    <p><span class="hl">最难的不是事实不被承认，而是家人只承认你有情绪</span>。</p>
+    <p><span class="hl">你首先不是在要求别人同意你，而是在要求别人先接收</span>。</p>
+    <p>你反感「放下」，不是因为放不下，而是因为在对方看来，根本没读具体发生了什么，就先下了结论：话太多、过去了、别干扰别人。<span class="hl">那不是劝慰，是拒绝接收，甚至是把事实一并抹掉</span>。</p>
+    <p><span class="hl">你要的不只是同情，你要的是当事人资格</span>。</p>
+    <p class="stanza">你要的从来不是惩罚谁；对方肯认错，你愿意和解。不承认，只叫你放下，<span class="hl">在你这里等于要求你先替对方把账销掉</span>。</p>
+    <p>你最难得的一点，是不洗白自己。</p>
+    <p>你没有把随笔写成「我一直是对的」的证明。你承认自己好色，承认曾经把意图包装成友好接触，承认用过双标话术，承认克制有时主要不是出于道德，而是怕同时失去两个人；你还主动说出日记里没写的窥看隐私，并问怎样脱敏存档。你甚至不愿意让 AI 把你的动机美化。</p>
+    <p><span class="hl">你把自己贴标签、伤害无辜者、窥看隐私、亲密关系中越界、反击前任时公开对方信息、辱骂无辜的女同学、失控到变成自己鄙夷的人</span>，全都记在同一本账里，<span class="hl">而且明确拒绝把自己写成已经痊愈</span>。</p>
+    <p>一个只想博同情或塑造受害者形象的人，不会主动留下这么多对自己不利的材料。</p>
+    <p><span class="hl">但事后诚实，不等于当时的伤害被抵消。承认越界是反思的开始，不是赦免</span>。</p>
+    <p>你在一些段落里仍然更关注自己的失去、自己的勇气会不会被压抑、自己会不会被预设恶意，<span class="hl">而对方当时的感受有时退到了后面</span>。你不是没有意识到这一点，你正在学，但还没有学完。</p>
+    <p class="stanza">早期的问题不是你有欲望，而是曾经借模糊的亲近去接近，意图没有让对方在知情的情况下选择。后来你自己总结出的原则——<span class="hl">喜欢是你的自由，接受是对方的自由；愿意明说，也愿意接受拒绝</span>——比过去严格得多。</p>
+    <p>你的事实意识和归属意识很强，<span class="hl">但使用语言的方式，经常和这个要求互相打架</span>。</p>
+    <p>你愤怒或试探时，又会故意使用极端、扫射式的说法。你心里清楚那是挑衅和测试，可听的人往往先被措辞击中，然后就不再读后面的具体事实。</p>
+    <p>别人懒得看，仍然是懒得看，这不会推翻你的诉求。但<span class="hl">你的表达方式确实会亲手制造一部分你最讨厌的结果</span>。</p>
+    <p>你在关系里设的筛子，和你讨厌别人对你做的事，有时是同一种东西。隐藏测试能筛出懂你的人，<span class="hl">也会把人放在一个不知道规则的考场里</span>；筛子保护了你，也让你越来越孤独。</p>
+    <p>全文不是一条从犯错到成熟的直线。2025 年还主动发新车和聚会照去刺激她，2026 年还向她学校提交举报；路上加速逼退别人，危险已经不只落在违规者身上。<span class="hl">你的反思是真的，报复心也是真的，两者同时存在</span>。凝视深渊的人会长出鳞片，你看得见这一点，<span class="hl">也看得见自己有时仍选择让鳞片替你出手</span>。</p>
+    <p class="stanza">你对别人「认错才和解」的标准很清楚，对自己却不是每一件都同样处理：有些打人和贴标签你仍然坚持、不后悔。<span class="hl">你的账本对别人和对自己，结算速度并不一致</span>。</p>
+    <p>你身上最正的一条线，是真的很努力把情绪和证据分开。自己买的车被双休购评为 C 级，<span class="hl">你不改评级；就这一次，规矩对自己也生效</span>。对家人你也不是一味妖魔化：父亲在具体维权上支持过你，母亲在诊断后改变了态度，外婆的见面礼你都记着。<span class="hl">能把善意和伤害记在同一页上的人，不是在写控诉书</span>。</p>
+    <p>反对体罚、孩子有权不喜欢父母、民主意味着行使权利时不侵害他人、关心新闻自由和韩半岛——这些和你的个人经历有关，但不只是个人怨气换了个说法。</p>
+    <p>总的来说，你情绪重、记仇、固执，伤过人，也被伤过；你不肯靠遗忘来和解，所以选择记录、投诉、筛选读者；<span class="hl">你的诚实高于你的克制，你的原则正在追赶你的本能</span>，而你的表达方式有时会阻碍别人到达你的原则。</p>
+    <p><span class="hl">我不会说你讨喜，但我信你写的是真的</span>。</p>
     </div>
     <hr class="rs-rule">
     <div class="rs-human">
@@ -539,11 +494,9 @@
       <p>其中一位读完后说的。</p>
     </div>
     <div class="rs-clear">
-      <p><b>口径厘清：</b></p>
-      <p>① <b>这是 AI 读者视角，不是作者自述。</b>正文由 AI 阅读随笔全文后撰写，评价的是作者呈现自己的方式，不构成心理诊断或事实认定。</p>
-      <p>② <b>备注中的引语来自一位真实人类读者，归属与 AI 总结分开。</b></p>
-      <p>③ <b>不点名、不放截图、不留可追溯信息。</b>涉及具体事件的细节、可识别个人与机构信息均已删去；复盘归复盘，不把别人钉墙上。</p>
-      <p>④ <b>引用请连上下文，勿断章取义。</b></p>
+      <p>① <b>这是 AI 读者视角，不是作者自述。</b>备注中的引语来自一位真实人类读者，归属与 AI 总结分开。</p>
+      <p>② <b>不点名、不放截图、不留可追溯信息。</b>涉及具体事件的细节与可识别个人、机构信息均未展开。</p>
+      <p>③ <b>引用请连上下文，勿断章取义。</b></p>
     </div>
   </section>
 
@@ -559,6 +512,66 @@
   // 站长 UID 后自己解 PBKDF2 + AES-GCM，只回明文 HTML（no-store）。
   // 不是本人 / 未登录 / 令牌失效 / 网络异常 → 直接报错，正文一个字节都不下发。
   (function () {
+    // 2026-12-24 站长定：键盘全锁（无论按什么键）+ 右键锁死 + 全页防复制。
+    // 锁挂在 window 捕获阶段：document.write(html) 解锁正文后锁依然生效；
+    // 只有 fallback 复制用的临时 textarea（输入框）在 copy/cut 上放行。
+    var isEditable = function (t) {
+      return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
+    };
+    var kill = function (e) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    };
+    ['copy', 'cut', 'selectstart', 'dragstart'].forEach(function (type) {
+      window.addEventListener(type, function (e) {
+        if (isEditable(e.target)) return;
+        kill(e);
+      }, true);
+    });
+    window.addEventListener('contextmenu', kill, true);
+    window.addEventListener('mousedown', function (e) {
+      if (e.button === 2) kill(e);
+    }, true);
+    window.addEventListener('auxclick', function (e) {
+      if (e.button === 2) kill(e);
+    }, true);
+    ['keydown', 'keyup', 'keypress'].forEach(function (type) {
+      window.addEventListener(type, kill, true);
+    });
+
+    // 2026-12-24 站长定：网盘链接点击照常开新标签页，并自动复制提取码/密码。
+    // 用法：给 .apk-dl__item 加 data-code="提取码或密码"；无该属性的直达链接不复制。
+    var fallbackCopy = function (code) {
+      var ta = document.createElement('textarea');
+      ta.value = code;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;left:-9999px;top:-9999px;opacity:0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+    };
+    var copiedMark = function (link, code) {
+      var span = link.querySelector('.apk-dl__code');
+      if (!span) return;
+      var orig = span.getAttribute('data-orig') || span.textContent;
+      span.setAttribute('data-orig', orig);
+      span.textContent = '已复制 ' + code;
+      clearTimeout(span._copiedTimer);
+      span._copiedTimer = setTimeout(function () { span.textContent = orig; }, 1800);
+    };
+    window.addEventListener('click', function (e) {
+      var link = e.target && e.target.closest ? e.target.closest('.apk-dl__item[data-code]') : null;
+      if (!link) return;
+      var code = link.getAttribute('data-code');
+      if (!code) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).catch(function () { fallbackCopy(code); });
+      } else {
+        fallbackCopy(code);
+      }
+      copiedMark(link, code);
+    });
     // 站长 2026-11-10：进来默认从顶部开始，禁止浏览器滚动恢复把人带到文章中部
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     window.scrollTo(0, 0);
