@@ -7472,11 +7472,13 @@ section('21c. 首页滑到底部按钮');
     && /btn\.setAttribute\('aria-disabled', 'true'\)/.test(tabsCode)
     && /wrap\.setAttribute\('title', TABS\[k\]\.title\)/.test(tabsCode)
     && /bg-slate-100 text-slate-400/.test(tabsCode)
+    && /whitespace-nowrap shrink-0/.test(tabsCode)
+    && /main\.style\.whiteSpace = 'nowrap'/.test(tabsCode)
     && !/\.href\s*=|location\.href|window\.open|addEventListener\('click'|<a\b/i.test(tabsCode),
     '首页三页签：企业档案沿用原按钮与 196 角标，双休岗位 / 好物推荐灰置 disabled 且悬停「即将上线」，无链接无跳转',
     '删掉灰置按钮、放开点击、挂链接或改掉悬停提示 → 站长「先不做功能」要求失守');
-  check(/<script[^>]*src="\.\/home-tabs-patch\.js\?v=1"/.test(noticeHtmlNoCmt),
-    '首页活跃引用 home-tabs-patch.js?v=1（非注释）');
+  check(/<script[^>]*src="\.\/home-tabs-patch\.js\?v=2"/.test(noticeHtmlNoCmt),
+    '首页活跃引用 home-tabs-patch.js?v=2（非注释，文案/样式变更 bump 破缓存）');
   check(exists('scripts/test-home-tabs.cjs')
     && (!exists('.github/workflows/verify.yml') || read('.github/workflows/verify.yml').includes('test-home-tabs.cjs')),
     '存在三页签行为测试且已挂进 CI');

@@ -47,8 +47,8 @@ function makeDom(js) {
 
   console.log('--- 挂载与源码约束 ---');
   check('home-tabs-patch.js 存在且非空', js.length > 200);
-  check('index.html 活跃引用 home-tabs-patch.js?v=1（非注释）',
-    /<script[^>]*src="\.\/home-tabs-patch\.js\?v=1"/.test(htmlNoComments));
+  check('index.html 活跃引用 home-tabs-patch.js?v=2（非注释）',
+    /<script[^>]*src="\.\/home-tabs-patch\.js\?v=2"/.test(htmlNoComments));
   check('补丁源码不含任何链接/跳转/点击导航',
     !/\.href\s*=|location\.href|window\.open|addEventListener\('click'|<a\b/i.test(codeNoComments));
   check('补丁含 MutationObserver 兜底 React 重渲染', /new MutationObserver/.test(codeNoComments));
@@ -94,6 +94,10 @@ function makeDom(js) {
       && b.className.includes('border-2') && b.className.includes('bg-slate-100')
       && b.className.includes('text-slate-400') && b.className.includes('cursor-not-allowed')
       && !b.className.includes('bg-emerald-50') && !b.className.includes('border-emerald-500')));
+  check('三按钮均禁止折行与 flex 压缩（手机端一行放得下且不换行）',
+    buttons[0].style.whiteSpace === 'nowrap' && buttons[0].style.flexShrink === '0'
+    && grays.length === 2 && grays.every((b) =>
+      b.className.includes('whitespace-nowrap') && b.className.includes('shrink-0')));
 
   console.log('\n--- 幂等与 React 重渲染自愈 ---');
   dom.window.eval(js);

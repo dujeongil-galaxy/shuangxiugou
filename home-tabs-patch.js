@@ -20,7 +20,7 @@
   var OLD_LABEL = '企业真假双休档案';
   var MARK = 'data-home-tabs-patch';
   var TIP = '即将上线';
-  var GRAY_CLASS = 'flex items-center gap-2 py-2 px-3 sm:px-4 rounded-xl text-xs sm:text-sm font-black transition bg-slate-100 text-slate-400 border-2 border-slate-200 cursor-not-allowed opacity-60';
+  var GRAY_CLASS = 'flex items-center gap-2 py-2 px-3 sm:px-4 rounded-xl text-xs sm:text-sm font-black transition bg-slate-100 text-slate-400 border-2 border-slate-200 cursor-not-allowed opacity-60 whitespace-nowrap shrink-0';
   var TABS = [
     { label: '双休岗位', title: TIP },
     { label: '好物推荐', title: TIP }
@@ -55,6 +55,9 @@
       }
     }
     main.setAttribute(MARK, 'main');
+    // 手机端三按钮同排：禁止按钮被 flex 压缩导致文字折行（不改配色/圆角/字重）
+    main.style.whiteSpace = 'nowrap';
+    main.style.flexShrink = '0';
 
     // 已插过灰置按钮就不重复插
     if (row.querySelector('[' + MARK + '="wrap"]')) return;
