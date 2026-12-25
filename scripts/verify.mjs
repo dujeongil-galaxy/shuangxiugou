@@ -16836,9 +16836,9 @@ section('78M. 评级政策弹窗按钮');
   const ball78 = read('mobile-fab-ball.js');
 
   check(exists('rating-policy.js')
-      && /<script defer src="\.\/rating-policy\.js\?v=6"><\/script>/.test(idx78)
+      && /<script defer src="\.\/rating-policy\.js\?v=7"><\/script>/.test(idx78)
       && idx78.indexOf('./rating-policy.js') < idx78.indexOf('./float-stack-scale.js'),
-    '§78M-a 挂载 rating-policy.js?v=6 且排在竖列补丁之前（按钮先建后搬）');
+    '§78M-a 挂载 rating-policy.js?v=7 且排在竖列补丁之前（按钮先建后搬）');
 
   check(/var BTN_ID = 'sxg-rating-policy-btn'/.test(rp78)
       && /var MODAL_ID = 'sxg-rating-policy-modal'/.test(rp78)
@@ -16873,6 +16873,8 @@ section('78M. 评级政策弹窗按钮');
       && /旧规则只用23:00作为夜班界线。它保护了睡眠，却漏掉了家庭时间/.test(rp78)
       && /旧规则中的“特殊行业”也无法客观定义/.test(rp78)
       && /19:00《新闻联播》开播以后，应当是回家吃饭、陪伴家人的时间；23:00以后，应当是睡眠时间/.test(rp78)
+      && /本站的观点是：工作不应占满一个人的全部生活/.test(rp78)
+      && !/双休购的观点是/.test(rp78)
       && /本站评的是员工实际承受的工作条件，不是岗位的社会价值/.test(rp78)
       && /现有企业不会仅因公告文字更新就直接改档/.test(rp78)
       && /一、判定范围/.test(rp78) && /二、档位定义/.test(rp78)
@@ -18270,16 +18272,20 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
     '§81f 四语 README 同步新版评级政策（全覆盖、S+ 五项全过、大小周/单双休轮换封顶 B 与豁免、A/B/C/D/U），不写日期与历史判例分布');
   // 四语完整翻译「为什么更新评级政策」：19:00 晚班线、家庭时间、取消特殊行业分类、无行业例外、底部红字加粗句
   const WHY_LOCAL = [
-    ['为什么更新评级政策', '判定范围', '19:00《新闻联播》开播以后，应当是回家吃饭、陪伴家人的时间',
+    ['为什么更新评级政策', '判定范围', '本站的观点是：工作不应占满一个人的全部生活',
+      '19:00《新闻联播》开播以后，应当是回家吃饭、陪伴家人的时间',
       '取消“特殊行业”分类', '不设行业例外',
       '人要工作，也要有家庭和睡眠；必需的夜班值得尊重和补偿，但不能因此把最高评级送出去。'],
-    ['Why we updated the rating policy', 'Determination scope', 'After 19:00, when the national news begins, should be time to go home, eat with family and accompany them',
+    ['Why we updated the rating policy', 'Determination scope', "This site's view: work should not fill a person's entire life",
+      'After 19:00, when the national news begins, should be time to go home, eat with family and accompany them',
       'The "special industry" category is abolished', 'no industry exceptions',
       'People need work, but they also need family and sleep; necessary night shifts deserve respect and compensation, but that is no reason to hand out the highest rating.'],
-    ['評価方針を更新する理由', '判定範囲', '19:00 のニュース番組が始まった後は、家に帰って食事をし、家族と過ごす時間であるべきです',
+    ['評価方針を更新する理由', '判定範囲', '当サイトの考え方は次のとおりです。仕事は人の生活のすべてを占めるべきではありません',
+      '19:00 のニュース番組が始まった後は、家に帰って食事をし、家族と過ごす時間であるべきです',
       '「特殊業種」分類は廃止', '業種の例外は設けません',
       '人には仕事が必要ですが、家族と睡眠も必要です。必要な夜勤には敬意と補償がふさわしいですが、だからといって最高等級を授与する理由にはなりません。'],
-    ['등급 정책을 업데이트하는 이유', '판정 범위', '19:00 뉴스가 시작된 뒤에는 집으로 돌아가 가족과 함께 저녁을 먹는 시간이어야 하고',
+    ['등급 정책을 업데이트하는 이유', '판정 범위', '이 사이트의 관점은 다음과 같습니다. 일은 한 사람의 삶 전체를 채워서는 안 됩니다',
+      '19:00 뉴스가 시작된 뒤에는 집으로 돌아가 가족과 함께 저녁을 먹는 시간이어야 하고',
       '「특수 업종」 분류는 폐지', '업종 예외는 두지 않습니다',
       '사람에게는 일이 필요하지만 가족과 수면도 필요합니다. 필요한 야간 근무에는 존중과 보상이 마땅하지만, 그렇다고 최고 등급을 내줄 이유는 되지 않습니다.'],
   ];
@@ -18291,8 +18297,10 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
       && t.indexOf(arr[0]) < t.indexOf(arr[1]));
   }).map((arr) => arr[0]);
   check(whyMiss.length === 0,
-    '§81i 四语 README 完整翻译「为什么更新评级政策」（19:00 家庭时间、取消特殊行业分类、无行业例外、底部红字加粗句），不只翻译规则',
+    '§81i 四语 README 完整翻译「为什么更新评级政策」（本站观点、19:00 家庭时间、取消特殊行业分类、无行业例外、底部红字加粗句），不只翻译规则',
     '缺项：' + whyMiss.join(' / '));
+  check(rd103.every((t) => !/双休购的观点是|ShuangxiuGo's view|双休购の考え方|双休购의 관점/.test(t)),
+    '§81i-2 四语观点归属一律写「本站／当サイト／이 사이트」，不把本站观点安到同名同类项目「双休购」头上');
   // 两处 AI 快照与弹窗同步
   const worker103 = read('ai-worker/src/worker.js');
   const labor103 = read('labor-ai.html');
