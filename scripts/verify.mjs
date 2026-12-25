@@ -7427,18 +7427,22 @@ section('21c. 首页滑到底部按钮');
 
   // ---- AI 公告文案（2026-11-22 站长要求彻底重写）----
   // 第一行动态运行时长（建仓时刻 2026-09-29T16:54:35Z 起算，时分秒齐全）；
-  // 2026-12-23 站长改口径：去掉具体日期，按「11 月 / 12 月」叙述，补多会话规划与申诉教程，
-  // 「欢迎Star on GitHub，谢谢~！」一字不动，仍在第二行内、不改两行结构。
+  // 2026-12-26 站长定稿：只替换首尾两段之间的中间文案（196 家复核 + 评级政策 + 三入口计划），
+  // 「📢 本站已运行 x天x时x分x秒」与「欢迎Star on GitHub，谢谢~！连不上GitHub的请点击【提交数据申诉】按钮查看教程」
+  // 一字不动，仍在两行结构内；逐字钉死，旧口径不得回潮。
   section('21g-3. AI 公告文案');
   const noticeJs = exists('ai-notice-patch.js') ? read('ai-notice-patch.js') : '';
   check(/var SITE_START = new Date\('2026-09-29T16:54:35Z'\)/.test(noticeJs),
     '公告用 GitHub API 建仓时刻 2026-09-29T16:54:35Z 起算（时分秒齐全，非 0 点兜底）',
     '把建仓时刻写成 2026-09-29T00:00:00Z → 运行时长多算约一天，与真实建仓时刻不符');
+  const noticeTail = (noticeJs.match(/var NOTICE_TAIL = '([^']*)'/) || [])[1] || '';
+  const NOTICE_TAIL_EXPECT = '12月完成196家企业按新规全面复核，评级分布已更新；评级政策新增19:00晚班线，取消「特殊行业」分类，晚班挡S+、夜班挡S，理由与本站观点已写进评级政策公告。下一步开发计划：首页改版为【企业档案】【双休岗位】【好物推荐】三个入口——企业档案即现有196家评级档案；双休岗位聚合第三方双休岗位（数据来自第三方，未经本站核验，不保证100%准确）；好物推荐只导购本站S/A级企业的商品，让「双休购」落到字面意思。欢迎Star on GitHub，谢谢~！连不上GitHub的请点击【提交数据申诉】按钮查看教程';
   check(/var NOTICE_HEAD = '📢 本站已运行 '/.test(noticeJs)
-    && /var NOTICE_TAIL = '11 月[^']*Star 用户[^']*附件[^']*12 月[^']*云备份[^']*多会话任务[^']*欢迎Star on GitHub，谢谢~！连不上GitHub的请点击【提交数据申诉】按钮查看教程'/.test(noticeJs)
-    && !/2026-11-21|2026-12-18/.test((noticeJs.match(/var NOTICE_TAIL = '([^']*)'/) || [])[1] || ''),
-    '公告第一行动态运行时长、第二行按 11 月/12 月写升级与云备份、多会话规划、欢迎 Star 原句与申诉教程，不回潮具体日期',
-    '丢了附件上传/云备份/多会话/欢迎 Star 原句/申诉教程，或回潮具体日期 → 站长重写口径丢失');
+    && noticeTail === NOTICE_TAIL_EXPECT
+    && noticeTail.endsWith('欢迎Star on GitHub，谢谢~！连不上GitHub的请点击【提交数据申诉】按钮查看教程')
+    && !/11 月升级 AI 劳动法小助手|云备份|多会话任务|2026-11-21|2026-12-18/.test(noticeTail),
+    '公告第一行动态运行时长、第二行逐字为站长定稿（196 家复核 + 评级政策 + 三入口计划）且保留末尾欢迎 Star 与申诉教程原句，旧文案不回潮',
+    '删了首尾原句、改了中间定稿文案、或旧升级/云备份/多会话文案回潮 → 站长定稿口径丢失');
   check(/days \+ '天' \+ hours \+ '时' \+ minutes \+ '分' \+ seconds \+ '秒'/.test(noticeJs)
     && /setInterval\(/.test(noticeJs) && /\}, 1000\)/.test(noticeJs),
     '运行时长按天/时/分/秒逐秒刷新',
@@ -7450,8 +7454,8 @@ section('21c. 首页滑到底部按钮');
   check(!/(右下角|左下角|左下|右下|🤖)/.test(noticeJs),
     '公告不含方位词或 🤖（PC 右侧 dock / 手机位置不统一）');
   const noticeHtmlNoCmt = html.replace(/<!--[\s\S]*?-->/g, '');
-  check(/<script[^>]*src="\.\/ai-notice-patch\.js\?v=6"/.test(noticeHtmlNoCmt),
-    '首页活跃引用 ai-notice-patch.js?v=6（非注释，文案变更 bump 破缓存）');
+  check(/<script[^>]*src="\.\/ai-notice-patch\.js\?v=7"/.test(noticeHtmlNoCmt),
+    '首页活跃引用 ai-notice-patch.js?v=7（非注释，文案变更 bump 破缓存）');
 
   // labor-ai.html 必须：双线路 + 三档权限矩阵（2026-11-26 站长改版）
   //   full 登录+首次Star 20次/小时+附件开；guest 未登录 5次/24小时+附件锁；
