@@ -13284,10 +13284,12 @@ section('38. QQ 浏览器 UA 拦截扩围 + 李跳跳微信文章存档');
     check(/检测到你正在使用/.test(noticeCopy38m)
         && /建议改用 Chrome、Edge、Safari 或 Firefox/.test(noticeCopy38m)
         && /本站不强制拦截/.test(noticeCopy38m)
-        && /GitHub 纯静态页/.test(noticeCopy38m)
+        && /页面本体为静态托管/.test(noticeCopy38m)
+        && /Cloudflare 服务端/.test(noticeCopy38m)
+        && !/没有服务端|无服务端|GitHub 纯静态页/.test(noticeCopy38m)
         && !/国产|国内/.test(noticeCopy38m)
         && !/href[^,)]*sxg-bing-guide/i.test(ug38),
-      '§38m 横幅文案：报出具体浏览器 + 建议换 Chrome/Edge/Safari/Firefox + 不强制拦截，且不提「国产/国内」、不挂已删死链',
+      '§38m 横幅文案：报出具体浏览器 + 建议换 Chrome/Edge/Safari/Firefox + 不强制拦截 + 与 Cloudflare 服务端架构一致，且不提「国产/国内」、不挂已删死链',
       '文案漏要点或提「国产/国内」→ 与站长口径冲突；重现 #sxg-bing-guide 死链 → 点开是空锚点');
     // ⑤ 锚点落在首页 Bing 教程卡片 + 动态注入后主动滚动
     check(/seoCard\.id = 'sxg-bing-guide'/.test(flf38m)
@@ -13361,15 +13363,15 @@ section('38. QQ 浏览器 UA 拦截扩围 + 李跳跳微信文章存档');
     const withGuard38 = htmlRefs38.filter((p) => {
       try { return /ua-guard\.js\?v=/.test(readFileSync(join(ROOT, p), 'utf8')); } catch { return false; }
     });
-    const oldV38 = withGuard38.filter((p) => /ua-guard\.js\?v=(?:[1-9]|1[0-9]|2[0-2])\b/.test(readFileSync(join(ROOT, p), 'utf8')));
-    const newV38 = withGuard38.filter((p) => /ua-guard\.js\?v=23\b/.test(readFileSync(join(ROOT, p), 'utf8')));
+    const oldV38 = withGuard38.filter((p) => /ua-guard\.js\?v=(?:[1-9]|1[0-9]|2[0-3])\b/.test(readFileSync(join(ROOT, p), 'utf8')));
+    const newV38 = withGuard38.filter((p) => /ua-guard\.js\?v=24\b/.test(readFileSync(join(ROOT, p), 'utf8')));
     check(withGuard38.length >= 199 && oldV38.length === 0 && newV38.length === withGuard38.length,
-      `§38c 全站 ${withGuard38.length} 页 ua-guard 引用统一 v=23、无残留 v=1~22`,
+      `§38c 全站 ${withGuard38.length} 页 ua-guard 引用统一 v=24、无残留 v=1~23`,
       `旧版 ${oldV38.length} 页 / 新版 ${newV38.length} 页 → 缓存不刷新，用户拿到旧拦截脚本`);
     const notes38 = exists('notes.html') ? read('notes.html') : '';
     const notesAt38 = notes38.indexOf('ua-guard.js');
     const bodyAt38 = notes38.indexOf('<body');
-    check(notesAt38 > 0 && /ua-guard\.js\?v=23/.test(notes38) && bodyAt38 > 0 && notesAt38 < bodyAt38,
+    check(notesAt38 > 0 && /ua-guard\.js\?v=24/.test(notes38) && bodyAt38 > 0 && notesAt38 < bodyAt38,
       '§38c notes.html 已挂 ua-guard 且引用位于 body 之前（全站无例外、同步生效）',
       'notes 未挂 / 版本不对 / 放到 body 之后 → 加密笔记页在 QQ 浏览器里正文先闪现');
   }
@@ -13497,7 +13499,7 @@ section('38. QQ 浏览器 UA 拦截扩围 + 李跳跳微信文章存档');
   const sm38 = exists('sitemap.xml') ? read('sitemap.xml') : '';
   const nav38 = exists('nav-menu.js') ? read('nav-menu.js') : '';
   check(rpt38.length > 0
-      && /ua-guard\.js\?v=23/.test(rpt38)
+      && /ua-guard\.js\?v=24/.test(rpt38)
       && /ai-link\.js\?v=\d+/.test(rpt38)
       && /sxg-legal/.test(rpt38)
       && /<title>[^<]*QQ 浏览器[^<]*<\/title>/.test(rpt38),
@@ -18428,6 +18430,74 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
   const injHit83 = BAD83.some(p => inj83Zh.includes(p));
   check(injMiss83 && injHit83 && !miss83.length && !hit83.length,
     '§83-3 故障注入：删去摘要并写入竞价说法时 §83-1/§83-2 判红，现行文本判绿');
+}
+
+// ---------- 84. 服务端只部署 Cloudflare 的公开说明与架构口径统一（2026-12-25） ----------
+{
+  section('84. 服务端部署说明与站内架构口径');
+  const perf84 = read('PERF-CDN.html');
+  const about84 = read('about.html');
+  const guard84 = read('ua-guard.js');
+  const TITLE84 = '为什么服务端只部署在 Cloudflare，不部署国内节点？';
+  const ANCHOR84 = '<h2 id="why-cloudflare-only">' + TITLE84 + '</h2>';
+  const POS_RES84 = '<h2>资源加载路径</h2>';
+  const POS_IMPL84 = '<h2>实现位置</h2>';
+  const KEY84 = ['固定免费域名', 'ICP 备案', 'GitHub OAuth', '随笔解密口令', 'Enterprise'];
+  const BODY84 = [
+    '本站的登录、授权、申请审核和随笔解密服务，目前只部署在 Cloudflare Workers，不部署中国大陆节点。',
+    '1. 国内平台的免费服务端不提供可长期使用的固定免费域名。',
+    '2. 使用大陆节点和自有域名，需要实名和 ICP 备案。',
+    '3. 本站服务端依赖 GitHub。',
+    '4. 服务端保存了敏感配置。',
+    '5. Cloudflare 的大陆节点不是免费版能用的。',
+    '如果未来国内平台愿意提供可长期使用的固定免费域名，或者本站有了合适的备案主体，再重新评估国内节点。',
+  ];
+  const pRes = perf84.indexOf(POS_RES84);
+  const pAnc = perf84.indexOf(ANCHOR84);
+  const pImpl = perf84.indexOf(POS_IMPL84);
+  check(pRes > 0 && pAnc > pRes && pImpl > pAnc,
+    '§84-1 PERF-CDN.html 的 why-cloudflare-only 章节位于「资源加载路径」之后、「实现位置」之前',
+    `资源=${pRes} 锚点=${pAnc} 实现=${pImpl}`);
+  const missKey84 = KEY84.filter(k => !perf84.includes(k));
+  const missBody84 = BODY84.filter(k => !perf84.includes(k));
+  check(KEY84.length === 5 && missKey84.length === 0 && missBody84.length === 0,
+    '§84-2 新章节正文含五个关键点与完整五条编号、首尾段（未删减或软化）',
+    '缺：' + missKey84.concat(missBody84).join(', '));
+  const CANON84 = '页面本体为静态托管；登录、授权、申请审核和随笔解密等少量动态功能由 Cloudflare 服务端承担。';
+  check(about84.includes(CANON84)
+      && /<a href="\.\/PERF-CDN\.html#why-cloudflare-only">《大陆访问提速说明》<\/a>/.test(about84)
+      && !/Enterprise|京东云/.test(about84),
+    '§84-3 about.html 第 4 节用统一口径修正托管表述并只加短链接（不复制全文）');
+  check(guard84.includes(CANON84.replace(/。$/, ''))
+      && !/没有服务端|无服务端|GitHub 纯静态页/.test(guard84.replace(/\/\*[\s\S]*?\*\//g, '')),
+    '§84-4 ua-guard.js 横幅文案与 Cloudflare 服务端架构一致（去注释后无「没有服务端」旧说法）');
+  // 面向访客的站内页面与运行时可见文案：不得残留与实际架构矛盾的说法
+  const BAD84 = ['没有服务端', '无服务端', '无商业化服务器', '没有后端', '无后端'];
+  const pages84 = [];
+  (function walk84(d) {
+    for (const e of readdirSync(join(ROOT, d), { withFileTypes: true })) {
+      if (e.name === 'node_modules' || e.name === '.git' || e.name === 'archive') continue;
+      const rel = join(d, e.name);
+      if (e.isDirectory()) walk84(rel);
+      else if (e.name.endsWith('.html')) pages84.push(rel);
+    }
+  })('.');
+  const visible84 = pages84.concat(['ua-guard.js', 'photo-gate.js']);
+  const strip84 = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '');
+  const hit84 = visible84.filter(f => {
+    const t = strip84(read(f));
+    return BAD84.some(p => t.includes(p));
+  });
+  check(visible84.length >= 190 && BAD84.length >= 4 && hit84.length === 0,
+    '§84-5 站内页面与运行时可见文案不得再出现「没有服务端」等与实际架构矛盾的旧表述',
+    '命中：' + hit84.join(', '));
+  // 故障注入：内存副本删锚点或放回旧说法，§84-1/§84-5 必须判红，现行文本判绿
+  const injPerf84 = perf84.replace(ANCHOR84, '<h2>' + TITLE84 + '</h2>');
+  const injAbout84 = about84.replace(CANON84, '托管于 GitHub Pages，无商业化服务器。');
+  const injPosOk84 = pRes > 0 && injPerf84.indexOf(ANCHOR84) === -1 && pImpl > pRes;
+  const injBadOk84 = BAD84.some(p => strip84(injAbout84).includes(p));
+  check(injPosOk84 && injBadOk84 && pAnc > pRes && pImpl > pAnc && hit84.length === 0,
+    '§84-6 故障注入：删锚点或把「无商业化服务器」放回副本时 §84-1/§84-5 判红，现行文本判绿');
 }
 
 // ---------- 汇总 ----------

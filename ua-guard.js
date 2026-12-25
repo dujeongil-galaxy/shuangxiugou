@@ -518,7 +518,7 @@
         bar.setAttribute('role', 'note');
         // v16/v17：不提「国产」，只说浏览器本身；也不挂任何外链（原先那条 #sxg-bing-guide 是死链，已删）
         bar.appendChild(doc.createTextNode(
-          '检测到你正在使用「' + brandLabel() + '」。这类浏览器可能改写页面内容、限制部分功能，本站是 GitHub 纯静态页、没有服务端，无法逐一核实这些行为。建议改用 Chrome、Edge、Safari 或 Firefox 浏览本站；本站不强制拦截，继续留在这里也可以。'
+          '检测到你正在使用「' + brandLabel() + '」。这类浏览器可能改写页面内容、限制部分功能，页面本体为静态托管；登录、授权、申请审核和随笔解密等少量动态功能由 Cloudflare 服务端承担，无法逐一核实这些行为。建议改用 Chrome、Edge、Safari 或 Firefox 浏览本站；本站不强制拦截，继续留在这里也可以。'
         ));
         // 仅「自助声明」触发时给撤销入口：避免误点一次后永久消不掉
         if (forceDomestic && domesticHits.length === 0) {

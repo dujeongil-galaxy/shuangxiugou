@@ -135,7 +135,7 @@ a:hover{{text-decoration:underline}}
 footer{{margin-top:40px;padding-top:16px;border-top:1px solid #e5e7eb;font-size:13px;color:#6b7280;line-height:1.8}}
 </style>
 <meta name="google-adsense-account" content="ca-pub-5270311938787209">
-<script src="./ua-guard.js?v=23"></script>
+<script src="./ua-guard.js?v=24"></script>
 </head>
 <body>
 <div class="wrap">
