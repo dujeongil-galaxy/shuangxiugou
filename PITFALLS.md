@@ -1,3 +1,11 @@
+## `fix:` 提交推送前本地 verify 绿、推后 CI §21n 判红：三处留痕必须回填新 fix 哈希（2026-12-26）
+
+§21n 按 `git log` 里最近一次 `fix:` 提交反查 `README.md` 摘要、`BUG-ROOT-CAUSES.md` 最新章节标题、`最近更新.md` 顶部条目。推前本地 HEAD 还是上一条 `feat:` 提交，反查到的是更早的 fix 哈希，本地全绿；一推上去 CI 的 HEAD 变成新 `fix:`，三处没回填真实哈希就判红（如 #1085 对 `016d3e7`）。修法：不修改断言，按规矩在 `fix:` 推送后立刻补 README 摘要（只留最近三条、每条 ≤250 字）、BUG 专文最新章节标题与最近更新顶部条目，再跑 verify 全绿后以 `docs:` 提交回填。另：改了已挂载补丁 JS 的内容会触发 §38c 缓存号硬规则，必须同步 bump 引用 `?v` 与断言。
+
+## 手机端多按钮同排被 flex 压缩折行；disabled 原生按钮的 title 悬停不弹（2026-12-26）
+
+首页页签行 `.flex.gap-1` 在 390px 下三个按钮自然宽度略超容器，flex 默认 `flex-shrink:1` 会把中文按钮压窄成两行（「企业档 / 案」），即使没有横向溢出也不合格。修法：给主按钮设 `white-space:nowrap; flex-shrink:0`，灰置按钮加 `whitespace-nowrap shrink-0`；另因原生 `disabled` button 不接收指针事件，`title="即将上线"` 写在按钮上悬停不弹，需在外层 `<span title="即将上线">` 同时写一份（按钮自身也保留 title 供断言）。CDP 截图若先 `window.scrollTo`，局部 clip 容易截到视口外空白，整屏截图更稳。
+
 ## 校验脚本新增 section() 主节号不能跳号：数字大的注释标题不算已注册章节（2026-12-25）
 
 `scripts/test-verify-self.cjs` 用 `section('NN. ...')` 调用抽取主节号并要求连续（仅登记了 25→38、43→50、63→70、70→72 四处退役空位）。`verify.mjs` 尾部注释里虽有 103 等大编号标题，但那些章节没有 `section()` 调用，最后一个已注册主节号其实是 81。新增章节直接写 `section('104. ...')` 会让 `test-verify-self.cjs` 判 `81 → 104` 跳号。修法：新增 `section('82. ...')` 接续已注册最大号，同时检查 check 标签是否与既有标签重名（Webhook 章节已有 §82a–§82e 标签），新断言用 §82-0 至 §82-4 避免撞名。

@@ -1,3 +1,10 @@
+### fix(ui)：首页三页签预留按钮与手机端单行修正（2026-12-26 · 提交 `80bc7595`、`016d3e7`）
+
+- 新增 `home-tabs-patch.js`（DOM 层补丁，不动压缩 bundle）：把「企业真假双休档案 196」文案改为「企业档案」，保留 196 数字角标、可点击与默认选中；同一行追加「双休岗位」「好物推荐」两枚灰置按钮，均带原生 `disabled`、`aria-disabled="true"`、按钮及外层 span `title="即将上线"`，无 href、无点击跳转、无假页面；配色灰但圆角/字号/字重/内边距与现有页签一致；MutationObserver 兜底 React 重渲染自愈，不改评级数据、证据链与公告。
+- `80bc7595` 手机端实测发现三按钮被 flex 压缩导致文字折两行，`016d3e7` 给主按钮加 `white-space:nowrap; flex-shrink:0`、灰置按钮 class 补 `whitespace-nowrap shrink-0`；因脚本内容变更触发 §38c 缓存号硬规则，`index.html` 与断言同步 bump `home-tabs-patch.js?v=1→2`。
+- `scripts/verify.mjs` 新增 §21g-4 静态断言（钉死三页签文案、disabled、悬停提示、灰色样式、nowrap 与无链接），`scripts/test-home-tabs.cjs` 新增 21 项 jsdom 行为测试（含幂等、React 重渲染自愈与故障注入）并挂进 `.github/workflows/verify.yml`（CI 65→66 脚本）。
+- 校验：verify 3105 项、自检 6 项、CI 66 脚本全绿；文件级故障注入（去 `disabled` / 改 `TIP`）分别使行为测试与 verify 判红，逐字节恢复后全绿。推前 CI #1083 SUCCESS，Pages #2234（80bc7595）/ #2235（016d3e7）SUCCESS；#1085 因 §21n 尚未回填 `016d3e7` 三处留痕判红，补 README 摘要、本条与 `BUG-ROOT-CAUSES.md` 最新章节后转绿。线上 CDP 桌面 1400px 与手机 390px 全 PASS（三按钮同排、文字单行、无横向溢出、点击灰按钮无跳转），截图存 `D:/WorkBuddy-Cache/shots/sxg-tabs-live-*.png`。
+
 ### docs(notice)：按站长定稿替换首页运行公告中间段（2026-12-26 · 提交 `649ccbce`）
 
 - `ai-notice-patch.js` 的 `NOTICE_TAIL` 只替换首尾两段之间的文案：改为「12月完成196家企业按新规全面复核，评级分布已更新；评级政策新增19:00晚班线，取消「特殊行业」分类，晚班挡S+、夜班挡S，理由与本站观点已写进评级政策公告。下一步开发计划：首页改版为【企业档案】【双休岗位】【好物推荐】三个入口——企业档案即现有196家评级档案；双休岗位聚合第三方双休岗位（数据来自第三方，未经本站核验，不保证100%准确）；好物推荐只导购本站S/A级企业的商品，让「双休购」落到字面意思。」；首行「📢 本站已运行 x天x时x分x秒」与末尾「欢迎Star on GitHub，谢谢~！连不上GitHub的请点击【提交数据申诉】按钮查看教程」逐字不动，两行结构与每秒刷新不变。
