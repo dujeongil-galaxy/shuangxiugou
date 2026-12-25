@@ -835,8 +835,8 @@ check(/var recAnchor = bossCard\.querySelector\('\[data-recommend-box="1"\]'\)/.
   && /note\.previousSibling === recAnchor/.test(bossNoteFn)
   && /recAnchor\.parentNode\.insertBefore\(note, recAnchor\.nextSibling\)/.test(bossNoteFn)
   && /抵制垃圾Boss直聘，请使用<a href="https:\/\/www\.zhaopin\.com\/" target="_blank" rel="noopener noreferrer" style="color:#991b1b;text-decoration:underline">智联招聘App<\/a>/.test(bossNoteFn),
-  '★ BOSS直聘 先评级后抵制（抵制框插在绿色评级说明之后）且两处超链接与顶部「点这里」同规则：同色系深一档 + 下划线 + 加粗，不用突兀的蓝色',
-  '插回标签行后 → 红色抵制框又跑到评级说明之前；链接用蓝色或样式与顶部不一致 → 未完成统一');
+  '★ BOSS直聘 先评级后抵制（抵制框插在绿色评级说明之后）且两处超链接维持与当时顶部链接一致的同色系深一档 + 下划线 + 加粗（2026-12-25 顶部链接改深蓝，此处保留历史定稿）',
+  '插回标签行后 → 红色抵制框又跑到评级说明之前；链接颜色或下划线漂移 → 未完成统一');
 check(!/insertBefore\(note, recAnchor\.nextSibling\)/.test(
   bossNoteFn.replace('insertBefore(note, recAnchor.nextSibling)', 'insertBefore(note, recAnchor)')),
   '★ 故障注入：抵制框改插到评级说明之前时顺序断言应判红');
@@ -6308,17 +6308,17 @@ const POLICY_AFTER = '查看说明。同类项目里，把企业评级、逐家�
 if (exists(PNS)) {
   const pn = read(PNS);
   const idxActive = read('index.html').replace(/<!--[\s\S]*?-->/g, '');
-  check(/<script[^>]*policy-notice\.js\?v=7[^>]*>/.test(idxActive),
-    'index.html 活跃引用 policy-notice.js?v=7（非注释）');
+  check(/<script[^>]*policy-notice\.js\?v=8[^>]*>/.test(idxActive),
+    'index.html 活跃引用 policy-notice.js?v=8（非注释）');
   check(read('index.html').indexOf(PNS) > read('index.html').indexOf('header-to-dock.js'),
     '排在 header-to-dock.js 之后（同属 header 下游补丁）');
   check(pn.includes(POLICY_BEFORE),
-    '声明文案前半段一字不差（含「零容忍原则」「issues」「匿名邮箱来信」「点击」收尾）',
+    '声明文案前半段一字不差（含大陆访问提速说明与「想了解这次做了什么，」收尾）',
     '文案被软化或截断 → 声明失去原意');
   check(/JSDMirror/.test(pn) && !/因乌克兰发生战争/.test(pn),
     '公告文案已切换为大陆访问提速说明（JSDMirror 口径，不再含乌克兰战争文案）');
-  check(/var LINK_TEXT = '点这里'/.test(pn),
-    '链接文字恰好是「这里」两字');
+  check(/var LINK_TEXT = '这里'/.test(pn),
+    '链接文字恰好是「这里」两字（不含「点」）');
   check(pn.includes("var TEXT_AFTER = '" + POLICY_AFTER + "'"),
     '后半段是「查看说明。」+ 2026-12-25 可核查同类项目结论（四件事全做且持续更新，核对日期指向 projects 页）');
   check(!/12 个|真能打开站点的只有 5 个|同类项目里本站做得最好/.test(pn.replace(/\/\*[\s\S]*?\*\//g, '')),
@@ -6351,9 +6351,9 @@ if (exists(PNS)) {
   check(!/background:#7f1d1d;color:#ffffff/.test(pn)
     && !/background:#fff;color:#dc2626/.test(pn),
     '既不是深红底白字，也不是更早的浅底红字（站长最终定稿：浅黄底深红字）');
-  check(/a\{color:#991b1b;text-decoration:underline/.test(pn)
+  check(/a\{color:#1e3a8a;text-decoration:underline/.test(pn)
     && !/a\{color:#fde047/.test(pn),
-    '「这里」链接为深红 #991b1b + 下划线（浅底上可辨可点，非亮黄）');
+    '「这里」链接默认深蓝 #1e3a8a + 下划线（浅底上可辨可点，非亮黄、非深红）');
   // 2026-11-19 站长最终口径：乌克兰公告无条件显示——白名单门槛已整体撤销。
   // 门槛函数或「仅白名单显示」注释回流会让一半访客看不到治理声明。
   check(!/sxgIsBrowserAllowed|sxgPolicyAllowed|sxgIsDomesticBrowser/.test(pn)

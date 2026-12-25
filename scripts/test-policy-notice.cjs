@@ -54,7 +54,7 @@ check('公告不再提及乌克兰战争', !before.includes('因乌克兰发生�
 
 
 check('原文前半段以「，」结尾（衔接链接）', before.endsWith('，'), before.slice(-8));
-check('链接文字是「点这里」', linkText === '点这里', linkText);
+check('链接文字是「这里」两字（不含「点」）', linkText === '这里', linkText);
 check('原文后段是「查看说明。」+ 2026-12-25 可核查同类项目结论',
   after === '查看说明。同类项目里，把企业评级、逐家证据链、公开口径规则和大陆访问优化同时做全、并持续更新的，只有本站。同类项目导航最后核对日期见 projects 页。', after);
 check('不再出现过时/不可核查的「12 个仓库」「只有 5 个能打开」「本站做得最好」',
@@ -95,14 +95,14 @@ check('header 未挂载时定时重试 + MutationObserver 自愈',
 check('无浏览器门槛函数（乌克兰公告对所有浏览器无条件显示）',
   !/sxgIsBrowserAllowed|sxgPolicyAllowed|sxgIsDomesticBrowser/.test(js));
 
-// ---------- 5. 样式：浅黄底深红字（站长最终定稿）、移动端可读 ----------
+// ---------- 5. 样式：浅黄底深红字 + 深蓝链接（站长最终定稿）、移动端可读 ----------
 console.log('\n--- 样式 ---');
 check('声明条浅黄底深红字（浅底配深色文字，不牺牲可读性）',
   /background:#fef3c7;color:#7f1d1d/.test(js));
 check('不再是深红底白字，也不是更早的浅底红字',
   !/background:#7f1d1d;color:#ffffff/.test(js) && !/background:#fff;color:#dc2626/.test(js));
-check('链接深红 + 下划线（浅底上可点可辨，非亮黄）',
-  /color:#991b1b/.test(js) && /text-decoration:underline/.test(js)
+check('链接默认深蓝 #1e3a8a + 下划线（浅底上可点可辨，非亮黄）',
+  /color:#1e3a8a/.test(js) && /text-decoration:underline/.test(js)
   && !/color:#fde047/.test(js));
 check('有 ≤640px 移动端字号下调', /@media \(max-width:640px\)/.test(js)
   && /font-size:12px/.test(js));
@@ -124,7 +124,7 @@ check('声明条文本与原文三段拼接一致',
   bar && bar.textContent === before + linkText + after,
   bar && bar.textContent);
 const a = bar && bar.querySelector('a');
-check('渲染出了「这里」链接', !!a && a.textContent === '点这里');
+check('渲染出了「这里」链接（只含两字）', !!a && a.textContent === '这里');
 check('链接 href 正确', a && a.getAttribute('href') === 'https://dujeongil-galaxy.github.io/shuangxiugou/PERF-CDN.html',
   a && a.getAttribute('href'));
 check('注入样式节点 #sxg-policy-notice-style 已创建',
