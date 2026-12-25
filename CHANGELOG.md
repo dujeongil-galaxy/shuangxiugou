@@ -1,3 +1,9 @@
+### docs(attribution)：修正上游仓库状态为目前仍公开并同步四语与断言（2026-12-25 · 提交 `5c3be708`）
+
+- 经核查 `https://github.com/ZhiqingHeyi/shuangxiugou` 当前为公开可访问状态，中文 README 赞助段里关于上游仓库状态与时间的过时记录已不准确。四语 README 统一改写为可核实口径：基于 `ZhiqingHeyi/shuangxiugou`（MIT License）二次开发，MIT 声明与署名在本仓库保留、出处可溯；上游仓库目前仍公开；本站的数据、评级政策与后续维护与上游相互独立。英文、日文、韩文同步表达同一事实，不推测历史状态变化。
+- `README-详情.md` 中两条记的是另外两个第三方存档仓库（`shuangxiugou-guide` 与 `shuangxiu-go-archive`），与本次上游无关，按上下文保留不动；企业评级、证据数据、评级政策、`notes.html` / `notes.enc`、Worker、KV、`labor-ai.html` 均未改动。
+- 校验：`scripts/verify.mjs` 新增 §82（§82-0 至 §82-4），覆盖四语 README、维护文档、CHANGELOG、最近更新与站内页面的中英日韩负向断言，以及上游署名、MIT、二次开发、目前仍公开与维护独立的正向断言；文件级故障注入把四语旧说法依次放回后 `verify.mjs` 判红（2 项），按字节恢复后判绿。带 `NOTES_KEY` 的 verify 3140 项全绿、`verify.yml` 65 个脚本全绿，推送前 CI #1073 SUCCESS。
+
 ### docs(notes)：第五章末尾新增一节并重加密（2026-12-25 · 提交 `9efa616a`）
 
 - 按站长原文在第五章末尾追加 5.5 一节（标题 + 小标题 + 22 段正文，逐字照录、未润色），作为第五章最后一节；`notes.html` 页面结构一字未动。
