@@ -1,3 +1,8 @@
+### docs(rating)：观点归属改为「本站的观点是」并同步四语与断言（2026-12-25 · 提交 `dbcaef00`）
+
+- 因同类项目中存在同名「双休购」，把「为什么更新评级政策」里以项目名作主语的观点句改为以本站作主语，避免被读成所有同名站点持同一观点；弹窗 `rating-policy.js` 与中文 README 同步，`README.en.md` / `README.ja.md` / `README.ko.md` 对应改为 this site / 当サイト / 이 사이트。`index.html` 缓存号 `rating-policy.js?v=6→7`。
+- 校验：`scripts/verify.mjs` §78M-e 与 §81i 补新归属断言及四语负向断言，钉死旧的项目名主语不得回潮；verify 3081 项全绿，`verify.yml` 65 个脚本全绿，推送前 CI #1071 SUCCESS。
+
 ### docs(notice)：公告改为可核查的同类项目结论并指向 projects 页核对日期（2026-12-25 · 提交 `f04f7d8e`）
 
 - `policy-notice.js` 的 `TEXT_AFTER` 撤掉旧版按仓库数与可打开站点数作结论的措辞：projects.html 最后核对停在 2026-10-09、其中 shuangxiugou.top 无 GitHub 仓库（严格说 11 个仓库 + 1 个独立站点），香港实测可打开的不止 5 个，旧数字不能当作今天的结论。新文案只陈述可核查事实：同类项目中同时做全企业评级、逐家证据链、公开口径规则与大陆访问优化并持续更新的仅本站，导航最后核对日期指向 projects 页；前半段大陆访问提速说明与「点这里」链接不变。
