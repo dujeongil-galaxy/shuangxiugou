@@ -1,3 +1,9 @@
+### docs(notes)：第五章 5.5 节补充接种剂次说明并重加密（2026-12-25 · 提交 `025bd5e5`）
+
+- 按站长要求在 5.5 节原有「我打的是北京科兴。」之后增加一段，明确最终只接种两针、未接种后续加强针；其余章节与正文一字未动，`notes.html` 页面结构、门禁与脚本均未改动。
+- 明文源 `notes-plaintext.md`（gitignore，不入库）按原密文逐字节基准与混合行尾精确插入，同步固定备份与时间戳副本；以原口令与 100000 次 PBKDF2-SHA256 / AES-256-GCM 重加密 `notes.enc`（随机新 salt/iv），`git diff --numstat` 仅 1/1。
+- 校验：解密回读与明文源逐字节一致；带 `NOTES_KEY` 的 `verify.mjs` **3140 项全绿**，`verify.yml` 65 个脚本全绿，推送前 CI #1074 SUCCESS。正文内容按隐私纪律不进任何公开文档。
+
 ### docs(attribution)：修正上游仓库状态为目前仍公开并同步四语与断言（2026-12-25 · 提交 `5c3be708`）
 
 - 经核查 `https://github.com/ZhiqingHeyi/shuangxiugou` 当前为公开可访问状态，中文 README 赞助段里关于上游仓库状态与时间的过时记录已不准确。四语 README 统一改写为可核实口径：基于 `ZhiqingHeyi/shuangxiugou`（MIT License）二次开发，MIT 声明与署名在本仓库保留、出处可溯；上游仓库目前仍公开；本站的数据、评级政策与后续维护与上游相互独立。英文、日文、韩文同步表达同一事实，不推测历史状态变化。
