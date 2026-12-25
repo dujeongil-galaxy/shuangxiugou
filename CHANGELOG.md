@@ -1,3 +1,9 @@
+### docs(notice)：顶栏公告链接缩为「这里」两字并改默认深蓝（2026-12-25 · 提交 `ff7c0ccb`）
+
+- `policy-notice.js`：`LINK_TEXT` 由「点这里」改为「这里」（公告整句现为「想了解这次做了什么，这里查看说明。」），链接默认色由深红 `#991b1b` 改为深蓝 `#1e3a8a`（hover `#172554`、focus 描边 `#1e3a8a`），下划线与加粗保留；浅黄底 `#fef3c7`、深红正文 `#7f1d1d`、href 与插入位置均未动。
+- 版本戳 `policy-notice.js?v=7→8`（`index.html` 活跃引用与 `PERF-CDN.html` 版本记录同步）；`scripts/verify.mjs` §20r、§2e-4 标签与 `scripts/test-policy-notice.cjs` 同步新文案及深蓝断言，避免旧断言把「点这里」当正确值。
+- 校验：故障注入把「点这里」与 `#991b1b` 写回 `policy-notice.js` 后 verify 判红 2 项，按字节恢复后 `verify.mjs` 3090 项、自检 6 项、政策声明条测试 36 项与 `verify.yml` 65 个脚本全绿；推送前 CI #1077 SUCCESS。
+
 ### docs(seo)：同步 SEO / Bing 口径到四语 README 与 AGENTS 并加机器强制（2026-12-25 · 提交 `7a83725e`）
 
 - 把既定的 Bing / SEO 口径落进仓库，避免后续协助维护者按错误思路改站或改文案：完整条款进 `README-细则.md` 第 18 节（锚点 `#seo-bing`），四语 README 在 AI 协作硬规则摘要后各加一段同义摘要与锚点链接，`AGENTS.md` 增设「SEO / Bing 口径」一节给在此仓库工作的 AI 助手。
