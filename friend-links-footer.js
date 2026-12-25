@@ -195,6 +195,11 @@
       desc: '—— 位置、记录格式、解析顺序、常见玩法与安全边界',
     },
     {
+      href: 'https://dujeongil-galaxy.github.io/shenzhen-wrong-way-case/',
+      text: '深圳“网约车拒绝逆行”争议： 交警核查后的后续',
+      desc: '—— 深圳女乘客要求网约车逆行被拒、报警称被挟持，交警核查后封死护栏缺口并处罚多辆违法车辆…',
+    },
+    {
       href: 'https://kaiyuanbang.cn/',
       text: '开源榜',
       desc: '中文开发者开源项目发现与选型参考，本站「双休购」已被收录；英文版 reporank.net 切换语言后为同一站点，故只挂一处',
@@ -244,6 +249,7 @@
     '医生该救谁': 'fl-cat-society',
     '职业学校学生权益保护指南': 'fl-cat-data',
     'hosts 文件科普': 'fl-cat-tools',
+    '深圳“网约车拒绝逆行”争议： 交警核查后的后续': 'fl-cat-data',
     '开源榜': 'fl-cat-tools',
   };
 
