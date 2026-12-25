@@ -7457,6 +7457,30 @@ section('21c. 首页滑到底部按钮');
   check(/<script[^>]*src="\.\/ai-notice-patch\.js\?v=7"/.test(noticeHtmlNoCmt),
     '首页活跃引用 ai-notice-patch.js?v=7（非注释，文案变更 bump 破缓存）');
 
+  // ---- 首页三页签预留按钮（2026-12-26 站长指令）----
+  // 企业档案沿用原档案页签与 196 角标、默认选中；双休岗位 / 好物推荐灰置 disabled、
+  // 悬停「即将上线」、不挂链接不做假页面。行为层另由 scripts/test-home-tabs.cjs 钉死。
+  section('21g-4. 首页三页签预留按钮');
+  const tabsJs = exists('home-tabs-patch.js') ? read('home-tabs-patch.js') : '';
+  const tabsCode = tabsJs.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+  check(/var MAIN_LABEL = '企业档案'/.test(tabsJs)
+    && /var OLD_LABEL = '企业真假双休档案'/.test(tabsJs)
+    && /var TIP = '即将上线'/.test(tabsJs)
+    && /label: '双休岗位', title: TIP/.test(tabsJs)
+    && /label: '好物推荐', title: TIP/.test(tabsJs)
+    && /btn\.setAttribute\('disabled', ''\)/.test(tabsCode)
+    && /btn\.setAttribute\('aria-disabled', 'true'\)/.test(tabsCode)
+    && /wrap\.setAttribute\('title', TABS\[k\]\.title\)/.test(tabsCode)
+    && /bg-slate-100 text-slate-400/.test(tabsCode)
+    && !/\.href\s*=|location\.href|window\.open|addEventListener\('click'|<a\b/i.test(tabsCode),
+    '首页三页签：企业档案沿用原按钮与 196 角标，双休岗位 / 好物推荐灰置 disabled 且悬停「即将上线」，无链接无跳转',
+    '删掉灰置按钮、放开点击、挂链接或改掉悬停提示 → 站长「先不做功能」要求失守');
+  check(/<script[^>]*src="\.\/home-tabs-patch\.js\?v=1"/.test(noticeHtmlNoCmt),
+    '首页活跃引用 home-tabs-patch.js?v=1（非注释）');
+  check(exists('scripts/test-home-tabs.cjs')
+    && (!exists('.github/workflows/verify.yml') || read('.github/workflows/verify.yml').includes('test-home-tabs.cjs')),
+    '存在三页签行为测试且已挂进 CI');
+
   // labor-ai.html 必须：双线路 + 三档权限矩阵（2026-11-26 站长改版）
   //   full 登录+首次Star 20次/小时+附件开；guest 未登录 5次/24小时+附件锁；
   //   revoked 曾Star后取消 5次/小时+附件仍开（额外权益不恢复）

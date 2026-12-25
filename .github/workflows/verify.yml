@@ -123,6 +123,11 @@ jobs:
       - name: 政策声明条测试
         run: node scripts/test-policy-notice.cjs
 
+      # 首页三页签预留（2026-12-26 站长指令）：企业档案可点默认选中且保留 196；
+      # 双休岗位 / 好物推荐灰置 disabled、悬停「即将上线」、无链接无跳转。
+      - name: 首页三页签预留测试
+        run: node scripts/test-home-tabs.cjs
+
       # AI 按钮全局化：全站统一新版跳转、旧挂件清零、阅读态不复活。
       - name: AI 按钮全局化测试
         run: node scripts/test-ai-global.cjs
