@@ -1,3 +1,11 @@
+### docs(arch)：新增服务端只部署 Cloudflare 的公开说明并统一站内架构口径（2026-12-25 · 提交 `2a3ebd74`）
+
+- `PERF-CDN.html` 在「资源加载路径」之后、「实现位置」之前新增 `<h2 id="why-cloudflare-only">为什么服务端只部署在 Cloudflare，不部署国内节点？</h2>` 一节，按原文逐段写入五条理由（固定免费域名、实名与 ICP 备案、依赖 GitHub OAuth / Issue、服务端敏感配置、Cloudflare 大陆节点仅 Enterprise 且需备案）与结论，不删减、不软化。
+- `about.html` 第 4 节「运营者与归属」把「托管于 GitHub Pages，无商业化服务器」改为统一口径「页面本体为静态托管；登录、授权、申请审核和随笔解密等少量动态功能由 Cloudflare 服务端承担」，并加短链接指向 `PERF-CDN.html#why-cloudflare-only`，不复制全文。
+- 逐处核对全仓矛盾表述并修正：`index.html` 的 `#sxg-360-notice` 与 `ua-guard.js` 页头横幅去掉「本站是 GitHub 纯静态页、没有服务端」，统一为静态托管 + Cloudflare 服务端口径；改 `ua-guard.js` 触发 §21h 缓存号硬规则，全站 204 个 HTML 与 `scripts/build-companies.py` 统一 bump `ua-guard.js?v=23→24`（`notes.html` 与 `labor-ai.html` 仅同步该引用版本号，正文、门禁与备份逻辑未动）。历史记账与根因文档、`ai-worker` 目录、前端 Cookie 局部语境及 guide 静态备份等正确表述均保留；企业评级、证据链、评级政策、Worker、KV 未改。
+- 多语言：`PERF-CDN.html` 与 `about.html` 均无英/日/韩对应页面，未新建整页；四语 README 的「纯静态站点，没有构建步骤」指静态产物与无构建流程，与服务端架构不矛盾，保留。
+- 校验：`scripts/verify.mjs` 新增 §84（§84-1 至 §84-6：章节位置、五关键点与正文完整、about 短链接、ua-guard 口径、站内负向表述扫描与故障注入），同步 §38m 横幅断言与 §38c 全站缓存号断言；真实文件级故障注入（删锚点 + 把「没有服务端」放回 about）判红 4 项，按字节恢复后 `verify.mjs` 3096 项、自检 6 项、`verify.yml` 65 个脚本全绿；推送前 CI #1078 SUCCESS。
+
 ### docs(notice)：顶栏公告链接缩为「这里」两字并改默认深蓝（2026-12-25 · 提交 `ff7c0ccb`）
 
 - `policy-notice.js`：`LINK_TEXT` 由「点这里」改为「这里」（公告整句现为「想了解这次做了什么，这里查看说明。」），链接默认色由深红 `#991b1b` 改为深蓝 `#1e3a8a`（hover `#172554`、focus 描边 `#1e3a8a`），下划线与加粗保留；浅黄底 `#fef3c7`、深红正文 `#7f1d1d`、href 与插入位置均未动。
