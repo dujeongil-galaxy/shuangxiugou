@@ -1,3 +1,9 @@
+### docs(notes)：第五章末尾新增一节并重加密（2026-12-25 · 提交 `9efa616a`）
+
+- 按站长原文在第五章末尾追加 5.5 一节（标题 + 小标题 + 22 段正文，逐字照录、未润色），作为第五章最后一节；`notes.html` 页面结构一字未动。
+- 加密链：明文源 `notes-plaintext.md`（gitignore，不入库）按原文混合换行精确重建，同步到固定备份并留时间戳副本；以原口令与 100000 次 PBKDF2-SHA256 / AES-256-GCM 重新加密 `notes.enc`（随机新 salt/iv），`git diff --numstat` 仅 1/1。
+- 校验：解密回读与明文源逐字节一致，迭代次数 100000 与 Worker WebCrypto 上限一致；带 `NOTES_KEY` 的 `verify.mjs` **3135 项全绿**（含内容探针），`verify.yml` 65 个脚本全绿，推送前 CI #1072 SUCCESS。正文内容按隐私纪律不进任何公开文档。
+
 ### docs(rating)：观点归属改为「本站的观点是」并同步四语与断言（2026-12-25 · 提交 `dbcaef00`）
 
 - 因同类项目中存在同名「双休购」，把「为什么更新评级政策」里以项目名作主语的观点句改为以本站作主语，避免被读成所有同名站点持同一观点；弹窗 `rating-policy.js` 与中文 README 同步，`README.en.md` / `README.ja.md` / `README.ko.md` 对应改为 this site / 当サイト / 이 사이트。`index.html` 缓存号 `rating-policy.js?v=6→7`。
