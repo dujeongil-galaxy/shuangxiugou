@@ -18324,6 +18324,65 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
     '§81h 榜单与项目页同步分组计数、统计与 4 家待核标注');
 }
 
+// ---------- 82. 上游仓库状态：目前仍公开、MIT 署名保留、维护相互独立（2026-12-25） ----------
+{
+  section('82. 上游仓库状态与二次开发署名');
+  const files82 = {
+    'README.md': read('README.md'),
+    'README.en.md': read('README.en.md'),
+    'README.ja.md': read('README.ja.md'),
+    'README.ko.md': read('README.ko.md'),
+    'README-详情.md': read('README-详情.md'),
+    'MAINTAINING.md': read('MAINTAINING.md'),
+    'CHANGELOG.md': read('CHANGELOG.md'),
+    '\u6700\u8fd1\u66f4\u65b0.md': read('\u6700\u8fd1\u66f4\u65b0.md'),
+    'about.html': read('about.html'),
+    'index.html': read('index.html'),
+  };
+  const clean82 = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '');
+  // 旧说法拆片段拼装，避免校验脚本自身出现完整旧句造成误扫
+  const BAD82 = [
+    '原仓库' + '已被原作者删除', '上游仓库已被删除', '上游已被删除', '原作者删除',
+    '原仓库 2026-12', '上游仓库' + '已删除',
+    'upstream ' + 'deleted', 'repository was deleted', 'original repo was deleted',
+    'upstream repo was deleted', 'original repository was deleted',
+    '元リポジトリは削除', '上流リポジトリは削除', '上流リポジトリが削除',
+    '원 저장소가 삭제', '업스트림 저장소가 삭제', '업스트림 삭제',
+  ];
+  const hasOld82 = (t) => BAD82.some(p => clean82(t).includes(p));
+  const bad82 = Object.entries(files82).filter(([, t]) => hasOld82(t)).map(([f]) => f);
+  check(Object.keys(files82).length >= 10 && BAD82.length >= 12,
+    '§82-0 扫描到四语 README、维护文档与站内页面且负向样本非空（空集防护）',
+    `files=${Object.keys(files82).length} / badPatterns=${BAD82.length}`);
+  check(bad82.length === 0,
+    '§82-1 全仓不得再声称上游/原仓库已被删除（中英日韩同义表述）',
+    '命中：' + bad82.join(', '));
+  const EXPECT82 = {
+    'README.md': ['ZhiqingHeyi/shuangxiugou', 'MIT License', '二次开发', '上游仓库目前仍公开', '相互独立'],
+    'README.en.md': ['ZhiqingHeyi/shuangxiugou', 'MIT License', 'secondary development', 'currently still public', 'independent'],
+    'README.ja.md': ['ZhiqingHeyi/shuangxiugou', 'MIT License', '二次開発', '現在も公開', '相互に独立'],
+    'README.ko.md': ['ZhiqingHeyi/shuangxiugou', 'MIT License', '2차 개발', '현재도 공개', '서로 독립적'],
+  };
+  const miss82 = Object.entries(EXPECT82).filter(([f, qs]) =>
+    !qs.every(q => files82[f].includes(q))).map(([f]) => f);
+  check(miss82.length === 0,
+    '§82-2 四语 README 保留 ZhiqingHeyi/shuangxiugou、MIT License 与二次开发署名，并明确上游目前仍公开、本站维护与上游相互独立',
+    '缺项：' + miss82.join(', '));
+  const del82 = /删除|deleted|removed|削除|삭제/i;
+  const paraBad82 = Object.keys(EXPECT82).filter((f) => {
+    const paras = files82[f].split(/\n\s*\n/);
+    return !paras.some(p => p.includes('ZhiqingHeyi/shuangxiugou') && p.includes('MIT License')
+      && !del82.test(p) && /独立|independent|相互に独立|독립/.test(p));
+  });
+  check(paraBad82.length === 0,
+    '§82-3 四语 README 上游署名段落同时写明「目前仍公开 + 维护独立」且不含删除类措辞',
+    '缺项/残留：' + paraBad82.join(', '));
+  // 故障注入：把旧说法放回内存副本必须判红，恢复现行文本后判绿
+  const inj82 = files82['README.md'] + '\n原仓库 2026-12 ' + '已被原作者删除';
+  check(hasOld82(inj82) && !hasOld82(files82['README.md']),
+    '§82-4 故障注入：把旧说法放回副本时 §82-1 判红，现行文本判绿');
+}
+
 // ---------- 汇总 ----------
 console.log('\n' + '='.repeat(60));
 if (QUIET === false) {

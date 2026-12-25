@@ -55,7 +55,7 @@ Searching GitHub for "ShuangxiuGo" turns up over a dozen repositories, but **onl
 
 ## ☕ Sponsor this project
 
-This site is built through **secondary development** based on the open-source project [ZhiqingHeyi/shuangxiugou](https://github.com/ZhiqingHeyi/shuangxiugou) (MIT License); the original author's copyright notice and attribution are fully retained.
+This site is built through **secondary development** based on the open-source project [ZhiqingHeyi/shuangxiugou](https://github.com/ZhiqingHeyi/shuangxiugou) (MIT License); the MIT notice and attribution are retained in this repository, so the source is traceable. The upstream repository is currently still public; this site's data, rating policy and ongoing maintenance are independent of the upstream project.
 
 The current secondary development, data verification and day-to-day maintenance are handled by **[dujeongil-galaxy](https://github.com/dujeongil-galaxy)**. If you appreciate this project, you are welcome to sponsor it: **[`sponsor.html`](https://dujeongil-galaxy.github.io/shuangxiugou/sponsor.html)**
 

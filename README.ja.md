@@ -55,7 +55,7 @@ GitHub で「ShuangxiuGo」を検索すると十数個のリポジトリが出�
 
 ## ☕ 本プロジェクトをスポンサーする
 
-当サイトは [ZhiqingHeyi/shuangxiugou](https://github.com/ZhiqingHeyi/shuangxiugou) オープンソースプロジェクト（MIT License）をベースに**二次開発**して構築しており、原作者の著作権表示とクレジットは完全に保持しています。
+当サイトは [ZhiqingHeyi/shuangxiugou](https://github.com/ZhiqingHeyi/shuangxiugou) オープンソースプロジェクト（MIT License）をベースに**二次開発**して構築しており、MIT 声明およびクレジットは本リポジトリに保持され、出所を遡及できます。上流リポジトリは現在も公開されています。本サイトのデータ、評価方針および今後の保守は上流とは相互に独立しています。
 
 現在の二次開発、データ検証、日常保守は **[dujeongil-galaxy](https://github.com/dujeongil-galaxy)** が担当しています。このプロジェクトを評価していただければ、スポンサーでの支援を歓迎します：**[`sponsor.html`](https://dujeongil-galaxy.github.io/shuangxiugou/sponsor.html)**
 

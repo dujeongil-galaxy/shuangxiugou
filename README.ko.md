@@ -55,7 +55,7 @@ GitHub에서 「ShuangxiuGo」를 검색하면 십여 개 저장소가 나오지
 
 ## ☕ 이 프로젝트 후원
 
-이 사이트는 [ZhiqingHeyi/shuangxiugou](https://github.com/ZhiqingHeyi/shuangxiugou) 오픈 소스 프로젝트(MIT License)를 기반으로 **2차 개발**하여 구축되었으며, 원작자의 저작권 선언과 저작자 표시는 완전히 유지됩니다.
+이 사이트는 [ZhiqingHeyi/shuangxiugou](https://github.com/ZhiqingHeyi/shuangxiugou) 오픈 소스 프로젝트(MIT License)를 기반으로 **2차 개발**하여 구축되었으며, MIT 선언과 저작자 표시는 이 저장소에 보존되어 출처를 추적할 수 있습니다. 업스트림 저장소는 현재도 공개되어 있습니다. 이 사이트의 데이터, 등급 정책 및 향후 유지 보수는 업스트림과 서로 독립적입니다.
 
 현재의 2차 개발, 데이터 검증 및 일상 유지 보수는 **[dujeongil-galaxy](https://github.com/dujeongil-galaxy)** 가 맡고 있습니다. 이 프로젝트를 인정한다면 후원해 주세요: **[`sponsor.html`](https://dujeongil-galaxy.github.io/shuangxiugou/sponsor.html)**
 
