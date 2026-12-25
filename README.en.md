@@ -322,6 +322,8 @@ Anything that only has "AI said" without a source is treated as unverified (U gr
 
 **Summary of hard rules for development assistance**: no fabricating data, no assigning grades without authorization, no impersonating the site owner's position, and ask the site owner when data is uncertain; for complete cases and red lines, see [Details: hard rules for AI development assistance](./README-细则.md#ai-rules).
 
+**SEO / Bing policy (summary, established 2026-12-25, long-term)**: Bing has no paid placement in organic results; paid Microsoft Advertising listings are labelled "Ad" and shown separately. Moving between rank 1 and rank 2 is normal dynamic calibration, not a penalty; the real threshold to watch is dropping from the top 3 into positions 5–8. Do not frequently rewrite title/H1 on already-ranking pages; push small updates via IndexNow, answer search intent above the fold, and keep earning authoritative external references. Full rules and official sources: [Details: SEO / Bing policy](./README-细则.md#seo-bing).
+
 ---
 
 "Vote with consumers' orders, evaluating corporate conscience in reverse; turn the KPI your boss uses to evaluate you into a currency ballot with which wage earners evaluate their boss."

@@ -9972,7 +9972,7 @@ section('23. README 长段落摘要化（摘要 + 独立页面）');
   const rules23 = exists('README-细则.md') ? read('README-细则.md') : '';
   const anchors23 = ['pitfalls-react', 'adslot', 'byd', 'evidence', 'batch-1110',
     'brand-scope', 'assets-blob', 'notes-style', 'header', 'share', 'bookkeeping',
-    'import-brands', 'doc-split', 'evidence-scope', 'ai-rules', 'u-grade', 'rate-zero'];
+    'import-brands', 'doc-split', 'evidence-scope', 'ai-rules', 'u-grade', 'rate-zero', 'seo-bing'];
   const noAnchor23 = anchors23.filter(a => !rules23.includes('<a id="' + a + '"></a>'));
   const noLink23 = anchors23.filter(a => !rd23.includes('./README-细则.md#' + a));
   check(anchors23.length >= 12 && noAnchor23.length === 0 && noLink23.length === 0,
@@ -18381,6 +18381,53 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
   const inj82 = files82['README.md'] + '\n原仓库 2026-12 ' + '已被原作者删除';
   check(hasOld82(inj82) && !hasOld82(files82['README.md']),
     '§82-4 故障注入：把旧说法放回副本时 §82-1 判红，现行文本判绿');
+}
+
+// ---------- 83. SEO / Bing 口径：不得把付费竞价套到自然位、不得为名次小幅波动折腾页面（2026-12-25） ----------
+{
+  section('83. SEO / Bing 口径与 AI 协作约束');
+  const files83 = {
+    'README.md': read('README.md'),
+    'README.en.md': read('README.en.md'),
+    'README.ja.md': read('README.ja.md'),
+    'README.ko.md': read('README.ko.md'),
+    'README-细则.md': read('README-细则.md'),
+    'AGENTS.md': read('AGENTS.md'),
+  };
+  const EXPECT83 = {
+    'README.md': ['Bing 没有付费买自然排名', '正常动态校准', '不是降权', '第 5–8 名', 'title / H1', 'IndexNow', './README-细则.md#seo-bing'],
+    'README.en.md': ['no paid placement in organic results', 'dynamic calibration', 'not a penalty', 'positions 5–8', 'title/H1', 'IndexNow', './README-细则.md#seo-bing'],
+    'README.ja.md': ['自然検索順位を買う仕組みはなく', '動的調整', '降格ではなく', '5〜8 位', 'title / H1', 'IndexNow', './README-细则.md#seo-bing'],
+    'README.ko.md': ['유료로 자연 검색 순위를 구매하는 제도가 없으며', '동적 조정이지 강등이 아니며', '5~8위', 'title / H1', 'IndexNow', './README-细则.md#seo-bing'],
+    'README-细则.md': ['<a id="seo-bing"></a>', '不允许网站通过付款改善其自然排名位置', 'Microsoft Advertising',
+      '用户参与度', '新鲜度', 'IndexNow',
+      'https://support.microsoft.com/en-us/bing/how-bing-delivers-search-results',
+      'https://help.ads.microsoft.com/apex/index/3/zh-hk/50825'],
+    'AGENTS.md': ['Bing 没有付费买自然排名', '正常动态校准', 'title / H1', 'IndexNow', './README-细则.md#seo-bing'],
+  };
+  const miss83 = Object.entries(EXPECT83).filter(([f, qs]) =>
+    !qs.every(q => files83[f].includes(q))).map(([f]) => f);
+  check(Object.keys(EXPECT83).length === 6 && Object.values(EXPECT83).every(qs => qs.length >= 5),
+    '§83-0 扫描到四语 README、细则与 AGENTS.md 且断言非空（空集防护）');
+  check(miss83.length === 0,
+    '§83-1 四语 README、README-细则.md 与 AGENTS.md 同步 SEO / Bing 口径与锚点链接',
+    '缺项：' + miss83.join(', '));
+  const BAD83 = [
+    'Bing 竞价排名', 'Bing 付费买自然排名', '付费提升 Bing 自然排名', '付费买自然排名上第一',
+    'paid organic ranking on Bing', 'buy Bing organic rank', 'pay for Bing organic',
+    'Bing の有料自然順位', 'Bing 유료 자연 순위',
+  ];
+  const hit83 = Object.entries(files83).filter(([, t]) => BAD83.some(p => t.includes(p))).map(([f]) => f);
+  check(BAD83.length >= 6 && hit83.length === 0,
+    '§83-2 对外文档不得把付费竞价说成 Bing 自然排名手段',
+    '命中：' + hit83.join(', '));
+  // 故障注入：内存副本删掉摘要并塞入错误说法，§83-1/§83-2 必须判红，现行文本判绿
+  const inj83Zh = files83['README.md'].replace('Bing 没有付费买自然排名', '')
+    .replace('IndexNow', '') + '\nBing 竞价排名';
+  const injMiss83 = !EXPECT83['README.md'].every(q => inj83Zh.includes(q));
+  const injHit83 = BAD83.some(p => inj83Zh.includes(p));
+  check(injMiss83 && injHit83 && !miss83.length && !hit83.length,
+    '§83-3 故障注入：删去摘要并写入竞价说法时 §83-1/§83-2 判红，现行文本判绿');
 }
 
 // ---------- 汇总 ----------
