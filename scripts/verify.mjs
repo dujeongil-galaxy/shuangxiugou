@@ -943,28 +943,29 @@ check(bundleUMissed.length === 0 && patchGhost.length === 0
   'u-grade-patch.js 的 U_BRANDS 覆盖 bundle 全部 U 档卡 + 全部自定义 U 卡，无幽灵名',
   'bundle U 档漏登记：' + bundleUMissed.join(',') + ' / 幽灵名：' + patchGhost.join(',')
   + ' / 名单 ' + patchCount + ' 条 vs 期望 ' + (bundleUNames.length + customUCount) + ' 条');
-// ---- 2e-2. 2026-12-23 新规口径 + 2026-12-24 最终方案落地断言（S+ = 双休 + 法定节假日含年假/工龄假 + 依法购买社保或五险一金 + 严格 8 小时不加班 + 无夜班，五项全满足缺一不给；夜班 = 覆盖 23:00 至次日 04:00 任一部分，两班倒/三班倒含夜班同样记为有夜班，不考虑工作量与能否休息；特殊行业夜间值守只标注、不破例，AI 不得判 S+；S = 只看双休 + 严格 8 小时不加班 / A=6-8 / B=4-6 / C=4天或更少）----
-// 防三类回退：① 口径区文字被改回旧月休四档或旧 S/S+ 口径；② 详情页口径行仍留旧标准；
-// ③ 夜班定义、特殊行业例外被删（给 AI 自行给特殊行业值守夜班判 S+ 留后门）。
-// 已定 196 家档位按「档位不追溯」保留，不因口径更新批量改档。
-const SP_INNER_2E2 = '全方位达标才给：有双休（月休 8 天）、有法定节假日（包含年假、工龄假等等）、依法购买社保或五险一金、严格 8 小时不加班、无夜班。以上条件必须全部满足，缺任何一项都不给 S+。<strong>夜班定义</strong>：常规班次只要覆盖 23:00 至次日 04:00 这一时段的任何一部分，一律记为夜班。两班倒、三班倒等包含夜班的轮班制度，同样记为有夜班。出现夜班即不给 S+，不考虑夜里工作量大小、不考虑无人时能否休息——本站认为夜班本质上是在透支生命，能不能眯一会儿改变不了作息被打乱的事实。<strong>特殊行业说明</strong>：安全生产、医疗、酒店等必须有人夜间值守的岗位，夜班属于行业运行的现实需要，与为利益排班的夜班性质不同，本站不因此否定这类岗位本身。但评级标准不破例：有夜班仍然不上 S+。此类岗位标注“特殊行业夜间值守”后，交站长人工核实定档，AI 不得自行判 S+。';
-const S_INNER_2E2 = '只看两项——有双休（月休 8 天）、严格 8 小时不加班。法定节假日、社保、无夜班这三项不作要求；不满足 S+ 附加条件、但满足这两项的，定 S 级。';
+// ---- 2e-2. 现行政策口径断言（2026-12-25：S+ 六项全过含 19:00 晚班线与 23:00 夜班线；S 三项含无夜班；取消特殊行业、不设行业例外；A/B/C/D/U）----
+// 防三类回退：① 活口径区文字被改回旧月休四档或旧 S/S+ 两项口径；② 详情页口径行仍留旧标准；
+// ③ 不设行业例外与备注不改档被删（给 AI 自行给值守夜班判 S+ 留后门）。
+// 带日期的沿革说明与已定 196 家档位按「档位不追溯」保留，不作为现行口径引用。
+const SP_INNER_2E2 = '全方位达标才给，以下六项必须全部满足，缺任何一项都不给 S+：① 月休 8 天；② 法定节假日齐全，包含年假及随工龄增加的年假；③ 五险一金齐全；④ 严格 8 小时、不加班；⑤ 无晚班，常规班次不得在 19:00 后仍在工作；⑥ 无夜班，常规班次不得覆盖 23:00 至次日 04:00 的任何一部分。';
+const S_INNER_2E2 = '看三项——月休 8 天、严格 8 小时不加班、无夜班。19:00 至 23:00 的晚班不影响 S 级；法定节假日和五险一金不作 S 级要求。';
 check(html.includes('<li><strong>S+ 级</strong>：' + SP_INNER_2E2 + '</li>')
   && html.includes('<li><strong>S 级</strong>：' + S_INNER_2E2 + '</li>')
-  && /A 级<\/strong>：月休 6 天以上但不满足 S/.test(html)
-  && /B 级<\/strong>：月休 5 天，或单班超 10 小时\/整夜倒班封顶 B/.test(html)
+  && /A 级<\/strong>：月休 6 天以上但不满足 S 级/.test(html)
+  && /B 级<\/strong>：月休 5 天；或月休 6 至 8 天/.test(html)
   && /C 级<\/strong>：月休 4 天或更少/.test(html),
-  'index.html 评级口径区写明 S+ / S / A / B / C 新规（S+ 全方位达标含夜班定义与特殊行业例外；S 只看双休 + 严格 8 小时不加班）');
-check(html.includes('S+ = 双休（月休 8 天）+ 法定节假日（包含年假、工龄假等等）+ 依法购买社保或五险一金 + 严格 8 小时不加班 + 无夜班，五项必须全部满足、缺任何一项都不给 S+；S = 双休（月休 8 天）+ 严格 8 小时不加班，法定节假日、社保、无夜班三项不作要求')
+  'index.html 评级口径区写明 S+ 六项 / S 三项 / A / B / C 现行政策（19:00 晚班线、23:00 夜班线、不设行业例外）');
+check(html.includes('2026-12-23 站长重定口径')
   && html.includes('2026-12-24 最终方案：夜班定义与特殊行业说明')
   && html.includes('2026-12-24 新规则逐家复核'),
-  '★ 首页口径详细段同步 S+ / S 双档定义、夜班定义与补证要求');
+  '★ 首页口径区保留带日期的历史沿革段与逐家复核记录（历史记录，不作现行口径引用）');
 check(read('README.md').includes('### 评级政策')
   && read('README.md').includes('评级覆盖企业在中国大陆的全部全职正式员工，包括办公室、研发、生产线、门店')
-  && read('README.md').includes('五项全过，缺一不给：① 双休（月休 8 天以上）')
+  && read('README.md').includes('六项全过，缺一不给：① 双休（月休 8 天以上）')
   && read('README.md').includes('年假天数随工龄递增')
   && read('README.md').includes('有加班实证即不过，偶尔加班也算不过')
-  && read('README.md').includes('无晚班、无夜班：19:00 后仍常规工作记为晚班')
+  && read('README.md').includes('⑤ 无晚班：19:00 后仍常规工作记为晚班')
+  && read('README.md').includes('⑥ 无夜班：常规班次覆盖 23:00 至次日 04:00 任一部分记为夜班')
   && read('README.md').includes('有夜班不上 S；19:00 晚班线不影响 S 级')
   && read('README.md').includes('取消“特殊行业”分类')
   && read('README.md').includes('所有企业使用同一把尺子，不设行业例外')
@@ -975,28 +976,32 @@ check(read('README.md').includes('### 评级政策')
   && read('README.md').includes('红线，强制降级，不看月休')
   && read('README.md').includes('证据不足，单独列示')
   && read('README.md').includes('AI 只负责取证与逐项判定，S+ 定档与改档采纳由站长决定')
-  && read('README-详情.md').includes('S+ 级（全方位达标才给）= 有双休（月休 8 天）')
-  && read('README-详情.md').includes('夜班定义：常规班次只要覆盖 23:00 至次日 04:00 这一时段的任何一部分')
-  && read('README-详情.md').includes('标注“特殊行业夜间值守”后交站长人工核实定档，AI 不得自行判 S+')
+  && read('README-详情.md').includes('S+ 级（全方位达标才给）= 以下六项必须全部满足')
+  && read('README-详情.md').includes('19:00 至 23:00 的晚班不影响 S 级')
+  && read('README-详情.md').includes('本站不再设置“特殊行业”分类')
   && read('README.en.md').includes('after 19:00')
   && read('README.en.md').includes('The "special industry" category is abolished')
   && read('README.en.md').includes('no industry exceptions')
   && read('README.en.md').includes('any part of 23:00 to 04:00 the next day')
+  && read('README.en.md').includes('All six required')
   && read('README.ja.md').includes('19:00 以降も通常業務が続く場合は遅番')
   && read('README.ja.md').includes('「特殊業種」分類は廃止')
   && read('README.ja.md').includes('業種の例外は設けません')
   && read('README.ja.md').includes('23:00 から翌 04:00 までの時間帯のいずれかを含む')
+  && read('README.ja.md').includes('6 項目すべて合格')
   && read('README.ko.md').includes('19:00 이후에도 정기 근무가 이어지면 저녁조')
   && read('README.ko.md').includes('「특수 업종」 분류는 폐지')
   && read('README.ko.md').includes('업종 예외는 두지 않습니다')
   && read('README.ko.md').includes('23:00부터 다음 날 04:00까지의 시간대 일부라도 포함하는')
-  && read('about.html').includes('<strong>S+ 级</strong>：' + SP_INNER_2E2 + '；<strong>S 级</strong>：' + S_INNER_2E2),
-  '★ README 四语、README-详情.md 与 about.html 同步 S+ / S 双档新规（19:00 晚班线、23:00 夜班线、取消特殊行业分类与无行业例外；about/详情保留 12-24 详情页口径）');
+  && read('README.ko.md').includes('6개 항목 전부 합격')
+  && read('about.html').includes('S+ 全方位达标才给，以下六项必须全部满足，缺任何一项都不给 S+：')
+  && read('about.html').includes('S 级看三项：月休 8 天、严格 8 小时不加班、无夜班。19:00 至 23:00 的晚班不影响 S 级；法定节假日和五险一金不作 S 级要求。'),
+  '★ README 四语、README-详情.md 与 about.html 同步现行政策（S+ 六项、19:00 晚班线、S 三项含无夜班、取消特殊行业分类与不设行业例外）');
 check(html.includes('轮休制周休 2 天（做五休二）属双休、不看休息日是否固定为周六日')
   && html.includes('2026-12-24 新规则逐家复核'),
   'index.html 口径区写明「轮休制周休 2 天属双休」与新规则逐家复核');
 const OLD_GRADE_LINE = '换算档位（A = 月休 8 天以上；B = 月休 6–8 天；C = 月休不足 6 天或严重超时），';
-const NEW_GRADE_LINE = '换算档位（2026-12-24 新规则：S+ = 五项全过——双休月休8天以上、法定节假日正常休且有年假工龄假制度、依法五险一金齐全、扣休后≤8小时无常态化加班、无夜班（班次不覆盖23:00-04:00任一部分，特殊行业不破例）；S = 双休月休8天以上 + 严格8小时不加班，两项均须证据；A = 月休6天以上但不满足S；B = 月休5天，或月休6天以上但单班超10小时/整夜倒班封顶B；C = 月休4天或更少；D = 红线强制降级（须司法/监察/企业公开文件硬证据）；U = 证据不足。判定覆盖中国大陆全部全职正式员工，整家由最差范围决定；关联运营方/派遣/外包单列不决定档位），';
+const NEW_GRADE_LINE = '换算档位（现行规则：S+ = 六项全过、缺一不给——① 双休月休8天以上；② 法定节假日齐全含年假及随工龄增加的年假；③ 五险一金齐全；④ 严格8小时不加班；⑤ 无晚班（常规班次不得在19:00后仍在工作）；⑥ 无夜班（常规班次不得覆盖23:00-04:00任一部分）；S = 看三项：月休8天、严格8小时不加班、无夜班，19:00至23:00的晚班不影响S级，法定节假日和五险一金不作S级要求；A = 月休6天以上但不满足S，晚班、偶尔加班不使A级再降档，但B级封顶规则仍适用；B = 月休5天，或月休6至8天但被大小周、单双休轮换、单班超过10小时或整夜倒班封顶B级；C = 月休4天或更少；D = 红线强制降级（须司法/监察/企业公开文件硬证据）；U = 证据不足或中国大陆无直雇全职正式员工，本站不评级不估算。判定覆盖中国大陆全部全职正式员工，整家由最差范围决定；关联运营商、劳务派遣、外包单列披露不决定档位；本站不再设置“特殊行业”分类，不设行业例外：晚班挡S+，夜班挡S和S+），';
 const brandHtmlFiles = readdirSync(join(ROOT, 'brand')).filter((f) => f.endsWith('.html'));
 const oldLineBrand = brandHtmlFiles.filter((f) => readFileSync(join(ROOT, 'brand', f), 'utf8').includes(OLD_GRADE_LINE));
 const newLineBrand = brandHtmlFiles.filter((f) => readFileSync(join(ROOT, 'brand', f), 'utf8').includes(NEW_GRADE_LINE));
@@ -1009,8 +1014,8 @@ check(impPyGrade.includes(NEW_GRADE_LINE) && !impPyGrade.includes(OLD_GRADE_LINE
 {
   const idxBad = html
     .replace(SP_INNER_2E2, '在 A 级基础上更严格')
-    .replace('<li><strong>B 级</strong>：月休 5 天，或单班超 10 小时/整夜倒班封顶 B</li>', '<li><strong>B 级</strong>：月休 6-8 天</li>')
-    .replace('<li><strong>C 级</strong>：月休 4 天或更少</li>', '<li><strong>C 级</strong>：月休不足 6 天</li>');
+    .replace('<li><strong>B 级</strong>：月休 5 天；或月休 6 至 8 天，但被大小周、单双休轮换、单班超过 10 小时或整夜倒班封顶 B 级。B 级不是简单的“月休 5 至 7 天”。</li>', '<li><strong>B 级</strong>：月休 6-8 天</li>')
+    .replace('<li><strong>C 级</strong>：月休 4 天或更少。</li>', '<li><strong>C 级</strong>：月休不足 6 天</li>');
   check(!idxBad.includes(SP_INNER_2E2) && !/<li><strong>C 级<\/strong>：月休 4 天或更少/.test(idxBad)
     && !/<li><strong>B 级<\/strong>：月休 5 天/.test(idxBad),
     '★ 故障注入：把口径区 S+ 条改回旧文案或把 B/C 档改回旧四档后新规断言判红');
@@ -7148,9 +7153,9 @@ section('21b-2. 安全事件默认收起 + 分享弹窗接线');
     'README 留痕一句话略过且不提对方名称',
     '留痕缺失或写出对方名称 → 不符合「直接一句话略过」的最新指令');
   // 脚本缓存号：改 u-grade-patch.js 必须同步 ?v=，否则线上仍是旧抵制区
-  check(/u-grade-patch\.js\?v=29/.test(idxUgp)
-    && !/u-grade-patch\.js\?v=28/.test(idxUgp),
-    'index.html 引用 u-grade-patch.js?v=29（缓存号已随 S+ 徽标注入同步 +1）',
+  check(/u-grade-patch\.js\?v=30/.test(idxUgp)
+    && !/u-grade-patch\.js\?v=29/.test(idxUgp),
+    'index.html 引用 u-grade-patch.js?v=30（缓存号已随 S+ 六项徽标同步 +1）',
     '漏 bump ?v 或仍写旧值 → 浏览器命中旧缓存，新抵制区不生效');
 }
 
@@ -9152,8 +9157,8 @@ section('21c. 首页滑到底部按钮');
   check(/'D 级'/.test(rowTexts) && /'U 级'/.test(rowTexts),
     'stat-filter.js 评级行互斥枚举含「D 级」「U 级」（点 D/U 清五格筛选）',
     'stat-filter 没跟上 → 点 D/U 不清四格筛选，两套过滤层互相覆盖出现空面板');
-  check(/u-grade-patch\.js\?v=29/.test(idx) && /stat-filter\.js\?v=10/.test(idx),
-    'u-grade-patch.js?v=29 / stat-filter.js?v=10（缓存号已随 S+ 徽标注入 bump；11-16 锚点直达站长备注）',
+  check(/u-grade-patch\.js\?v=30/.test(idx) && /stat-filter\.js\?v=10/.test(idx),
+    'u-grade-patch.js?v=30 / stat-filter.js?v=10（缓存号已随 S+ 六项徽标注入 bump；11-16 锚点直达站长备注）',
     '缓存号没 bump → 用户拿旧补丁，D/U 按钮注入不生效（2026-11-01 拼音索引同类事故）');
   // 2026-12-24 S+ 成为真实档位后，三处档位识别正则与红榜枚举必须同步认 S+，
   // 否则陆喜依类 S+ 卡在「全部」与「双休红榜」下凭空消失（CI #1056 四格筛选测试因此判红）。
@@ -16838,9 +16843,9 @@ section('78M. 评级政策弹窗按钮');
   const ball78 = read('mobile-fab-ball.js');
 
   check(exists('rating-policy.js')
-      && /<script defer src="\.\/rating-policy\.js\?v=7"><\/script>/.test(idx78)
+      && /<script defer src="\.\/rating-policy\.js\?v=8"><\/script>/.test(idx78)
       && idx78.indexOf('./rating-policy.js') < idx78.indexOf('./float-stack-scale.js'),
-    '§78M-a 挂载 rating-policy.js?v=7 且排在竖列补丁之前（按钮先建后搬）');
+    '§78M-a 挂载 rating-policy.js?v=8 且排在竖列补丁之前（按钮先建后搬）');
 
   check(/var BTN_ID = 'sxg-rating-policy-btn'/.test(rp78)
       && /var MODAL_ID = 'sxg-rating-policy-modal'/.test(rp78)
@@ -16848,7 +16853,7 @@ section('78M. 评级政策弹窗按钮');
       && /window\.SXGRatingPolicy = \{/.test(rp78),
     '§78M-b 按钮 id / 弹窗 id / 文案「评级政策」/ 全局入口齐备');
 
-  check(/五项全过，缺一不给/.test(rp78) && /只看三项：双休（月休 8 天以上）/.test(rp78)
+  check(/六项全过，缺一不给/.test(rp78) && /只看三项：双休（月休 8 天以上）/.test(rp78)
       && /无夜班（常规班次不覆盖 23:00 至次日 04:00 任一部分）/.test(rp78)
       && /月休 6 天以上，但不满足 S/.test(rp78)
       && /月休 5 天；或月休 6 天以上但存在大小周\/单双休轮换、单班超过 10 小时/.test(rp78)
@@ -18263,15 +18268,15 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
       && rd103[1].includes('Ratings cover all full-time regular employees')
       && rd103[2].includes('中国大陸における企業のすべての正規フルタイム従業員')
       && rd103[3].includes('중국 본토에 있는 기업의 모든 정규 전시간 직원')
-      && rd103[0].includes('五项全过，缺一不给') && rd103[1].includes('All five required, missing any one disqualifies')
-      && rd103[2].includes('5 項目すべて合格') && rd103[3].includes('5개 항목 전부 합격')
+      && rd103[0].includes('六项全过，缺一不给') && rd103[1].includes('All six required, missing any one disqualifies')
+      && rd103[2].includes('6 項目すべて合格') && rd103[3].includes('6개 항목 전부 합격')
       && rd103[0].includes('大小周/单双休轮换') && rd103[0].includes('已取消大小周且现行双休有证据的')
       && rd103[1].includes('alternating single/double weekends') && rd103[1].includes('are not capped')
       && rd103[2].includes('大小周／単双休交替') && rd103[2].includes('上限対象外')
       && rd103[3].includes('大小周/단쌍휴 교대') && rd103[3].includes('상한 대상 아님')
       && rd103.every((t) => !/S\+ 1 \/ S 5 \/ A 72 \/ B 48 \/ C 63 \/ D 0 \/ U 7/.test(t)
                           && !/A 88 \/ B 27/.test(t)),
-    '§81f 四语 README 同步新版评级政策（全覆盖、S+ 五项全过、大小周/单双休轮换封顶 B 与豁免、A/B/C/D/U），不写日期与历史判例分布');
+    '§81f 四语 README 同步现行评级政策（全覆盖、S+ 六项全过、大小周/单双休轮换封顶 B 与豁免、A/B/C/D/U），不写日期与历史判例分布');
   // 四语完整翻译「为什么更新评级政策」：19:00 晚班线、家庭时间、取消特殊行业分类、无行业例外、底部红字加粗句
   const WHY_LOCAL = [
     ['为什么更新评级政策', '判定范围', '本站的观点是：工作不应占满一个人的全部生活',
@@ -18310,7 +18315,7 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
   check(worker103.includes('英特尔：B级') && labor103.includes('英特尔：B级')
       && worker103.includes('Patagonia：U级') && labor103.includes('Patagonia：U级')
       && worker103.includes('飞利浦车用 (Philips)：U级') && labor103.includes('飞利浦车用 (Philips)：U级')
-      && policy103.includes('五项全过，缺一不给')
+      && policy103.includes('六项全过，缺一不给')
       && policy103.includes('大小周/单双休轮换')
       && !/2026-/.test(policy103),
     '§81g 两处 AI 快照同步最终档位，评级政策弹窗含大小周封顶 B 条款且不写日期与历史分布');
@@ -18498,6 +18503,80 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
   const injBadOk84 = BAD84.some(p => strip84(injAbout84).includes(p));
   check(injPosOk84 && injBadOk84 && pAnc > pRes && pImpl > pAnc && hit84.length === 0,
     '§84-6 故障注入：删锚点或把「无商业化服务器」放回副本时 §84-1/§84-5 判红，现行文本判绿');
+}
+
+// ---------- 85. about.html 第 2 节评级口径与现行政策一致性 ----------
+{
+  const about85 = read('about.html');
+  const secStart85 = about85.indexOf('<h2>2. 评级口径</h2>');
+  const secEnd85 = about85.indexOf('<h2>3. 为什么做这个</h2>');
+  const sec85 = secStart85 > 0 && secEnd85 > secStart85 ? about85.slice(secStart85, secEnd85) : '';
+  const NEED85 = [
+    'S+ 全方位达标才给，以下六项必须全部满足，缺任何一项都不给 S+：',
+    '<li>月休 8 天；</li>',
+    '<li>法定节假日齐全，包含年假及随工龄增加的年假；</li>',
+    '<li>五险一金齐全；</li>',
+    '<li>严格 8 小时、不加班；</li>',
+    '无晚班：常规班次不得在 19:00 后仍在工作；',
+    '无夜班：常规班次不得覆盖 23:00 至次日 04:00 的任何一部分。',
+    'S 级看三项：月休 8 天、严格 8 小时不加班、无夜班。',
+    '19:00 至 23:00 的晚班不影响 S 级；法定节假日和五险一金不作 S 级要求。',
+    'A 级</strong>：月休 6 天以上但不满足 S 级。晚班、偶尔加班不使 A 级再降档，但 B 级封顶规则仍适用。',
+    'B 级</strong>：月休 5 天；或月休 6 至 8 天，但被大小周、单双休轮换、单班超过 10 小时或整夜倒班封顶 B 级。B 级不是简单的“月休 5 至 7 天”。',
+    'C 级</strong>：月休 4 天或更少。',
+    'D 级</strong>：触碰红线且有硬证据，如安排加班规避法律风险、劝员工放弃社保、被仲裁或监察认定拖欠工资、被裁定违法解除等。',
+    'U 级</strong>：证据不足，或在中国大陆没有直接雇用的全职正式员工；本站不评级、不估算。',
+    '评级覆盖中国大陆全部全职正式员工，包括办公、研发、生产和门店岗位；任一范围内群体被证实不达标，整家企业不能评为 S 或 S+。',
+    '关联运营商、劳务派遣和外包单独披露，不决定档位。',
+    '本站不再设置“特殊行业”分类。',
+    '晚班或夜班岗位可以在详情页标注岗位和值守原因，但标注只说明背景，不改变档位，不设行业例外：晚班挡 S+，夜班挡 S 和 S+。',
+    '政策更新原因和本站观点见<a href="./index.html">首页评级政策公告</a>。'
+  ];
+  const miss85 = NEED85.filter(k => !sec85.includes(k));
+  check(sec85.length > 0 && miss85.length === 0,
+    '§85-1 about.html 第 2 节完整写入现行政策六项 S+、S/A/B/C/D/U、覆盖范围与不设行业例外',
+    '缺：' + miss85.join(' / '));
+  check(sec85.includes('19:00') && sec85.includes('晚班挡 S+')
+      && sec85.includes('常规班次不得在 19:00 后仍在工作')
+      && sec85.includes('不设行业例外') && sec85.includes('夜班挡 S 和 S+'),
+    '§85-2 about.html 第 2 节含 19:00 晚班线、「晚班挡 S+」与「不设行业例外」');
+  const sBlock85 = (sec85.match(/<li>S 级看三项：[^\n]*<\/li>/) || [''])[0];
+  check(sBlock85.includes('S 级看三项：月休 8 天、严格 8 小时不加班、无夜班')
+      && sBlock85.includes('19:00 至 23:00 的晚班不影响 S 级')
+      && !/只看两项/.test(sBlock85),
+    '§85-3 about.html 的 S 级为三项且含「无夜班」与「19:00 至 23:00 的晚班不影响 S 级」');
+  // 负向：仅允许「本站不再设置“特殊行业”分类」这一废除旧分类的表述，其余旧口径一律判红
+  const ALLOW85 = '本站不再设置“特殊行业”分类';
+  const BAD85 = ['特殊行业', 'S 级只看两项', '只看两项', '无夜班这三项不作要求',
+    '交站长人工核实定档', '五项全部满足', '五项必须全部满足', 'S+ 五项'];
+  const stripAllow85 = (t) => t.split(ALLOW85).join('');
+  const hit85 = BAD85.filter(p => stripAllow85(sec85).includes(p));
+  check(hit85.length === 0 && (sec85.match(/特殊行业/g) || []).length === 1,
+    '§85-4 about.html 第 2 节不得出现「特殊行业」（仅保留废除分类一句）、「S 级只看两项」「无夜班这三项不作要求」等旧口径',
+    '命中：' + hit85.join(', '));
+  // 站点级一致性：其余现行政策页同样不得残留旧 S 两项 / 交站长人工核实定档
+  const LIVE85 = ['index.html', 'rating-policy.js', 'u-grade-patch.js', 'README.md',
+    'README.en.md', 'README.ja.md', 'README.ko.md', 'README-详情.md', 'companies.html'];
+  const badLive85 = LIVE85.filter(f => {
+    // index.html 中带 2026-12-23 / 12-24 日期的沿革段属历史记录，不作为现行口径扫描
+    const t = f === 'index.html'
+      ? read(f).replace(/<strong>2026-12-2[34][\s\S]*?<\/p>/g, '')
+      : read(f);
+    return /S 级只看两项|S 级 = 只看两项|交站长人工核实定档|法定节假日、社保、无夜班这三项不作要求/.test(t);
+  });
+  check(LIVE85.length >= 8 && badLive85.length === 0,
+    '§85-5 现行政策主页面与弹窗不得残留「S 级只看两项」「交站长人工核实定档」等旧口径',
+    '命中：' + badLive85.join(', '));
+  // 真实文件级故障注入由外部脚本执行；此处做内存副本注入，确认旧口径写回必须判红
+  const injSpec85 = sec85.replace(ALLOW85, '特殊行业夜间值守只标注、不破例，交站长人工核实定档');
+  const injTwo85 = sec85.replace(sBlock85,
+    '<li>S 级只看两项——有双休（月休 8 天）、严格 8 小时不加班。法定节假日、社保、无夜班这三项不作要求；不满足 S+ 附加条件、但满足这两项的，定 S 级。</li>');
+  const inj85a = BAD85.filter(p => stripAllow85(injSpec85).includes(p));
+  const inj85b = BAD85.filter(p => stripAllow85(injTwo85).includes(p));
+  check(inj85a.includes('特殊行业') && inj85a.includes('交站长人工核实定档')
+      && inj85b.includes('S 级只看两项') && inj85b.includes('无夜班这三项不作要求')
+      && !/S 级看三项/.test(injTwo85) && hit85.length === 0,
+    '§85-6 故障注入：把「特殊行业夜间值守」或「S 级只看两项」放回 about.html 副本时 §85-3/§85-4 判红，现行文本判绿');
 }
 
 // ---------- 汇总 ----------

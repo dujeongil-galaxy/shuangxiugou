@@ -112,9 +112,9 @@
     var s = document.createElement('span');
     s.setAttribute(SP, '1');
     s.setAttribute('style', SP_BADGE_CSS);
-    s.textContent = 'S+级 · 五项全达标';
-    s.title = 'S+ 级：双休、法定节假日（含随工龄递增的带薪年假与工龄假）、'
-      + '五险一金、严格 8 小时不加班、无夜班，五项全过且均有证据';
+    s.textContent = 'S+级 · 六项全达标';
+    s.title = 'S+ 级：双休（月休 8 天）、法定节假日（含随工龄递增的带薪年假与工龄假）、'
+      + '五险一金齐全、严格 8 小时不加班、无晚班（19:00 后仍常规工作）、无夜班，六项全过且均有证据';
     return s;
   }
 
