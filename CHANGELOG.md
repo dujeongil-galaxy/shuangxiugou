@@ -1,3 +1,10 @@
+### docs(rating)：修正 about.html 现行评级口径并全仓同步六项 S+ 与 S 三项政策（2026-12-25 · 提交 `2155ca8c`）
+
+- `about.html` 第 2 节按现行政策整节重写：S+ 六项全过（含 19:00 晚班线与 23:00–04:00 夜班线）、S 看三项（月休 8 天、严格 8 小时不加班、无夜班，19:00 至 23:00 晚班不影响 S）、A/B/C/D/U 与覆盖范围、取消特殊行业分类与不设行业例外，末尾指向首页评级政策公告；其余章节、企业档位与证据数据未动。
+- 全仓现行政策快照同步：四语 README 摘要与 S+ 六项表、README-详情.md 口径段、index.html 无脚本口径区与现行口径注释、rating-policy.js 档位表与口径说明、u-grade-patch.js S+ 徽标（缓存号 `v=29→30`）、companies.html S+ 标题、105 个品牌页口径行与 `scripts/import-brands.py` 增量模板；`rating-policy.js?v=7→8`。
+- 保留不改的历史记录：CHANGELOG/最近更新、README 最近更新摘要、index.html 带 12-23/12-24 日期的沿革段、README.md 与 rating-policy.js 中解释为何取消旧分类的说明、data/recent-brands.json 与两处 AI 快照中陆喜依五项全达标改判 S+ 的企业证据原文；companies.html、projects.html、labor-ai.html 与 ai-worker 快照无旧政策口径，未改 Worker/KV 与备份逻辑。
+- 校验：`scripts/verify.mjs` §2e-2、§78M-c、§81f/g 同步现行口径，新增 §85（§85-1 至 §85-6：about 第 2 节完整政策、19:00 晚班线与晚班挡 S+、S 三项含无夜班与 19:00 至 23:00 晚班不影响 S、旧口径负向扫描、现行政策主页面一致性、故障注入）；真实文件级故障注入把旧两项与特殊行业值守放回 about.html 判红 5 项，按字节恢复后 `verify.mjs` 3102 项、自检 6 项、`verify.yml` 65 个脚本全绿；推送前 CI #1079 SUCCESS。
+
 ### docs(arch)：新增服务端只部署 Cloudflare 的公开说明并统一站内架构口径（2026-12-25 · 提交 `2a3ebd74`）
 
 - `PERF-CDN.html` 在「资源加载路径」之后、「实现位置」之前新增 `<h2 id="why-cloudflare-only">为什么服务端只部署在 Cloudflare，不部署国内节点？</h2>` 一节，按原文逐段写入五条理由（固定免费域名、实名与 ICP 备案、依赖 GitHub OAuth / Issue、服务端敏感配置、Cloudflare 大陆节点仅 Enterprise 且需备案）与结论，不删减、不软化。
