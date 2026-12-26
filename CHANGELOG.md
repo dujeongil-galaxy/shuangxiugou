@@ -1,3 +1,10 @@
+### feat(rating)：火夫营石锅饭建 D 卡、周记虾铺 U 改 D 并备注「毫无底线」，全站同步 197 家 / 586 条 + projects 短评落地（2026-12-27 · 提交 `07927d4b`）
+
+- 站长发图交办：无论调查结果如何给「火夫营石锅饭」（四川广安吾悦广场门店）D 级、备注「毫无底线」，「周记虾子」（站内 `周记虾铺`）同样给 D 级并加备注。联网核实 2026-12-20 同款勺喂狗事件、店方与品牌方致歉、涉事器具销毁与门店停业消杀、广安市市场监管局介入；截至相关报道发稿尚无最终认定或处罚通报，详情页如实登记事实边界，不写成「已被处罚」，也不以卫生事件/营业时间推断员工工时（双休率与下班时间仍标「未核实」）。
+- 新建 `brand/huofuying.html`（D 级、人工干预记录、4 条公开报道来源），`brand/zhoujixiapu.html` 由 U 改 D 并补人工干预记录；`patagonia.html`、`philips-automotive.html` 交叉链接同步移出 U 组。首页 `customCardsConfig` 增 `huofuying-card`、改 `zhoujixiapu-card`，证据公示区/滚动公告/meta/政策区/四格统计/D-U 出口说明/ noscript 清单/拼音索引/最新新增/sitemap/companies/projects/README 等全站同步 197 家、586 条、分布 S+1/S5/A72/B43/C67/D3/U6。
+- 缓存号同步 bump：`u-grade-patch.js?v=31`、`rating-stats-patch.js?v=25`、`pinyin-index.js?v=31`、`recent-brands-data.js?v=6`、CDN 主包 `assets/index-YthXZ9eP.js?v=59`（bundle 收录数 196→197）。`projects.html` 同时落地《旗插上了，人走了》短评（位于「可直接在线访问」上方）。
+- `scripts/verify.mjs` 新增 §85 九项断言与三条故障注入、修正 §59f 故障注入写法；全量 verify 3164 项、自检 6/6、四格筛选 38/38、chabupu-note 27/27、ticket-total 52/52、pinyin-e2e 67/67 全绿；CDP 1280/390px 真渲染断言 15/15 通过，无横向溢出。
+
 ### feat(home)：首页三页签图标换装为成套建筑/公文包/购物车并同步灰置状态（2026-12-27 · 提交 `cbbe2665`）
 
 - 站长指定位置截图，要求三页签图标成套、统一本站风格，不再沿用上游指南针图标；采用站长提供的三枚 SVG：企业档案＝建筑、双休岗位＝公文包、好物推荐＝购物车，统一 24×24 viewBox / stroke-width 2 / round 端点 / currentColor / 16px 显示 / gap-2。
