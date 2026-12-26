@@ -1,6 +1,6 @@
-/* 本机专用：ua-guard 判定矩阵校验（v23 专项，未挂 CI） */
-/* ua-guard 判定矩阵校验（v23 专项）
- * 用法：node ua-guard-matrix.cjs <ua-guard.js 路径>
+/* 本机专用：ua-guard 判定矩阵校验（v24 专项，未挂 CI） */
+/* ua-guard 判定矩阵校验（v24 专项）
+ * 用法：node ua-guard-matrix.cjs <ua-guard.js 路径> [--fault]
  * 对每种 UA 断言 action 与跳转行为；同时支持 --fault 注入旧口径验证脚本真能判红。
  */
 'use strict';
@@ -11,11 +11,11 @@ const file = process.argv[2];
 if (!file) { console.error('用法: node ua-guard-matrix.cjs <ua-guard.js>'); process.exit(2); }
 let code = fs.readFileSync(file, 'utf8');
 if (process.argv.includes('--fault')) {
-  // 故障注入：把 v23 的放行判定改回 v22 硬拦截，确认矩阵能判红
+  // 故障注入：删掉 QQ 浏览器跳专题页的 action 判定，确认矩阵能判红
   const before = "if (isQQBrowser) action = onReportPage ? 'qq-report-page' : 'qq-report-redirect';";
-  if (!code.includes(before)) { console.error('故障注入失败：找不到 v23 判定行'); process.exit(2); }
-  code = code.replace(before, "if (isWeChat || isQQ) action = 'hard-block';\n    else " + before);
-  console.log('[故障注入] 已把 v23 放行判定改回 v22 硬拦截');
+  if (!code.includes(before)) { console.error('故障注入失败：找不到 v24 判定行'); process.exit(2); }
+  code = code.replace(before, "if (isQQBrowser) action = 'pass';");
+  console.log('[故障注入] 已把 v24 QQ 浏览器跳转判定改成放行');
 }
 
 function run(ua, opts) {
@@ -40,12 +40,14 @@ function run(ua, opts) {
     execCommand() { return true; }
   };
   const loc = {
-    href: 'https://dujeongil-galaxy.github.io/shuangxiugou/',
-    pathname: '/shuangxiugou/',
+    href: 'https://dujeongil-galaxy.github.io' + (opts.pathname || '/shuangxiugou/'),
+    pathname: opts.pathname || '/shuangxiugou/',
     search: opts.search || '',
     replaced: null,
     replace(to) { this.replaced = to; }
   };
+  // 模拟 <script src="../ua-guard.js?v=25"> 的 currentScript.src
+  doc.currentScript = { src: 'https://dujeongil-galaxy.github.io/shuangxiugou/ua-guard.js?v=25' };
   const sandbox = {
     navigator: {
       userAgent: ua,
@@ -90,6 +92,9 @@ const cases = [
   { name: '电脑 QQ → 放行', ua: QQ_DESKTOP, expect: r => r.action === 'pass' && !r.blocked && !r.replaced },
   { name: 'QQ 浏览器(手机) → 跳专题页', ua: QQ_BROWSER_M, expect: r => r.action === 'qq-report-redirect' && /qq-browser-report\.html/.test(r.replaced || '') },
   { name: 'QQ 浏览器(PC) → 跳专题页', ua: QQ_BROWSER_PC, expect: r => r.action === 'qq-report-redirect' && /qq-browser-report\.html/.test(r.replaced || '') },
+  { name: 'QQ 浏览器(子目录页) → 仓库根专题页', ua: QQ_BROWSER_M, opts: { pathname: '/shuangxiugou/brand/aion.html' }, expect: r => r.action === 'qq-report-redirect' && r.replaced === 'https://dujeongil-galaxy.github.io/shuangxiugou/qq-browser-report.html' },
+  { name: 'QQ 浏览器(?ua-debug=1) → 仍强制跳专题页', ua: QQ_BROWSER_M, opts: { search: '?ua-debug=1' }, expect: r => r.action === 'qq-report-redirect' && /qq-browser-report\.html/.test(r.replaced || '') },
+  { name: 'QQ 浏览器(已在专题页) → 不自我循环', ua: QQ_BROWSER_M, opts: { pathname: '/shuangxiugou/qq-browser-report.html' }, expect: r => r.action === 'qq-report-page' && !r.replaced },
   { name: 'Bingbot → 放行(SEO)', ua: BINGBOT, expect: r => r.action === 'pass' && !r.blocked && !r.replaced },
   { name: 'Googlebot → 放行(SEO)', ua: GOOGLEBOT, expect: r => r.action === 'pass' && !r.blocked && !r.replaced },
   { name: 'Chrome → 放行', ua: CHROME, expect: r => r.action === 'pass' && !r.blocked && !r.replaced },
@@ -98,7 +103,7 @@ const cases = [
 
 let fail = 0;
 for (const c of cases) {
-  const r = run(c.ua);
+  const r = run(c.ua, c.opts);
   const ok = !r.error && c.expect(r);
   if (!ok) fail++;
   console.log((ok ? 'PASS ' : 'FAIL ') + c.name + ' | action=' + r.action +

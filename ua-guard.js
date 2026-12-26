@@ -1,121 +1,31 @@
-/* ua-guard.js — 浏览器分流：微信与 QQ 客户端放行 · 独立 QQ 浏览器跳专题页 · App 内嵌只提示 · 厂商浏览器页头横幅
+/* ua-guard.js — 浏览器分流 v24（2026-12-27 站长定稿）
  *
- * v23（2026-12-09 定稿）：微信与 QQ 客户端放行；独立 QQ 浏览器维持专题页跳转。
- *   ① 微信 / 企业微信 → 完全放行，不拦、不提示、不跳专题页；
- *   ② QQ 客户端（手机 QQ / 电脑 QQ / TIM）→ 完全放行，不拦、不提示、不跳专题页；
- *   ③ 独立 QQ 浏览器 → 维持 v22 口径：立即跳 qq-browser-report.html 专题页；
- *   ④ App 内嵌 WebView / 厂商浏览器横幅沿用 v22 口径。
- *   动机：微信/QQ 内置浏览器用户点进搜索结果即被全屏拦截层挡住、秒退回搜索引擎，
- *   产生负面停留信号。放行后保留 isWeChat/isQQ 判定，仅为防止 QQ 客户端被误判成
- *   独立 QQ 浏览器而跳转（v19 修过的老坑，不能回潮）。
- *   下方「全屏硬拦截」代码块自 v23 起不可达，保留供审计与回滚，勿删。
+ * 唯一拦截对象：独立 QQ 浏览器 → 强制跳转 qq-browser-report.html 专题报道页。
+ *   ① 微信 / 企业微信 → 完全放行，不拦、不提示、不跳转；
+ *   ② QQ 客户端（手机 QQ / 电脑 QQ / TIM）→ 完全放行，不拦、不提示、不跳转；
+ *   ③ 独立 QQ 浏览器（手机 MQQBrowser / 电脑 QQBrowser 新内核）→ 立即
+ *      location.replace 到 qq-browser-report.html；已在专题页则只亮顶部说明条，
+ *      避免自我循环；?ua-debug=1 也不暂停跳转（强制跳转，全站无例外）；
+ *   ④ App 内嵌 WebView / 厂商浏览器横幅沿用 v17 口径（只提示不拦截）。
  *
- * v22（2026-11-29，现行口径，站长指令「主动拦截微信、QQ」）：
- *   QQ 客户端（手机 QQ、电脑 QQ、TIM）不再放行——v20 的 pass 分支删除，
- *   action 判定改为 `if (isWeChat || isQQ) action = 'hard-block'`，QQ 访客与微信访客
- *   看到同一个「复制地址到系统浏览器打开」全屏拦截层。独立 QQ 浏览器仍跳专题页（不变）。
- *   背景：根域落地页（dujeongil-galaxy.github.io 仓库）挂的旧版脚本一直是
- *   「微信 / QQ 内置一律全屏拦」，主站 v21 却放行 QQ——两个入口行为不一致，
- *   同一个访客从落地页点进主站会「先被拦、再放行」。v22 统一成「都拦」。
- *
- * v21（2026-11-23，历史口径，其中「QQ 客户端放行」已被 v22 撤销）：
- *   悟空浏览器（字节系）自身也是 WebView 内核，UA 带 `; wv)` 与壳指纹，被误判成「App 内嵌」
- *   而弹了「别在 App 内打开」。v21 新增已知独立浏览器白名单（UA 尾部 `wkbrowser <版本号>`）：
- *   命中后按普通浏览器放行——不弹 App 提示、不算非标准壳（壳指纹分归零），也不进厂商横幅。
- *
- * v20（2026-11-23，历史口径：拦截页只留给微信；QQ 客户端放行一条已被 v22 撤销）：
- *   → ① 微信 / 企业微信 → 全屏硬拦截（复制地址到系统浏览器打开）；
- *     ② 独立 QQ 浏览器（手机 MQQBrowser / 电脑 QQBrowser 新内核）→ 自动跳 qq-browser-report.html；
- *     ③ QQ 客户端（手机 QQ、电脑 QQ、TIM）→ 正常放行，不拦、不提示、不跳专题页；
- *     ④ App 内嵌 WebView / 厂商浏览器横幅沿用 v17 口径。
- *
- * v19（2026-11-23，历史口径：QQ 客户端仍硬拦截；已被 v20 取代）：
- *   先认 IM 客户端标记（V1_AND_SQ_ / V1_IPH_SQ_ / 「QQ/x.x」 / Tim/ / TBS/）再判 QQ 浏览器，
- *   修掉「手机 QQ 的内置 WebView 带 MQQBrowser/6.2 + TBS，被误当 QQ 浏览器」的问题；
- *   电脑 QQ 与电脑版 QQ 浏览器同源（QBCore），按 Core/1.xx 内核年代兜底区分。
- *
- *
- * v17（2026-11-20 历史口径，其中「QQ 浏览器硬拦截」一条已被 v18 取代）：
- *   站长原话：不要再「不管」厂商浏览器——「能检测到的话，就在原本乌克兰那个位置，
- *   加一条黄色横幅提示，推荐使用 Chrome/Edge/Safari/Firefox。网站内容整体下移，
- *   防止被这个遮挡」；名单要含硬核联盟（华为/荣耀/OPPO·一加·realme/vivo·iQOO/
- *   小米/联想/魅族/金立/酷派/努比亚·红魔）与 360/UC/夸克/百度/搜狗/2345/傲游等，
- *   且「既针对 PC 也针对安卓和平板」；文案里不出现「国产 / 国内」字样。
- *   → ① 命中厂商浏览器特征：在 <header> 之后（若乌克兰声明条在场则排在它后面）
- *        插一条 #sxg-browser-notice 黄色横幅，非 sticky/fixed、走文档流，正文自然下移；
- *     ② 该判定只认「浏览器标识串」，不认机型号——`Xiaomi 13` / `realme` / `iQOO`
- *        也会出现在装了真 Chrome 的手机 UA 里，按机型判会把正常 Chrome 误伤成
- *        「建议换浏览器」（此红线写在 DOMESTIC_TOKENS 上方注释里）；
- *     ③ 微信/企微/QQ 内置 + 独立 QQ 浏览器仍全屏硬拦截，App 内嵌 WebView 仍只提示不拦；
- *     ④ 360 的两条老判据（360SE/QIHU 族 UA 与移动端壳指纹）继续保留，与 ① 并存。
- *
- * v16（2026-11-20，历史口径，已被 v17 取代）：
- *   「本站是 GitHub 纯静态页。其他国内浏览器不管了，但 QQ 浏览器拦死，不准进。
- *     还有就是 App 内访问一定是弹提示的，但不强制拦截。」
- *   → ① 微信 / 企业微信 / QQ 内置 / 独立 QQ 浏览器：全屏硬拦截（撤销原「跳专题页」，
- *        qq-browser-report.html 不再作为强制跳转目标，只留作说明页）；
- *     ② App 内嵌 WebView（Android 的 `; wv)` 壳 + iOS 的 WKWebView「无 Safari 尾巴」）：
- *        一定弹一条提示，但不拦内容；
- *     ③ 其它国产浏览器（UC/夸克/百度/搜狗/华为/小米/360 桌面等）：**不再单独提示**，
- *        一律放行。国产特征表保留，只在 ?ua-debug=1 面板里展示，不参与分流；
- *     ④ 360 保留两条判据：老版本 UA 特征（360SE / 360Chrome / QIHU / Safari/537.36/<版本号>）
- *        与「移动端非标准 Chromium 运行时」壳指纹（brands 空 / 无 window.chrome / `; wv)`+
- *        `Version/4.0`），命中任一即弹提示条；伪装成纯 Chrome 又读不出的，只剩公告栏兜底。
- *
- * v15（2026-11-20）：按站长口径把「App 内嵌」和「浏览器本体」彻底分开——
- *   带 `; wv)` + `Version/4.0` 的 Android WebView（小红书/知乎/贴吧…以及 360 手机普通版，
- *   两者指纹同类、无法区分）只弹一句「别在 App 内打开」，不贴国产标签、不劝换浏览器、
- *   没有任何按钮；没有 wv 标记的非标准 Chromium 浏览器（360 极速版这类）仍走原提示条。
- *
- * v14（2026-11-20，真机实测后加）：手机 360 两个版本 UA 里没有任何国产特征串——
- *   普通版是 `; wv)` 的 WebView 形态（Chrome/124），极速版是纯 `Chrome/141 Mobile`。
- *   但同一台真机读数显示：userAgentData 存在而 brands 为空、window.chrome 不存在，
- *   这两点真 Chrome 不会出现。故新增「移动端非标准 Chrome 运行时」壳指纹评分（≥3 弹提示），
- *   并在诊断面板/控制台暴露 uad.brands 与 window.chrome 的实读值。
- *
- * v13（2026-11-20）在 v12 基础上只做三处修补，口径一律不动：
- *   1. 【不压内容】提示条改为插到 body 最前面、走文档流的 sticky 条（不可关闭、不拦内容）：
- *      加载时它占自己的位置、把原有内容整体下推，结构上不可能遮住公告栏/页头；滚动后
- *      仍贴顶持续显示。放弃 v13 初版的「fixed + body padding 补偿」——实测线上页面内容
- *      在固定定位的应用外壳里，body padding 推不动它，顶部照样被盖。
- *   2. 【自助标记可撤销】仅当提示是由 ?force-domestic=1 自助声明触发时，条尾显示
- *      「已换用 Chrome / Edge 仍见此条？点此清除标记」；命中真实国产特征时仍不提供
- *      任何关闭入口（原口径）。撤销链接会把 ?force-domestic=0 带上并清掉本地标记。
- *   3. 【?ua-debug=1 诊断面板】显示原始 UA、platform / vendor、反伪装分、命中的国产
- *      特征项、force 标记、最终动作，可一键复制。用于站长在各版本 360 / 国产浏览器上
- *      采样实测，不再靠截图反推。debug 模式下硬拦截分支暂停，便于取样。
- *
- * 以下为 v12 及更早口径（部分已被 v16 覆盖，仅作沿革记录）：
- *   2026-11-18：站内所有页面在微信/QQ 内置浏览器里弹全屏拦截层，要求复制地址到系统浏览器打开。
- *   2026-11-19 前两轮：拦截扩到独立 QQ 浏览器、notes.html 不再豁免、PC 端也锁死。
- *   2026-11-19 第三轮：QQ 浏览器改走「引导看专题」——命中即 location.replace 到
- *     qq-browser-report.html（律师函 + 作者回应两篇存档），专题页自身放行、顶部亮说明条。
- *   2026-11-19 第四轮（v6→v8）：**不做白名单**——只认「国产浏览器黑名单」，UA 命中华为/
- *     小米/OPPO/vivo/UC/夸克/360/搜狗/百度/2345/傲游/支付宝/微博/钉钉/抖音/头条等国产
- *     特征才弹顶部说明（固定、不可关闭、不拦内容）；其余一切浏览器——包括 Safari/Chrome/
- *     Edge/Firefox 四大主流，以及韩国 Naver Whale、三星 Internet、Opera 等国际浏览器——
- *     一律放行、什么都不弹。
- *   2026-11-20（v9→v12）：新版 360 安全浏览器（v13+）UA 伪装成纯 Chrome，JS 层面已无法
- *     区分（UA / platform / vendor / window.external / documentMode / window.chrome /
- *     uad.brands 与本是真 Chromium 的机器逐项一致）。故只保留「Safari/537.36/<版本号>」
- *     这一变体特征，并加 ?force-domestic=1/0 自助声明（localStorage 持久化）作为兜底。
+ * v23→v24 变更：删除所有针对微信、QQ 客户端的全屏硬拦截 HTML/CSS 与死代码，
+ *   不再对微信、QQ 做任何拦截；
+ *   同时把 ua-guard.js 挂到本仓库全部可访问 HTML 页，确保 QQ 浏览器无论从
+ *   首页还是任意子页进入都跳专题页。
  *
  * 识别方式：UA 特征 + 运行时交叉验证，全程不发网络请求。
  *   - 微信 / 企业微信：MicroMessenger（wxwork 也会带它或单独出现）
  *   - QQ 内置浏览器：  QQ/x.x.x（「QQ/数字」形态）、Tim/x.x
- *   - 独立 QQ 浏览器： MQQBrowser / QQBrowser 任意形态
- *   - 反 UA 伪装：JSBridge 全局对象、Client Hints 品牌、UA 声称身份与 navigator.platform /
- *     vendor / chrome 对象是否自相矛盾，可疑分 ≥3 并入 QQ 浏览器专题页跳转分支。
+ *   - 独立 QQ 浏览器： MQQBrowser / QQBrowser 任意形态（排除微信与 QQ 客户端）
+ *   - 反 UA 伪装：JSBridge 全局对象、Client Hints 品牌、UA 声称身份与
+ *     navigator.platform / vendor / chrome 对象是否自相矛盾，可疑分 ≥3 并入 QQ 浏览器分支。
  *
  * 实现要点：
  *   1. <head> 内同步 <script> 引入（无 defer/async），解析到即执行。
- *   2. 微信 / 企业微信 → <html> 打 data-sxg-ua-block + 注入 <style>，正文一个字不闪现。
- *   3. 独立 QQ 浏览器 → 立即 location.replace 到专题页（专题页自身不跳，只亮顶部说明条）。
- *   4. QQ 客户端（手机 QQ / 电脑 QQ / TIM）→ v22 起与微信同一个全屏硬拦截层，不再放行。
- *   5. App 内嵌 → 文档流顶部一条黄色提示（sticky，无按钮、不拦内容）。
- *   6. 拦截层 DOM 在 DOMContentLoaded 挂到 body（#sxg-ua-guard 豁免），z-index 满级。
- *   7. 复制按钮优先 navigator.clipboard，失败降级 textarea + execCommand。
- *   8. 任何异常都静默退出，不拖垮正常浏览器。
+ *   2. 独立 QQ 浏览器 → 位置无关地跳到仓库根下的 qq-browser-report.html。
+ *   3. 微信 / QQ 客户端显式 pass，既不被拦，也不再弹厂商浏览器横幅。
+ *   4. App 内嵌 → 文档流顶部一条黄色提示（sticky，无按钮、不拦内容）。
+ *   5. 任何异常都静默退出，不拖垮正常浏览器。
  */
 (function () {
   'use strict';
@@ -123,7 +33,7 @@
     var ua = navigator.userAgent || '';
     var doc = document;
     var root = doc.documentElement;
-    var VERSION = 'v23';
+    var VERSION = 'v24';
 
     // —— 微信 / QQ 客户端标记（先判，避免把 QQ 误当成 QQ 浏览器）——
     // 手机 QQ 的内置 WebView 用的是 QQ 浏览器 X5 内核，UA 里同样带 MQQBrowser，
@@ -180,7 +90,14 @@
           }
         }
         var src = (s && s.src) || '';
-        if (!src) return '';
+        if (!src) {
+          // 兜底：按路径推导仓库根（/shuangxiugou/），保证子目录页也不会跳到子目录里
+          var path = location.pathname || '/';
+          var marker = '/shuangxiugou/';
+          var at = path.indexOf(marker);
+          if (at >= 0) return path.slice(0, at + marker.length);
+          return path.slice(0, path.lastIndexOf('/') + 1);
+        }
         return src.replace(/[?#][\s\S]*$/, '').replace(/[^/]*$/, '');
       } catch (e) { return ''; }
     }
@@ -661,14 +578,11 @@
       else build();
     }
 
-    // —— 分流执行 ——
-    // 1) 独立 QQ 浏览器：立即跳专题页（专题页自身不再跳，只给 <html> 打
-    //    data-sxg-qq-browser="1"，由专题页自己的 CSS 亮出顶部说明；debug 模式暂停跳转）。
+    // —— 分流执行（v24：只拦独立 QQ 浏览器）——
+    // 1) 独立 QQ 浏览器：立即强制跳专题页（专题页自身不跳，只给 <html> 打
+    //    data-sxg-qq-browser="1"，由专题页自己的 CSS 亮出顶部说明条）。
+    //    debug 模式也不暂停跳转——站长要求「无论哪个 HTML 页，全部跳转」。
     if (isQQBrowser && !isWeChat && !isQQ) {
-      if (debugOn) {
-        sxgDrawDebug();
-        return;
-      }
       try { root.setAttribute('data-sxg-qq-browser', '1'); } catch (eAttr) {}
       if (!onReportPage) {
         try { location.replace(reportBase + REPORT_NAME); } catch (eJump) {}
@@ -676,11 +590,11 @@
       return;
     }
 
-    // 2) v23：微信 / 企业微信 / QQ 客户端（手机 QQ / 电脑 QQ / TIM）一律放行。
-    //    isWeChat / isQQ 判定仍保留——上游第 1) 步靠它们防止 QQ 客户端被误判成
-    //    独立 QQ 浏览器而跳专题页（v19 修过的坑）。放行后不再弹任何提示条：
-    //    微信与 QQ 客户端 UA 会命中 DOMESTIC_TOKENS，若不显式排除会再触发横幅，
-    //    等于把「取消拦截」变成「换个方式赶人」。
+    // 2) 微信 / 企业微信 / QQ 客户端（手机 QQ / 电脑 QQ / TIM）一律放行，
+    //    不拦、不提示、不跳专题页。isWeChat / isQQ 判定仍保留——上游第 1) 步
+    //    靠它们防止 QQ 客户端被误判成独立 QQ 浏览器而跳专题页。
+    //    放行后不再弹任何提示条：它们的 UA 会命中 DOMESTIC_TOKENS，若不显式
+    //    排除会再触发横幅，等于把「取消拦截」变成「换个方式赶人」。
 
     // 3) 其余浏览器：App 壳只提示「别在 App 内打开」；自助声明 / 非标准壳才弹提示条。
     //    微信 / QQ 客户端不进本分支，直接放行。
@@ -690,132 +604,6 @@
     }
     if (debugOn) sxgDrawDebug();
     return;
-
-    // 4) 【v23 起不可达，保留供审计/回滚】微信 / QQ 客户端全屏硬拦截。
-    //    旧口径：微信与 QQ 客户端在此注入全屏层；v23 起第 3) 步已无条件 return，
-    //    以下代码永不执行。若要恢复拦截，须同时改回 action 判定与第 2)/3) 步。
-    if (root.getAttribute('data-sxg-ua-block')) return;
-    root.setAttribute('data-sxg-ua-block', '1');
-
-    var css = [
-      'html[data-sxg-ua-block] body > *:not(#sxg-ua-guard):not(#sxg-ua-debug){display:none!important}',
-      'html[data-sxg-ua-block], html[data-sxg-ua-block] body{overflow:hidden!important;background:#eef7f2!important}',
-      '#sxg-ua-guard{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:22px;',
-      '  background:linear-gradient(165deg,#ecfdf5 0%,#f0fdfa 55%,#d1fae5 100%);',
-      '  font-family:system-ui,-apple-system,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",sans-serif}',
-      '#sxg-ua-guard .sxg-ua-card{max-width:360px;width:100%;box-sizing:border-box;background:#fff;border-radius:22px;',
-      '  box-shadow:0 24px 64px rgba(15,118,110,.20);padding:30px 24px 22px;text-align:center}',
-      '#sxg-ua-guard .sxg-ua-logo{width:52px;height:52px;margin:0 auto 14px;border-radius:16px;background:#0F766E;color:#fff;',
-      '  font-size:26px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(15,118,110,.35)}',
-      '#sxg-ua-guard .sxg-ua-title{font-size:18px;font-weight:800;color:#064E3B;line-height:1.4;margin:0 0 10px}',
-      '#sxg-ua-guard .sxg-ua-reason{font-size:13px;color:#64748B;line-height:1.7;margin:0 0 16px}',
-      '#sxg-ua-guard .sxg-ua-steps{list-style:none;margin:0 0 16px;padding:0;text-align:left}',
-      '#sxg-ua-guard .sxg-ua-steps li{font-size:13.5px;color:#334155;line-height:1.9}',
-      '#sxg-ua-guard .sxg-ua-steps b{color:#0F766E}',
-      '#sxg-ua-guard .sxg-ua-url{background:#F1F5F9;border-radius:10px;padding:9px 11px;margin:0 0 14px;font-size:12px;',
-      '  color:#475569;word-break:break-all;user-select:all;-webkit-user-select:all;text-align:left;line-height:1.5}',
-      '#sxg-ua-guard .sxg-ua-copy{display:block;width:100%;height:46px;border:none;border-radius:999px;cursor:pointer;',
-      '  background:#0F766E;color:#fff;font-size:16px;font-weight:700;letter-spacing:1px;',
-      '  box-shadow:0 8px 20px rgba(15,118,110,.30);-webkit-appearance:none;appearance:none}',
-      '#sxg-ua-guard .sxg-ua-copy:active{transform:translateY(1px)}',
-      '#sxg-ua-guard .sxg-ua-hint{font-size:12px;color:#94A3B8;line-height:1.6;margin:12px 0 0}',
-      '#sxg-ua-guard .sxg-ua-foot{font-size:12px;font-weight:600;color:#0F766E;margin:16px 0 0}'
-    ].join('');
-
-    var style = doc.createElement('style');
-    style.setAttribute('data-sxg-ua-guard', 'css');
-    style.textContent = css;
-    (doc.head || root).appendChild(style);
-
-    function build() {
-      if (doc.getElementById('sxg-ua-guard')) return;
-      var wrap = doc.createElement('div');
-      wrap.id = 'sxg-ua-guard';
-      wrap.setAttribute('role', 'dialog');
-      wrap.setAttribute('aria-modal', 'true');
-      wrap.setAttribute('aria-label', '请在系统浏览器打开双休购');
-
-      var card = doc.createElement('div');
-      card.className = 'sxg-ua-card';
-
-      var logo = doc.createElement('div');
-      logo.className = 'sxg-ua-logo';
-      logo.textContent = '休';
-
-      var title = doc.createElement('p');
-      title.className = 'sxg-ua-title';
-      title.textContent = '请在系统浏览器打开「双休购」';
-
-      var reason = doc.createElement('p');
-      reason.className = 'sxg-ua-reason';
-      reason.textContent = '你正在用微信 / QQ 的内置浏览器，或 QQ 浏览器访问，本站在这里容易被拦截或显示异常。复制地址到系统浏览器，一步就能正常打开：';
-
-      var steps = doc.createElement('ul');
-      steps.className = 'sxg-ua-steps';
-      var stepTexts = [
-        ['① ', '点下面的按钮，复制本页地址'],
-        ['② ', '打开系统自带的浏览器（Safari / Chrome / Edge 均可）'],
-        ['③ ', '粘贴地址并访问，即可正常浏览']
-      ];
-      for (var i = 0; i < stepTexts.length; i++) {
-        var li = doc.createElement('li');
-        var mark = doc.createElement('b');
-        mark.textContent = stepTexts[i][0];
-        li.appendChild(mark);
-        li.appendChild(doc.createTextNode(stepTexts[i][1]));
-        steps.appendChild(li);
-      }
-
-      var urlBox = doc.createElement('div');
-      urlBox.className = 'sxg-ua-url';
-      urlBox.textContent = location.href;
-
-      var btn = doc.createElement('button');
-      btn.type = 'button';
-      btn.className = 'sxg-ua-copy';
-      btn.setAttribute('data-sxg-ua-state', 'idle');
-      btn.textContent = '复制本页地址';
-
-      var hint = doc.createElement('p');
-      hint.className = 'sxg-ua-hint';
-      hint.textContent = '复制按钮无效时，可长按上方地址手动复制；微信内也可点右上角「···」→「复制链接」。';
-
-      var foot = doc.createElement('p');
-      foot.className = 'sxg-ua-foot';
-      foot.textContent = '双休购 ShuangxiuGo · 劳动者友好品牌索引';
-
-      btn.addEventListener('click', function () {
-        if (btn.getAttribute('data-sxg-ua-state') === 'done') return;
-        sxgCopyText(location.href).then(function (ok) {
-          if (ok) {
-            btn.setAttribute('data-sxg-ua-state', 'done');
-            btn.textContent = '✓ 已复制，去系统浏览器粘贴打开';
-            btn.style.background = '#059669';
-          } else {
-            btn.setAttribute('data-sxg-ua-state', 'error');
-            btn.textContent = '复制失败，请长按上方地址手动复制';
-          }
-        });
-      });
-
-      card.appendChild(logo);
-      card.appendChild(title);
-      card.appendChild(reason);
-      card.appendChild(steps);
-      card.appendChild(urlBox);
-      card.appendChild(btn);
-      card.appendChild(hint);
-      card.appendChild(foot);
-      wrap.appendChild(card);
-      doc.body.appendChild(wrap);
-    }
-
-    if (doc.readyState === 'loading') {
-      doc.addEventListener('DOMContentLoaded', build);
-    } else {
-      build();
-    }
-    if (debugOn) sxgDrawDebug();
   } catch (e) {
     /* 任何异常都不能把正常浏览器拖垮：静默退出 */
   }
