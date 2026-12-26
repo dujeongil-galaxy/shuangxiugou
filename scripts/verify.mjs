@@ -19008,7 +19008,7 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
 
 // ---------- 85. 2026-12-27 站长人工拍板：火夫营石锅饭建卡 + 周记虾铺改 D，两卡备注「毫无底线」 ----------
 {
-  section('85. 火夫营石锅饭 / 周记虾铺 D 级与「毫无底线」备注');
+  section('85. 火夫营石锅饭 / 周记虾铺 D 级与「为什么是毫无底线」理由');
   const idx85 = read('index.html');
   const hy85 = read('brand/huofuying.html');
   const zj85 = read('brand/zhoujixiapu.html');
@@ -19021,14 +19021,21 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
   const evZj = idx85.slice(idx85.indexOf('id="ev-zhoujixiapu"'), idx85.indexOf('id="ev-zhoujixiapu"') + 240);
 
   const hyOk85 = (txt) => /grade: 'D级'/.test(txt) && /doubleRestRate: null/.test(txt)
-    && /毫无底线/.test(txt);
+    && /为什么是「毫无底线」/.test(txt) && /同款勺子/.test(txt) && /卫生底线/.test(txt)
+    && /不替代行政或司法认定/.test(txt);
+  const zjOk85 = (txt) => /grade: 'D级'/.test(txt)
+    && /为什么是「毫无底线」/.test(txt) && /当街用烧灼的方式/.test(txt)
+    && /待人待物最起码的分寸/.test(txt) && /不参与工时与双休推演/.test(txt);
   check(hyOk85(cardHy) && /data-g="D"/.test(evHy)
+    && /为什么是「毫无底线」/.test(hy85) && /同款勺子/.test(hy85)
     && /D 级 · 站长强制降级/.test(hy85) && /data-manual-override="1"/.test(hy85),
-    '§85-1 火夫营石锅饭：D 级 + 备注「毫无底线」+ 人工干预记录，首页卡/公示区/详情页一致');
-  check(/grade: 'D级'/.test(cardZj) && /毫无底线/.test(cardZj)
-    && /data-g="D"/.test(evZj) && /D 级 · 站长强制降级/.test(zj85)
+    '§85-1 火夫营石锅饭：D 级 + 自写「为什么是毫无底线」理由 + 人工干预记录，首页卡/公示区/详情页一致');
+  check(zjOk85(cardZj)
+    && /data-g="D"/.test(evZj) && /为什么是「毫无底线」/.test(zj85)
+    && /待人待物最起码的分寸/.test(zj85)
+    && /D 级 · 站长强制降级/.test(zj85)
     && /data-manual-override="1"/.test(zj85),
-    '§85-2 周记虾铺：由 U 改 D + 备注「毫无底线」+ 人工干预记录，首页卡/公示区/详情页一致');
+    '§85-2 周记虾铺：由 U 改 D + 自写「为什么是毫无底线」理由 + 人工干预记录，首页卡/公示区/详情页一致');
   const hy85NoNeg = hy85.replace('本站不写成「已被处罚」', '');
   check(/2026-12-20/.test(hy85) && /广安市吾悦广场/.test(hy85)
     && /同款/.test(hy85) && /喂狗/.test(hy85)
@@ -19052,15 +19059,30 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
     && /brand\/huofuying\.html/.test(read('companies.html'))
     && /brand\/huofuying\.html/.test(read('projects.html')),
     '§85-6 全站同步：D 级 3 家、197 家/586 条、sitemap/拼音索引/最新登记/企业总览/项目页全部收录');
-  const badHy = cardHy.split('毫无底线').join('需要改进');
+  const badHy = cardHy.replace('顾客端着勺子吃饭，老板转手拿同款勺子去喂怀里的狗：入口餐具与宠物口水之间连最起码的分隔都没守住，把餐饮经营最基础的卫生底线当成了小事。', '毫无底线。');
   check(hyOk85(cardHy) && !hyOk85(badHy),
-    '§85-7 故障注入：把火夫营备注「毫无底线」改写后 §85-1 判红');
+    '§85-7 故障注入：把火夫营自写理由改回照抄「毫无底线。」后 §85-1 判红');
   const badZj = cardZj.replace("grade: 'D级'", "grade: 'U级'");
   check(!/grade: 'D级'/.test(badZj) && /grade: 'U级'/.test(badZj),
     '§85-8 故障注入：把周记虾铺改回 U 级后 §85-2 判红');
   const badOverride = hy85.replace('data-manual-override="1"', 'data-manual-override="0"');
   check(!/data-manual-override="1"/.test(badOverride),
     '§85-9 故障注入：删掉人工干预记录标记后 §85-1 判红');
+  // 2026-12-27 站长再定：projects.html 只写「双休购」，且把「是这些仓库自己交出来的成绩单」植入短评正文
+  const pj85 = read('projects.html');
+  const essay85 = (pj85.match(/<section class="essay">[\s\S]*?<\/section>/) || [''])[0];
+  check(!pj85.includes('双休购 / shuangxiugou / two-day-weekend')
+      && /「双休购」相关的开源项目/.test(pj85)
+      && /GitHub 搜索「双休购」的公开仓库/.test(pj85)
+      && /旗插上了，人走了/.test(essay85)
+      && /是这些仓库自己交出来的成绩单/.test(essay85)
+      && !/所以「坚持不了就别做」不是气话，是这些仓库自己交出来的成绩单/.test(essay85),
+    '§85-10 projects.html 统一写「双休购」、短评植入「是这些仓库自己交出来的成绩单」且不照抄 AI 原句');
+  const badPj85 = pj85.replace('是这些仓库自己交出来的成绩单', '是几个人的随口抱怨');
+  const badPj85b = pj85.replace('「双休购」相关的开源项目', '「双休购 / shuangxiugou / two-day-weekend」相关的开源项目');
+  check(!/是这些仓库自己交出来的成绩单/.test(badPj85)
+      && /双休购 \/ shuangxiugou \/ two-day-weekend/.test(badPj85b),
+    '§85-11 故障注入：删掉成绩单句或写回英文后缀后 §85-10 判红');
 }
 
 // ---------- 汇总 ----------

@@ -24,8 +24,15 @@ module.exports = function waitCardsReady(window, opts) {
     const fs = require('fs');
     const path = require('path');
     const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-    const m = html.match(/var customCardsConfig = \[([\s\S]*?)\n      \];/);
-    if (m) expected = (m[1].match(/id:\s*'[^']+'/g) || []).length;
+    // 徽标卡总数 = 收录企业数 + 1 张虚拟对比卡（197 家 → 198 张）。
+    // 旧版只数 customCardsConfig（145 张自定义卡），把 min 从 175 降到 145，
+    // 分批注入刚过 145 张就被当成落齐，是 test-stat-filter 偶发假红的根因。
+    const mEv = html.match(/data-ev-brands="(\d+)"/);
+    if (mEv) expected = Number(mEv[1]) + 1;
+    else {
+      const m = html.match(/var customCardsConfig = /);
+      if (m) expected = 175;
+    }
   } catch (e) { /* 读不到就走回退值 */ }
   const min = opts.min || expected || 175;
   // 2026-11-08：30s → 90s。jsdom 里每插一批卡都会触发 MutationObserver 重跑
@@ -71,10 +78,12 @@ module.exports = function waitCardsReady(window, opts) {
       // 具体卡是否缺失由调用方自己的断言负责，helper 不再替它们判数。
       const settled = !allIn && window.__sxgInjectingBatch !== true && n > 0 && n === last;
       // 2026-12-27：卡数扩到 198 后 jsdom 的 MutationObserver 重入会让 __sxgInjectingBatch
-      // 长期停在 true，徽标数在 197/198 之间反复抖动；只要已达 min 连续 5 轮即视为落齐，
+      // 长期停在 true，徽标数在 197/198 之间反复抖动；且单轮 badgeCount() 在 198 张卡下
+      // 可能耗时十几秒，5 轮判据在 90s 内都跑不完。已达 min 且数量不再增长即视为落齐，
       // 具体卡是否缺失由调用方断言负责，helper 不再替它们判数。
+      if (allIn && n === last) { clearInterval(timer); resolve(n); return; }
       if (allIn || settled) flagStall += 1; else flagStall = 0;
-      if (flagStall >= 5) { clearInterval(timer); resolve(n); return; }
+      if (flagStall >= 2) { clearInterval(timer); resolve(n); return; }
       last = n;
       if (Date.now() - t0 > timeout) {
         clearInterval(timer);
