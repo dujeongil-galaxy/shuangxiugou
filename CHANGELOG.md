@@ -1,3 +1,8 @@
+### docs(ui)：专题页顶栏「联系」按钮统一改为「联系站长」（2026-12-26 · 提交 `fa1a1636`）
+
+- 全仓精确扫描后仅 `zunjie-report.html` 与 `qq-browser-report.html` 顶栏 `<nav class="topnav">` 仍为 `<a href="./contact.html">联系</a>`，两处均改为「联系站长」，与全站页脚口径一致；链接、样式、页面其他内容均未动。
+- `scripts/verify.mjs` 新增 §39u：断言两个专题页顶栏含 `<a href="./contact.html">联系站长</a>`，且根目录全部 `.html` 无 `>联系</a>` 短文案残留（空集防护 >20 个 HTML）。文件级故障注入把 `zunjie-report.html` 改回「联系」时 §39u 判红，逐字节恢复后 verify 3109 项、自检 6 项全绿；线上 CDP 桌面 1440 与手机 390 两页全 PASS（按钮唯一、文案正确、无横向溢出），截图 `contact-live-*.png`。
+
 ### feat(report)：zunjie-report.html 融合 Evil Huawei 事件目录新增 13 条可回溯证据链（2026-12-26 · 提交 `44dbedf7`）
 
 - 在 `zunjie-report.html` 原 SECTION 01「外界批评观点汇编」后新增 SECTION 02「外界争议事件证据链」，原 SECTION 02–06 顺延为 03–07；SECTION 02 按「员工权益与工时（6 条）」「产品、宣传与售后（7 条）」两组收录 Evil Huawei 资料项目事件，逐条写明日期、事件页事实摘要与原始出处（事件页 + 知乎/维基/媒体/档案快照链接，全部 `nofollow noopener noreferrer`），来源方自带【存疑】标注照录；条目名、事件页链接与关键数字（160 小时、251 天、90 余天、107 元等）按来源事件页核对，13 条事件页链接均实测 HTTP 200。
