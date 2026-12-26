@@ -13685,6 +13685,14 @@ section('38. QQ 浏览器 UA 拦截扩围 + 李跳跳微信文章存档');
   check(!/台湾|双十国庆|南苏丹|巴西华为官方推特/.test(zj.slice(zj.indexOf('id="evidence-chain"'), zj.indexOf('id="chain-sources"'))),
     '§39t 证据链不收录政治敏感及无实质出处的条目',
     '混入政治敏感条目 → 违反合规与本站证据链取舍纪律');
+  // 2026-12-26 站长口径：专题页顶栏「联系」按钮统一改成「联系站长」，与全站页脚一致。
+  const navContact39 = ['zunjie-report.html', 'qq-browser-report.html'];
+  const contactHtml39 = readdirSync(ROOT).filter((f) => f.endsWith('.html'));
+  check(navContact39.every((f) => /<nav class="topnav">[\s\S]*?<a href="\.\/contact\.html">联系站长<\/a>/.test(read(f)))
+      && contactHtml39.length > 20
+      && contactHtml39.every((f) => !/>\s*联系\s*<\/a>/.test(read(f))),
+    '§39u 全站 HTML 联系按钮统一为「联系站长」，专题页顶栏仍指 ./contact.html',
+    '回退成「联系」或改坏链接 → 与全站口径不一致、访客找不到站长');
 }
 
 // ---------- 39. 成功案例反面专题：万州公交坠江与「事不关己」的代价（2026-11-25 站长） ----------
