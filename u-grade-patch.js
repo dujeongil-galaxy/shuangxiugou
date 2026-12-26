@@ -52,7 +52,7 @@
   var CARDNOTE_ATTR = 'data-sxg-dnote';
 
   // 与 bundle 内 tier:`U` 的卡一一对应（verify §2d-3 强制核对）
-  var U_BRANDS = ['三星', '宏碁', '三只松鼠', '江苏科盛汽车部件', '周记虾铺', 'Patagonia', '飞利浦汽车生活'];
+  var U_BRANDS = ['三星', '宏碁', '三只松鼠', '江苏科盛汽车部件', 'Patagonia', '飞利浦汽车生活'];
   // 与 bundle 内 grade:'S+级' 的卡一一对应（bundle 档位 switch 只有 S/A/B/C，
   // 不渲染 S+ 徽标；不注入徽标与 data-sxg-tier 会导致 S+ 卡在分档筛选时被当
   // null 放过，红榜少算 1 张、避雷多露 1 张）。
@@ -299,18 +299,33 @@
   /* D 级出口：它**计入**避雷预警格（D 是 C 的加重版，不是另一类），
      所以这里不写「不计入」，只说明格内成分与人工干预事实。 */
   function injectDStatNote() {
-    if (document.getElementById(DNOTE_ID)) return;
+    var existing = document.getElementById(DNOTE_ID);
     var label = findStatLabel('避雷预警');
     if (!label) return;
     var grid = label.closest ? label.closest('div.grid') : null;
     if (!grid || !grid.parentElement) return;
-    var n = document.querySelectorAll(CARD_SEL + ' [' + DB + ']').length;
+    var dCards = document.querySelectorAll(CARD_SEL);
+    var n = 0;
+    for (var i = 0; i < dCards.length; i++) {
+      if (dCards[i].querySelector('[' + DB + ']')) { n++; continue; }
+      var spans = dCards[i].querySelectorAll('span,div');
+      for (var j = 0; j < spans.length; j++) {
+        if (/^D\s*级/.test((spans[j].textContent || '').trim())) { n++; break; }
+      }
+    }
     if (!n) return;
-    var p = document.createElement('div');
+    var txt = '其中 ' + n + ' 家为 D 级 · 站长人工介入降级'
+      + '（已计入上表避雷预警；该档位不由 AI 判定，理由见各详情页「人工干预记录」）';
+    var p = existing;
+    if (p) {
+      // 自定义 D 卡异步注入后重新扫描时刷新计数（此前只注入一次会停在 1 家）
+      if (p.textContent !== txt) p.textContent = txt;
+      return;
+    }
+    p = document.createElement('div');
     p.id = DNOTE_ID;
     p.setAttribute('style', 'margin-top:4px;font-size:11px;line-height:1.5;color:#991b1b;text-align:center');
-    p.textContent = '其中 ' + n + ' 家为 D 级 · 站长人工介入降级'
-      + '（已计入上表避雷预警；该档位不由 AI 判定，理由见各详情页「人工干预记录」）';
+    p.textContent = txt;
     var uNote = document.getElementById(NOTE_ID);
     grid.parentElement.insertBefore(p, uNote ? uNote.nextSibling : grid.nextSibling);
   }

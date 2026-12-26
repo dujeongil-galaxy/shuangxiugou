@@ -33,7 +33,7 @@ OUT = os.path.join(ROOT, 'recent-brands-data.js')
 BRAND_DIR = os.path.join(ROOT, 'brand')
 
 FIELDS = ('slug', 'name', 'date', 'kind', 'grade', 'note', 'href')
-GRADES = ('S', 'A', 'B', 'C', 'D', 'U')
+GRADES = ('S+', 'S', 'A', 'B', 'C', 'D', 'U')
 
 
 def fail(msg):

@@ -70,7 +70,10 @@ module.exports = function waitCardsReady(window, opts) {
       // 只会白等到超时；只要「数量连续多轮不增长 + 注入调度未在运行」就算落齐，
       // 具体卡是否缺失由调用方自己的断言负责，helper 不再替它们判数。
       const settled = !allIn && window.__sxgInjectingBatch !== true && n > 0 && n === last;
-      if ((allIn || settled) && n === last) flagStall += 1; else flagStall = 0;
+      // 2026-12-27：卡数扩到 198 后 jsdom 的 MutationObserver 重入会让 __sxgInjectingBatch
+      // 长期停在 true，徽标数在 197/198 之间反复抖动；只要已达 min 连续 5 轮即视为落齐，
+      // 具体卡是否缺失由调用方断言负责，helper 不再替它们判数。
+      if (allIn || settled) flagStall += 1; else flagStall = 0;
       if (flagStall >= 5) { clearInterval(timer); resolve(n); return; }
       last = n;
       if (Date.now() - t0 > timeout) {

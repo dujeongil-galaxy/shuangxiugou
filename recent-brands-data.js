@@ -2,15 +2,24 @@
    真相源：data/recent-brands.json（新增登记后重跑生成器）。*/
 window.__SXG_RECENT__ = {
   "displayCount": 5,
-  "total": 12,
+  "total": 13,
   "items": [
+    {
+      "slug": "huofuying",
+      "name": "火夫营石锅饭",
+      "date": "2026-12-27",
+      "kind": "新增品牌卡（站长强制降级）",
+      "grade": "D",
+      "note": "广安吾悦广场门店被曝老板用同款勺喂狗，店方与品牌方致歉、市监部门介入；站长拍板无论结果如何给 D 级，备注「毫无底线」",
+      "href": "brand/huofuying.html"
+    },
     {
       "slug": "zhoujixiapu",
       "name": "周记虾铺",
       "date": "2026-12-05",
-      "kind": "新增品牌卡（证据不足）",
-      "grade": "U",
-      "note": "夜宵店营业时间 17:00–次日 05:00、未标注双休，双休口径无可采信公开证据，判 U 级；抖音线索只进备注栏",
+      "kind": "站长人工介入改档",
+      "grade": "D",
+      "note": "2026-12-27 站长拍板由 U 改 D，备注「毫无底线」；双休与工时口径仍标未核实，抖音火烧活狗线索只进备注栏",
       "href": "brand/zhoujixiapu.html"
     },
     {
@@ -39,15 +48,6 @@ window.__SXG_RECENT__ = {
       "grade": "U",
       "note": "员工宿舍住宿保障争议、企业已致歉；双休口径零可采信证据，判 U 级",
       "href": "brand/threesquirrel.html"
-    },
-    {
-      "slug": "bozhi",
-      "name": "铂智",
-      "date": "2026-11-29",
-      "kind": "新增品牌卡",
-      "grade": "C",
-      "note": "制造端两班倒、做六休一（月休 4 天）；销售端 4S 店接受晚间与周末工作",
-      "href": "brand/bozhi.html"
     }
   ]
 };

@@ -91,8 +91,8 @@ console.log('\n=== 第三层：全站接入 ===');
 const ev = html.slice(html.indexOf('id="ev-chabupu"'), html.indexOf('id="ev-chabupu"') + 140);
 check('首页公示区茶瀑布条目为 C 级 / 20 条证据 / 19 条带链接',
   /data-g="C" data-n="20" data-l="19"/.test(ev), ev.slice(0, 100));
-check('公示区总数已随新卡与 BOSS直聘新增证据同步为 196 家 / 582 条',
-  /data-ev-brands="196" data-ev-total="582"/.test(html));
+check('公示区总数已随新卡与 BOSS直聘新增证据同步为 197 家 / 586 条',
+  /data-ev-brands="197" data-ev-total="586"/.test(html));
 check('站点地图、项目页、最新新增登记均含茶瀑布',
   read('sitemap.xml').includes('brand/chabupu.html')
   && read('projects.html').includes('brand/chabupu.html')

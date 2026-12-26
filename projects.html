@@ -271,6 +271,36 @@
       }
       .note li { margin: 4px 0; }
 
+      /* ---------- 短评（站长定稿作文，草稿预览） ---------- */
+      .essay {
+        margin-top: 44px;
+        padding: 26px 28px;
+        border: 1px solid #e5e7eb;
+        border-left: 4px solid #b91c1c;
+        border-radius: 14px;
+        background: #fff;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
+      }
+      .essay h2 {
+        margin: 0 0 14px;
+        font-size: 20px;
+        font-weight: 800;
+        letter-spacing: -.3px;
+        color: #111827;
+      }
+      .essay p {
+        margin: 0 0 14px;
+        font-size: 15px;
+        line-height: 1.95;
+        color: #374151;
+      }
+      .essay p:last-child { margin-bottom: 0; }
+      @media (max-width: 620px) {
+        .essay { padding: 20px 18px; }
+        .essay h2 { font-size: 18px; }
+        .essay p { font-size: 14.5px; }
+      }
+
       .footer {
         margin-top: 32px;
         padding-top: 20px;
@@ -390,6 +420,29 @@
         <span class="legend-item"><span class="dot dot-dead"></span>仓库标了地址但实测打不开</span>
         <span class="legend-item"><span class="dot dot-code"></span>仅代码仓库，无在线站点</span>
       </div>
+
+      <section class="essay">
+        <h2>旗插上了，人走了</h2>
+        <p>
+          在 GitHub 搜「双休购」，跳出来十几个仓库。星标最多的那个，侧栏填着网址，点进去是超时；
+          另有一批，连一个能打开的页面都没留下，只把代码摊在那儿，等后来者自己搭环境、自己猜怎么跑。
+          2026-10-09 那天，我们按中国大陆的网络环境把地址挨个点了一遍，记在这张表里：
+          十二个项目，开门的五个，挂了门牌却敲不开的两个，只剩一地源码、连门都没砌的五个。
+          再往提交记录里翻，最后一次动笔停在六月、七月的，不止一个。
+        </p>
+        <p>
+          最难看的从来不是代码粗糙，也不是想法跑偏。是有人兴冲冲敲下第一行提交，
+          把「用订单投票」写得掷地有声，转身就把仓库撂在那儿长草。
+          劳动者工时这件事，缺的从来不是一句漂亮的开场白：企业排班在变，处罚通报在添，
+          评级口径得跟着改，今天核实的结论明天就可能作废。它不是搭一次就能收摊的展台，
+          得有人日复一日守着证据往下核。守不住，最干净的做法不是留块牌子说「暂停维护」，
+          让满怀期待的人再扑一次空；而是当初就别把旗插上去——少一面空旗，后来者就少绕一段冤枉路。
+        </p>
+        <p>
+          这张表不替谁遮掩，也不给谁发奖。它只如实记着：谁把门开着，谁把门关了，谁压根没砌过门。
+          想验证，点开提交记录，比任何评语都硬。
+        </p>
+      </section>
 
       <section class="section">
         <div class="section-head">
@@ -652,7 +705,7 @@
       </section>
 
       <section>
-        <h2>本站收录的企业双休明细（195 个品牌）</h2>
+        <h2>本站收录的企业双休明细（197 个品牌）</h2>
         <p>
           每个品牌都有独立页面，含评级说明、判定依据与证据来源链接。如果你在上面某个项目里
           看到了想查的企业，可以从这里直接进入明细页；或者
@@ -847,7 +900,8 @@
           <li><a href="./brand/luxiyi.html">陆喜依</a> —— S+ 级 · 双休率 未核实 · 平均下班 —</li>
           <li><a href="./brand/hushangayi.html">沪上阿姨</a> —— C 级 · 双休率 未核实 · 平均下班 —</li>
           <li><a href="./brand/chabupu.html">茶瀑布</a> —— C 级 · 双休率 未核实 · 平均下班 —</li>
-          <li><a href="./brand/zhoujixiapu.html">周记虾铺</a> —— U 级 · 双休率 未核实 · 平均下班 —</li>
+          <li><a href="./brand/zhoujixiapu.html">周记虾铺</a> —— D 级（站长人工介入，备注「毫无底线」） · 双休率 未核实 · 平均下班 —</li>
+          <li><a href="./brand/huofuying.html">火夫营石锅饭</a> —— D 级（站长人工介入，备注「毫无底线」） · 双休率 未核实 · 平均下班 —</li>
 
           <li><a href="./brand/xiaopeng.html">小鹏汽车</a> —— B 级 · 双休率 未核实 · 平均下班 —</li>
           <li><a href="./brand/wenjie.html">问界（赛力斯）</a> —— C 级 · 双休率 未核实 · 平均下班 —</li>
