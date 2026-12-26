@@ -206,6 +206,18 @@
   .apk-dl__item:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
   .apk-dl__item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .apk-dl__code { font-size: 0.72rem; font-weight: 500; color: var(--ink-3); white-space: nowrap; }
+  /* 2026-12-26 百度云 / 夸克扫码二维码 */
+  .apk-dl__qr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.55rem; margin-top: 0.55rem; }
+  .apk-dl__qr-item {
+    display: flex; align-items: center; gap: 0.6rem;
+    padding: 0.5rem; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--bg); color: var(--accent); text-decoration: none;
+  }
+  .apk-dl__qr-item:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .apk-dl__qr-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .apk-dl__qr-item img { width: 76px; height: 76px; flex: none; border-radius: 4px; background: #fff; }
+  .apk-dl__qr-text { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+  .apk-dl__qr-text b { font-size: 0.78rem; color: var(--ink); }
   .apk-dl__direct {
     display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
     margin-top: 0.55rem; padding: 0.55rem 0.7rem;
@@ -265,7 +277,7 @@
   }
   .apk-dl__updated { margin: -0.9rem 0 1.2rem; font-size: 0.75rem; color: var(--ink-3); line-height: 1.7; text-align: left; }
   .apk-dl__updated span { white-space: nowrap; }
-  @media (max-width: 440px) { .apk-dl__grid { grid-template-columns: 1fr; } .dl-modal__panel { height: 56vh; max-height: 56vh; } .dl-modal__head { flex-wrap: wrap; } }
+  @media (max-width: 440px) { .apk-dl__grid, .apk-dl__qr { grid-template-columns: 1fr; } .dl-modal__panel { height: 56vh; max-height: 56vh; } .dl-modal__head { flex-wrap: wrap; } }
   /* 密码框不占满 42rem，否则按钮会被推到很远的右边 */
   .lock form { max-width: 100%; }
   .lock__desc {
@@ -522,11 +534,11 @@
         </ul>
       </div>
 
-      <div class="apk-notice" aria-label="2026-12-26 临时直链公告">
-        <div class="apk-notice__head"><span class="apk-notice__tag">临时直链公告</span><span class="apk-notice__date">2026-12-28 失效</span></div>
+      <div class="apk-notice" aria-label="2026-12-26 网盘分发恢复公告">
+        <div class="apk-notice__head"><span class="apk-notice__tag">下载通道恢复公告</span><span class="apk-notice__date">2026-12-26 更新 · 临时直链 2026-12-28 失效</span></div>
         <ul class="apk-notice__list">
-          <li>下载区新增的 PowerShell 7 直链只是临时通道，链接只保留到 2026-12-28，到点自动失效；需要安装包的请赶在过期前完成下载并核对哈希。</li>
-          <li>等网盘分发恢复，本站会再发公告通知，届时切回网盘地址。</li>
+          <li>四个网盘已恢复分发并全部更新为新链接与提取码（百度云 / 夸克网盘 / Google Drive / PikPak），百度云与夸克另附扫码二维码；请以下载区当前地址为准，旧链接与旧提取码不再使用。</li>
+          <li>PowerShell 7 临时直链仅作过渡备用，保留到 2026-12-28 自动失效；下载完成后请核对页面标注的 SHA-256 哈希。</li>
         </ul>
       </div>
 
@@ -536,10 +548,14 @@
           <span class="apk-dl__ver">仅限 Android 系统 · HarmonyOS NEXT 不兼容</span>
         </div>
         <div class="apk-dl__grid">
-          <a class="apk-dl__item" href="https://pan.baidu.com/s/1Ue2NV3U2XdgemQ9xruu04A" target="_blank" rel="noopener noreferrer" data-code="cw98" data-modal-open="baidu-sponsor-modal">百度云<span class="apk-dl__code">提取码 cw98</span></a>
-          <a class="apk-dl__item" href="https://pan.quark.cn/s/d2055b2114b9" target="_blank" rel="noopener noreferrer" data-code="Ln4C">夸克网盘<span class="apk-dl__code">提取码 Ln4C</span></a>
-          <a class="apk-dl__item" href="https://drive.google.com/file/d/1IMTSWpEB9d4RrMYT4MWZsV2kBuQw1VFD/view?usp=sharing" target="_blank" rel="noopener noreferrer">Google Drive<span class="apk-dl__code">直达</span></a>
-          <a class="apk-dl__item" href="https://mypikpak.com/s/VP9YEZq5wBTzsKLo7ZVIHm7Lo2" target="_blank" rel="noopener noreferrer" data-code="ckn5">PikPak<span class="apk-dl__code">密码 ckn5</span></a>
+          <a class="apk-dl__item" href="https://pan.baidu.com/s/1YseBAZ4r9h329T13XdkRNw" target="_blank" rel="noopener noreferrer" data-code="643j" data-modal-open="baidu-sponsor-modal">百度云<span class="apk-dl__code">提取码 643j</span></a>
+          <a class="apk-dl__item" href="https://pan.quark.cn/s/c3db4932077f" target="_blank" rel="noopener noreferrer" data-code="QH33">夸克网盘<span class="apk-dl__code">提取码 QH33</span></a>
+          <a class="apk-dl__item" href="https://drive.google.com/file/d/1STIFXoOdBX5jlESXNgrHJGAv7Tgm7lI0/view?usp=sharing" target="_blank" rel="noopener noreferrer">Google Drive<span class="apk-dl__code">直达</span></a>
+          <a class="apk-dl__item" href="https://mypikpak.com/s/VP9mayxj6mS8GV9PjgIQu56Lo2" target="_blank" rel="noopener noreferrer" data-code="pzqk">PikPak<span class="apk-dl__code">密码 pzqk</span></a>
+        </div>
+        <div class="apk-dl__qr">
+          <a class="apk-dl__qr-item" href="https://pan.baidu.com/s/1YseBAZ4r9h329T13XdkRNw" target="_blank" rel="noopener noreferrer" data-code="643j" data-modal-open="baidu-sponsor-modal"><img src="./assets/qr-baidu-v201.png" alt="百度网盘扫码下载 v2.0.1 APK（提取码 643j）" width="76" height="76"><span class="apk-dl__qr-text"><b>百度云扫码</b><span class="apk-dl__code">提取码 643j</span></span></a>
+          <a class="apk-dl__qr-item" href="https://pan.quark.cn/s/c3db4932077f" target="_blank" rel="noopener noreferrer" data-code="QH33"><img src="./assets/qr-quark-v201.png" alt="夸克网盘扫码下载 v2.0.1 APK（提取码 QH33）" width="76" height="76"><span class="apk-dl__qr-text"><b>夸克扫码</b><span class="apk-dl__code">提取码 QH33</span></span></a>
         </div>
         <a class="apk-dl__direct" id="ps-direct-open" href="#ps-direct-modal" data-modal-open="ps-direct-modal">临时直链：PowerShell 7 一键下载 7 份分片并拼接 APK<span>点击查看代码 ›</span></a>
       </div>
@@ -577,12 +593,12 @@ Get-FileHash v2.0.1-build2026122619.apk</code></pre>
           <div class="dl-modal__head">
             <span class="dl-modal__title" id="baidu-sponsor-title">百度云下载 · 赞助说明</span>
             <div class="dl-modal__btns">
-              <a class="dl-modal__btn" id="baidu-sponsor-go" href="https://pan.baidu.com/s/1Ue2NV3U2XdgemQ9xruu04A" target="_blank" rel="noopener noreferrer">继续前往百度云 ↗</a>
+              <a class="dl-modal__btn" id="baidu-sponsor-go" href="https://pan.baidu.com/s/1YseBAZ4r9h329T13XdkRNw" target="_blank" rel="noopener noreferrer">继续前往百度云 ↗</a>
               <button type="button" class="dl-modal__btn dl-modal__btn--ghost" id="baidu-sponsor-close">关闭</button>
             </div>
           </div>
           <div class="dl-modal__body">
-            <p class="dl-modal__desc"><b>提取码 cw98 已自动复制。</b>点「继续前往百度云」即可打开下载页。</p>
+            <p class="dl-modal__desc"><b>提取码 643j 已自动复制。</b>点「继续前往百度云」即可打开下载页。</p>
             <p class="dl-modal__desc">这条百度云分享链接加入了百度网盘「分销联盟 / 会员分现金」活动：按百度活动页规则，用户通过分享链接转存成功，可能获得百度网盘 SVIP 专属优惠券；在转存成功 24 小时内购买网盘连续包月、包季、包年 SVIP，本站可获得百度结算的现金返佣——新用户分佣比例 20%，老用户 10%；网盘未付费用户首次通过资源链接转存并购买 SVIP，现金奖励加倍。</p>
             <p class="dl-modal__desc">所以，如果你本来就需要开 SVIP，顺手走这条链接，就是对本站的另一种打赏赞助。完全自愿：不买 SVIP 也照常免费下载 APK，价格、权益与提取码都不受影响；返佣由百度网盘发放与结算，具体以百度活动页为准。</p>
             <p class="dl-modal__hash"><b>规则来源：</b><a href="https://pan.baidu.com/act/web/activity/distribution?from=fileshare" target="_blank" rel="noopener noreferrer">百度网盘 · 网盘分销联盟活动页 ↗</a>（签约获得资格 → 发出分享链接 → 转存者 24 小时内购 SVIP → 现金奖励到账）</p>
@@ -718,7 +734,7 @@ Get-FileHash v2.0.1-build2026122619.apk</code></pre>
       span._copiedTimer = setTimeout(function () { span.textContent = orig; }, 1800);
     };
     window.addEventListener('click', function (e) {
-      var link = e.target && e.target.closest ? e.target.closest('.apk-dl__item[data-code]') : null;
+      var link = e.target && e.target.closest ? e.target.closest('.apk-dl__item[data-code], .apk-dl__qr-item[data-code]') : null;
       if (!link) return;
       var code = link.getAttribute('data-code');
       if (!code) return;

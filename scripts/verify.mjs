@@ -2542,24 +2542,24 @@ if (exists('notes.html')) {
     // 2026-12-23 站长当次明确同意公布 v2.0.1 APK 外链：四家网盘写死在 notes.html，
     // 依旧禁止 AI 自行上传 .apk 入站点根目录 / notes-mobile-guard.js 拼下载按钮。
     check(/下载 v2\.0\.1 APK/.test(nt) && /仅限 Android 系统 · HarmonyOS NEXT 不兼容/.test(nt)
-      && /href="https:\/\/pan\.baidu\.com\/s\/1Ue2NV3U2XdgemQ9xruu04A"/.test(nt)
-      && /提取码 cw98/.test(nt)
-      && /https:\/\/pan\.quark\.cn\/s\/d2055b2114b9/.test(nt) && /提取码 Ln4C/.test(nt)
-      && /https:\/\/drive\.google\.com\/file\/d\/1IMTSWpEB9d4RrMYT4MWZsV2kBuQw1VFD\/view\?usp=sharing/.test(nt)
-      && /https:\/\/mypikpak\.com\/s\/VP9YEZq5wBTzsKLo7ZVIHm7Lo2/.test(nt) && /密码 ckn5/.test(nt),
+      && /href="https:\/\/pan\.baidu\.com\/s\/1YseBAZ4r9h329T13XdkRNw"/.test(nt)
+      && /提取码 643j/.test(nt)
+      && /https:\/\/pan\.quark\.cn\/s\/c3db4932077f/.test(nt) && /提取码 QH33/.test(nt)
+      && /https:\/\/drive\.google\.com\/file\/d\/1STIFXoOdBX5jlESXNgrHJGAv7Tgm7lI0\/view\?usp=sharing/.test(nt)
+      && /https:\/\/mypikpak\.com\/s\/VP9mayxj6mS8GV9PjgIQu56Lo2/.test(nt) && /密码 pzqk/.test(nt),
       'notes 卡片：按站长当次同意公布 v2.0.1 APK 四网盘外链与提取码（百度/夸克/Google Drive/PikPak）',
       '外链或提取码缺失 → 访客拿不到 APK，或与站长给的链接对不上');
-    check(/data-code="cw98"/.test(nt) && /data-code="Ln4C"/.test(nt)
-      && /data-code="ckn5"/.test(nt)
+    check(/data-code="643j"/.test(nt) && /data-code="QH33"/.test(nt)
+      && /data-code="pzqk"/.test(nt)
       && /target="_blank" rel="noopener noreferrer" data-code=/.test(nt)
-      && /closest\('\.apk-dl__item\[data-code\]'\)/.test(nt)
+      && /closest\('\.apk-dl__item\[data-code\], \.apk-dl__qr-item\[data-code\]'\)/.test(nt)
       && /navigator\.clipboard\.writeText\(code\)/.test(nt)
       && /document\.execCommand\('copy'\)/.test(nt),
       'notes 网盘链接：点击自动打开新标签页并复制提取码/密码（data-code，Google Drive 直达不复制）',
       '缺 data-code 或自动复制逻辑 → 打开网盘后还得手动抄提取码');
     {
-      const badCode = nt.replace('data-code="cw98"', 'data-code=""');
-      check(badCode !== nt && !/data-code="cw98"/.test(badCode),
+      const badCode = nt.split('data-code="643j"').join('data-code=""');
+      check(badCode !== nt && !/data-code="643j"/.test(badCode),
         'notes 网盘自动复制故障注入：撤掉 data-code 后断言判红',
         '故障注入失效 → 属性校验形同虚设');
     }
@@ -18761,20 +18761,20 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
 {
   const nt103 = read('notes.html');
   const baidu103 = (nt103.match(/<a class="apk-dl__item"[^>]*pan\.baidu\.com[^>]*>/) || [''])[0];
-  check(/href="https:\/\/pan\.baidu\.com\/s\/1Ue2NV3U2XdgemQ9xruu04A"/.test(baidu103)
-      && /data-code="cw98"/.test(baidu103)
+  check(/href="https:\/\/pan\.baidu\.com\/s\/1YseBAZ4r9h329T13XdkRNw"/.test(baidu103)
+      && /data-code="643j"/.test(baidu103)
       && /data-modal-open="baidu-sponsor-modal"/.test(baidu103),
-    '§103-1 百度云按钮保留 cw98 自动复制，并挂 data-modal-open 先弹窗',
+    '§103-1 百度云按钮保留 643j 自动复制，并挂 data-modal-open 先弹窗',
     '缺 data-modal-open → 点击直接跳网盘，访客看不到分销赞助告知');
   const modalStart = nt103.indexOf('id="baidu-sponsor-modal"');
   const modal103 = modalStart >= 0
     ? nt103.slice(modalStart, nt103.indexOf('<p class="apk-dl__updated"', modalStart)) : '';
-  const need103 = ['role="dialog"', 'aria-modal="true"', 'hidden', 'cw98 已自动复制',
+  const need103 = ['role="dialog"', 'aria-modal="true"', 'hidden', '643j 已自动复制',
     '分销联盟', '会员分现金', '24 小时内', '新用户分佣比例 20%', '老用户 10%',
     '现金奖励加倍', '打赏赞助', '完全自愿',
     'https://pan.baidu.com/act/web/activity/distribution?from=fileshare',
     'id="baidu-sponsor-go"', '继续前往百度云',
-    'href="https://pan.baidu.com/s/1Ue2NV3U2XdgemQ9xruu04A"'];
+    'href="https://pan.baidu.com/s/1YseBAZ4r9h329T13XdkRNw"'];
   const miss103 = need103.filter(k => !modal103.includes(k));
   check(modal103.length > 0 && miss103.length === 0,
     '§103-2 百度云弹窗按百度活动页口径披露返佣机制并标明「另一种打赏赞助」（含自愿声明、规则来源、确认跳转链接）',
@@ -18784,11 +18784,41 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
       && /sponsorModal\.hidden = false/.test(nt103)
       && /sponsorClose\.addEventListener\('click'/.test(nt103)
       && /sponsorGo\.addEventListener\('click'/.test(nt103),
-    '§103-3 点击百度云先复制 cw98 再拦截默认跳转、弹窗；关闭与继续前往均可收起弹窗');
+    '§103-3 点击百度云先复制 643j 再拦截默认跳转、弹窗；关闭与继续前往均可收起弹窗');
   const bad103 = baidu103.replace(' data-modal-open="baidu-sponsor-modal"', '');
   check(bad103 !== baidu103 && !/data-modal-open=/.test(bad103),
     '§103-4 故障注入：撤掉百度云 data-modal-open 后 §103-1 判红',
     '故障注入失效 → 弹窗前置断言形同虚设');
+}
+
+// ---------- §104 notes.html 百度/夸克扫码二维码与下载通道恢复公告（2026-12-26） ----------
+{
+  const nt104 = read('notes.html');
+  check(exists('assets/qr-baidu-v201.png') && exists('assets/qr-quark-v201.png'),
+    '§104-1 百度云与夸克网盘二维码图片真实入库（assets/qr-baidu-v201.png、qr-quark-v201.png）',
+    '二维码图片缺失 → 扫码入口变成裂图');
+  const qrBaidu = (nt104.match(/<a class="apk-dl__qr-item"[^>]*>[\s\S]*?qr-baidu-v201\.png[\s\S]*?<\/a>/) || [''])[0];
+  const qrQuark = (nt104.match(/<a class="apk-dl__qr-item"[^>]*>[\s\S]*?qr-quark-v201\.png[\s\S]*?<\/a>/) || [''])[0];
+  check(qrBaidu.includes('href="https://pan.baidu.com/s/1YseBAZ4r9h329T13XdkRNw"')
+      && qrBaidu.includes('data-code="643j"') && qrBaidu.includes('data-modal-open="baidu-sponsor-modal"')
+      && qrQuark.includes('href="https://pan.quark.cn/s/c3db4932077f"')
+      && qrQuark.includes('data-code="QH33"'),
+    '§104-2 两张扫码卡指向新链接与提取码，百度扫码同样先弹赞助说明并自动复制 643j',
+    '扫码卡链接或 data-code 错 → 扫码下载拿到旧链接 / 百度绕过赞助告知');
+  const noticeStart = nt104.indexOf('<div class="apk-notice"');
+  const notice104 = noticeStart >= 0
+    ? nt104.slice(noticeStart, nt104.indexOf('<div class="apk-dl"', noticeStart)) : '';
+  const need104 = ['下载通道恢复公告', '2026-12-26 更新', '2026-12-28 失效',
+    '四个网盘已恢复分发', '新链接与提取码', '扫码二维码', '旧链接与旧提取码不再使用',
+    'PowerShell 7 临时直链仅作过渡备用', 'SHA-256 哈希'];
+  const miss104 = need104.filter(k => !notice104.includes(k));
+  check(notice104.length > 0 && miss104.length === 0,
+    '§104-3 下载区公告改为网盘分发恢复口径（新链接、二维码、旧链接停用、临时直链过渡与失效日期）',
+    '缺：' + miss104.join(' / '));
+  check(!/1Ue2NV3U2XdgemQ9xruu04A|d2055b2114b9|1IMTSWpEB9d4RrMYT4MWZsV2kBuQw1VFD|VP9YEZq5wBTzsKLo7ZVIHm7Lo2/.test(nt104)
+      && !/data-code="(cw98|Ln4C|ckn5)"/.test(nt104),
+    '§104-4 notes.html 不得残留任何旧网盘链接或旧提取码',
+    '旧链接残留 → 访客可能点到失效分享');
 }
 
 // ---------- 汇总 ----------
