@@ -1,3 +1,8 @@
+### fix(notes)：百度云二维码换 1025px 满幅高分辨率码，两张扫码图显示尺寸提到 96px（2026-12-27 · 提交 `134d85e7`）
+
+- 站长反馈百度云码像素太低手机识别不了、夸克正常：原百度码 360×360 但四周留白 63px、码点仅约 5px/模块，76px 显示下不可识别；按原解码链接 `https://pan.baidu.com/p/s/1YseBAZ4r9h329T13XdkRNw?pwd=643j` 重生成 1025×1025 满幅码（M 纠错、25px/模块），src 加 `?v=2` 破缓存。
+- `notes.html` 两张扫码图显示尺寸 76px→96px；`scripts/verify.mjs` §104-6/§104-7 钉死源图分辨率、显示尺寸与缓存号并补故障注入。全量 verify 3150 项、jsdom 26 项、自检 6 项全绿；cv2 在 96px 缩放下两码均可解码，CDP 390/1280px 真渲染无横向溢出。
+
 ### feat(ua)：v24 撤销微信/QQ 拦截并删除相关 HTML，仅 QQ 浏览器全站强制跳专题页（2026-12-27 · 提交 `b0175805`）
 
 - `ua-guard.js` 升 v24：删除所有针对微信、QQ 客户端的全屏硬拦截 HTML/CSS 与死代码（原 `#sxg-ua-guard` / `data-sxg-ua-block` 等），微信、企业微信、手机 QQ、电脑 QQ、TIM 完全放行，不拦、不提示、不跳转；只拦独立 QQ 浏览器，`location.replace` 强制跳 `qq-browser-report.html`，`?ua-debug=1` 也不暂停跳转，专题页自身不跳防循环。
