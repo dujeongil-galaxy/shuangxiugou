@@ -1,7 +1,8 @@
 /**
  * 《狗日的华为做过的恶》11 语独立 SEO 页面 DOM 验收（jsdom）。
- * 中文母版 zunjie-report.html 只读不动；11 种外语各自独立 URL / hreflang /
- * canonical / og:url / JSON-LD / 语言切换条，并完整继承 14 条证据链与所有外链。
+ * 中文母版 zunjie-report.html 与 11 种外语各自独立 URL / hreflang /
+ * canonical / og:url / 语言切换条（12 语全互指、当前页高亮），外语页另有独立
+ * JSON-LD 与译文，并完整继承 14 条证据链与所有外链。
  */
 'use strict';
 const fs = require('node:fs');
@@ -55,6 +56,21 @@ check('构建脚本与 11 份译文数据齐备',
   fs.existsSync(path.join(ROOT, 'zunjie-report/build.mjs'))
   && LANGS.filter((l) => l.code !== 'zh').every((l) =>
     fs.existsSync(path.join(ROOT, `zunjie-report/data/${l.code}.json`))));
+
+const zhHl = [...zh.querySelectorAll('link[rel="alternate"][hreflang]')]
+  .map((e) => [e.getAttribute('hreflang'), e.getAttribute('href')]);
+check('[zh] 中文母版 12 语 hreflang + x-default 全互指、canonical/og:url 指向自身',
+  zhHl.length === expectedHreflang.length
+  && expectedHreflang.every(([b, u]) => zhHl.some(([b2, u2]) => b2 === b && u2 === u))
+  && zh.querySelector('link[rel="canonical"]')?.getAttribute('href') === ZH_URL
+  && zh.querySelector('meta[property="og:url"]')?.getAttribute('content') === ZH_URL,
+  `hreflang=${zhHl.length}`);
+const zhNavLinks = [...(zh.querySelector('nav.sxg-lang')?.querySelectorAll('a[href][hreflang]') || [])];
+check('[zh] 中文母版语言切换条 12 语且中文高亮',
+  zh.querySelectorAll('nav.sxg-lang').length === 1
+  && zhNavLinks.length === LANGS.length
+  && zhNavLinks.some((a) => a.getAttribute('href') === ZH_URL && a.getAttribute('aria-current') === 'page'),
+  `nav=${zhNavLinks.length}`);
 
 const titles = new Set(), descs = new Set();
 for (const l of LANGS.filter((x) => x.code !== 'zh')) {

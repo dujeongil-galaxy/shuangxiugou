@@ -13726,7 +13726,7 @@ section('38. QQ 浏览器 UA 拦截扩围 + 李跳跳微信文章存档');
     '给【遮挡】加红或加粗 → 未经站长同意的额外强调，破坏存档中立性');
 
   // 2026-12-26 站长「拉满」：Ethnologue 2026 总使用人数 Top10 + 英日韩（去重 11 种外语），
-  // 每种语言一个独立 SEO 页面；中文母版 zunjie-report.html 只读不动。
+  // 每种语言一个独立 SEO 页面；中文母版与 11 语 12 语 hreflang 与语言切换条全互通（中文高亮）。
   const I18N39 = [
     ['en', 'en', false], ['hi', 'hi', false], ['es', 'es', false], ['ar', 'ar', true],
     ['fr', 'fr', false], ['bn', 'bn', false], ['pt', 'pt', false], ['id', 'id', false],
@@ -13761,12 +13761,20 @@ section('38. QQ 浏览器 UA 拦截扩围 + 李跳跳微信文章存档');
       && h.includes('<link rel="alternate" hreflang="x-default" href="' + ZH39X + '">')
       && h.includes('href="' + u + '" hreflang="' + b + '" rel="alternate" aria-current="page"');
   };
+  const zhSeoOk39X = (h) => ALL39X.every(([k, kb, ku]) =>
+      h.includes('<link rel="alternate" hreflang="' + kb + '" href="' + ku + '">')
+      && h.includes('<a href="' + ku + '" hreflang="' + kb + '" rel="alternate"'))
+      && h.includes('<link rel="alternate" hreflang="x-default" href="' + ZH39X + '">')
+      && h.includes('<link rel="canonical" href="' + ZH39X + '">')
+      && h.includes('<meta property="og:url" content="' + ZH39X + '">')
+      && (h.match(/<nav class="sxg-lang"/g) || []).length === 1
+      && h.includes('<a href="' + ZH39X + '" hreflang="zh-CN" rel="alternate" aria-current="page">中文</a>');
   check(exists('zunjie-report/build.mjs')
       && I18N39.every(([c]) => exists(`zunjie-report/data/${c}.json`))
       && I18N39.every(([c]) => P39X[c].length > 40000)
-      && !/hreflang/.test(zj),
-    '§39x-1 11 语独立页面 + 构建脚本 + 11 份译文数据齐备，中文母版只读未加 hreflang',
-    '语言页面或译文数据缺失、或擅改中文母版 → 多语 SEO 与中文基线脱节');
+      && zhSeoOk39X(zj),
+    '§39x-1 中文母版与 11 语独立页面 + 构建脚本 + 11 份译文数据齐备，12 语 hreflang 与语言切换条全互指',
+    '中文母版缺语言入口、语言页面或译文数据缺失 → 多语 SEO 与中文基线脱节');
   check(I18N39.every(([c]) => seoOk39X(c, P39X[c]))
       && new Set(I18N39.map(([c]) => D39X[c]?.seo?.title)).size === 11
       && new Set(I18N39.map(([c]) => D39X[c]?.seo?.description)).size === 11,
@@ -13796,9 +13804,13 @@ section('38. QQ 浏览器 UA 拦截扩围 + 李跳跳微信文章存档');
     '中文文案漏译 → 外语页不可用');
   check(seoOk39X('en', P39X.en)
       && !seoOk39X('en', P39X.en.replace('<link rel="canonical" href="' + URL39X.en + '">',
-        '<link rel="canonical" href="https://example.com/">')),
-    '§39x-5 故障注入：改坏英语页 canonical 时 §39x-2 判红，现行文本判绿',
-    '断言失效 → SEO 元数据回归无法被发现');
+        '<link rel="canonical" href="https://example.com/">'))
+      && zhSeoOk39X(zj)
+      && !zhSeoOk39X(zj.replace(' aria-current="page">中文</a>', '>中文</a>'))
+      && !zhSeoOk39X(zj.replace('<link rel="alternate" hreflang="ja" href="'
+        + URL39X.ja + '">', '<link rel="alternate" hreflang="ja" href="https://example.com/">')),
+    '§39x-5 故障注入：改坏英语页 canonical 或中文母版语言条/hreflang 时判红，现行文本判绿',
+    '断言失效 → 12 语 SEO 与语言入口回归无法被发现');
 }
 
 // ---------- 39. 成功案例反面专题：万州公交坠江与「事不关己」的代价（2026-11-25 站长） ----------

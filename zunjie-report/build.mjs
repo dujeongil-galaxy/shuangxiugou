@@ -41,7 +41,8 @@ function textNodes(doc) {
   const walk = (n) => {
     for (const c of n.childNodes) {
       if (c.nodeType === 3) { if (c.textContent.trim()) out.push(c); }
-      else if (c.nodeType === 1 && !['SCRIPT', 'STYLE'].includes(c.tagName)) walk(c);
+      else if (c.nodeType === 1 && !['SCRIPT', 'STYLE'].includes(c.tagName)
+        && !(c.tagName === 'NAV' && c.classList.contains('sxg-lang'))) walk(c);
     }
   };
   walk(doc.body);
@@ -95,7 +96,8 @@ function buildOne(lang, data) {
     doc.querySelector('head').appendChild(kw);
   }
 
-  // 12 语种 hreflang 全互指，x-default 指中文母版
+  // 12 语种 hreflang 全互指，x-default 指中文母版（先移除母版继承的，避免重复）
+  doc.querySelectorAll('link[rel="alternate"][hreflang]').forEach((e) => e.remove());
   const canon = doc.querySelector('link[rel="canonical"]');
   for (const l of LANGS) {
     const link = doc.createElement('link');
@@ -141,7 +143,8 @@ function buildOne(lang, data) {
     el.setAttribute(attr, '../../' + el.getAttribute(attr).slice(2));
   }
 
-  // 语言切换条（12 语，当前页高亮）
+  // 语言切换条（12 语，当前页高亮；先移除母版继承的，避免重复）
+  doc.querySelector('nav.sxg-lang')?.remove();
   const nav = doc.createElement('nav');
   nav.className = 'sxg-lang';
   nav.setAttribute('aria-label', 'Language / 语言');
@@ -153,9 +156,18 @@ function buildOne(lang, data) {
   const main = doc.querySelector('main');
   main.parentNode.insertBefore(nav, main);
 
-  // 语言条 + RTL 增量样式（不触碰母版 CSS 规则）
-  const style = doc.createElement('style');
-  style.textContent = `
+  // 语言条 + RTL 增量样式（母版已内置语言条样式时仅补 RTL，避免重复 CSS）
+  const masterHasLangCss = [...doc.querySelectorAll('style')].some((s) => s.textContent.includes('.sxg-lang{'));
+  const rtlCss = lang.dir === 'rtl' ? `
+  .facts th,.facts td{text-align:right}
+  .notice{border-left:none;border-right:4px solid var(--amber);border-radius:12px 0 0 12px}
+  blockquote{border-left:none;border-right:3px solid var(--amber);border-radius:8px 0 0 8px}
+  .lead-quote{border-left:none;border-right:3px solid var(--accent)}
+  .source-row .lab{text-align:right}
+  ` : '';
+  if (!masterHasLangCss || rtlCss) {
+    const style = doc.createElement('style');
+    style.textContent = (masterHasLangCss ? '' : `
   .sxg-lang{display:flex;flex-wrap:wrap;gap:6px;max-width:820px;margin:14px auto -14px;padding:0 22px}
   .sxg-lang a{font-size:12px;text-decoration:none;color:var(--brand-dark);background:var(--card);
     border:1px solid var(--line);border-radius:999px;padding:4px 10px;white-space:nowrap}
@@ -165,14 +177,9 @@ function buildOne(lang, data) {
   .archive .src{flex-wrap:wrap}
   .archive .src b,.byline span,.source-row,.chain-item p,.qcard p{overflow-wrap:anywhere}
   @media (max-width:640px){.sxg-lang{padding:0 16px}.figbox svg text{font-size:11px}}
-  ` + (lang.dir === 'rtl' ? `
-  .facts th,.facts td{text-align:right}
-  .notice{border-left:none;border-right:4px solid var(--amber);border-radius:12px 0 0 12px}
-  blockquote{border-left:none;border-right:3px solid var(--amber);border-radius:8px 0 0 8px}
-  .lead-quote{border-left:none;border-right:3px solid var(--accent)}
-  .source-row .lab{text-align:right}
-  ` : '');
-  doc.querySelector('style').insertAdjacentElement('afterend', style);
+  `) + rtlCss;
+    doc.querySelector('style').insertAdjacentElement('afterend', style);
+  }
 
   const out = '<!DOCTYPE html>\n' + doc.documentElement.outerHTML + '\n';
   const dir = path.join(HERE, lang.code);
