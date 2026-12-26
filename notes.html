@@ -141,6 +141,30 @@
   .gate-p1 { margin: 0.3rem 0 1rem; font-size: 0.95rem; color: var(--ink-2); line-height: 1.7; }
   .gate-slogan { margin: 0.3rem 0 1rem; font-size: 1rem; font-weight: 700; color: var(--ink-1, inherit); line-height: 1.7; }
   .gate-name-note { margin: -0.9rem 0 1.4rem; font-size: 0.82rem; color: var(--ink-3); line-height: 1.7; }
+  /* 2026-12-26 下载区上方更新公告 */
+  .apk-notice {
+    margin: 0 0 1rem;
+    padding: 0.8rem 0.9rem;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: 10px;
+    background: var(--bg-soft);
+    text-align: left;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .apk-notice__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.45rem;
+  }
+  .apk-notice__tag { font-size: 0.86rem; font-weight: 700; color: var(--accent-ink, var(--ink)); }
+  .apk-notice__date { font-size: 0.74rem; color: var(--ink-3); white-space: nowrap; }
+  .apk-notice__list { margin: 0; padding-left: 1.15rem; color: var(--ink-2); font-size: 0.78rem; line-height: 1.65; }
+  .apk-notice__list li { margin: 0.3rem 0; overflow-wrap: anywhere; }
   /* v2.0.1 APK 网盘下载区（2026-12-23 站长明确同意公布外链；APK 不入库） */
   .apk-dl {
     margin: 0 0 1.4rem;
@@ -429,6 +453,18 @@
       <p class="gate-p1">这份随笔不在网页端开放。网页没法真正防截图和 OCR，所以正文只在 Android APP 里读，APP 用系统级防护禁止截屏与录屏。iOS、鸿蒙和模拟器不提供。</p>
       <p class="gate-name-note">JJGO 名称灵感来源于 MBTI 中的“J（Judging）”型人格，代表有规划、有条理、高效率。</p>
 
+      <div class="apk-notice" aria-label="2026-12-26 更新公告">
+        <div class="apk-notice__head"><span class="apk-notice__tag">更新公告</span><span class="apk-notice__date">2026-12-26</span></div>
+        <ul class="apk-notice__list">
+          <li>新版阅读器加入离线朗读，可切换男声或女声，授权通过后在正文里直接播放，无需联网。</li>
+          <li>使用期限改为自选档位：3 天、7 天、15 天、21 天、30 天，到期自动关闭；随笔内容照常更新，期限届满后新增内容需重新申请才能阅读。</li>
+          <li>申请记录长期留存、不作删除；申请未通过仍可再次提交，但申请人若自行删除申请单，今后不再受理。</li>
+          <li>按要求上传的截图不会对外公开，只有站长本人可以查看。</li>
+          <li>运行环境仅支持 Android 14 及以上版本；华为、荣耀及鸿蒙设备不在支持之列，iOS 与模拟器同样不提供。</li>
+          <li>已知两处限制：女声由转录素材合成，个别字可能念错，后续版本会逐步修正；朗读按整章进行，即使点开其中一小节，也从本章开头开始播。</li>
+        </ul>
+      </div>
+
       <div class="apk-dl" aria-label="v2.0.1 APK 网盘下载">
         <div class="apk-dl__head">
           <span class="apk-dl__title">下载 v2.0.1 APK</span>
@@ -441,7 +477,7 @@
           <a class="apk-dl__item" href="https://mypikpak.com/s/VP9YEZq5wBTzsKLo7ZVIHm7Lo2" target="_blank" rel="noopener noreferrer" data-code="ckn5">PikPak<span class="apk-dl__code">密码 ckn5</span></a>
         </div>
       </div>
-      <p class="apk-dl__updated"><span>Android版本最后一次更新日期：2026-12-23</span> <span>加密随笔最后一次更新日期 2026-12-23</span></p>
+      <p class="apk-dl__updated"><span>Android版本最后一次更新日期：2026-12-26</span> <span>加密随笔最后一次更新日期 2026-12-23</span></p>
 
       <!-- 门禁（2026-12-15）：GitHub 身份栏由 owner-gate 自动插入这里；
            确认是站长本人即自动解锁正文，不再有密码框 / 打开按钮。 -->
