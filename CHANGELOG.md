@@ -1,3 +1,9 @@
+### feat(home)：首页三页签图标换装为成套建筑/公文包/购物车并同步灰置状态（2026-12-27 · 提交 `cbbe2665`）
+
+- 站长指定位置截图，要求三页签图标成套、统一本站风格，不再沿用上游指南针图标；采用站长提供的三枚 SVG：企业档案＝建筑、双休岗位＝公文包、好物推荐＝购物车，统一 24×24 viewBox / stroke-width 2 / round 端点 / currentColor / 16px 显示 / gap-2。
+- `home-tabs-patch.js` 新增 `syncMainIcon()` 把主按钮指南针替换为建筑图标并纳入 MutationObserver 自愈，两枚灰置按钮插入同规格 SVG 继承 `text-slate-400` + `opacity-60` 同步变灰；只换图标，文字、196 角标、按钮数量与 disabled 禁用逻辑一字未动。`index.html` 引用 bump `?v=3`。
+- `scripts/verify.mjs` §21g-4 与 `scripts/test-home-tabs.cjs` 补成套图标断言与两条故障注入（不换指南针、灰按钮漏图标均判红）；全量 verify 3151 项、页签测试 30/30、自检 6/6 全绿；CDP 1280/390px 真渲染截图确认三图标同规格、灰态同步变灰、无横向溢出。
+
 ### fix(notes)：百度云二维码换 1025px 满幅高分辨率码，两张扫码图显示尺寸提到 96px（2026-12-27 · 提交 `134d85e7`）
 
 - 站长反馈百度云码像素太低手机识别不了、夸克正常：原百度码 360×360 但四周留白 63px、码点仅约 5px/模块，76px 显示下不可识别；按原解码链接 `https://pan.baidu.com/p/s/1YseBAZ4r9h329T13XdkRNw?pwd=643j` 重生成 1025×1025 满幅码（M 纠错、25px/模块），src 加 `?v=2` 破缓存。
