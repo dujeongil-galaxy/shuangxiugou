@@ -1,3 +1,8 @@
+### fix(ui)：撤掉【遮挡】标记的自作主张标红与加粗（2026-12-26 · 提交 `a8c3e18`）
+
+- 站长指出 `qq-browser-report.html` 的【遮挡】字样被标红加粗。`git blame` 查明样式源自建站初版 `127714f4c`（2026-11-19）写死的 `.mask{color:var(--accent);font-weight:700}`（`--accent:#b5453a` 砖红），并非本轮改动，但未经站长许可即长期保留属额外强调；现改为 `.mask{color:inherit;font-weight:inherit}`，【遮挡】文字与「本页不还原、不推测」口径全部保留，其他样式、正文、图片、链接与脚本均未动。
+- `scripts/verify.mjs` 新增 §39w：钉死【遮挡】标记仍在且 `.mask` 不出现 `var(--accent)` / `#b5453a` / `font-weight:700|bold`，必须为 `color:inherit;font-weight:inherit`。字节级故障注入写回旧规则 → §39w 单独判红 1 项，逐字节恢复后 verify 3111 项、自检 6 项全绿；§21n 三处留痕（README 摘要 / BUG 专文最新章节 / 最近更新顶部）同步回填。
+
 ### docs(notice)：按站长定稿替换首页 360 浏览器说明（2026-12-26 · 提交 `af3c7135`）
 
 - `index.html` 的 `#sxg-360-notice` 逐字替换为站长定稿：「关于360浏览器：它把UA伪装成Chrome。技术上本站能识别并拦截，但识别要让全站流量经过服务端校验，会拖慢大陆地区的CDN访问速度。为一个浏览器，牺牲所有正常用户的打开速度，不划算。所以本站不拦截，只提示：建议改用Chrome、Edge、Safari或Firefox。」；保留前导 `&nbsp;&nbsp;` 与跑马灯三段等宽结构，不改其他公告、横幅、UA 判定逻辑与样式。
