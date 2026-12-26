@@ -18757,6 +18757,40 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
     '§85-6 故障注入：把「特殊行业夜间值守」或「S 级只看两项」放回 about.html 副本时 §85-3/§85-4 判红，现行文本判绿');
 }
 
+// ---------- §103 notes.html 百度云点击先弹窗告知分销赞助（2026-12-26 站长定） ----------
+{
+  const nt103 = read('notes.html');
+  const baidu103 = (nt103.match(/<a class="apk-dl__item"[^>]*pan\.baidu\.com[^>]*>/) || [''])[0];
+  check(/href="https:\/\/pan\.baidu\.com\/s\/1Ue2NV3U2XdgemQ9xruu04A"/.test(baidu103)
+      && /data-code="cw98"/.test(baidu103)
+      && /data-modal-open="baidu-sponsor-modal"/.test(baidu103),
+    '§103-1 百度云按钮保留 cw98 自动复制，并挂 data-modal-open 先弹窗',
+    '缺 data-modal-open → 点击直接跳网盘，访客看不到分销赞助告知');
+  const modalStart = nt103.indexOf('id="baidu-sponsor-modal"');
+  const modal103 = modalStart >= 0
+    ? nt103.slice(modalStart, nt103.indexOf('<p class="apk-dl__updated"', modalStart)) : '';
+  const need103 = ['role="dialog"', 'aria-modal="true"', 'hidden', 'cw98 已自动复制',
+    '分销联盟', '会员分现金', '24 小时内', '新用户分佣比例 20%', '老用户 10%',
+    '现金奖励加倍', '打赏赞助', '完全自愿',
+    'https://pan.baidu.com/act/web/activity/distribution?from=fileshare',
+    'id="baidu-sponsor-go"', '继续前往百度云',
+    'href="https://pan.baidu.com/s/1Ue2NV3U2XdgemQ9xruu04A"'];
+  const miss103 = need103.filter(k => !modal103.includes(k));
+  check(modal103.length > 0 && miss103.length === 0,
+    '§103-2 百度云弹窗按百度活动页口径披露返佣机制并标明「另一种打赏赞助」（含自愿声明、规则来源、确认跳转链接）',
+    '缺：' + miss103.join(' / '));
+  check(/var modalId = link\.getAttribute\('data-modal-open'\)/.test(nt103)
+      && /e\.preventDefault\(\);/.test(nt103)
+      && /sponsorModal\.hidden = false/.test(nt103)
+      && /sponsorClose\.addEventListener\('click'/.test(nt103)
+      && /sponsorGo\.addEventListener\('click'/.test(nt103),
+    '§103-3 点击百度云先复制 cw98 再拦截默认跳转、弹窗；关闭与继续前往均可收起弹窗');
+  const bad103 = baidu103.replace(' data-modal-open="baidu-sponsor-modal"', '');
+  check(bad103 !== baidu103 && !/data-modal-open=/.test(bad103),
+    '§103-4 故障注入：撤掉百度云 data-modal-open 后 §103-1 判红',
+    '故障注入失效 → 弹窗前置断言形同虚设');
+}
+
 // ---------- 汇总 ----------
 console.log('\n' + '='.repeat(60));
 if (QUIET === false) {
