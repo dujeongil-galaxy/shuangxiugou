@@ -9,6 +9,15 @@
 
 ---
 
+### 近期 bug 根因（fix）：中文母版缺 12 语语言切换条与 hreflang，11 语有而中文无（2026-12-26 · 提交 `ac4f733`）
+
+- **现象**：`zunjie-report/<code>/index.html` 11 个外语页顶部都显示 12 语语言切换条，唯独中文母版 `zunjie-report.html` 没有；站内读者无法从中文页直接进入任何外语版本，搜索引擎也少了中文侧 alternate 互指。
+- **根因**：做 11 语独立 SEO 时我把中文母版当「只读基准」，只在 `build.mjs` 里给外语页注入 `nav.sxg-lang` 与 hreflang，甚至在 `scripts/verify.mjs` §39x-1 写了 `!/hreflang/.test(zj)` 把「中文母版无 hreflang」钉成断言；这不是站长要求，是实施时的自我限制漏掉了中文入口。
+- **修法**：中文母版 `<head>` 补 12 语 `alternate hreflang` + `x-default`（保留既有 canonical / og:url）、`<body>` 补同款 `.sxg-lang` 导航条并让「中文」`aria-current="page"` 高亮，CSS 与手机端断行样式对齐外语页；`build.mjs` 的 `textNodes()` 跳过 `nav.sxg-lang` 以免译文节点索引漂移，生成外语页前先移除母版继承的 hreflang / nav 防重复，母版已有语言条样式时只补 RTL 增量 CSS；§39x-1/5 与新 DOM 断言改为要求中文母版正向齐备。
+- **验证**：故障注入去掉中文高亮或改坏日语 hreflang → §39x-1 与 §39x-5 各判红、DOM 验收 [zh] 判红，逐字节恢复后 `verify.mjs` 3117 项、`test-zunjie-i18n.cjs` 126 项、`test-zunjie-report.cjs` 28 项、自检 6 项全绿；线上 CDP 中文/英语 × 1440/390 双视口验收语言条 12 语、中文高亮、无横向溢出。
+
+---
+
 ### 近期 bug 根因（fix）：11 语独立 SEO 页在 390px 手机端因长词与长 URL 横向溢出（2026-12-26 · 提交 `c7e17e0`）
 
 - **现象**：11 个语种独立 SEO 页面（尤其 `es` / `fr` / `pt`）在 390px 手机视口出现 `scrollWidth > clientWidth` 横向溢出；桌面 1440px 正常。

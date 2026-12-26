@@ -1,3 +1,9 @@
+### fix(i18n)：补齐中文母版 12 语 hreflang 与语言切换条（2026-12-26 · 提交 `ac4f733`）
+
+- 中文母版 `zunjie-report.html` 补 12 语 `alternate hreflang` + `x-default`、顶部 `.sxg-lang` 语言切换条（中文 `aria-current="page"` 高亮）与同源增量样式（含 390px 断行修复）；原有 canonical、og:url、14 条证据链、SECTION 08 与站长备注一字未动。
+- `zunjie-report/build.mjs` 的 `textNodes()` 跳过 `nav.sxg-lang` 保持译文节点索引不变，生成外语页前先移除母版继承的 hreflang 与 nav 防重复，母版已有语言条样式时仅补 RTL 增量 CSS；`scripts/verify.mjs` §39x-1/5 删除「中文母版无 hreflang」旧断言并改正向校验，`scripts/test-zunjie-i18n.cjs` 新增 `[zh]` 两项检查。
+- 故障注入中文高亮与日语 hreflang 均判红、逐字节恢复后 verify 3117 项、11 语 DOM 126 项、专题 DOM 28 项、自检 6 项全绿。
+
 ### fix(i18n)：修掉 11 语独立 SEO 页在 390px 手机端的横向溢出（2026-12-26 · 提交 `c7e17e0`）
 
 - `zunjie-report/build.mjs` 增量样式补 `.byline span{white-space:normal}`、`.archive .src{flex-wrap:wrap}`、`.archive .src b,.byline span,.source-row,.chain-item p,.qcard p{overflow-wrap:anywhere}` 及 `@media (max-width:640px)` 下 `.figbox svg text{font-size:11px}`，重建 11 个语种独立页面；中文母版 `zunjie-report.html` 未动。
