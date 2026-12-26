@@ -18829,7 +18829,7 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
     '故障注入失效 → 扫码卡非链接约束形同虚设');
 }
 
-// ---------- §105 notes.html 更新公告新增违规后果说明（2026-12-26 站长定） ----------
+// ---------- §105 notes.html 更新公告新增违规后果说明与申请理由要求（2026-12-26 站长定） ----------
 {
   const nt105 = read('notes.html');
   const extract105 = s => {
@@ -18842,14 +18842,21 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
   const need105 = ['截屏', '录屏', '记入本人申请单', '反编译破解', '提取密钥',
     '外传随笔文字', '朗读音频', '授权即刻终止', '后续申请也不再受理',
     '永久保存', '授权到期', '审核未通过'];
+  const need105b = ['阅读缘由', '为何想读', '志趣相投', '并非来者不拒',
+    '理由留空', '敷衍', '不予通过'];
+  const rule105 = lis105.find(t => need105.every(k => t.includes(k))) || '';
   const last105 = lis105[lis105.length - 1] || '';
-  const miss105 = need105.filter(k => !last105.includes(k));
-  check(lis105.length === 7 && miss105.length === 0 && update105.includes('更新公告'),
-    '§105-1 更新公告新增一条违规后果说明（截屏录屏留痕、破解/抓取密钥/外传即收回授权并拒后续申请、申请档案永久留存）',
+  const miss105 = need105b.filter(k => !last105.includes(k));
+  check(lis105.length === 8 && rule105.length > 0 && miss105.length === 0 && update105.includes('更新公告'),
+    '§105-1 更新公告齐备违规后果说明与申请理由要求（须写明阅读缘由、只面向同频读者、空白或敷衍不批）',
     '缺：' + miss105.join(' / '));
   const bad105 = nt105.replace('<li>' + last105 + '</li>', '');
-  check(bad105 !== nt105 && extract105(bad105).match(/<li>/g).length === 6,
-    '§105-2 故障注入：删掉新增后果说明条目后 §105-1 判红',
+  check(bad105 !== nt105 && extract105(bad105).match(/<li>/g).length === 7,
+    '§105-2 故障注入：删掉新增申请理由条目后 §105-1 判红',
+    '故障注入失效 → 申请理由要求断言形同虚设');
+  const bad105c = nt105.replace('<li>' + rule105 + '</li>', '');
+  check(bad105c !== nt105 && extract105(bad105c).match(/<li>/g).length === 7,
+    '§105-3 故障注入：删掉违规后果说明条目后 §105-1 判红',
     '故障注入失效 → 后果说明断言形同虚设');
 }
 
