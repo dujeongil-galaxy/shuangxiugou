@@ -2552,7 +2552,7 @@ if (exists('notes.html')) {
     check(/data-code="643j"/.test(nt) && /data-code="QH33"/.test(nt)
       && /data-code="pzqk"/.test(nt)
       && /target="_blank" rel="noopener noreferrer" data-code=/.test(nt)
-      && /closest\('\.apk-dl__item\[data-code\], \.apk-dl__qr-item\[data-code\]'\)/.test(nt)
+      && /closest\('\.apk-dl__item\[data-code\]'\)/.test(nt)
       && /navigator\.clipboard\.writeText\(code\)/.test(nt)
       && /document\.execCommand\('copy'\)/.test(nt),
       'notes 网盘链接：点击自动打开新标签页并复制提取码/密码（data-code，Google Drive 直达不复制）',
@@ -18797,14 +18797,17 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
   check(exists('assets/qr-baidu-v201.png') && exists('assets/qr-quark-v201.png'),
     '§104-1 百度云与夸克网盘二维码图片真实入库（assets/qr-baidu-v201.png、qr-quark-v201.png）',
     '二维码图片缺失 → 扫码入口变成裂图');
-  const qrBaidu = (nt104.match(/<a class="apk-dl__qr-item"[^>]*>[\s\S]*?qr-baidu-v201\.png[\s\S]*?<\/a>/) || [''])[0];
-  const qrQuark = (nt104.match(/<a class="apk-dl__qr-item"[^>]*>[\s\S]*?qr-quark-v201\.png[\s\S]*?<\/a>/) || [''])[0];
-  check(qrBaidu.includes('href="https://pan.baidu.com/s/1YseBAZ4r9h329T13XdkRNw"')
-      && qrBaidu.includes('data-code="643j"') && qrBaidu.includes('data-modal-open="baidu-sponsor-modal"')
-      && qrQuark.includes('href="https://pan.quark.cn/s/c3db4932077f"')
-      && qrQuark.includes('data-code="QH33"'),
-    '§104-2 两张扫码卡指向新链接与提取码，百度扫码同样先弹赞助说明并自动复制 643j',
-    '扫码卡链接或 data-code 错 → 扫码下载拿到旧链接 / 百度绕过赞助告知');
+  const qrCardsOk = s => {
+    const b = (s.match(/<div class="apk-dl__qr-item">[\s\S]*?qr-baidu-v201\.png[\s\S]*?<\/div>/) || [''])[0];
+    const q = (s.match(/<div class="apk-dl__qr-item">[\s\S]*?qr-quark-v201\.png[\s\S]*?<\/div>/) || [''])[0];
+    return b.length > 0 && q.length > 0
+      && b.includes('提取码 643j') && q.includes('提取码 QH33')
+      && !/<a\s/.test(b + q) && !/href=|data-code=|data-modal-open=/.test(b + q)
+      && !/apk-dl__qr-item\[data-code\]/.test(s);
+  };
+  check(qrCardsOk(nt104),
+    '§104-2 两张扫码卡为纯展示 div（无超链接/自动复制/弹窗），仅呈现百度与夸克二维码及提取码',
+    '扫码卡一旦变成 <a> 或带 data-code → 违反站长「扫码不要弄超链接」要求');
   const noticeStart = nt104.indexOf('<div class="apk-notice"');
   const notice104 = noticeStart >= 0
     ? nt104.slice(noticeStart, nt104.indexOf('<div class="apk-dl"', noticeStart)) : '';
@@ -18819,6 +18822,11 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
       && !/data-code="(cw98|Ln4C|ckn5)"/.test(nt104),
     '§104-4 notes.html 不得残留任何旧网盘链接或旧提取码',
     '旧链接残留 → 访客可能点到失效分享');
+  const badQr = nt104.replace('<div class="apk-dl__qr-item">',
+    '<a class="apk-dl__qr-item" href="https://pan.baidu.com/s/1YseBAZ4r9h329T13XdkRNw">');
+  check(badQr !== nt104 && !qrCardsOk(badQr),
+    '§104-5 故障注入：给扫码卡加回超链接后 §104-2 判红',
+    '故障注入失效 → 扫码卡非链接约束形同虚设');
 }
 
 // ---------- 汇总 ----------

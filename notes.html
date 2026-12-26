@@ -211,10 +211,8 @@
   .apk-dl__qr-item {
     display: flex; align-items: center; gap: 0.6rem;
     padding: 0.5rem; border: 1px solid var(--line); border-radius: 8px;
-    background: var(--bg); color: var(--accent); text-decoration: none;
+    background: var(--bg); color: var(--ink);
   }
-  .apk-dl__qr-item:hover { border-color: var(--accent); background: var(--accent-soft); }
-  .apk-dl__qr-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .apk-dl__qr-item img { width: 76px; height: 76px; flex: none; border-radius: 4px; background: #fff; }
   .apk-dl__qr-text { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
   .apk-dl__qr-text b { font-size: 0.78rem; color: var(--ink); }
@@ -554,8 +552,8 @@
           <a class="apk-dl__item" href="https://mypikpak.com/s/VP9mayxj6mS8GV9PjgIQu56Lo2" target="_blank" rel="noopener noreferrer" data-code="pzqk">PikPak<span class="apk-dl__code">密码 pzqk</span></a>
         </div>
         <div class="apk-dl__qr">
-          <a class="apk-dl__qr-item" href="https://pan.baidu.com/s/1YseBAZ4r9h329T13XdkRNw" target="_blank" rel="noopener noreferrer" data-code="643j" data-modal-open="baidu-sponsor-modal"><img src="./assets/qr-baidu-v201.png" alt="百度网盘扫码下载 v2.0.1 APK（提取码 643j）" width="76" height="76"><span class="apk-dl__qr-text"><b>百度云扫码</b><span class="apk-dl__code">提取码 643j</span></span></a>
-          <a class="apk-dl__qr-item" href="https://pan.quark.cn/s/c3db4932077f" target="_blank" rel="noopener noreferrer" data-code="QH33"><img src="./assets/qr-quark-v201.png" alt="夸克网盘扫码下载 v2.0.1 APK（提取码 QH33）" width="76" height="76"><span class="apk-dl__qr-text"><b>夸克扫码</b><span class="apk-dl__code">提取码 QH33</span></span></a>
+          <div class="apk-dl__qr-item"><img src="./assets/qr-baidu-v201.png" alt="百度网盘扫码下载 v2.0.1 APK（提取码 643j）" width="76" height="76"><span class="apk-dl__qr-text"><b>百度云扫码</b><span class="apk-dl__code">提取码 643j</span></span></div>
+          <div class="apk-dl__qr-item"><img src="./assets/qr-quark-v201.png" alt="夸克网盘扫码下载 v2.0.1 APK（提取码 QH33）" width="76" height="76"><span class="apk-dl__qr-text"><b>夸克扫码</b><span class="apk-dl__code">提取码 QH33</span></span></div>
         </div>
         <a class="apk-dl__direct" id="ps-direct-open" href="#ps-direct-modal" data-modal-open="ps-direct-modal">临时直链：PowerShell 7 一键下载 7 份分片并拼接 APK<span>点击查看代码 ›</span></a>
       </div>
@@ -734,7 +732,7 @@ Get-FileHash v2.0.1-build2026122619.apk</code></pre>
       span._copiedTimer = setTimeout(function () { span.textContent = orig; }, 1800);
     };
     window.addEventListener('click', function (e) {
-      var link = e.target && e.target.closest ? e.target.closest('.apk-dl__item[data-code], .apk-dl__qr-item[data-code]') : null;
+      var link = e.target && e.target.closest ? e.target.closest('.apk-dl__item[data-code]') : null;
       if (!link) return;
       var code = link.getAttribute('data-code');
       if (!code) return;
