@@ -161,7 +161,10 @@ function buildOne(lang, data) {
     border:1px solid var(--line);border-radius:999px;padding:4px 10px;white-space:nowrap}
   .sxg-lang a[aria-current="page"]{background:var(--brand);color:#fff;border-color:var(--brand);font-weight:700}
   .sxg-lang a:hover{border-color:var(--brand)}
-  @media (max-width:640px){.sxg-lang{padding:0 16px}}
+  .byline span{white-space:normal}
+  .archive .src{flex-wrap:wrap}
+  .archive .src b,.byline span,.source-row,.chain-item p,.qcard p{overflow-wrap:anywhere}
+  @media (max-width:640px){.sxg-lang{padding:0 16px}.figbox svg text{font-size:11px}}
   ` + (lang.dir === 'rtl' ? `
   .facts th,.facts td{text-align:right}
   .notice{border-left:none;border-right:4px solid var(--amber);border-radius:12px 0 0 12px}
