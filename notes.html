@@ -206,9 +206,61 @@
   .apk-dl__item:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
   .apk-dl__item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .apk-dl__code { font-size: 0.72rem; font-weight: 500; color: var(--ink-3); white-space: nowrap; }
+  .apk-dl__direct {
+    display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+    margin-top: 0.55rem; padding: 0.55rem 0.7rem;
+    border: 1px dashed var(--accent); border-radius: 8px;
+    background: var(--accent-soft); color: var(--accent-ink, var(--accent));
+    font-size: 0.8rem; font-weight: 700; text-decoration: none; line-height: 1.45;
+    -webkit-user-select: none; user-select: none;
+  }
+  .apk-dl__direct:hover { border-style: solid; }
+  .apk-dl__direct:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .apk-dl__direct span { font-size: 0.72rem; font-weight: 500; white-space: nowrap; }
+  /* 2026-12-26 临时 PowerShell 7 直链半屏弹窗 */
+  .dl-modal[hidden] { display: none; }
+  .dl-modal {
+    position: fixed; inset: 0; z-index: 9999;
+    display: flex; align-items: flex-end; justify-content: center;
+    background: rgba(12, 20, 18, 0.58);
+  }
+  .dl-modal__panel {
+    width: min(760px, 100%); height: 50vh; min-height: 320px; max-height: 50vh;
+    display: flex; flex-direction: column; overflow: hidden;
+    background: var(--bg); border: 1px solid var(--line); border-radius: 14px 14px 0 0;
+    box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.22);
+    -webkit-user-select: text; user-select: text;
+  }
+  .dl-modal__head {
+    display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+    padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--line); flex: none;
+  }
+  .dl-modal__title { font-size: 0.9rem; font-weight: 700; color: var(--ink); }
+  .dl-modal__btns { display: flex; gap: 0.4rem; flex: none; }
+  .dl-modal__btn {
+    padding: 0.35rem 0.65rem; border: 1px solid var(--accent); border-radius: 7px;
+    background: var(--accent); color: #fff; font-size: 0.76rem; font-weight: 600; cursor: pointer;
+    white-space: nowrap;
+  }
+  .dl-modal__btn--ghost { background: transparent; color: var(--accent); }
+  .dl-modal__body { padding: 0.75rem 0.9rem 1rem; overflow: auto; flex: 1; min-height: 0; }
+  .dl-modal__desc { margin: 0 0 0.55rem; font-size: 0.78rem; color: var(--ink-2); line-height: 1.65; overflow-wrap: anywhere; }
+  .dl-modal__hash {
+    margin: 0 0 0.65rem; padding: 0.45rem 0.6rem;
+    border: 1px solid var(--line); border-radius: 7px; background: var(--bg-soft);
+    font-size: 0.72rem; color: var(--ink-2); line-height: 1.6; overflow-wrap: anywhere;
+  }
+  .dl-modal__hash b { color: var(--ink); }
+  .dl-modal__code {
+    display: block; margin: 0; padding: 0.7rem 0.8rem;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--bg-soft);
+    color: var(--ink); font: 12px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace;
+    white-space: pre-wrap; overflow-wrap: anywhere;
+    -webkit-user-select: text; user-select: text;
+  }
   .apk-dl__updated { margin: -0.9rem 0 1.2rem; font-size: 0.75rem; color: var(--ink-3); line-height: 1.7; text-align: left; }
   .apk-dl__updated span { white-space: nowrap; }
-  @media (max-width: 440px) { .apk-dl__grid { grid-template-columns: 1fr; } }
+  @media (max-width: 440px) { .apk-dl__grid { grid-template-columns: 1fr; } .dl-modal__panel { height: 56vh; max-height: 56vh; } .dl-modal__head { flex-wrap: wrap; } }
   /* 密码框不占满 42rem，否则按钮会被推到很远的右边 */
   .lock form { max-width: 100%; }
   .lock__desc {
@@ -465,6 +517,14 @@
         </ul>
       </div>
 
+      <div class="apk-notice" aria-label="2026-12-26 临时直链公告">
+        <div class="apk-notice__head"><span class="apk-notice__tag">临时直链公告</span><span class="apk-notice__date">2026-12-28 失效</span></div>
+        <ul class="apk-notice__list">
+          <li>下载区新增的 PowerShell 7 直链只是临时通道，链接只保留到 2026-12-28，到点自动失效；需要安装包的请赶在过期前完成下载并核对哈希。</li>
+          <li>等网盘分发恢复，本站会再发公告通知，届时切回网盘地址。</li>
+        </ul>
+      </div>
+
       <div class="apk-dl" aria-label="v2.0.1 APK 网盘下载">
         <div class="apk-dl__head">
           <span class="apk-dl__title">下载 v2.0.1 APK</span>
@@ -476,7 +536,37 @@
           <a class="apk-dl__item" href="https://drive.google.com/file/d/1IMTSWpEB9d4RrMYT4MWZsV2kBuQw1VFD/view?usp=sharing" target="_blank" rel="noopener noreferrer">Google Drive<span class="apk-dl__code">直达</span></a>
           <a class="apk-dl__item" href="https://mypikpak.com/s/VP9YEZq5wBTzsKLo7ZVIHm7Lo2" target="_blank" rel="noopener noreferrer" data-code="ckn5">PikPak<span class="apk-dl__code">密码 ckn5</span></a>
         </div>
+        <a class="apk-dl__direct" id="ps-direct-open" href="#ps-direct-modal" data-modal-open="ps-direct-modal">临时直链：PowerShell 7 一键下载 7 份分片并拼接 APK<span>点击查看代码 ›</span></a>
       </div>
+
+      <div class="dl-modal" id="ps-direct-modal" role="dialog" aria-modal="true" aria-labelledby="ps-direct-title" hidden>
+        <div class="dl-modal__panel">
+          <div class="dl-modal__head">
+            <span class="dl-modal__title" id="ps-direct-title">临时直链下载 · PowerShell 7</span>
+            <div class="dl-modal__btns">
+              <button type="button" class="dl-modal__btn" id="ps-direct-copy">一键复制代码</button>
+              <button type="button" class="dl-modal__btn dl-modal__btn--ghost" id="ps-direct-close">关闭</button>
+            </div>
+          </div>
+          <div class="dl-modal__body">
+            <p class="dl-modal__desc">在 PowerShell 7 中整段粘贴执行，会自动下载 7 个分片并拼接为 v2.0.1-build2026122619.apk，最后输出文件哈希供核对。临时直链 2026-12-28 过期，请过期前下载。</p>
+            <p class="dl-modal__hash"><b>SHA-256 校验哈希：</b>720E382290C96D2D75EA750EC49DBEB3B359D88EBA15029F42FF7501A4E24C46</p>
+<pre class="dl-modal__code"><code id="ps-direct-code">cd $HOME\Downloads
+$urls = @(
+"https://muse.ai/files/1539324805923512/2401756097290492/3la0pp8vr2hx2bgsnyf06q4m/v2.0.1-build2026122619.apk.part00",
+"https://muse.ai/files/1539324805923512/1049193837540646/wckjns2ci23pm9pl3bq52yg4/v2.0.1-build2026122619.apk.part01",
+"https://muse.ai/files/1539324805923512/1027262806635684/y0nwvmpv57ryt8juu23q9vag/v2.0.1-build2026122619.apk.part02",
+"https://muse.ai/files/1539324805923512/1712331873732267/l1qgem0a873a3i9rr5gjm5yr/v2.0.1-build2026122619.apk.part03",
+"https://muse.ai/files/1539324805923512/1497850295886636/64ooohoblhmjka9z40t7axxm/v2.0.1-build2026122619.apk.part04",
+"https://muse.ai/files/1539324805923512/1174434088720366/hvtofn3t6bltix4b6k645hlv/v2.0.1-build2026122619.apk.part05",
+"https://muse.ai/files/1539324805923512/1192864983473955/olllkwpvcdnoo8o1hwfk8oss/v2.0.1-build2026122619.apk.part06")
+foreach ($u in $urls) { Invoke-WebRequest $u -OutFile (Split-Path $u -Leaf) }
+cmd /c copy /b v2.0.1-build2026122619.apk.part00+v2.0.1-build2026122619.apk.part01+v2.0.1-build2026122619.apk.part02+v2.0.1-build2026122619.apk.part03+v2.0.1-build2026122619.apk.part04+v2.0.1-build2026122619.apk.part05+v2.0.1-build2026122619.apk.part06 v2.0.1-build2026122619.apk
+Get-FileHash v2.0.1-build2026122619.apk</code></pre>
+          </div>
+        </div>
+      </div>
+
       <p class="apk-dl__updated"><span>Android版本最后一次更新日期：2026-12-26</span> <span>加密随笔最后一次更新日期 2026-12-23</span></p>
 
       <!-- 门禁（2026-12-15）：GitHub 身份栏由 owner-gate 自动插入这里；
@@ -615,6 +705,35 @@
         fallbackCopy(code);
       }
       copiedMark(link, code);
+    });
+    // 2026-12-26 站长新增：临时 PowerShell 7 直链半屏弹窗与一键复制（键盘全锁下用按钮开关）。
+    var dlModal = document.getElementById('ps-direct-modal');
+    var dlOpen = document.getElementById('ps-direct-open');
+    var dlClose = document.getElementById('ps-direct-close');
+    var dlCopy = document.getElementById('ps-direct-copy');
+    var dlCode = document.getElementById('ps-direct-code');
+    if (dlOpen) dlOpen.addEventListener('click', function (e) {
+      e.preventDefault();
+      if (dlModal) dlModal.hidden = false;
+      if (dlCopy) dlCopy.textContent = '一键复制代码';
+    });
+    if (dlClose) dlClose.addEventListener('click', function () {
+      if (dlModal) dlModal.hidden = true;
+    });
+    if (dlModal) dlModal.addEventListener('click', function (e) {
+      if (e.target === dlModal) dlModal.hidden = true;
+    });
+    if (dlCopy && dlCode) dlCopy.addEventListener('click', function () {
+      var text = dlCode.textContent;
+      var done = function () {
+        dlCopy.textContent = '已复制 ✓';
+        setTimeout(function () { dlCopy.textContent = '一键复制代码'; }, 1800);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(function () { fallbackCopy(text); done(); });
+      } else {
+        fallbackCopy(text); done();
+      }
     });
     // 站长 2026-11-10：进来默认从顶部开始，禁止浏览器滚动恢复把人带到文章中部
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
