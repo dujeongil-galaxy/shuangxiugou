@@ -438,3 +438,9 @@ jobs:
       # 以及匿名邮箱按钮文字前的信封 LOGO。配套 verify §36w。
       - name: 顶栏分享入口与匿名邮箱 LOGO 测试
         run: node scripts/test-share-entry.cjs
+
+      # 2026-12-26 站长「拉满」：Ethnologue 2026 总使用人数 Top10 + 英日韩共 11 种外语
+      # 独立 SEO 页面 DOM 验收（12 语 hreflang / canonical / JSON-LD / 14 条证据链 /
+      # 无中文残留）。配套 verify §39x。
+      - name: 《狗日的华为做过的恶》11 语独立 SEO 验收
+        run: node scripts/test-zunjie-i18n.cjs

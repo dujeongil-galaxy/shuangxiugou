@@ -13724,6 +13724,81 @@ section('38. QQ 浏览器 UA 拦截扩围 + 李跳跳微信文章存档');
       && /font-weight\s*:\s*inherit/i.test(qqMaskRule39),
     '§39w 【遮挡】标记沿用正文常规字形，不标红、不加粗（站长 2026-12-26 口径）',
     '给【遮挡】加红或加粗 → 未经站长同意的额外强调，破坏存档中立性');
+
+  // 2026-12-26 站长「拉满」：Ethnologue 2026 总使用人数 Top10 + 英日韩（去重 11 种外语），
+  // 每种语言一个独立 SEO 页面；中文母版 zunjie-report.html 只读不动。
+  const I18N39 = [
+    ['en', 'en', false], ['hi', 'hi', false], ['es', 'es', false], ['ar', 'ar', true],
+    ['fr', 'fr', false], ['bn', 'bn', false], ['pt', 'pt', false], ['id', 'id', false],
+    ['ur', 'ur', true], ['ja', 'ja', false], ['ko', 'ko', false]
+  ];
+  const BASE39X = 'https://dujeongil-galaxy.github.io/shuangxiugou/';
+  const ZH39X = BASE39X + 'zunjie-report.html';
+  const ALL39X = [['zh', 'zh-CN', ZH39X], ...I18N39.map(([c, b]) => [c, b, BASE39X + 'zunjie-report/' + c + '/'])];
+  const URL39X = Object.fromEntries(ALL39X.map(([c, , u]) => [c, u]));
+  const BCP39X = Object.fromEntries(ALL39X.map(([c, b]) => [c, b]));
+  const P39X = Object.fromEntries(I18N39.map(([c]) => [c, exists(`zunjie-report/${c}/index.html`) ? read(`zunjie-report/${c}/index.html`) : '']));
+  const D39X = Object.fromEntries(I18N39.map(([c]) => [c, exists(`zunjie-report/data/${c}.json`) ? JSON.parse(read(`zunjie-report/data/${c}.json`)) : null]));
+  const esc39X = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const vis39X = (h) => h.slice(h.indexOf('<body>'))
+    .replace(/<i>休<\/i>/g, '')
+    .replace(/<code id="copy-source">[\s\S]*?<\/code>/g, '')
+    .replace(/<nav class="sxg-lang"[^>]*>[\s\S]*?<\/nav>/g, '')
+    .replace(/<style[\s\S]*?<\/style>/g, '')
+    .replace(/<[^>]+>/g, '');
+  const seoOk39X = (c, h) => {
+    const u = URL39X[c], b = BCP39X[c], d = D39X[c];
+    return !!d && h.length > 40000
+      && h.includes('<html lang="' + b + '"' + (c === 'ar' || c === 'ur' ? ' dir="rtl"' : ''))
+      && h.includes('<link rel="canonical" href="' + u + '">')
+      && h.includes('<meta property="og:url" content="' + u + '">')
+      && h.includes('<title>' + esc39X(d.seo.title) + '</title>')
+      && h.includes('name="description" content="' + esc39X(d.seo.description) + '"')
+      && h.includes('"inLanguage": "' + b + '"')
+      && h.includes('"url": "' + u + '"')
+      && h.includes('"@id": "' + ZH39X + '#webpage"')
+      && ALL39X.every(([k, kb, ku]) => h.includes('<link rel="alternate" hreflang="' + kb + '" href="' + ku + '">'))
+      && h.includes('<link rel="alternate" hreflang="x-default" href="' + ZH39X + '">')
+      && h.includes('href="' + u + '" hreflang="' + b + '" rel="alternate" aria-current="page"');
+  };
+  check(exists('zunjie-report/build.mjs')
+      && I18N39.every(([c]) => exists(`zunjie-report/data/${c}.json`))
+      && I18N39.every(([c]) => P39X[c].length > 40000)
+      && !/hreflang/.test(zj),
+    '§39x-1 11 语独立页面 + 构建脚本 + 11 份译文数据齐备，中文母版只读未加 hreflang',
+    '语言页面或译文数据缺失、或擅改中文母版 → 多语 SEO 与中文基线脱节');
+  check(I18N39.every(([c]) => seoOk39X(c, P39X[c]))
+      && new Set(I18N39.map(([c]) => D39X[c]?.seo?.title)).size === 11
+      && new Set(I18N39.map(([c]) => D39X[c]?.seo?.description)).size === 11,
+    '§39x-2 11 语各自独立 title/description/canonical/og:url/JSON-LD/12 语 hreflang + x-default，ar/ur 为 RTL',
+    '共用或漏掉任一语 SEO 元数据、hreflang 不互指 → 搜索引擎无法识别独立语版');
+  check(I18N39.every(([c]) => {
+      const h = P39X[c], d = D39X[c];
+      const items = [...h.matchAll(/<article class="chain-item">/g)].length;
+      return items === 14
+        && (h.match(/https:\/\/evil-huawei\.github\.io\/evil-huawei\/events\//g) || []).length === 13
+        && ['160', '251', '90', '107', '22', '14', '13', '7'].every((n) =>
+          new RegExp('(^|[^0-9])' + n + '([^0-9]|$)').test(vis39X(h)))
+        && !/未经核实|待核实|不代表本站立场|\bunverified\b|not responsible for/i.test(vis39X(h))
+        && !/(href|src)="\.\/(?!favicon\.svg)/.test(h)
+        && Object.entries(d.nodes || {}).every(([, v]) => h.includes(esc39X(v)))
+        && Object.values(d.ui || {}).every((v) => h.includes(esc39X(v)));
+    }),
+    '§39x-3 11 语页完整继承 14 条证据链、关键数字与全部译文（含脚本反馈），站内路径与中文母版一致且无免责套话',
+    '漏译、证据链缺条、脚本反馈仍中文或链接未改相对路径 → 外语页静默失真');
+  check(I18N39.every(([c]) => {
+      const v = vis39X(P39X[c]);
+      return c === 'ja' || c === 'ko'
+        ? !/[这那个为从说对时后们发经过关该审报联站长隐责规码页华恶员坠证链档网协转检护评论诉离录专题确认处问]|华为|本站|未经核实|不代表本站立场/.test(v)
+        : !/[\u3400-\u9fff]/.test(v);
+    }),
+    '§39x-4 11 语可见正文无中文残留（日韩按简体特有字判定，保留日汉同形词）',
+    '中文文案漏译 → 外语页不可用');
+  check(seoOk39X('en', P39X.en)
+      && !seoOk39X('en', P39X.en.replace('<link rel="canonical" href="' + URL39X.en + '">',
+        '<link rel="canonical" href="https://example.com/">')),
+    '§39x-5 故障注入：改坏英语页 canonical 时 §39x-2 判红，现行文本判绿',
+    '断言失效 → SEO 元数据回归无法被发现');
 }
 
 // ---------- 39. 成功案例反面专题：万州公交坠江与「事不关己」的代价（2026-11-25 站长） ----------
