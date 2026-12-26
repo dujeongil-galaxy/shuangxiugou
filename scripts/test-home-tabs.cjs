@@ -47,8 +47,8 @@ function makeDom(js) {
 
   console.log('--- 挂载与源码约束 ---');
   check('home-tabs-patch.js 存在且非空', js.length > 200);
-  check('index.html 活跃引用 home-tabs-patch.js?v=2（非注释）',
-    /<script[^>]*src="\.\/home-tabs-patch\.js\?v=2"/.test(htmlNoComments));
+  check('index.html 活跃引用 home-tabs-patch.js?v=3（非注释）',
+    /<script[^>]*src="\.\/home-tabs-patch\.js\?v=3"/.test(htmlNoComments));
   check('补丁源码不含任何链接/跳转/点击导航',
     !/\.href\s*=|location\.href|window\.open|addEventListener\('click'|<a\b/i.test(codeNoComments));
   check('补丁含 MutationObserver 兜底 React 重渲染', /new MutationObserver/.test(codeNoComments));
@@ -99,6 +99,34 @@ function makeDom(js) {
     && grays.length === 2 && grays.every((b) =>
       b.className.includes('whitespace-nowrap') && b.className.includes('shrink-0')));
 
+  console.log('\n--- 三页签成套图标（2026-12-27 站长换装）---');
+  const icons = [buttons[0], ...grays].map((b) => b.querySelector('svg[data-home-tabs-patch-icon]'));
+  check('三枚页签各有一枚本站成套图标（建筑 / 公文包 / 购物车）',
+    icons.every(Boolean) && icons.map((s) => s.getAttribute('data-home-tabs-patch-icon')).join(',') === 'company,jobs,goods',
+    icons.map((s) => s && s.getAttribute('data-home-tabs-patch-icon')));
+  check('上游指南针图标已彻底撤下',
+    !row.querySelector('svg.lucide-compass') && !/lucide-compass/.test(js));
+  check('三枚图标规格完全一致（24×24 / viewBox 0 0 24 24 / stroke-width 2 / round / currentColor / 16px / shrink-0）',
+    icons.every((s) => s && s.getAttribute('width') === '24' && s.getAttribute('height') === '24'
+      && s.getAttribute('viewBox') === '0 0 24 24' && s.getAttribute('fill') === 'none'
+      && s.getAttribute('stroke') === 'currentColor' && s.getAttribute('stroke-width') === '2'
+      && s.getAttribute('stroke-linecap') === 'round' && s.getAttribute('stroke-linejoin') === 'round'
+      && s.getAttribute('aria-hidden') === 'true'
+      && /lucide w-4 h-4 shrink-0/.test(s.getAttribute('class'))));
+  check('主按钮图标绿色、灰置图标继承 text-slate-400 + opacity-60 同步变灰',
+    icons[0].classList.contains('text-emerald-600')
+    && grays.every((b) => {
+      const s = b.querySelector('svg[data-home-tabs-patch-icon]');
+      return s && !/emerald/.test(s.getAttribute('class'))
+        && b.className.includes('text-slate-400') && b.className.includes('opacity-60');
+    }));
+  check('三枚图标路径各不相同且均为真图形（非占位空 svg）',
+    new Set(icons.map((s) => s.innerHTML)).size === 3 && icons.every((s) => s.children.length >= 3));
+  check('换图标后文字、数量与禁用逻辑一字未动',
+    buttons[0].textContent.replace(/\s+/g, '') === '企业档案196'
+    && grays[0].textContent.trim() === '双休岗位' && grays[1].textContent.trim() === '好物推荐'
+    && grays.every((b) => b.disabled === true && b.getAttribute('aria-disabled') === 'true'));
+
   console.log('\n--- 幂等与 React 重渲染自愈 ---');
   dom.window.eval(js);
   check('重复执行补丁不追加第二组灰按钮',
@@ -111,6 +139,9 @@ function makeDom(js) {
   check('React 把旧页签文案挂回时自动校正为「企业档案」',
     buttons[0].querySelectorAll('span')[0].textContent.trim() === '企业档案',
     buttons[0].querySelectorAll('span')[0].textContent.trim());
+  check('React 把指南针挂回时自动替换为企业档案建筑图标',
+    !buttons[0].querySelector('svg.lucide-compass')
+    && !!buttons[0].querySelector('svg[data-home-tabs-patch-icon="company"]'));
   check('自愈后灰按钮仍恰好 2 枚',
     row.querySelectorAll('[data-home-tabs-patch="gray"]').length === 2);
 
@@ -126,8 +157,19 @@ function makeDom(js) {
   check('注入「挂链接」→ 灰按钮出现 href（本测试会判红）',
     whGrays.length === 2 && whGrays.some((b) => b.hasAttribute('href')));
 
+  const compassBack = makeDom(js.replace("    syncMainIcon(main);", "    /* injected: keep compass */"));
+  check('注入「不换指南针」→ 主按钮仍留 lucide-compass（本测试会判红）',
+    !!compassBack.window.document.querySelector('button[data-home-tabs-patch="main"] svg.lucide-compass'));
+
+  const noGrayIcon = makeDom(js.replace("      btn.appendChild(makeIcon(TABS[k].icon));", "      /* injected: no gray icon */"));
+  check('注入「灰按钮不加图标」→ 灰置图标缺失（本测试会判红）',
+    [...noGrayIcon.window.document.querySelectorAll('[data-home-tabs-patch="gray"]')]
+      .every((b) => !b.querySelector('svg[data-home-tabs-patch-icon]')));
+
   noDisabled.window.close();
   withHref.window.close();
+  compassBack.window.close();
+  noGrayIcon.window.close();
   dom.window.close();
 
   console.log(`\n结果：${pass} 项通过，${fail} 项失败`);

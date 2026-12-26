@@ -7477,8 +7477,20 @@ section('21c. 首页滑到底部按钮');
     && !/\.href\s*=|location\.href|window\.open|addEventListener\('click'|<a\b/i.test(tabsCode),
     '首页三页签：企业档案沿用原按钮与 196 角标，双休岗位 / 好物推荐灰置 disabled 且悬停「即将上线」，无链接无跳转',
     '删掉灰置按钮、放开点击、挂链接或改掉悬停提示 → 站长「先不做功能」要求失守');
-  check(/<script[^>]*src="\.\/home-tabs-patch\.js\?v=2"/.test(noticeHtmlNoCmt),
-    '首页活跃引用 home-tabs-patch.js?v=2（非注释，文案/样式变更 bump 破缓存）');
+  check(/<script[^>]*src="\.\/home-tabs-patch\.js\?v=3"/.test(noticeHtmlNoCmt),
+    '首页活跃引用 home-tabs-patch.js?v=3（非注释，页签图标换装 bump 破缓存）');
+  // 2026-12-27 站长指令：三枚页签图标成套（建筑/公文包/购物车），不再沿用上游指南针；
+  // 主图标绿色、灰置图标 currentColor 继承 text-slate-400 + opacity-60 同步变灰。
+  check(/var ICONS = \{[\s\S]*?company:[\s\S]*?jobs:[\s\S]*?goods:/.test(tabsCode)
+      && /makeIcon\('company', 'text-emerald-600'\)/.test(tabsCode)
+      && /btn\.appendChild\(makeIcon\(TABS\[k\]\.icon\)\)/.test(tabsCode)
+      && /stroke-width', '2'/.test(tabsCode)
+      && /stroke', 'currentColor'/.test(tabsCode)
+      && /viewBox', '0 0 24 24'/.test(tabsCode)
+      && /'lucide w-4 h-4 shrink-0'/.test(tabsCode)
+      && !/lucide-compass/.test(tabsCode),
+    '首页三页签图标成套：建筑/公文包/购物车统一 24×24、stroke 2、currentColor、16px、gap-2，指南针已撤',
+    '图标不成套、留用指南针或灰图标写死绿色 → 违反站长「统一本站风格、灰色禁用同步变灰」要求');
   check(exists('scripts/test-home-tabs.cjs')
     && (!exists('.github/workflows/verify.yml') || read('.github/workflows/verify.yml').includes('test-home-tabs.cjs')),
     '存在三页签行为测试且已挂进 CI');
