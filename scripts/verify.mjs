@@ -13700,6 +13700,15 @@ section('38. QQ 浏览器 UA 拦截扩围 + 李跳跳微信文章存档');
       && !/服务端不做 UA 识别|识不破它/.test(idxZj),
     '§39v 首页 360 浏览器说明按站长定稿逐字落地（技术能识别但为大陆 CDN 速度不拦截、只提示）',
     '文案回退成「服务端不做 UA 识别 / 识不破它」或漏掉 CDN 取舍理由 → 站长定稿丢失');
+  // 2026-12-26 站长口径：【遮挡】只是原文打码标记，不得自作主张标红/加粗。
+  const qqHtml39 = read('qq-browser-report.html');
+  const qqMaskRule39 = (qqHtml39.match(/\.mask\{([^}]*)\}/) || ['', ''])[1];
+  check(/【遮挡】/.test(qqHtml39)
+      && !/color\s*:\s*var\(--accent\)|#b5453a|font-weight\s*:\s*(700|bold)/i.test(qqMaskRule39)
+      && /color\s*:\s*inherit/i.test(qqMaskRule39)
+      && /font-weight\s*:\s*inherit/i.test(qqMaskRule39),
+    '§39w 【遮挡】标记沿用正文常规字形，不标红、不加粗（站长 2026-12-26 口径）',
+    '给【遮挡】加红或加粗 → 未经站长同意的额外强调，破坏存档中立性');
 }
 
 // ---------- 39. 成功案例反面专题：万州公交坠江与「事不关己」的代价（2026-11-25 站长） ----------
