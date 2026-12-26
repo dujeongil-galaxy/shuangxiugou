@@ -9058,8 +9058,8 @@ section('21c. 首页滑到底部按钮');
 
   // —— 左侧目录树（参考站长随笔自动生成）——
   const tocCount = (ss.match(/data-toc=/g) || []).length;
-  check(tocCount === 9,
-    `成功案例页目录树锚点齐全（9 个 data-toc：致敬前辈/QQ奶奶/反面专题/50元自述/#01~#05，实际 ${tocCount}）`,
+  check(tocCount === 10,
+    `成功案例页目录树锚点齐全（10 个 data-toc：致敬前辈/QQ奶奶/反面专题/50元自述/#01~#06，实际 ${tocCount}）`,
     `data-toc 数量不对（${tocCount}）→ 目录树会漏章节或多出入口`);
   check(/id="toc-nav"/.test(ss), '成功案例页含目录树容器 #toc-nav', '目录树容器缺失 → 左侧目录树建不出来');
   check(/class="toc"/.test(ss) && /<summary>目录<\/summary>/.test(ss),
@@ -9161,6 +9161,7 @@ section('21c. 首页滑到底部按钮');
     check(/toc-nav/.test(tt) && /data-toc/.test(tt) && /rk-body/.test(tt),
       '测试真的在查目录树 + 小火箭（不是空壳）', '测试没查 TOC/火箭 → 测了个寂寞');
     check(/案例 #05/.test(tt), '测试覆盖案例 #05 落地', '测试没查 #05 → 新增案例没人咬');
+    check(/案例 #06/.test(tt), '测试覆盖案例 #06 落地与脱敏', '测试没查 #06 → 新增案例没人咬');
   }
   const wf33 = read('.github/workflows/verify.yml');
   check(/node scripts\/test-success-stories\.cjs/.test(wf33), 'CI 已接线 test-success-stories.cjs', '测试没挂 CI → 只跑一次');
@@ -18858,6 +18859,42 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
   check(bad105c !== nt105 && extract105(bad105c).match(/<li>/g).length === 7,
     '§105-3 故障注入：删掉违规后果说明条目后 §105-1 判红',
     '故障注入失效 → 后果说明断言形同虚设');
+}
+
+// ---------- §106 success-stories.html 案例 #06（服务包退费·脱敏版，2026-12-26 站长定） ----------
+{
+  const ss106 = read('success-stories.html');
+  const a106 = ss106.indexOf('<article class="case" id="case-6"');
+  const b106 = ss106.indexOf('</article>', a106);
+  const case106 = a106 >= 0 && b106 > a106 ? ss106.slice(a106, b106 + 10) : '';
+  const need106 = ['案例 #06', '内容由 AI 生成', 'class="ai-note"', 'class="correct"',
+    '3480', '170', '1496', '900', '43%', '15.5',
+    '用车无忧', '非车险服务包', '已经赔付过一次，就不能解除', '格式条款',
+    '民法典', '第 496 条', '第 498 条', '消费者权益保护法', '保险法',
+    '最终解释权归我方', '12315', '为什么放进这里', '来源（法条公开可查；当事人材料已脱敏）'];
+  const miss106 = need106.filter(k => !case106.includes(k));
+  check(case106.length > 1500 && miss106.length === 0 && /data-toc="案例 #06/.test(case106),
+    '§106-1 成功案例页新增案例 #06：含 AI 生成披露、纠偏/生成声明框、事实锚点与脱敏来源',
+    '缺：' + miss106.join(' / '));
+  const src106 = (case106.match(/<li><a /g) || []).length;
+  check(src106 >= 5,
+    `§106-2 案例 #06 附 ${src106} 条公开法条/平台来源（要求 ≥5）`,
+    `只有 ${src106} 条来源 → 事实无出处`);
+  // 脱敏红线：可定位到当事人本人的身份、编号、住址/门店、精确日期与聊天昵称一律不得出现
+  const pii106 = ['杜正一', 'CXA13872', '118800', '天堑变坦途', '南充', '锐恒',
+    '川东北', '2026-12-10', '2025-03-28', '400-077-7018', '12378'];
+  const leak106 = pii106.filter(k => case106.includes(k));
+  check(leak106.length === 0,
+    '§106-3 案例 #06 脱敏红线：无真实姓名/服务函编号/车价/门店地区/精确日期/对接昵称/客服电话',
+    '未脱敏泄漏：' + leak106.join(' / '));
+  const bad106 = ss106.replace('<article class="case" id="case-6"', '<article class="case" id="case-x"');
+  check(bad106 !== ss106 && bad106.indexOf('<article class="case" id="case-6"') < 0,
+    '§106-4 故障注入：删掉案例 #06 区块后 §106-1 判红',
+    '故障注入失效 → 案例 #06 断言形同虚设');
+  const leakTest106 = case106.replace('900 元', '900 元（CXA13872）');
+  check(pii106.some(k => leakTest106.includes(k)),
+    '§106-5 故障注入：把服务函编号写回案例 #06 后 §106-3 判红',
+    '故障注入失效 → 脱敏红线形同虚设');
 }
 
 // ---------- 汇总 ----------

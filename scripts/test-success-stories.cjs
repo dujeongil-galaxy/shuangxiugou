@@ -1,5 +1,5 @@
-// 成功案例页回归：左侧目录树真的建出来（9 条）、无框小火箭真的在 DOM 里、
-// 案例 #05 真的落地。用 jsdom 真实跑页面内联脚本——这个站的默认静默失效方式
+// 成功案例页回归：左侧目录树真的建出来（10 条）、无框小火箭真的在 DOM 里、
+// 案例 #05 / #06 真的落地。用 jsdom 真实跑页面内联脚本——这个站的默认静默失效方式
 // 是「源码写得对、渲染出来目录树是空的 / 小火箭没画出来」。
 // 跑法：npm install --no-save jsdom && node scripts/test-success-stories.cjs
 const fs = require('fs');
@@ -44,10 +44,10 @@ const html = read('success-stories.html');
   // 让内联脚本（DOMContentLoaded 同步执行 + 微任务）跑完
   await new Promise((r) => setTimeout(r, 300));
 
-  // 1. 目录树：扫描 [data-toc] 自动生成 9 条导航（含 50 元自述专题）
+  // 1. 目录树：扫描 [data-toc] 自动生成 10 条导航（含 50 元自述专题）
   const links = doc.querySelectorAll('#toc-nav a');
   console.log('  目录树链接数：', links.length);
-  check('目录树生成了 9 条导航（致敬前辈/QQ奶奶/反面专题/50元自述/#01~#05）', links.length === 9, links.length);
+  check('目录树生成了 10 条导航（致敬前辈/QQ奶奶/反面专题/50元自述/#01~#06）', links.length === 10, links.length);
   const hrefs = Array.from(links).map((a) => a.getAttribute('href'));
   check('每条目录链接都指向页内锚点（#id）', hrefs.every((h) => /^#/.test(h)), hrefs);
   const targets = hrefs.map((h) => h.slice(1));
@@ -113,6 +113,23 @@ const html = read('success-stories.html');
       t.includes('列五中学') && t.includes('教育部') && t.includes('五年'));
     const srcCount = (case5.innerHTML.match(/<li><a /g) || []).length;
     check(`案例 #05 附 ${srcCount} 条来源（≥6）`, srcCount >= 6, srcCount);
+  }
+
+  // 4b. 案例 #06 落地（服务包退费·脱敏版）
+  const case6 = doc.getElementById('case-6');
+  check('案例 #06 区块存在（id=case-6）', !!case6);
+  if (case6) {
+    const t6 = case6.textContent;
+    check('案例 #06 挂「内容由 AI 生成」徽章', /内容由 AI 生成/.test(case6.innerHTML));
+    check('案例 #06 保留 AI 生成声明框（.ai-note）与纠偏框（.correct）',
+      /class="ai-note"/.test(case6.innerHTML) && /class="correct"/.test(case6.innerHTML));
+    check('案例 #06 含关键事实锚点（3480/170/900/43%/民法典）',
+      ['3480', '170', '900', '43%', '民法典'].every((k) => t6.includes(k)));
+    const src6 = (case6.innerHTML.match(/<li><a /g) || []).length;
+    check(`案例 #06 附 ${src6} 条公开来源（≥5）`, src6 >= 5, src6);
+    const pii = ['杜正一', 'CXA13872', '118800', '天堑变坦途', '南充', '锐恒', '川东北'];
+    const leak = pii.filter((k) => t6.includes(k));
+    check('案例 #06 脱敏红线（无真实姓名/编号/车价/门店地区/昵称）', leak.length === 0, leak);
   }
 
   // 5. 内联脚本无致命报错（目录树/火箭脚本若抛错，TOC 会是空的）
