@@ -1,3 +1,10 @@
+### feat(seo)：《狗日的华为做过的恶》拉满 11 语独立 SEO 页面（Top10 + 英日韩）（2026-12-26 · 提交 `819ce6e`）
+
+- 按站长「拉满」指令，依据 Ethnologue 2026（第 29 版）总使用人数 Top10（英语、普通话、印地语、西班牙语、现代标准阿拉伯语、法语、孟加拉语、葡萄牙语、印尼语、乌尔都语）外加日语、韩语，去重后为 11 种外语，各自生成独立目录 `zunjie-report/<code>/index.html`；中文母版 `zunjie-report.html` 只读不动，仍为 zh-CN 与 x-default 基准。
+- 每个语种单独做 SEO：独立 title / description / og:title / og:description / og:url / canonical / twitter card / keywords / JSON-LD WebPage（含 `inLanguage` 与 `translationOfWork`）、12 语 hreflang 全互指 + x-default、语言切换条当前页高亮；`ar` 与 `ur` 启用 `dir="rtl"` 及 RTL 增量样式。
+- 正文通过 `zunjie-report/build.mjs` 从中文母版逐文本节点注入 11 份 `zunjie-report/data/<code>.json` 译文（每语 223 键，含标题、SECTION 01–07、14 条证据链、SVG 示意标注与复制按钮 JS 反馈），所有外链、ID、CSS、脚本、关键数字（160/251/90/107/22/14/13/7）与立场口径与母版完全一致，无中文残留、无免责套话；抖音口令 `#copy-source` 与品牌徽标「休」按功能原样保留。
+- 校验：`scripts/verify.mjs` 新增 §39x-1~5（3117 项全绿），新增 `scripts/test-zunjie-i18n.cjs` 124 项 DOM 断言并挂进 CI（CI 脚本 66→67），自检 6 项全绿；故障注入改坏英语页 canonical → §39x-2 与 DOM 验收各自判红 1 项，逐字节恢复后全绿。
+
 ### feat(report)：《狗日的华为做过的恶》增补第 07 条华为财经试用期员工坠亡事件（2026-12-26 · 提交 `9c04baf`）
 
 - 按站长提供截图与定稿口径，在 `zunjie-report.html` SECTION 02「员工权益与工时」组新增第 07 条「华为财经试用期女员工许艺馨坠亡：22 岁、入职三个月，带教与管理之问」，明确记在华为名下；正文按「已证实（2026.12.21 深圳龙岗杨宜路附近 22 岁许姓女子高坠、警方排除刑事案件可能、港中大（深圳）经管学院 2026 届毕业生许艺馨 9 月入职华为财经试用期、母校发公开信致歉）／家属指控（三个多月仅两次实质辅导、被打发看数百页文档、被贬低「新来的都会了，你还不会呀」、刻意排挤冷落、买咖啡无人敢收）／华为方面（未公开回应，网传法务声明真实性未获证实）」分层照录，落点为「22 岁、应届生、入职三个月的试用期，带教和管理都有问题」，不加免责套话。
