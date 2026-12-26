@@ -1,3 +1,9 @@
+### fix(ui)：匿名邮箱弹窗新增 WhatsApp @dujeongil_galaxy 并改「本站匿名邮箱地址」（2026-12-27 · 提交 `57c46c78`）
+
+- 弹窗不再把匿名邮箱写成发信前提：首页 `anon-mail.js` 与 `byd-report.html` 自包含弹窗新增蓝色通道说明「不一定要用匿名邮箱才能来信」，列出 GitHub Issues 与 WhatsApp `@dujeongil_galaxy`，并说明匿名邮箱只是方便不公开身份时用的其中一个通道；邮箱标签由「站长最新匿名邮箱」改为「本站匿名邮箱地址」，两处弹窗均不再出现旧口径。
+- 匿名邮箱按钮本身不改：文字「匿名邮箱」、信封 LOGO、`data-sxg-dock-label` 与桌面顶栏 / 手机 dock 落位原样保留；首页弹窗文案收进单一 `WA_HTML` 常量，复制邮箱仍由 `MAIL` 常量驱动；缓存号同步 bump 至 `anon-mail.js?v=6`，并同步 `scripts/test-share-entry.cjs`、`README-细则.md` 中的挂载说明。
+- `scripts/verify.mjs` 新增 §87 三项断言与故障注入（标签改回旧口径或 WhatsApp 账号改错即判红），并更新 §36s / §36w 文案与缓存号断言；`scripts/test-anon-mail.cjs` 补弹窗内容与通道断言。全量 verify 3175 项、自检 6/6、`test-anon-mail.cjs` 43/43、`test-share-entry.cjs` 38/38；CDP 1280/390px 与 `byd-report.html` 真渲染 22/22 通过，无横向溢出。
+
 ### fix(rating)：陆喜依全局统一 S+，公益广告位备注明确新政策生效后仅限 S+（2026-12-27 · 提交 `3861eaa3`）
 
 - 陆喜依现行档位在全部可见口径中统一为 S+：详情页 meta/og/JSON-LD 改为「评级 S+ 级（站长 2026-12-24 核实五项全达标改判）」；首页广告位卡标签、6 张陆喜依 SVG 海报、7 张新茶饮详情页平替推荐、`luxiyi-alt-patch.js`、星巴克页交叉链接（同时移出「同为 A 级的其他品牌」误列）、首页 `luxiyi-card.desc`、`data/imported-brands.json` 真相源（`descNote` / `cardDesc` / `chain` / `reasons`）与 `data/recent-brands.json` 登记全部同步。导入脚本 `scripts/import-brands.py` 补 `S+` 分支与绿色判定，避免重跑时 KeyError 或回吐旧口径。历史改判过程仍留在详情页正文与留痕文档中。
