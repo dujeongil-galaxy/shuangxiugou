@@ -18829,6 +18829,30 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
     '故障注入失效 → 扫码卡非链接约束形同虚设');
 }
 
+// ---------- §105 notes.html 更新公告新增违规后果说明（2026-12-26 站长定） ----------
+{
+  const nt105 = read('notes.html');
+  const extract105 = s => {
+    const a = s.indexOf('<div class="apk-notice" aria-label="2026-12-26 更新公告">');
+    const b = s.indexOf('<div class="apk-notice" aria-label="2026-12-26 网盘分发恢复公告">', a);
+    return a >= 0 && b > a ? s.slice(a, b) : '';
+  };
+  const update105 = extract105(nt105);
+  const lis105 = [...update105.matchAll(/<li>([\s\S]*?)<\/li>/g)].map(m => m[1]);
+  const need105 = ['截屏', '录屏', '记入本人申请单', '反编译破解', '提取密钥',
+    '外传随笔文字', '朗读音频', '授权即刻终止', '后续申请也不再受理',
+    '永久保存', '授权到期', '审核未通过'];
+  const last105 = lis105[lis105.length - 1] || '';
+  const miss105 = need105.filter(k => !last105.includes(k));
+  check(lis105.length === 7 && miss105.length === 0 && update105.includes('更新公告'),
+    '§105-1 更新公告新增一条违规后果说明（截屏录屏留痕、破解/抓取密钥/外传即收回授权并拒后续申请、申请档案永久留存）',
+    '缺：' + miss105.join(' / '));
+  const bad105 = nt105.replace('<li>' + last105 + '</li>', '');
+  check(bad105 !== nt105 && extract105(bad105).match(/<li>/g).length === 6,
+    '§105-2 故障注入：删掉新增后果说明条目后 §105-1 判红',
+    '故障注入失效 → 后果说明断言形同虚设');
+}
+
 // ---------- 汇总 ----------
 console.log('\n' + '='.repeat(60));
 if (QUIET === false) {
