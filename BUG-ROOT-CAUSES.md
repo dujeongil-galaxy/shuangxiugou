@@ -9,6 +9,15 @@
 
 ---
 
+### 近期 bug 根因（fix）：百度/夸克扫码卡被做成超链接，点二维码会跳转与弹窗（2026-12-26 · 提交 `e7fd97c`）
+
+- **现象**：下载区新增的「百度云扫码」「夸克扫码」卡片是 `<a class="apk-dl__qr-item" href=... data-code=...>`，点击扫码图会打开网盘、自动复制提取码、百度扫码还会弹赞助说明；站长明确「扫码那个不要弄超链接」，扫码区只需展示二维码供手机扫码。
+- **根因**：`2341b2ca` 为与四网盘按钮行为一致，把 `.apk-dl__qr-item` 一并做成 `<a>` 并纳入全局点击选择器 `.apk-dl__item[data-code], .apk-dl__qr-item[data-code]`，超出「只展示二维码」的意图。
+- **修法**：两张扫码卡改 `<div class="apk-dl__qr-item">`，去掉 `href` / `target` / `rel` / `data-code` / `data-modal-open` 及链接色与 hover/focus 样式；JS 点击选择器收回到 `.apk-dl__item[data-code]`；`scripts/verify.mjs` §104-2 改为钉死纯展示 div、新增 §104-5 故障注入（加回超链接即判红），并按 §21n 回填 README / 本专文 / 最近更新三处留痕。
+- **验证**：故障注入给扫码卡加回 `href` 后 §104-2 判红；CDP 真渲染 390 / 1280px 两卡均为 `DIV`、无 `href`、光标 `auto`、点击后赞助弹窗仍隐藏、二维码图片加载正常、无横向溢出；本地全量 verify 3126 项、自检 6 项全绿。
+
+---
+
 ### 近期 bug 根因（fix）：中文母版缺 12 语语言切换条与 hreflang，11 语有而中文无（2026-12-26 · 提交 `ac4f733`）
 
 - **现象**：`zunjie-report/<code>/index.html` 11 个外语页顶部都显示 12 语语言切换条，唯独中文母版 `zunjie-report.html` 没有；站内读者无法从中文页直接进入任何外语版本，搜索引擎也少了中文侧 alternate 互指。

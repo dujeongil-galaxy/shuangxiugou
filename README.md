@@ -250,9 +250,9 @@ Star 只认第一次点亮。系统检测到取消后，即便重新点亮也不
 **80 条完整根因（现象 / 根因 / 修法 / 验证 / 真实提交哈希）见 [BUG-ROOT-CAUSES.md](./BUG-ROOT-CAUSES.md)**，按时间倒序；README 只留最近三条。
 
 **修 bug 三处留痕（§21n 机器反查）**：`README.md` 本节摘要、`BUG-ROOT-CAUSES.md` 新增章节、`最近更新.md` 顶部条目，都要带真实提交哈希与 commit 时间；verify 按 `git log` 最近一次 `fix:` 提交反查，缺一处判红。最近三条：
+- **2026-12-26 · `e7fd97c`**（fix）：百度/夸克扫码卡被做成 `<a>` 带跳转、自动复制与弹窗，站长要求「扫码那个不要弄超链接」；改为纯展示 `<div>` 去掉 href/data-code，JS 选择器收回到 `.apk-dl__item[data-code]`，§104-2 钉死非链接并加 §104-5 故障注入，CDP 390/1280 无溢出，verify 3126 项、自检 6 项全绿。
 - **2026-12-26 · `ac4f733`**（fix）：专题中文母版 `zunjie-report.html` 当初被设为「只读不加 hreflang」，导致 11 语都有 12 语语言切换条、唯独中文没有；补齐 12 语 hreflang + x-default、`.sxg-lang` 样式与中文高亮语言条，`build.mjs` 跳过语言条文本节点并防重复，§39x-1/5 与 DOM 验收同步改为正向断言，verify 3117 项、DOM 126 项、自检 6 项全绿。
 - **2026-12-26 · `c7e17e0`**（fix）：11 语独立 SEO 页在 390px 手机端因西/法/葡长词与长 URL 溢出；`build.mjs` 增 `overflow-wrap:anywhere`、`.byline span` 换行、`.archive .src` 折行与 SVG 小屏字号，重建 11 页后双视口 CDP 22/22 PASS，verify 3117 项、DOM 124 项、自检 6 项全绿。
-- **2026-12-26 · `a8c3e18`**（fix）：`qq-browser-report.html` 建站初版给原文打码处【遮挡】加了 `.mask{color:var(--accent);font-weight:700}`（砖红 `#b5453a` + 加粗），站长指出属未经允许的额外强调；改为正文常规字形 `inherit`，verify 新增 §39w 钉死并故障注入判红，恢复后 3111 项、自检 6 项全绿。
 > 首屏加载遮罩是**设计行为、不是 bug**（见上一节），别照着「修」它。
 
 ### 每次改完，按顺序做这四件事

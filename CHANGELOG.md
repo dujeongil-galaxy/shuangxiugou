@@ -1,3 +1,9 @@
+### fix(notes)：百度/夸克扫码卡改为纯展示，取消超链接与点击行为（2026-12-26 · 提交 `e7fd97c`）
+
+- 两张扫码卡由 `<a>` 改为 `<div class="apk-dl__qr-item">`，去掉 `href` / `target` / `rel` / `data-code` / `data-modal-open` 与链接色、hover/focus 样式；JS 点击选择器收回到 `.apk-dl__item[data-code]`；四网盘按钮、自动复制与百度云赞助弹窗均不变。
+- `scripts/verify.mjs` §104-2 改为钉死纯展示 div、新增 §104-5 故障注入（加回超链接即判红）；CDP 真渲染 390 / 1280px 两卡均为 DIV、无 `href`、光标 `auto`、点击后弹窗仍隐藏、图片加载正常、无横向溢出；本地全量 verify 3126 项、自检 6 项全绿。
+- 同批把 `notes.html`「加密随笔最后一次更新日期」由 `2026-12-23` 改为 `2026-12-25`（正文最后提交 12-25，今天只更新 App 与下载区），公告、下载区与其他内容一字未动。
+
 ### fix(i18n)：补齐中文母版 12 语 hreflang 与语言切换条（2026-12-26 · 提交 `ac4f733`）
 
 - 中文母版 `zunjie-report.html` 补 12 语 `alternate hreflang` + `x-default`、顶部 `.sxg-lang` 语言切换条（中文 `aria-current="page"` 高亮）与同源增量样式（含 390px 断行修复）；原有 canonical、og:url、14 条证据链、SECTION 08 与站长备注一字未动。
