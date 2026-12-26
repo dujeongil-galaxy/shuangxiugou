@@ -1,3 +1,8 @@
+### fix(i18n)：修掉 11 语独立 SEO 页在 390px 手机端的横向溢出（2026-12-26 · 提交 `c7e17e0`）
+
+- `zunjie-report/build.mjs` 增量样式补 `.byline span{white-space:normal}`、`.archive .src{flex-wrap:wrap}`、`.archive .src b,.byline span,.source-row,.chain-item p,.qcard p{overflow-wrap:anywhere}` 及 `@media (max-width:640px)` 下 `.figbox svg text{font-size:11px}`，重建 11 个语种独立页面；中文母版 `zunjie-report.html` 未动。
+- 线上 CDP 抽检发现 390px 手机视口 `es` / `fr` / `pt` 等语种因长西文词与长 URL 溢出；修后本地 11 语 × 双视口 22/22 PASS（`ar` / `ur` RTL 正常），verify 3117 项、`scripts/test-zunjie-i18n.cjs` 124 项、自检 6 项全绿。
+
 ### feat(seo)：《狗日的华为做过的恶》拉满 11 语独立 SEO 页面（Top10 + 英日韩）（2026-12-26 · 提交 `819ce6e`）
 
 - 按站长「拉满」指令，依据 Ethnologue 2026（第 29 版）总使用人数 Top10（英语、普通话、印地语、西班牙语、现代标准阿拉伯语、法语、孟加拉语、葡萄牙语、印尼语、乌尔都语）外加日语、韩语，去重后为 11 种外语，各自生成独立目录 `zunjie-report/<code>/index.html`；中文母版 `zunjie-report.html` 只读不动，仍为 zh-CN 与 x-default 基准。

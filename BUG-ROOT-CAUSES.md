@@ -9,6 +9,12 @@
 
 ---
 
+### 近期 bug 根因（fix）：11 语独立 SEO 页在 390px 手机端因长词与长 URL 横向溢出（2026-12-26 · 提交 `c7e17e0`）
+
+- **现象**：11 个语种独立 SEO 页面（尤其 `es` / `fr` / `pt`）在 390px 手机视口出现 `scrollWidth > clientWidth` 横向溢出；桌面 1440px 正常。
+- **根因**：`zunjie-report/build.mjs` 注入的增量样式沿用中文母版布局，未给小屏下的长西文词、来源行长 URL、署名行与 SVG 示意文字设置断行策略；`.byline span` 的 `white-space` 与 `.archive .src` 单行 flex 挤压出容器。
+- **修法**：在 `build.mjs` 增量样式加 `.byline span{white-space:normal}`、`.archive .src{flex-wrap:wrap}`、`.archive .src b,.byline span,.source-row,.chain-item p,.qcard p{overflow-wrap:anywhere}`，并在 `@media (max-width:640px)` 下把 `.figbox svg text` 缩到 11px；重跑 `node zunjie-report/build.mjs` 重建 11 页。CDP 本地真渲染 11 语 × 双视口 22/22 PASS（含 `ar` / `ur` RTL），verify 3117 项、DOM 124 项、自检 6 项全绿。
+
 ### 近期 bug 根因（fix）：【遮挡】标记被建站初版擅自标红加粗；撤掉额外强调并加 §39w 断言（2026-12-26 · 提交 `a8c3e18`）
 
 - **现象**：站长截图指出 `qq-browser-report.html` 正文里的【遮挡】字样被标红加粗，属于未经允许的额外强调。
