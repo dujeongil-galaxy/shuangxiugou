@@ -13663,16 +13663,22 @@ section('38. QQ 浏览器 UA 拦截扩围 + 李跳跳微信文章存档');
   check(/<script defer src="\.\/news-incident-patch\.js\?v=10"><\/script>/.test(idxZj),
     '§39q 新闻补丁脚本 ?v bump 到 9（长城卡新登记框破缓存）',
     '?v 没 bump → 浏览器吃旧补丁，长城卡看不到新登记框');
-  // 2026-12-26 站长扩容：把 Evil Huawei 资料项目事件目录融进本页，新增可回溯证据链。
-  // 纪律：13 条事件均带来源事件页链接、nofollow、出处行；员工权益与工时 6 条 + 产品宣传与售后 7 条；
-  // 不收录政治敏感条目，不回潮禁用免责套话；原观点汇编、逐字存档与追问清单保持完整。
+  // 2026-12-26 站长扩容：把 Evil Huawei 资料项目事件目录融进本页，新增可回溯证据链；
+  // 同日站长增补第 07 条（2026.12.21 华为财经试用期女员工许艺馨坠亡，据公开报道）。
+  // 纪律：13 条 Evil Huawei 事件均带来源事件页链接、第 07 条带公开报道出处，全部带 nofollow 与出处行；
+  // 员工权益与工时 7 条 + 产品宣传与售后 7 条；不收录政治敏感条目，不回潮禁用免责套话；
+  // 原观点汇编、逐字存档与追问清单保持完整。
   const chainItems39 = [...zj.matchAll(/<article class="chain-item">([\s\S]*?)<\/article>/g)].map((m) => m[1]);
-  check(chainItems39.length === 13
+  const laborItems39 = [...zj.matchAll(/id="chain-labor"[\s\S]*?<\/div>\s*<\/div>/g)];
+  const productItems39 = [...zj.matchAll(/id="chain-product"[\s\S]*?<\/div>\s*<\/div>/g)];
+  check(chainItems39.length === 14
+      && (laborItems39[0] ? (laborItems39[0][0].match(/<article class="chain-item">/g) || []).length : 0) === 7
+      && (productItems39[0] ? (productItems39[0][0].match(/<article class="chain-item">/g) || []).length : 0) === 7
       && /id="evidence-chain"/.test(zj)
       && /SECTION 02 · 外界争议事件证据链/.test(zj)
       && /id="chain-labor"/.test(zj) && /id="chain-product"/.test(zj)
       && /id="chain-sources"/.test(zj),
-    '§39r 新增 SECTION 02 外界争议事件证据链：13 条事件卡片 + 两组锚点 + 来源锚点',
+    '§39r SECTION 02 外界争议事件证据链：14 条事件卡片（员工权益与工时 7 条 + 产品宣传与售后 7 条）+ 三组锚点',
     '证据链章节或条目数缺失 → 扩容未落地或来源段被截断');
   const evLinks39 = [...zj.matchAll(/href="(https:\/\/evil-huawei\.github\.io\/evil-huawei\/events\/[^"]+)"/g)].map((m) => m[1]);
   check(evLinks39.length === 13
@@ -13680,8 +13686,17 @@ section('38. QQ 浏览器 UA 拦截扩围 + 李跳跳微信文章存档');
       && chainItems39.every((it) => /rel="nofollow noopener noreferrer"/.test(it) && /class="chain-srcs"/.test(it))
       && /160 小时/.test(zj) && /251 天/.test(zj) && /90 余天/.test(zj) && /107 元/.test(zj)
       && /【存疑】/.test(zj),
-    '§39s 13 条事件均链向 Evil Huawei 原始事件页、带 nofollow 与出处行，关键数字与【存疑】原标注在案',
+    '§39s 13 条 Evil Huawei 事件链向原始事件页、14 条均带 nofollow 与出处行，关键数字与【存疑】原标注在案',
     '事件链接或出处行缺失 → 证据链退化成无出处的观点列表');
+  const item07_39 = chainItems39[6] || '';
+  check(/chain-no">07<\/span><span class="chain-date">2026\.12\.21/.test(item07_39)
+      && /href="https:\/\/www\.zaobao\.com\/news\/china\/story20261226-10206338"/.test(item07_39)
+      && /许艺馨/.test(item07_39) && /华为财经/.test(item07_39)
+      && /已证实：/.test(item07_39) && /家属指控：/.test(item07_39) && /华为方面：/.test(item07_39)
+      && /这件事记在华为名下/.test(item07_39) && /带教和管理都有问题/.test(item07_39)
+      && !/不代表本站立场|未经核实|待核实/.test(item07_39),
+    '§39s-2 第 07 条华为财经试用期员工坠亡事件按已证实/家属指控/华为方面分层收录，附公开报道出处，落在带教与管理问题',
+    '增补条目缺失、隐去华为主体或回潮免责套话 → 站长定稿口径丢失');
   check(!/台湾|双十国庆|南苏丹|巴西华为官方推特/.test(zj.slice(zj.indexOf('id="evidence-chain"'), zj.indexOf('id="chain-sources"'))),
     '§39t 证据链不收录政治敏感及无实质出处的条目',
     '混入政治敏感条目 → 违反合规与本站证据链取舍纪律');
