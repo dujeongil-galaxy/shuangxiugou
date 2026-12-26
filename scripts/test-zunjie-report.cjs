@@ -74,6 +74,28 @@ const tick = (ms) => new Promise((r) => setTimeout(r, ms));
   const copyBtn = doc.querySelector('#copy-btn');
   check('复制口令按钮存在', !!copyBtn);
 
+  console.log('\n--- 1b. 外界争议事件证据链（13 条真 DOM）---');
+  const chain = [...doc.querySelectorAll('#evidence-chain .chain-item')];
+  check('证据链章节与两组主题锚点在案',
+    !!doc.querySelector('#evidence-chain') && /SECTION 02 · 外界争议事件证据链/.test(text)
+    && !!doc.querySelector('#chain-labor') && !!doc.querySelector('#chain-product')
+    && !!doc.querySelector('#chain-sources'));
+  check('13 条事件卡片齐全：员工权益与工时 6 条 + 产品、宣传与售后 7 条',
+    chain.length === 13
+    && doc.querySelectorAll('#chain-labor .chain-item').length === 6
+    && doc.querySelectorAll('#chain-product .chain-item').length === 7);
+  const evHrefs = chain.map((el) => { const a = el.querySelector('h4 a'); return a && a.getAttribute('href'); });
+  check('每条事件标题链向 Evil Huawei 原始事件页、带 nofollow 与出处行',
+    evHrefs.length === 13
+    && evHrefs.every((h) => h && /^https:\/\/evil-huawei\.github\.io\/evil-huawei\/events\/.+\/$/.test(h))
+    && chain.every((el) => {
+      const a = el.querySelector('h4 a');
+      return !!a && /nofollow/.test(a.getAttribute('rel') || '') && !!el.querySelector('.chain-srcs');
+    }));
+  check('证据链关键数字与来源方【存疑】标注在案',
+    /160 小时/.test(text) && /251 天/.test(text) && /90 余天/.test(text)
+    && /107 元/.test(text) && /【存疑】/.test(text));
+
   console.log('\n--- 2. 真 DOM 跑补丁：华为卡插框、别的卡不串 ---');
   const errors2 = [];
   const vc2 = new VirtualConsole();

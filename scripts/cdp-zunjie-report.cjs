@@ -116,6 +116,9 @@ const evalExpr = (ws, expr) => cdp(ws, 'Runtime.evaluate', { expression: expr, r
         hasWorkBuddy:/WorkBuddy/.test(body.innerText),
         titleQuoted:!!(document.querySelector('h1')||{}).querySelector?.('.quoted'),
         viewCards:document.querySelectorAll('.view').length,
+        chainItems:document.querySelectorAll('#evidence-chain .chain-item').length,
+        chainEventLinks:document.querySelectorAll('#evidence-chain a[href^="https://evil-huawei.github.io/evil-huawei/events/"]').length,
+        chainOverflow:(function(){var c=document.querySelector('#evidence-chain');if(!c)return null;var r=c.getBoundingClientRect();return r.right>b.right+2;})(),
         sourceLinks:document.querySelectorAll('a[href^="https://evil-huawei.github.io/"],a[href^="https://zh.wikipedia.org/wiki/"]').length,
         tableOverflow:(function(){var t=document.querySelector('.facts');if(!t)return null;var r=t.getBoundingClientRect();return r.right>b.right+2;})()
       };
