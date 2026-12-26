@@ -1,3 +1,9 @@
+### feat(report)：zunjie-report.html 融合 Evil Huawei 事件目录新增 13 条可回溯证据链（2026-12-26 · 提交 `44dbedf7`）
+
+- 在 `zunjie-report.html` 原 SECTION 01「外界批评观点汇编」后新增 SECTION 02「外界争议事件证据链」，原 SECTION 02–06 顺延为 03–07；SECTION 02 按「员工权益与工时（6 条）」「产品、宣传与售后（7 条）」两组收录 Evil Huawei 资料项目事件，逐条写明日期、事件页事实摘要与原始出处（事件页 + 知乎/维基/媒体/档案快照链接，全部 `nofollow noopener noreferrer`），来源方自带【存疑】标注照录；条目名、事件页链接与关键数字（160 小时、251 天、90 余天、107 元等）按来源事件页核对，13 条事件页链接均实测 HTTP 200。
+- 同步 `description` / `og:description` / `twitter:description` / JSON-LD 描述、kicker、lede 与 byline；新增 `.chain-*` 样式与 `#chain-labor` / `#chain-product` / `#chain-sources` 锚点，来源区补「证据链总目录」一行；未改标题、观点汇编、视频逐字存档、追问清单、事实对照、示意图、三页签、公告与评级数据。不收录政治敏感及无实质出处条目。
+- 校验：`scripts/verify.mjs` 新增 §39r/s/t（13 条卡片、两组锚点、13 条事件页绝对链接与 nofollow/出处行、关键数字与【存疑】、政治敏感条目负向扫描）；`scripts/test-zunjie-report.cjs` 扩至 27 项 DOM 断言；`scripts/cdp-zunjie-report.cjs` 补 `chainItems` / `chainEventLinks` / `chainOverflow`。文件级故障注入：删第 13 条卡片 → §39r/§39s 判红；抹掉首条链接 nofollow → 两条 DOM 断言判红；逐字节恢复后 27 项、verify 3108 项、自检 6 项、CI 66 脚本全绿（本地并行跑时 `test-gf-search.cjs` / `test-stat-filter.cjs` 超时，单独复跑分别 18/18、38/38 全过）。CDP 桌面 1440 与手机 390 真渲染：13 卡、13 事件链接、无横向溢出、锚点齐全，截图 `D:/WorkBuddy-Cache/shots/zunjie-chain-*.png`。
+
 ### fix(ui)：首页三页签预留按钮与手机端单行修正（2026-12-26 · 提交 `80bc7595`、`016d3e7`）
 
 - 新增 `home-tabs-patch.js`（DOM 层补丁，不动压缩 bundle）：把「企业真假双休档案 196」文案改为「企业档案」，保留 196 数字角标、可点击与默认选中；同一行追加「双休岗位」「好物推荐」两枚灰置按钮，均带原生 `disabled`、`aria-disabled="true"`、按钮及外层 span `title="即将上线"`，无 href、无点击跳转、无假页面；配色灰但圆角/字号/字重/内边距与现有页签一致；MutationObserver 兜底 React 重渲染自愈，不改评级数据、证据链与公告。
