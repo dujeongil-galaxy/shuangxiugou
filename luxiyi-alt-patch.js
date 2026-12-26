@@ -69,7 +69,7 @@
     var head = document.createElement('div');
     head.style.fontWeight = '800';
     head.style.fontSize = '13px';
-    head.textContent = '双休平替推荐 · 陆喜依（S 级 · 公开双休制度，员工实测待补）';
+    head.textContent = '双休平替推荐 · 陆喜依（S+ 级 · 公开双休制度，员工实测待补）';
     box.appendChild(head);
 
     var linkRow = document.createElement('div');

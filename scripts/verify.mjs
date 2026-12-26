@@ -9166,8 +9166,8 @@ section('21c. 首页滑到底部按钮');
     '§33a2 广告位四张设计图首屏预热，且每张的 ?v 与 black-card-adslot.js 里的常量完全一致',
     '预热 URL 与脚本里的实际 URL 不一致 → 白预热，广告位照样「卡片先出来、图还是空的」');
 
-  check(/<script async src="\.\/black-card-adslot\.js\?v=29"><\/script>/.test(idx)
-    && idx.indexOf('black-card-adslot.js?v=29') < idx.indexOf('</head>')
+  check(/<script async src="\.\/black-card-adslot\.js\?v=30"><\/script>/.test(idx)
+    && idx.indexOf('black-card-adslot.js?v=30') < idx.indexOf('</head>')
     && !/script defer src="\.\/black-card-adslot\.js/.test(idx),
     '§33b 广告位补丁在 head 里 async 加载（不再排在第 40 个 defer，也不必等 692KB body 解析完）',
     '广告位补丁退回 defer 队列尾部 → 慢网又要 15 秒才冒出广告位');
@@ -10835,7 +10835,7 @@ section('25. 成功案例专题页（QQ奶奶）');
     '§29h 广告位天猫链接仍是零参数店铺首页，mascot 仍与品牌卡共用单一真相源');
 
   check(exists('scripts/test-adslot.cjs') && /test-adslot\.cjs/.test(wf29)
-    && /black-card-adslot\.js\?v=29/.test(idx29),
+    && /black-card-adslot\.js\?v=30/.test(idx29),
     '§29i 广告位真 DOM 测试存在且挂进 CI，首页脚本已升 v28 防缓存');
 
   // —— 站长 2026-11-10 晚：胖东来广告卡（首页推荐位） ——
@@ -11084,7 +11084,7 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
   check((code32.match(/公益广告位/g) || []).length >= 4
     && !/广告位招商中|品牌展示|>广告位</.test(code32)
     && /data-adslot-kind', 'public-welfare'/.test(code32)
-    && /black-card-adslot\.js\?v=29/.test(idx32),
+    && /black-card-adslot\.js\?v=30/.test(idx32),
     '§32b 广告位所有可见文案统一「公益广告位」，旧「广告位招商中」/「品牌展示」清零，?v 升 28');
 
   // 站长 2026-11-10 二次纠正「广告图叫你重构，不是让你改成纯文字 / 文字明显重叠」：
@@ -11341,7 +11341,7 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
 
   const preload35 = mob35.every(([f, , ver]) =>
     idx35.indexOf('<link rel="preload" as="image" href="./' + f + '?v=' + ver + '" media="(max-width:480px)" />') !== -1);
-  check(preload35 && /black-card-adslot\.js\?v=29/.test(idx35),
+  check(preload35 && /black-card-adslot\.js\?v=30/.test(idx35),
     '§35c 手机三图带 media 预热、?v 与脚本 *_MOBILE 常量一致，首页脚本已升 28（2026-12-11 移除两张卡后再 bump）',
     '预热漏 media 或 ?v 不一致 → 慢网首帧先出桌面稿再跳手机稿');
 
@@ -11546,7 +11546,7 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     'JEV 条目写成互惠/互挂 → 与「不要求互挂」矛盾');
 
   // ④ 脚本在 index.html 的 ?v 随内容变更 bump，否则浏览器缓存旧脚本（新友链看不到）
-  check(/black-card-adslot\.js\?v=29/.test(idx36f)
+  check(/black-card-adslot\.js\?v=30/.test(idx36f)
     && /friend-links-footer\.js\?v=[0-9a-f]{8}/.test(idx36f)
     && /bottom-button\.js\?v=7/.test(idx36f),
     '§36f friend-links-footer.js ?v 为脚本内容哈希前 8 位（由同步机制按内容写死，不再手写递增）、bottom-button.js 到 7（精准滚动）',
@@ -11651,7 +11651,7 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
   check(/n\.id\s*===\s*['"]sxg-flash-mask['"]/.test(ad36h),
     '§36h keepClear 仍按 id 排除 #sxg-flash-mask（遮罩已下线，作为老缓存页面的无害兜底保留）',
     'keepClear 删掉了闪屏遮罩排除 → 老缓存页面（?v≤7）回看时遮罩会被当悬浮钮隐藏、磨砂破洞');
-  check(/black-card-adslot\.js\?v=29/.test(idx36h),
+  check(/black-card-adslot\.js\?v=30/.test(idx36h),
     '§36h black-card-adslot.js 的 ?v 已 bump 到 28（浏览器缓存旧脚本会吃掉本次修复）',
     '?v 没 bump → 旧脚本仍带 z-index:9995，修复不生效');
 }
@@ -11665,7 +11665,7 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
   check(!/@media \(max-width:480px\)\{\.sxg-adslot__nav\{display:none\}/.test(ad36k),
     '§36k 手机端（≤480px）不再隐藏公益广告位左右翻页箭头（放出 prev/next 按钮）',
     '移动端媒体查询又把 .sxg-adslot__nav 设 display:none → 手机上看不到左右翻页箭头');
-  check(/black-card-adslot\.js\?v=29/.test(idx36k),
+  check(/black-card-adslot\.js\?v=30/.test(idx36k),
     '§36k black-card-adslot.js 的 ?v 已 bump 到 28（浏览器缓存旧脚本会吃掉本次改动）',
     '?v 没 bump → 旧脚本仍隐藏手机端箭头，改动不生效');
 }
@@ -11930,7 +11930,7 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     /中国大陆/.test(ad36n),
     '§36n 脚注已声明适用范围仅限中国大陆品牌与门店（本站意在改进国内用工状况，不评价境外）',
     '缺「仅限中国大陆」限定 → 读者会以为榜单对境外品牌也作同等评判');
-  check(/black-card-adslot\.js\?v=29/.test(idx36n),
+  check(/black-card-adslot\.js\?v=30/.test(idx36n),
     '§36n black-card-adslot.js 的 ?v 已 bump 到 28（浏览器缓存旧脚本会吃掉本次脚注）',
     '?v 没 bump → 旧脚本无脚注、本次改动不生效');
 }
@@ -12768,7 +12768,7 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
   const dpCode36y = strip36y(dp36y);
   check(/root\.setAttribute\('data-nosnippet',\s*''\)/.test(adCode36y),
     '§36y 公益广告位根节点带 data-nosnippet（推广文案不进必应摘要 / AI 回答）',
-    '属性丢了 → 必应又把「陆喜依 · 站长指定 S 级 · 点此进入天猫旗舰店」抓成站点简介');
+    '属性丢了 → 必应又把「陆喜依 · 站长核实 S+ 级 · 点此进入天猫旗舰店」抓成站点简介');
   check(/box\.setAttribute\('data-nosnippet',\s*''\)/.test(dpCode36y),
     '§36y 首页弹窗根节点带 data-nosnippet（长文不会被挑成站点简介）',
     '弹窗漏标 → 自动弹出的长文段落又可能变成搜索摘要');
@@ -16387,7 +16387,7 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   check(exists('adslot-redesign.js'), '§71a 公益广告位重设计补丁文件存在');
   check(/<script[^>]+src="\.\/adslot-redesign\.js\?v=8"/.test(idx71),
     '§71b 首页活跃挂载重设计补丁（?v=8 破缓存）');
-  check(/<script async src="\.\/black-card-adslot\.js\?v=29"/.test(idx71),
+  check(/<script async src="\.\/black-card-adslot\.js\?v=30"/.test(idx71),
     '§71c 原 black-card-adslot.js 挂载为 v28 且 async（本次仅下架两卡，链接 / 避让逻辑零改）');
   check(!/z-index/.test(patchCode),
     '§71d 补丁不写 z-index，广告位仍在文档流（§36h 红线不破）');
@@ -17237,7 +17237,7 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
   const stack80 = read('float-stack-scale.js');
   const readmes80 = [read('README.md'), read('README.en.md'), read('README.ja.md'), read('README.ko.md')];
 
-  check(/black-card-adslot\.js\?v=29/.test(idx80)
+  check(/black-card-adslot\.js\?v=30/.test(idx80)
       && /liangpei-ad\.css\?v=25/.test(idx80)
       && /float-stack-scale\.js\?v=12/.test(idx80),
     '§80a 三份改动脚本/样式全部升缓存号，手机旧缓存不会继续隐藏广告或沿用旧竖列顺序');
@@ -17281,12 +17281,12 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
     'var parent = h.parent && document.documentElement.contains(h.parent) ? h.parent : document.body;',
     'var parent = document.body;');
   const badZh80 = readmes80[0].replace(/^> \*\*右侧悬浮列版本号规则[^\n]*\n/m, '');
-  const badIdx80 = idx80.replace('black-card-adslot.js?v=29', 'black-card-adslot.js?v=27')
+  const badIdx80 = idx80.replace('black-card-adslot.js?v=30', 'black-card-adslot.js?v=27')
     .replace('liangpei-ad.css?v=25', 'liangpei-ad.css?v=23')
     .replace('float-stack-scale.js?v=12', 'float-stack-scale.js?v=11');
   check(!keepSkipOk(badKeep80) && !adCssOk(badCss80) && !order80(badIds80)
       && !moveOut80(badMove80) && !zhRule80(badZh80)
-      && !/black-card-adslot\.js\?v=29/.test(badIdx80)
+      && !/black-card-adslot\.js\?v=30/.test(badIdx80)
       && !/liangpei-ad\.css\?v=25/.test(badIdx80)
       && !/float-stack-scale\.js\?v=12/.test(badIdx80),
     '§80e 故障注入：撤避让排除/CSS 兜底、挪版本号、破坏窄屏还原、删 README 规则或回退缓存号后判红');
@@ -19083,6 +19083,61 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
   check(!/是这些仓库自己交出来的成绩单/.test(badPj85)
       && /双休购 \/ shuangxiugou \/ two-day-weekend/.test(badPj85b),
     '§85-11 故障注入：删掉成绩单句或写回英文后缀后 §85-10 判红');
+}
+
+// ---------- 86. 2026-12-27 陆喜依全局统一 S+，公益广告位备注仅限 S+ ----------
+{
+  section('86. 陆喜依全局统一 S+ 与公益广告位新政策备注');
+  const ad86 = read('black-card-adslot.js');
+  const idx86 = read('index.html');
+  const lxy86 = read('brand/luxiyi.html');
+  const svgs86 = [
+    'assets/ad-luxiyi.svg', 'assets/ad-luxiyi-mobile.svg',
+    'assets/ad-art-b-luxiyi.svg', 'assets/ad-art-b-luxiyi-mobile.svg',
+    'assets/ad-art-c-luxiyi.svg', 'assets/ad-art-c-luxiyi-mobile.svg',
+  ];
+  const newTea86 = ['bingliw', 'chabaidao', 'chagee', 'heytea', 'mixue', 'molina', 'yidiandian'];
+  const rank86 = (ad86.match(/<div class="sxg-adslot__ranknote"[\s\S]*?<\/div>/) || [''])[0];
+  const disc86 = (ad86.match(/<div class="sxg-adslot__disclaimer"[\s\S]*?<\/div>/) || [''])[0];
+  const tag86 = (ad86.match(/sxg-adslot__tag">([^<]+)</) || [''])[1];
+
+  check(/备注：以上广告位排名不分先后/.test(rank86)
+      && /本站新政策生效之后，公益广告位仅限于 S\+ 级企业免费展示/.test(rank86)
+      && /本站新政策生效之后，公益广告位仅限于 S\+ 级企业/.test(disc86)
+      && /black-card-adslot\.js\?v=30/.test(idx86)
+      && /luxiyi-alt-patch\.js\?v=3/.test(idx86),
+    '§86-1 公益广告位备注与脚注明确「本站新政策生效之后仅限于 S+ 级企业」，两份脚本缓存号同步 +1');
+
+  check(/S\+ 级评级/.test(lxy86)
+      && !/评级 S 级/.test(lxy86) && !/站长指定 S 级/.test(lxy86)
+      && /站长 2026-12-24 核实五项全达标改判/.test(lxy86),
+    '§86-2 陆喜依详情页 S+ 级（meta/og/JSON-LD 全部同步，无「评级 S 级」残留）');
+
+  check(/站长核实 S\+ 级/.test(tag86)
+      && svgs86.every(p => /站长核实 S\+ 级/.test(read(p)) && !/站长指定 S 级/.test(read(p))),
+    '§86-3 公益广告位卡标签与 6 张陆喜依 SVG 海报全部 S+ 级');
+
+  check(newTea86.every(s => /陆喜依<\/strong>（S\+ 级 · 公开双休制度/.test(read('brand/' + s + '.html')))
+      && /陆喜依（S\+ 级 · 公开双休制度/.test(read('luxiyi-alt-patch.js'))
+      && /<h2>平替与标杆品牌<\/h2>/.test(read('brand/starbucks.html'))
+      && /陆喜依<\/a>（S\+ 级/.test(read('brand/starbucks.html'))
+      && !/同为 A 级的其他品牌/.test(read('brand/starbucks.html')),
+    '§86-4 七张新茶饮详情页、平替补丁与星巴克交叉链接全部 S+，星巴克页不再把陆喜依列为 A 级');
+
+  const badRank86 = rank86.replace('本站新政策生效之后，公益广告位仅限于 S+ 级企业免费展示。', '');
+  const badTag86 = ad86.replace('真实双休标杆品牌 · 站长核实 S+ 级', '真实双休标杆品牌 · 站长指定 S 级');
+  const badDesc86 = lxy86.replace(/评级 S\+ 级（站长 2026-12-24 核实五项全达标改判；/g, '评级 S 级（站长 2026-11-08 指定 S 级；');
+  check(!/本站新政策生效之后，公益广告位仅限于 S\+ 级企业免费展示/.test(badRank86)
+      && !/站长核实 S\+ 级/.test(badTag86)
+      && /评级 S 级/.test(badDesc86),
+    '§86-5 故障注入：删掉新政策备注、把卡标签或详情页改回 S 级后 §86-1/§86-2/§86-3 判红');
+  const imp86 = read('data/imported-brands.json');
+  check(!/S 级为站长指定/.test(imp86) && !/指定 S 级/.test(imp86)
+      && /S\+ 级为站长 2026-12-24 核实五项全达标改判/.test(imp86)
+      && !/S 级为站长指定/.test(idx86)
+      && /S\+ 级为站长 2026-12-24 核实五项全达标改判/.test(idx86)
+      && /'S\+': '✅ 全方位达标 · 站长核实 S\+ 级'/.test(read('scripts/import-brands.py')),
+    '§86-6 陆喜依真相源（imported-brands.json、首页卡 desc、导入脚本 tip 字典）无「S 级为站长指定」残留');
 }
 
 // ---------- 汇总 ----------

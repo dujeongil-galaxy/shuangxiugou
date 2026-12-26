@@ -81,7 +81,7 @@ function check(label, cond, extra) {
     links.length === expected.length && links.every((l, i) => l.href === expected[i]),
     links.map((l) => l.href));
 
-  const cfg = { id: 'luxiyi-card', name: '陆喜依', grade: 'S级', desc: lxy.sourceOverride.cardDesc };
+  const cfg = { id: 'luxiyi-card', name: '陆喜依', grade: 'S+级', desc: lxy.sourceOverride.cardDesc };
   const built = hook.build(cfg);
   check('弹窗生成证据来源面板且条数 = 5', built.count === 5 && built.html.length > 200, built.count);
   check('面板带幂等标记 data-sxg-source-links', /data-sxg-source-links="1"/.test(built.html));

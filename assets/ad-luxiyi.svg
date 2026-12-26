@@ -70,7 +70,7 @@
 <!-- 主文案 -->
 <text x="252" y="100" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="56" font-weight="700" fill="#ffffff" letter-spacing="4">陆喜依</text>
 <text x="254" y="144" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="23" fill="#cfe0ff" letter-spacing="2">刺梨饮品 · 真实双休标杆品牌</text>
-<text x="254" y="182" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#9db8e8" letter-spacing="1">站长指定 S 级 · 把消费额留给真正双休的企业</text>
+<text x="254" y="182" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#9db8e8" letter-spacing="1">站长核实 S+ 级 · 把消费额留给真正双休的企业</text>
 
 <!-- CTA 胶囊 -->
 <g>

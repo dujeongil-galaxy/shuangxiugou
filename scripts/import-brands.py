@@ -387,8 +387,9 @@ def build_card(b, anchor):
     logo = (so or {}).get('logo')
     # 2026-11-08：新增 S 级（站长指定「陆喜依」）。原 tip 字典只有 A/B/C，
     # 直接给 S 会 KeyError；颜色也只认 A 为绿，S 会误标成红。
-    color = 'green' if b['grade'] in ('S', 'A') else 'red'
-    tip = {'S': '✅ 公开双休制度 · 站长指定 S 级（员工实测待补）',
+    color = 'green' if b['grade'] in ('S+', 'S', 'A') else 'red'
+    tip = {'S+': '✅ 全方位达标 · 站长核实 S+ 级',
+           'S': '✅ 公开双休制度 · 员工实测待补',
            'A': '✅ 榜单口径双休（待独立复核）',
            'B': '⚠️ 大小周 / 双休不稳',
            'C': '⚠️ 单休或严重超时',

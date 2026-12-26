@@ -257,7 +257,7 @@ function makeDom(hash) {
     J.resolve('中国农业银行股份有限公司')?.id === 'ev-abc');
   // 站长 2026-11-10 点名复核：拼音搜索框搜「陆喜依」→ 点新按钮要精准落到 ev-luxiyi。
   // 这一条已用无头 Edge + CDP 真渲染验收（D:/WorkBuddy-Cache/_luxiyi_verify.cjs）。
-  check('★ 站长点名：陆喜依（S 级自定义卡）→ ev-luxiyi',
+  check('★ 站长点名：陆喜依（S+ 级自定义卡）→ ev-luxiyi',
     J.resolve('陆喜依', 'luxiyi-card')?.id === 'ev-luxiyi');
   check('★ 真实首页公示区存在 ev-luxiyi 条目（精准定位的真相源）',
     /<details id="ev-luxiyi" data-b="luxiyi"/.test(read('index.html')));

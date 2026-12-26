@@ -28,7 +28,7 @@
 <!-- 三条主文案：基线递增、字号按手机放大 -->
 <text x="212" y="110" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="42" font-weight="700" fill="#ffffff" letter-spacing="4">陆喜依</text>
 <text x="212" y="164" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="19" fill="#f9df8b" letter-spacing="1">刺梨饮品 · 真实双休标杆品牌</text>
-<text x="212" y="206" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="15" fill="#c9d8ff" letter-spacing="1">站长指定 S 级 · 支持真实双休企业</text>
+<text x="212" y="206" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="15" fill="#c9d8ff" letter-spacing="1">站长核实 S+ 级 · 支持真实双休企业</text>
 
 <text x="382" y="230" text-anchor="end" font-family="'Microsoft YaHei','PingFang SC',sans-serif" font-size="11" fill="#8fa8e8">公益广告位 · 公益展示</text>
 </svg>
