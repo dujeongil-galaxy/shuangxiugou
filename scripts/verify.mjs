@@ -8940,10 +8940,16 @@ section('21c. 首页滑到底部按钮');
     '待补充卡已推进（致敬前辈板块标注「前辈案例整理中」，且案例 #04 已落地为真实案例）',
     'wip/致敬卡缺失或案例 #04 未落地 → 新增案例序号可能撞车');
 
-  // ① AI 生成披露（站长硬要求）
-  check(/class="ai-badge"[^>]*>\s*内容由 AI 生成/.test(case02),
-    '案例 #02 挂出「内容由 AI 生成」徽章（.ai-badge）',
-    'AI 生成徽章缺失 → 站长 2026-11-02 明确要求「需要备注内容由 AI 生成」');
+  // ① AI 生成披露：站长 2026-12-26 改口径——「内容由 AI 生成」徽章与案例 #01
+  //    「内容为转载信息」徽章一律全移除；.ai-note 生成方式声明框仍保留。
+  check(!/class="ai-badge"/.test(ss) && !/内容由 AI 生成/.test(ss) && !/内容为转载信息/.test(ss),
+    '§21j-1 成功案例页全移除「内容由 AI 生成」／「内容为转载信息」徽章（站长 2026-12-26 定）',
+    '徽章回潮 → 站长明确要求全移除标记');
+  const badBadge = ss.replace('<span class="case-no">案例 #02</span>',
+    '<span class="case-no">案例 #02</span><span class="ai-badge">内容由 AI 生成</span>');
+  check(badBadge !== ss && /class="ai-badge"/.test(badBadge),
+    '§21j-2 故障注入：把「内容由 AI 生成」徽章加回案例 #02 后 §21j-1 判红',
+    '故障注入失效 → 徽章全移除断言形同虚设');
   check(/class="ai-note"/.test(case02) && /AI 依据下列公开报道检索/.test(case02),
     '案例 #02 保留 AI 生成声明框（.ai-note，写明生成方式与以来源为准）',
     '.ai-note 声明框缺失或内容被改 → AI 生成内容没做诚实披露');
@@ -8990,9 +8996,9 @@ section('21c. 首页滑到底部按钮');
   check(case03.length > 1000,
     '能切出案例 #03 的区块（空集 = 断言失效）',
     '切出的区块过短或为空 → 正则与版式失配，下面所有 #03 断言形同虚设');
-  check(/class="ai-badge"[^>]*>\s*内容由 AI 生成/.test(case03),
-    '案例 #03 挂出「内容由 AI 生成」徽章（.ai-badge）',
-    'AI 生成徽章缺失 → 站长 2026-11-03 要求记入成功案例，同 #02 诚实披露口径');
+  check(!/class="ai-badge"/.test(case03),
+    '案例 #03 不挂「内容由 AI 生成」徽章（站长 2026-12-26 全移除标记）',
+    '徽章回潮 → 成功案例页标记已全移除');
   check(/class="ai-note"/.test(case03) && /AI 依据下列公开报道检索/.test(case03),
     '案例 #03 保留 AI 生成声明框（.ai-note，写明生成方式与以来源为准）',
     '.ai-note 声明框缺失或内容被改 → AI 生成内容没做诚实披露');
@@ -9039,8 +9045,9 @@ section('21c. 首页滑到底部按钮');
     '能切出案例 #05 的区块（空集 = 断言失效）',
     '切出的区块过短或为空 → 正则与版式失配，#05 断言形同虚设');
   check(/案例 #05/.test(ss), '成功案例页含「案例 #05」', '案例 #05 缺失 → 新增案例没落地');
-  check(/class="ai-badge"[^>]*>\s*内容由 AI 生成/.test(case05),
-    '案例 #05 挂出「内容由 AI 生成」徽章', 'AI 生成徽章缺失 → 诚实披露失守');
+  check(!/class="ai-badge"/.test(case05),
+    '案例 #05 不挂「内容由 AI 生成」徽章（站长 2026-12-26 全移除标记）',
+    '徽章回潮 → 成功案例页标记已全移除');
   check(/class="ai-note"/.test(case05) && /AI 依据下列公开报道检索/.test(case05),
     '案例 #05 保留 AI 生成声明框（.ai-note）', '.ai-note 缺失 → 没做诚实披露');
   const dy05 = case05.match(/v\.douyin\.com\/(gmIc0vY52p0|8d1jq7RH9Bg)\/[\s\S]{0,240}?<\/li>/g) || [];
@@ -9059,7 +9066,7 @@ section('21c. 首页滑到底部按钮');
   // —— 左侧目录树（参考站长随笔自动生成）——
   const tocCount = (ss.match(/data-toc=/g) || []).length;
   check(tocCount === 10,
-    `成功案例页目录树锚点齐全（10 个 data-toc：致敬前辈/QQ奶奶/反面专题/50元自述/#01~#06，实际 ${tocCount}）`,
+    `成功案例页目录树锚点齐全（10 个 data-toc：致敬前辈/专题01/专题02/站长故事01/站长故事02/#01~#05，实际 ${tocCount}）`,
     `data-toc 数量不对（${tocCount}）→ 目录树会漏章节或多出入口`);
   check(/id="toc-nav"/.test(ss), '成功案例页含目录树容器 #toc-nav', '目录树容器缺失 → 左侧目录树建不出来');
   check(/class="toc"/.test(ss) && /<summary>目录<\/summary>/.test(ss),
@@ -9161,7 +9168,8 @@ section('21c. 首页滑到底部按钮');
     check(/toc-nav/.test(tt) && /data-toc/.test(tt) && /rk-body/.test(tt),
       '测试真的在查目录树 + 小火箭（不是空壳）', '测试没查 TOC/火箭 → 测了个寂寞');
     check(/案例 #05/.test(tt), '测试覆盖案例 #05 落地', '测试没查 #05 → 新增案例没人咬');
-    check(/案例 #06/.test(tt), '测试覆盖案例 #06 落地与脱敏', '测试没查 #06 → 新增案例没人咬');
+    check(/站长故事 02/.test(tt) && /service-pack-story\.html/.test(tt) && /12378/.test(tt),
+      '测试覆盖站长故事 02 落地、12378 口径与脱敏', '测试没查站长故事 02 / 12378 → 改坏没人咬');
   }
   const wf33 = read('.github/workflows/verify.yml');
   check(/node scripts\/test-success-stories\.cjs/.test(wf33), 'CI 已接线 test-success-stories.cjs', '测试没挂 CI → 只跑一次');
@@ -10710,8 +10718,8 @@ section('25. 成功案例专题页（QQ奶奶）');
   // 2026-11-09 起「案例 #05」是独立真实案例（站长 2026-11-09 指令补在 #04 之后），
   // 此处只咬「专题入口本身不占用案例序号」——入口块内不得出现「案例 #0X」编号。
   const entryQ = (ssQ.match(/<a class="topic-entry"[\s\S]*?<\/a>/) || [''])[0];
-  check(/专题 · 前辈/.test(entryQ) && !/案例 #0[0-9]/.test(entryQ),
-    '§25j 入口标为「专题 · 前辈」（不占案例序号），与案例 #05 各自独立',
+  check(/专题 01 · 前辈/.test(entryQ) && !/案例 #0[0-9]/.test(entryQ),
+    '§25j 入口标为「专题 01 · 前辈」（不占案例序号，中间「·」不变），与案例 #05 各自独立',
     '专题入口被标成案例序号 → 与站长「不是卡片5」的要求冲突');
   check(/qq-nainai\.html/.test(read('sitemap.xml')),
     '§25k sitemap.xml 收录专题页',
@@ -13874,8 +13882,8 @@ section('39. 成功案例反面专题（万州公交坠江）');
     '§41h 成功案例页有指向 bystander.html 的专题入口',
     '没有入口 → 新页面成为孤岛');
   const entryBy = (ssBy.match(/<a class="topic-entry"[^>]*href="\.\/bystander\.html"[\s\S]*?<\/a>/) || [''])[0];
-  check(/专题 · 反面教材/.test(entryBy) && !/案例 #0[0-9]/.test(entryBy),
-    '§41i 入口标为「专题 · 反面教材」（不占案例序号）',
+  check(/专题 02 · 反面教材/.test(entryBy) && !/案例 #0[0-9]/.test(entryBy),
+    '§41i 入口标为「专题 02 · 反面教材」（不占案例序号，中间「·」不变）',
     '专题入口被标成案例序号 → 与站长「不占编号」的要求冲突');
   check(/bystander\.html/.test(read('sitemap.xml')),
     '§41j sitemap.xml 收录反面专题页',
@@ -14038,23 +14046,20 @@ section('40. 成功案例自述专题（50 元罚单 · 站长亲身经历，202
   check(/class="topic-entry"[^>]*href="\.\/fifty-yuan\.html"/.test(ssNow),
     '§43i 成功案例页有指向 fifty-yuan.html 的专题入口',
     '没有入口 → 自述专题成为孤岛');
-  // 站长 2026-11-27：位置固定在反面专题（万州）下面、案例 #01 之前。
+  // 站长 2026-12-26：位置固定在反面专题（万州）下面、站长故事 02 上面、案例 #01 之前。
   const byIdx = ssNow.indexOf('href="./bystander.html"');
   const fyIdx = ssNow.indexOf('href="./fifty-yuan.html"');
+  const spIdx = ssNow.indexOf('href="./service-pack-story.html"');
   const caseIdx = ssNow.indexOf('id="case-1"');
-  check(byIdx > 0 && fyIdx > byIdx && caseIdx > fyIdx,
-    '§43r 入口位置：万州反面专题 → 50 元自述专题 → 案例 #01（顺序写死）',
+  check(byIdx > 0 && fyIdx > byIdx && spIdx > fyIdx && caseIdx > spIdx,
+    '§43r 入口位置：万州反面专题 → 站长故事 01（50 元）→ 站长故事 02（3480 元）→ 案例 #01（顺序写死）',
     '入口跑到万州上面或案例区里 → 违反站长指定的位置');
   const entryFy = (ssNow.match(/<a class="topic-entry"[^>]*href="\.\/fifty-yuan\.html"[\s\S]*?<\/a>/) || [''])[0];
-  check(/专题 · 自述/.test(entryFy) && !/案例 #0[0-9]/.test(entryFy),
-    '§43j 入口标为「专题 · 自述」（不占案例序号）',
-    '专题入口被标成案例序号 → 与站长「专题不占编号」的先例冲突');
-  // 站长 2026-11-27：在「专题 · 自述」这枚标签后面再挂一枚紫色「站长故事」
-  // 标签。这是入口卡片上的身份标签，不是新导航按钮（§9c 白名单不动）。
-  check(/<span class="topic-tag">专题 · 自述<\/span>\s*<span class="topic-tag story-kind">站长故事<\/span>/.test(entryFy)
-    && /\.topic-entry \.topic-tag\.story-kind\s*\{[^}]*background:\s*#7c3aed[^}]*\}/.test(ssNow),
-    '§43j-1 自述入口在「专题 · 自述」后紧跟紫色「站长故事」标签（不是新导航按钮）',
-    '标签缺失 / 换色 / 换顺序 → 站长指定的卡片身份表达没落地');
+  check(/<span class="topic-tag">站长故事 01 · 自述<\/span>/.test(entryFy)
+    && /data-toc="站长故事 01 · 一张 50 元罚单"/.test(entryFy)
+    && !/案例 #0[0-9]/.test(entryFy) && !/story-kind/.test(entryFy),
+    '§43j 入口标为「站长故事 01 · 自述」（保留中间的「·」，不占案例序号，撤掉重复紫色标签）',
+    '身份标签／序号／中间符号被改回旧样 → 与站长 2026-12-26 定稿冲突');
   check(/fifty-yuan\.html/.test(read('sitemap.xml')),
     '§43k sitemap.xml 收录自述专题页',
     '漏收录 → 爬虫发现不了这一页');
@@ -14171,8 +14176,8 @@ section('41. 消费争议判据专题（「找茬」怎么用才算数）');
     '§44j 入口位置：50 元自述专题 → 案例 #01（顺序写死）',
     '入口跑位 → 与站长指定的位置冲突');
   const entryFifty = (ssCc.match(/<a class="topic-entry"[^>]*href="\.\/fifty-yuan\.html"[\s\S]*?<\/a>/) || [''])[0];
-  check(/专题 · /.test(entryFifty) && !/案例 #0[0-9]/.test(entryFifty),
-    '§44k 入口标为「专题 · …」（不占案例序号）',
+  check(/站长故事 01 · 自述/.test(entryFifty) && !/案例 #0[0-9]/.test(entryFifty),
+    '§44k 入口标为「站长故事 01 · 自述」（不占案例序号，中间「·」不变）',
     '专题入口被标成案例序号 → 与「专题不占编号」的先例冲突');
 
   check(/chaocha-report\.html/.test(read('sitemap.xml')),
@@ -18861,40 +18866,57 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
     '故障注入失效 → 后果说明断言形同虚设');
 }
 
-// ---------- §106 success-stories.html 案例 #06（服务包退费·脱敏版，2026-12-26 站长定） ----------
+// ---------- §106 站长故事 02：3480 元服务包（站长本人自述，原案例 #06 改独立专题页，2026-12-26 站长定） ----------
 {
   const ss106 = read('success-stories.html');
-  const a106 = ss106.indexOf('<article class="case" id="case-6"');
-  const b106 = ss106.indexOf('</article>', a106);
-  const case106 = a106 >= 0 && b106 > a106 ? ss106.slice(a106, b106 + 10) : '';
-  const need106 = ['案例 #06', '内容由 AI 生成', 'class="ai-note"', 'class="correct"',
-    '3480', '170', '1496', '900', '43%', '15.5',
-    '用车无忧', '非车险服务包', '已经赔付过一次，就不能解除', '格式条款',
+  const sp106 = read('service-pack-story.html');
+  const entry106 = (ss106.match(/<a class="topic-entry"[^>]*href="\.\/service-pack-story\.html"[\s\S]*?<\/a>/) || [''])[0];
+  const needEntry106 = ['站长故事 02 · 自述', 'data-toc="站长故事 02 · 3480 元服务包"',
+    '3480', '12378', '900', './service-pack-story.html'];
+  const missEntry106 = needEntry106.filter(k => !entry106.includes(k));
+  check(entry106.length > 300 && missEntry106.length === 0 && !/案例 #06/.test(entry106),
+    '§106-1 成功案例页新增「站长故事 02」入口，排在 50 元自述下面、案例 #01 之前，不占案例序号',
+    '缺：' + missEntry106.join(' / '));
+  const fy106 = ss106.indexOf('href="./fifty-yuan.html"');
+  const spIdx106 = ss106.indexOf('href="./service-pack-story.html"');
+  const c1106 = ss106.indexOf('id="case-1"');
+  check(fy106 > 0 && spIdx106 > fy106 && c1106 > spIdx106 && !/id="case-6"/.test(ss106),
+    '§106-2 位置写死：站长故事 01 → 站长故事 02 → 案例 #01，原案例 #06 已从案例卡移除',
+    '位置错了或案例 #06 还在 → 与站长定稿冲突');
+  const need106 = ['站长故事 · 自述', '这是站长自己的故事', '3480', '170', '1496', '900',
+    '43%', '15.5', '用车无忧', '非车险服务包', '已经赔付过一次，就不能解除', '格式条款',
     '民法典', '第 496 条', '第 498 条', '消费者权益保护法', '保险法',
-    '最终解释权归我方', '12315', '为什么放进这里', '来源（法条公开可查；当事人材料已脱敏）'];
-  const miss106 = need106.filter(k => !case106.includes(k));
-  check(case106.length > 1500 && miss106.length === 0 && /data-toc="案例 #06/.test(case106),
-    '§106-1 成功案例页新增案例 #06：含 AI 生成披露、纠偏/生成声明框、事实锚点与脱敏来源',
+    '最终解释权归我方', '12378', '为什么放进这里', '材料与法条出处', 'class="correct"'];
+  const miss106 = need106.filter(k => !sp106.includes(k));
+  check(sp106.length > 6000 && miss106.length === 0 && !/class="ai-badge"/.test(sp106),
+    '§106-3 站长故事 02 独立专题页：站长本人第一人称、关键事实与 12378 口径齐全、无 AI 徽章',
     '缺：' + miss106.join(' / '));
-  const src106 = (case106.match(/<li><a /g) || []).length;
-  check(src106 >= 5,
-    `§106-2 案例 #06 附 ${src106} 条公开法条/平台来源（要求 ≥5）`,
-    `只有 ${src106} 条来源 → 事实无出处`);
-  // 脱敏红线：可定位到当事人本人的身份、编号、住址/门店、精确日期与聊天昵称一律不得出现
-  const pii106 = ['杜正一', 'CXA13872', '118800', '天堑变坦途', '南充', '锐恒',
-    '川东北', '2026-12-10', '2025-03-28', '400-077-7018', '12378'];
-  const leak106 = pii106.filter(k => case106.includes(k));
+  // 红线：不写「一位车主」、不把 12378 写成 12315，且可定位到本人的身份/编号/地区/精确日期不进正文
+  const pii106 = ['一位车主', '12315', '杜正一', 'CXA13872', '118800', '天堑变坦途',
+    '南充', '锐恒', '川东北', '2026-12-10', '2025-03-28', '400-077-7018'];
+  const leak106 = pii106.filter(k => sp106.includes(k));
   check(leak106.length === 0,
-    '§106-3 案例 #06 脱敏红线：无真实姓名/服务函编号/车价/门店地区/精确日期/对接昵称/客服电话',
-    '未脱敏泄漏：' + leak106.join(' / '));
-  const bad106 = ss106.replace('<article class="case" id="case-6"', '<article class="case" id="case-x"');
-  check(bad106 !== ss106 && bad106.indexOf('<article class="case" id="case-6"') < 0,
-    '§106-4 故障注入：删掉案例 #06 区块后 §106-1 判红',
-    '故障注入失效 → 案例 #06 断言形同虚设');
-  const leakTest106 = case106.replace('900 元', '900 元（CXA13872）');
-  check(pii106.some(k => leakTest106.includes(k)),
-    '§106-5 故障注入：把服务函编号写回案例 #06 后 §106-3 判红',
-    '故障注入失效 → 脱敏红线形同虚设');
+    '§106-4 站长故事 02 红线：不写「一位车主」、不把 12378 写成 12315、无真实身份/服务函编号/门店地区/精确日期',
+    '违反：' + leak106.join(' / '));
+  const src106 = (sp106.match(/<li><a /g) || []).length;
+  check(src106 >= 5,
+    `§106-5 站长故事 02 附 ${src106} 条公开法条/热线来源（要求 ≥5）`,
+    `只有 ${src106} 条来源 → 事实无出处`);
+  check(/<a class="story-url" href="https:\/\/dujeongil-galaxy\.github\.io\/shuangxiugou\/notes\.html">https:\/\/dujeongil-galaxy\.github\.io\/shuangxiugou\/notes\.html<\/a>\s*<p class="story-hint">更多站长故事请访问这里<\/p>/.test(sp106),
+    '§106-6 站长故事 02 底部保留 notes.html 超链接 + 「更多站长故事请访问这里」提示',
+    '缺 notes 链接或提示文案写错 → 违背站长指定的收尾形式');
+  const bad106 = ss106.replace('<span class="topic-tag">站长故事 02 · 自述</span>', '<span class="topic-tag">案例 #06</span>');
+  check(bad106 !== ss106 && !/站长故事 02 · 自述/.test(bad106),
+    '§106-7 故障注入：把「站长故事 02」标签改回「案例 #06」后 §106-1 判红',
+    '故障注入失效 → 身份改归断言形同虚设');
+  const wrongHotline = sp106.replace('12378', '12315');
+  check(wrongHotline !== sp106 && /12315/.test(wrongHotline),
+    '§106-8 故障注入：把 12378 写成 12315 后 §106-3/4 判红',
+    '故障注入失效 → 热线号码断言形同虚设');
+  const thirdPerson = sp106.replace('这是站长自己的故事', '这是一位车主的故事');
+  check(thirdPerson !== sp106 && /一位车主/.test(thirdPerson),
+    '§106-9 故障注入：写回「一位车主」后 §106-4 判红',
+    '故障注入失效 → 站长本人第一人称断言形同虚设');
 }
 
 // ---------- 汇总 ----------

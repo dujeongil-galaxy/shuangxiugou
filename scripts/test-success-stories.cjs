@@ -1,5 +1,5 @@
 // 成功案例页回归：左侧目录树真的建出来（10 条）、无框小火箭真的在 DOM 里、
-// 案例 #05 / #06 真的落地。用 jsdom 真实跑页面内联脚本——这个站的默认静默失效方式
+// 案例 #05 与「站长故事 02」真的落地。用 jsdom 真实跑页面内联脚本——这个站的默认静默失效方式
 // 是「源码写得对、渲染出来目录树是空的 / 小火箭没画出来」。
 // 跑法：npm install --no-save jsdom && node scripts/test-success-stories.cjs
 const fs = require('fs');
@@ -44,25 +44,29 @@ const html = read('success-stories.html');
   // 让内联脚本（DOMContentLoaded 同步执行 + 微任务）跑完
   await new Promise((r) => setTimeout(r, 300));
 
-  // 1. 目录树：扫描 [data-toc] 自动生成 10 条导航（含 50 元自述专题）
+  // 1. 目录树：扫描 [data-toc] 自动生成 10 条导航（专题 01/02 + 站长故事 01/02 + #01~#05）
   const links = doc.querySelectorAll('#toc-nav a');
   console.log('  目录树链接数：', links.length);
-  check('目录树生成了 10 条导航（致敬前辈/QQ奶奶/反面专题/50元自述/#01~#06）', links.length === 10, links.length);
+  check('目录树生成了 10 条导航（致敬前辈/专题01/专题02/站长故事01/站长故事02/#01~#05）', links.length === 10, links.length);
   const hrefs = Array.from(links).map((a) => a.getAttribute('href'));
   check('每条目录链接都指向页内锚点（#id）', hrefs.every((h) => /^#/.test(h)), hrefs);
   const targets = hrefs.map((h) => h.slice(1));
   check('每个锚点目标在文档里真实存在', targets.every((id) => doc.getElementById(id)), targets);
 
-  // 1b. 50 元自述入口：在「专题 · 自述」后紧跟紫色「站长故事」标签
-  // （2026-11-27 站长点名补的卡片身份标签，不是新增导航按钮）。
-  const fyEntry = doc.getElementById('topic-fifty');
-  const fyTags = fyEntry ? Array.from(fyEntry.querySelectorAll('.topic-tag')).map((s) => s.textContent) : [];
-  check('50 元入口两枚标签按序为「专题 · 自述 / 站长故事」',
-    fyTags.join(' / ') === '专题 · 自述 / 站长故事', fyTags);
-  const storyTag = fyEntry && fyEntry.querySelector('.topic-tag.story-kind');
-  check('「站长故事」标签用紫色背景（#7c3aed）',
-    !!storyTag && /background:\s*#7c3aed/.test(html)
-      && /\.topic-entry \.topic-tag\.story-kind\s*\{[^}]*background:\s*#7c3aed/.test(html));
+  // 1b. 站长 2026-12-26：专题单独算 01/02，站长故事单独算 01/02，中间的「·」不变
+  const tagText = (id) => {
+    const el = doc.getElementById(id);
+    return el ? Array.from(el.querySelectorAll('.topic-tag')).map((s) => s.textContent).join(' / ') : '';
+  };
+  check('专题 01/02 标签为「专题 01 · 前辈」「专题 02 · 反面教材」',
+    tagText('topic-qq') === '专题 01 · 前辈' && tagText('topic-bystander') === '专题 02 · 反面教材',
+    [tagText('topic-qq'), tagText('topic-bystander')]);
+  check('站长故事 01/02 标签为「站长故事 01 · 自述」「站长故事 02 · 自述」',
+    tagText('topic-fifty') === '站长故事 01 · 自述' && tagText('topic-service-pack') === '站长故事 02 · 自述',
+    [tagText('topic-fifty'), tagText('topic-service-pack')]);
+  check('成功案例页全移除 AI 生成／转载信息徽章',
+    doc.querySelectorAll('.ai-badge').length === 0
+      && !/内容由 AI 生成|内容为转载信息/.test(html));
 
   // 1c. 判据专题（找茬）入口已撤办（2026-11-28 站长指令）：成功案例页不再挂它，
   // 目录树里也不该有它的锚点；专题页本身保留，入口在品牌卡详情弹窗那边。
@@ -71,12 +75,12 @@ const html = read('success-stories.html');
   check('目录树里也不含判据专题锚点',
     !links || !Array.from(links).some((a) => a.getAttribute('href') === '#topic-chaocha'));
   const tocNodes = Array.prototype.slice.call(doc.querySelectorAll('[data-toc]'));
-  const orderIds = ['topic-qq', 'topic-bystander', 'topic-fifty', 'case-1'];
+  const orderIds = ['topic-qq', 'topic-bystander', 'topic-fifty', 'topic-service-pack', 'case-1'];
   const posOrder = orderIds.map((id) => {
     const el = doc.getElementById(id);
     return el ? tocNodes.indexOf(el) : -1;
   });
-  check('专题入口顺序：QQ奶奶 → 万州 → 50 元自述 → 案例 #01',
+  check('入口顺序：专题01 QQ奶奶 → 专题02 万州 → 站长故事01 50元 → 站长故事02 3480元 → 案例 #01',
     posOrder.every((v, i) => v >= 0 && (i === 0 || v > posOrder[i - 1])), posOrder);
 
   // 2. 无框小火箭（不是旧圆形箭头）
@@ -104,7 +108,7 @@ const html = read('success-stories.html');
   check('案例 #05 区块存在（id=case-5）', !!case5);
   if (case5) {
     const t = case5.textContent;
-    check('案例 #05 挂「内容由 AI 生成」徽章', /内容由 AI 生成/.test(case5.innerHTML));
+    check('案例 #05 不挂「内容由 AI 生成」徽章（站长 2026-12-26 全移除）', !/ai-badge/.test(case5.innerHTML));
     check('案例 #05 保留 AI 生成声明框（.ai-note）', /class="ai-note"/.test(case5.innerHTML));
     const dy = (case5.innerHTML.match(/v\.douyin\.com\/(gmIc0vY52p0|8d1jq7RH9Bg)\/[\s\S]{0,240}?<\/li>/g) || []);
     const dyOk = dy.filter((s) => /tag douyin/.test(s) && /未核实视频本体/.test(s)).length;
@@ -115,22 +119,25 @@ const html = read('success-stories.html');
     check(`案例 #05 附 ${srcCount} 条来源（≥6）`, srcCount >= 6, srcCount);
   }
 
-  // 4b. 案例 #06 落地（服务包退费·脱敏版）
-  const case6 = doc.getElementById('case-6');
-  check('案例 #06 区块存在（id=case-6）', !!case6);
-  if (case6) {
-    const t6 = case6.textContent;
-    check('案例 #06 挂「内容由 AI 生成」徽章', /内容由 AI 生成/.test(case6.innerHTML));
-    check('案例 #06 保留 AI 生成声明框（.ai-note）与纠偏框（.correct）',
-      /class="ai-note"/.test(case6.innerHTML) && /class="correct"/.test(case6.innerHTML));
-    check('案例 #06 含关键事实锚点（3480/170/900/43%/民法典）',
-      ['3480', '170', '900', '43%', '民法典'].every((k) => t6.includes(k)));
-    const src6 = (case6.innerHTML.match(/<li><a /g) || []).length;
-    check(`案例 #06 附 ${src6} 条公开来源（≥5）`, src6 >= 5, src6);
-    const pii = ['杜正一', 'CXA13872', '118800', '天堑变坦途', '南充', '锐恒', '川东北'];
-    const leak = pii.filter((k) => t6.includes(k));
-    check('案例 #06 脱敏红线（无真实姓名/编号/车价/门店地区/昵称）', leak.length === 0, leak);
-  }
+  // 4b. 站长故事 02 落地（原案例 #06 改独立专题页，站长本人第一人称 + 12378）
+  const spEntry = doc.getElementById('topic-service-pack');
+  check('站长故事 02 入口存在（id=topic-service-pack），案例 #06 已移除',
+    !!spEntry && !doc.getElementById('case-6')
+      && spEntry.getAttribute('href') === './service-pack-story.html');
+  const spHtml = read('service-pack-story.html');
+  check('站长故事 02 独立页存在，第一人称、不写「一位车主」、不把 12378 写成 12315',
+    spHtml.length > 6000 && /这是站长自己的故事/.test(spHtml)
+      && /12378/.test(spHtml) && !/一位车主|12315|ai-badge/.test(spHtml));
+  check('站长故事 02 含关键事实锚点（3480/170/1496/900/43%/民法典）',
+    ['3480', '170', '1496', '900', '43%', '民法典'].every((k) => spHtml.includes(k)));
+  const src6 = (spHtml.match(/<li><a /g) || []).length;
+  check(`站长故事 02 附 ${src6} 条公开来源（≥5）`, src6 >= 5, src6);
+  check('站长故事 02 底部保留 notes.html 超链接与「更多站长故事请访问这里」',
+    /<a class="story-url" href="https:\/\/dujeongil-galaxy\.github\.io\/shuangxiugou\/notes\.html">https:\/\/dujeongil-galaxy\.github\.io\/shuangxiugou\/notes\.html<\/a>/.test(spHtml)
+      && /更多站长故事请访问这里/.test(spHtml));
+  const pii = ['杜正一', 'CXA13872', '118800', '天堑变坦途', '南充', '锐恒', '川东北'];
+  const leak = pii.filter((k) => spHtml.includes(k));
+  check('站长故事 02 脱敏红线（无真实姓名/编号/车价/门店地区/昵称）', leak.length === 0, leak);
 
   // 5. 内联脚本无致命报错（目录树/火箭脚本若抛错，TOC 会是空的）
   console.log('\n  脚本错误：', errors.length);

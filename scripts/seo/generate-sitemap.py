@@ -51,7 +51,7 @@ parts.append(
 # 2026-11-27：成功案例页新增「找茬」判据专题入口，lastmod 单独推进；
 # QQ奶奶专题页本次没动，仍留在 2026-11-09（两者原本共用一个常量，现拆开）。
 LASTMOD_CASES = '2026-11-09'
-LASTMOD_STORIES = '2026-11-27'
+LASTMOD_STORIES = '2026-12-26'
 parts.append(
     f'  <url>\n    <loc>{BASE}/success-stories.html</loc>\n'
     f'    <lastmod>{LASTMOD_STORIES}</lastmod>\n'
@@ -71,10 +71,17 @@ parts.append(
     f'    <changefreq>monthly</changefreq>\n'
     f'    <priority>0.7</priority>\n  </url>'
 )
-# 自述专题：50 元罚单与一场败诉的复议（站长亲身经历，不占案例序号；2026-11-27 起发布）
+# 站长故事 01：50 元罚单与一场败诉的复议（站长亲身经历，不占案例序号；2026-11-27 起发布）
 parts.append(
     f'  <url>\n    <loc>{BASE}/fifty-yuan.html</loc>\n'
     f'    <lastmod>2026-11-27</lastmod>\n'
+    f'    <changefreq>monthly</changefreq>\n'
+    f'    <priority>0.7</priority>\n  </url>'
+)
+# 站长故事 02：3480 元服务包退费（站长本人自述，原案例 #06 改独立专题页；2026-12-26）
+parts.append(
+    f'  <url>\n    <loc>{BASE}/service-pack-story.html</loc>\n'
+    f'    <lastmod>2026-12-26</lastmod>\n'
     f'    <changefreq>monthly</changefreq>\n'
     f'    <priority>0.7</priority>\n  </url>'
 )
