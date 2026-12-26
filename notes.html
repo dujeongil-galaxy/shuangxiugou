@@ -206,14 +206,14 @@
   .apk-dl__item:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
   .apk-dl__item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .apk-dl__code { font-size: 0.72rem; font-weight: 500; color: var(--ink-3); white-space: nowrap; }
-  /* 2026-12-26 百度云 / 夸克扫码二维码 */
+  /* 2026-12-26 百度云 / 夸克扫码二维码；2026-12-27 显示尺寸 76→96px，百度云源图换 1025px 满幅码（手机可识别） */
   .apk-dl__qr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.55rem; margin-top: 0.55rem; }
   .apk-dl__qr-item {
     display: flex; align-items: center; gap: 0.6rem;
     padding: 0.5rem; border: 1px solid var(--line); border-radius: 8px;
     background: var(--bg); color: var(--ink);
   }
-  .apk-dl__qr-item img { width: 76px; height: 76px; flex: none; border-radius: 4px; background: #fff; }
+  .apk-dl__qr-item img { width: 96px; height: 96px; flex: none; border-radius: 4px; background: #fff; }
   .apk-dl__qr-text { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
   .apk-dl__qr-text b { font-size: 0.78rem; color: var(--ink); }
   .apk-dl__direct {
@@ -554,8 +554,8 @@
           <a class="apk-dl__item" href="https://mypikpak.com/s/VP9mayxj6mS8GV9PjgIQu56Lo2" target="_blank" rel="noopener noreferrer" data-code="pzqk">PikPak<span class="apk-dl__code">密码 pzqk</span></a>
         </div>
         <div class="apk-dl__qr">
-          <div class="apk-dl__qr-item"><img src="./assets/qr-baidu-v201.png" alt="百度网盘扫码下载 v2.0.1 APK（提取码 643j）" width="76" height="76"><span class="apk-dl__qr-text"><b>百度云扫码</b><span class="apk-dl__code">提取码 643j</span></span></div>
-          <div class="apk-dl__qr-item"><img src="./assets/qr-quark-v201.png" alt="夸克网盘扫码下载 v2.0.1 APK（提取码 QH33）" width="76" height="76"><span class="apk-dl__qr-text"><b>夸克扫码</b><span class="apk-dl__code">提取码 QH33</span></span></div>
+          <div class="apk-dl__qr-item"><img src="./assets/qr-baidu-v201.png?v=2" alt="百度网盘扫码下载 v2.0.1 APK（提取码 643j）" width="96" height="96"><span class="apk-dl__qr-text"><b>百度云扫码</b><span class="apk-dl__code">提取码 643j</span></span></div>
+          <div class="apk-dl__qr-item"><img src="./assets/qr-quark-v201.png" alt="夸克网盘扫码下载 v2.0.1 APK（提取码 QH33）" width="96" height="96"><span class="apk-dl__qr-text"><b>夸克扫码</b><span class="apk-dl__code">提取码 QH33</span></span></div>
         </div>
         <a class="apk-dl__direct" id="ps-direct-open" href="#ps-direct-modal" data-modal-open="ps-direct-modal">临时直链：PowerShell 7 一键下载 7 份分片并拼接 APK<span>点击查看代码 ›</span></a>
       </div>

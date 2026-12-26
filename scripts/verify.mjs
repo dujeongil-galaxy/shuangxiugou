@@ -18890,6 +18890,22 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
   check(badQr !== nt104 && !qrCardsOk(badQr),
     '§104-5 故障注入：给扫码卡加回超链接后 §104-2 判红',
     '故障注入失效 → 扫码卡非链接约束形同虚设');
+  // 站长 2026-12-27：百度云二维码像素太低手机扫不出，夸克正常。
+  // 旧图 360×360 但码只占中央 237×237（四周留白 63px、模块 ~5px），76px 显示下不可识别；
+  // 新图 1025×1025 满幅（25px/模块）、显示 96px，cv2 在 96px 缩放下两张码均可解码。
+  const baiduPng = readFileSync(join(ROOT, 'assets/qr-baidu-v201.png'));
+  const bw = baiduPng.readUInt32BE(16), bh = baiduPng.readUInt32BE(20);
+  const baiduImg = (nt104.match(/<img src="\.\/assets\/qr-baidu-v201\.png\?v=2"[^>]*>/) || [''])[0];
+  const quarkImg = (nt104.match(/<img src="\.\/assets\/qr-quark-v201\.png"[^>]*>/) || [''])[0];
+  check(bw >= 900 && bh >= 900 && bw === bh
+      && /\.apk-dl__qr-item img \{ width: 96px; height: 96px;/.test(nt104)
+      && /width="96" height="96"/.test(baiduImg) && /width="96" height="96"/.test(quarkImg),
+    `§104-6 百度云二维码源图高分辨率满幅（${bw}×${bh}）且两枚扫码图显示尺寸 96px、带 ?v=2 破缓存`,
+    '百度云源图退回 360px / 显示退回 76px / 漏 ?v=2 → 手机仍扫不出百度云码');
+  const badQrRes = nt104.replace('width: 96px; height: 96px;', 'width: 76px; height: 76px;');
+  check(badQrRes !== nt104 && !/\.apk-dl__qr-item img \{ width: 96px; height: 96px;/.test(badQrRes),
+    '§104-7 故障注入：扫码图显示尺寸改回 76px 后 §104-6 判红',
+    '故障注入失效 → 低像素不可扫问题可能回潮');
 }
 
 // ---------- §105 notes.html 更新公告新增违规后果说明与申请理由要求（2026-12-26 站长定） ----------
