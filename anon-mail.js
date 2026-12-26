@@ -2,9 +2,10 @@
    anon-mail.js —— 「匿名邮箱」入口 + 访问前告知弹窗（2026-11-12 §36s）
    --------------------------------------------------------------------------
    站长指令（口径）：右上角新增「匿名邮箱」按钮，指向 https://m.kuku.lu/cn.php；
-   点击**先弹窗**明确告知「没有 VPN 就无法访问」，同时在弹窗里备注站长最新
-   匿名邮箱。**地址只写在下方 MAIL 常量这一处**，弹窗展示与「复制邮箱」
-   共用同一份，别在别处再写一遍。手机端落位由本文件按断点自行处理。
+   点击**先弹窗**明确告知「没有 VPN 就无法访问」，同时展示本站匿名邮箱地址、
+   WhatsApp @dujeongil_galaxy 与 GitHub Issues 通道（说明不需要匿名邮箱也能来信）。
+   **地址只写在下方 MAIL 常量这一处**，弹窗展示与「复制邮箱」
+   共用同一份，别在别处再写一遍。按钮文字与落位维持原样。手机端落位由本文件按断点自行处理。
 
    纪律（沿用 §36q / §36r 的下游补丁思路）：
      · 不改压缩 bundle，不改六个悬浮脚本，不改 header-menu-patch.js。
@@ -84,6 +85,12 @@
       '#' + MODAL_ID + ' .sxg-am-hd h3{margin:0;font-size:17px;color:#0f172a;}',
       '#' + MODAL_ID + ' .sxg-am-x{border:none;background:#f1f5f9;color:#64748b;',
       '  width:30px;height:30px;border-radius:8px;font-size:20px;line-height:1;cursor:pointer;}',
+      '#' + MODAL_ID + ' .sxg-am-wa{margin:0 0 14px;padding:11px 12px;',
+      '  border:1px solid #bae6fd;border-left:3px solid #0284c7;border-radius:10px;',
+      '  background:#f0f9ff;color:#0c4a6e;font-size:13px;line-height:1.7;}',
+      '#' + MODAL_ID + ' .sxg-am-wa b{display:block;font-size:14px;margin-bottom:3px;}',
+      '#' + MODAL_ID + ' .sxg-am-wa code{font:600 13px/1.5 ui-monospace,',
+      '  SFMono-Regular,Consolas,monospace;color:#0369a1;}',
       '#' + MODAL_ID + ' .sxg-am-warn{margin:0 0 14px;padding:11px 12px;',
       '  border:1px solid #fecaca;border-left:3px solid #dc2626;border-radius:10px;',
       '  background:#fef2f2;color:#7f1d1d;font-size:13px;line-height:1.7;}',
@@ -156,6 +163,9 @@
     fallbackCopy(btn, done);
   }
 
+  /* 弹窗联系方式口径：不把匿名邮箱写成发信前提，并列出 WhatsApp 通道 */
+  var WA_HTML = '<div class="sxg-am-wa"><b>不一定要用匿名邮箱才能来信</b>也可以直接在 GitHub Issues 留言，或加 WhatsApp <code>@dujeongil_galaxy</code> 联系站长；匿名邮箱只是方便不公开身份时用的其中一个通道。</div>';
+
   function openModal() {
     closeModal();
     var wrap = document.createElement('div');
@@ -170,10 +180,11 @@
     card.innerHTML =
       '<div class="sxg-am-hd"><h3>匿名邮箱</h3>'
       + '<button type="button" class="sxg-am-x" aria-label="关闭">×</button></div>'
+      + WA_HTML
       + '<div class="sxg-am-warn"><b>没有 VPN（或代理）就无法访问</b>'
       + '这个临时邮箱站点在境外，大陆网络直接点开通常只会一直转圈或显示连接失败。'
       + '请先确认自己有可用的网络环境，再决定要不要过去。</div>'
-      + '<span class="sxg-am-label">站长最新匿名邮箱</span>'
+      + '<span class="sxg-am-label">本站匿名邮箱地址</span>'
       + '<div class="sxg-am-mail"><code data-sxg-anon-mail="' + MAIL + '">' + MAIL + '</code>'
       + '<button type="button" class="sxg-am-copy">复制邮箱</button></div>'
       + '<p class="sxg-am-note">目标站点 m.kuku.lu 是境外临时邮箱服务；'

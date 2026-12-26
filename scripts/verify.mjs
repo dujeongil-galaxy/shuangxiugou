@@ -12215,7 +12215,7 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     && /没有 VPN/.test(am36s) && /无法访问/.test(am36s)
     && /大陆网络/.test(am36s)
     && !/别抄原话|站长推荐|点此购买|直接url链接/.test(am36s),
-    '§36s 匿名邮箱弹窗写清「没有 VPN 无法访问」，并备注站长最新匿名邮箱（弹窗展示与复制按钮同由 MAIL 常量驱动）；草稿批注不上页面',
+    '§36s 匿名邮箱弹窗写清「没有 VPN 无法访问」，展示「本站匿名邮箱地址」与 WhatsApp @dujeongil_galaxy（不把匿名邮箱写成发信前提）；草稿批注不上页面',
     '少了 VPN 告知或邮箱写错 → 用户点进去白等；把站长括号批注贴到公开弹窗 → §36n 同款事故');
 
   // ② 首次点击必须先弹窗：目标链接只存在于弹窗的「仍要前往」出口。
@@ -12253,14 +12253,14 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     '又写回折叠 / restore → 站长 §36t「全部展开，按钮不再做隐藏」被推翻');
 
   // ⑤ 挂载与 ?v 钉子（§21h 纪律）+ jsdom 行为测试挂进 CI（§21o）。
-  check(/<script defer src="\.\/anon-mail\.js\?v=5"><\/script>/.test(idx36s)
-    && idx36s.indexOf('anon-mail.js?v=5') > idx36s.indexOf('fab-dock.js?v=10')
+  check(/<script defer src="\.\/anon-mail\.js\?v=6"><\/script>/.test(idx36s)
+    && idx36s.indexOf('anon-mail.js?v=6') > idx36s.indexOf('fab-dock.js?v=10')
     && /fab-dock\.js\?v=10/.test(idx36s)
     && Number((idx36s.match(/mobile-fixes\.css\?v=(\d+)/) || [])[1] || 0) >= 26
     && /header-menu-patch\.js\?v=(1[1-9]|[2-9]\d)/.test(idx36s)
     && exists('scripts/test-anon-mail.cjs')
     && wf36s.indexOf('node scripts/test-anon-mail.cjs') !== -1,
-    '§36s index.html 挂载 anon-mail.js?v=5（排在 fab-dock 之后；v=5 为匿名邮箱地址变更那次 bump），三个改动资源 ?v 同步 bump，配套 jsdom 测试挂进 CI',
+    '§36s index.html 挂载 anon-mail.js?v=6（排在 fab-dock 之后；v=6 为弹窗新增 WhatsApp 通道与口径调整那次 bump），三个改动资源 ?v 同步 bump，配套 jsdom 测试挂进 CI',
     '?v 没 bump → 浏览器/CDN 命中旧脚本；测试没挂 CI → §21o 判红或回归没人拦');
 
   // 隐藏开关 + CSS 隐藏规则必须都在（临时隐藏不删除：ENABLED 改 true 即恢复；
@@ -12571,11 +12571,11 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
 
   // ⑥ 挂载与 ?v：index.html 两个脚本同批 bump，sponsor.html 不挂分享入口（打赏页自己有分享逻辑）。
   check(/<script defer src="\.\/share-entry\.js\?v=6"><\/script>/.test(idx36w)
-    && idx36w.indexOf('share-entry.js?v=6') > idx36w.indexOf('anon-mail.js?v=5')
-    && /anon-mail\.js\?v=5/.test(idx36w)
-    && !/anon-mail\.js\?v=4/.test(idx36w)
+    && idx36w.indexOf('share-entry.js?v=6') > idx36w.indexOf('anon-mail.js?v=6')
+    && /anon-mail\.js\?v=6/.test(idx36w)
+    && !/anon-mail\.js\?v=5/.test(idx36w)
     && !/share-entry\.js/.test(sp36w),
-    '§36w index.html 挂载 share-entry.js?v=6（排在 anon-mail.js?v=5 之后）；sponsor.html 不挂本入口（打赏页分享走自己的 shareUrl）',
+    '§36w index.html 挂载 share-entry.js?v=6（排在 anon-mail.js?v=6 之后）；sponsor.html 不挂本入口（打赏页分享走自己的 shareUrl）',
     '?v 没 bump → 线上仍跑旧脚本；把入口也挂到 sponsor.html → 打赏页多出一枚重复分享，与「打赏页分享指向首页」的逻辑打架');
 
   // ⑦ README 规则章节跟着改：六枚 + 第 6 枚落位规则 + 新开关行（避免半年后又「被吃掉」）。
@@ -19138,6 +19138,39 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
       && /S\+ 级为站长 2026-12-24 核实五项全达标改判/.test(idx86)
       && /'S\+': '✅ 全方位达标 · 站长核实 S\+ 级'/.test(read('scripts/import-brands.py')),
     '§86-6 陆喜依真相源（imported-brands.json、首页卡 desc、导入脚本 tip 字典）无「S 级为站长指定」残留');
+}
+
+// ---------- 87. 匿名邮箱弹窗：新增 WhatsApp @dujeongil_galaxy、改「本站匿名邮箱地址」（2026-12-27） ----------
+{
+  const am87 = read('anon-mail.js');
+  const byd87 = read('byd-report.html');
+  const idx87 = read('index.html');
+  const modal87 = (am87.match(/var WA_HTML = '([^']*)';/) || ['', ''])[1];
+  const bydModal87 = (byd87.match(/card\.innerHTML\s*=\s*([\s\S]*?);/) || ['', ''])[1];
+
+  const waOk87 = (txt) => /本站匿名邮箱地址/.test(txt)
+    && !/站长最新匿名邮箱/.test(txt)
+    && /不一定要用匿名邮箱才能来信/.test(txt)
+    && /WhatsApp/.test(txt) && /@dujeongil_galaxy/.test(txt)
+    && /GitHub Issues/.test(txt);
+  check(waOk87(am87) && waOk87(byd87)
+      && /\+ WA_HTML\n/.test(am87)
+      && /不一定要用匿名邮箱才能来信/.test(bydModal87),
+    '§87-1 两处弹窗都用「本站匿名邮箱地址」、列 WhatsApp @dujeongil_galaxy 与 GitHub Issues，并说明不必有匿名邮箱也能来信',
+    '旧「站长最新匿名邮箱」口径回归 / 漏掉 WhatsApp 通道 → 用户误以为必须先有匿名邮箱才能发信');
+
+  check(/\+ WA_HTML\n/.test(am87)
+      && /<span class="sxg-anon-mail-txt">匿名邮箱<\/span>/.test(am87)
+      && /data-sxg-dock-label', '匿名邮箱'/.test(am87)
+      && /<script defer src="\.\/anon-mail\.js\?v=6"><\/script>/.test(idx87)
+      && !/anon-mail\.js\?v=5/.test(idx87),
+    '§87-2 弹窗文案由单一 WA_HTML 常量驱动，匿名邮箱按钮文字/LOGO/落位不动，缓存号 bump 到 ?v=6',
+    '按钮被顺手改掉或缓存号没 bump → 破坏既有入口约定 / 线上仍跑旧弹窗');
+
+  const badLabel87 = am87.split('本站匿名邮箱地址').join('站长最新匿名邮箱');
+  const badWa87 = am87.split('@dujeongil_galaxy').join('@someone_else');
+  check(waOk87(am87) && !waOk87(badLabel87) && !waOk87(badWa87),
+    '§87-3 故障注入：标签改回旧口径或 WhatsApp 账号改错后 §87-1 判红');
 }
 
 // ---------- 汇总 ----------

@@ -3,7 +3,7 @@
    --------------------------------------------------------------------------
    被测：anon-mail.js、header-menu-patch.js（浏览器 IIFE，jsdom 真跑）
    覆盖：
-     ① 常量：目标站点与站长最新匿名邮箱（单一真相源）
+     ① 常量：目标站点与本站匿名邮箱地址（单一真相源）
      ② 桌面落位：顶栏 Login GitHub 之后、带 sxg-header-btn
      ③ 手机落位：直接进 #sxg-fab-dock 且不进「菜单▼」；dock 未就绪时 pending 兜底
      ④ 首次点击：preventDefault + 先弹窗，绝不直接跳走
@@ -129,7 +129,10 @@ function mkDom(opts) {
   const txt = modal ? modal.textContent : '';
   check('明确写「没有 VPN … 无法访问」', /没有 VPN/.test(txt) && /无法访问/.test(txt));
   check('写明大陆网络直连会打不开', /大陆网络/.test(txt) && /连接失败/.test(txt));
-  check('备注最新匿名邮箱', txt.indexOf('tensi2026@choco.la') !== -1);
+  check('标注「本站匿名邮箱地址」且不再用旧口径', /本站匿名邮箱地址/.test(txt) && !/站长最新匿名邮箱/.test(txt));
+  check('写明不一定要用匿名邮箱才能来信', /不一定要用匿名邮箱才能来信/.test(txt));
+  check('列出 WhatsApp @dujeongil_galaxy 与 GitHub Issues 通道', /WhatsApp/.test(txt) && /@dujeongil_galaxy/.test(txt) && /GitHub Issues/.test(txt));
+  check('备注本站匿名邮箱地址（与 MAIL 常量同源）', txt.indexOf('tensi2026@choco.la') !== -1);
   check('备注点明目标站点是境外临时邮箱', /m\.kuku\.lu/.test(txt) && /境外/.test(txt));
   check('草稿批注 / 推广话术不上页面', !/别抄原话|站长推荐|点此购买|直接url链接/.test(txt));
   const go = modal.querySelector('.sxg-am-go');
