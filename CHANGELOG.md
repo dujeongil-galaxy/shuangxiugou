@@ -1,3 +1,9 @@
+### feat(ua)：v24 撤销微信/QQ 拦截并删除相关 HTML，仅 QQ 浏览器全站强制跳专题页（2026-12-27 · 提交 `b0175805`）
+
+- `ua-guard.js` 升 v24：删除所有针对微信、QQ 客户端的全屏硬拦截 HTML/CSS 与死代码（原 `#sxg-ua-guard` / `data-sxg-ua-block` 等），微信、企业微信、手机 QQ、电脑 QQ、TIM 完全放行，不拦、不提示、不跳转；只拦独立 QQ 浏览器，`location.replace` 强制跳 `qq-browser-report.html`，`?ua-debug=1` 也不暂停跳转，专题页自身不跳防循环。
+- 全站 238 个可访问 HTML 页统一挂 `ua-guard.js?v=25`（各目录相对路径按深度匹配，含首页、brand、11 语 zunjie-report、notes、ua-check 等），QQ 浏览器无论从哪一页进入均跳专题页；仅 SHA-256 锁定的微信文章存档原件、Google 站点验证文件、Android 客户端内置 assets 不在站点页面范围。
+- `ua-check.html`、`qq-browser-report.html` 与 `scripts/test-ua-guard-matrix.cjs` 同步 v24 口径；`scripts/verify.mjs` §38b/§38c/§38i/§38j/§38n/§38v 更新并补故障注入，全量 verify 3148 项、jsdom 26 项、自检 6 项、UA 判定矩阵 14/14 全绿；CDP 真渲染 10 组（QQ 浏览器 6 页全部跳专题页、微信/QQ/Chrome 放行，零拦截层）通过。
+
 ### feat(stories)：50 元罚单设备升级时间线延至 12 月底并补充发稿日地锁未装回（2026-12-27 · 提交 `8dd009e6`）
 
 - `fifty-yuan.html` §五：「设备升级，从 10 月底 11 月初，能一直升到 12 月中旬？」改为「能一直升到 12 月底」；优化补写「到 12 月 27 日站长故事 02 发稿时，那些车位上依旧没有再装回地锁」，其余正文与段落不动。
