@@ -10042,17 +10042,38 @@ section('23. README 长段落摘要化（摘要 + 独立页面）');
 
   // §23l 禁止逐字引用站长口述（2026-11-18 定规）。判据写成通用正则，不枚举具体句子：
   //   ① 标注式："原话/口述" + 引号；② 包裹式："站长/指令/要求..." + 20 字以上长引语。
-  // 扫描面：9 份对外文档 + index.html 里所有 ?v= 引用的根目录补丁脚本注释。
+  // 扫描面：9 份对外文档 + 全部 brand/*.html 详情页 + data/*.json 真相源
+  //         + index.html 里所有 ?v= 引用的根目录补丁脚本注释。
   // 第三方证据、榜单原文等外部引语不受限——那是证据链，不是私人对话，故只针对"站长/指令"等主体词。
   const quoteDocs23L = ['README.md', 'README-细则.md', 'README-详情.md', 'AGENTS.md',
     '最近更新.md', 'CHANGELOG.md', 'PITFALLS.md', 'BUG-ROOT-CAUSES.md', 'SEO-RANKING.md'];
   const quotePats23L = [
     /原话\s*[：:]\s*[「『"]/,
     /口述\s*[：:]\s*[「『"]/,
+    /站长口径\s*[：:]\s*[「『"]/,
+    /<strong[^>]*>\s*站长[^<]*<\/strong>\s*[：:]\s*[「『"]/,
     /站长[^\n。；：]{0,12}?「[^」]{20,}」/,
     /(?:指令|要求|追问|反馈|指出|强调)[^\n。；：]{0,8}[：:]\s*「[^」]{20,}」/
   ];
+  // 品牌页 / data 真相源里有大量第三方「员工原话」与媒体标题（证据链例外），
+  // 因此改用只针对「站长」主体的标注式与长引语判据，不误伤证据引语。
+  const quotePatsBrand23L = [
+    /站长\s*(?:原话|口述|口径)\s*[：:]\s*[「『"]/,
+    /<strong[^>]*>\s*站长\s*(?:原话|口述|口径)[^<]*<\/strong>\s*[：:]\s*[「『"]/,
+    /站长(?!提供的|登记|转述|转载)[^\n。；：]{0,12}?「[^」]{20,}」/
+  ];
   const quoteFiles23L = quoteDocs23L.filter(f => exists(f)).slice();
+  const quoteExtra23L = [];
+  for (const d of ['brand', 'data']) {
+    if (existsSync(join(ROOT, d))) {
+      for (const f of readdirSync(join(ROOT, d))) {
+        if (f.endsWith(d === 'brand' ? '.html' : '.json')) {
+          quoteExtra23L.push(d + '/' + f);
+          quoteFiles23L.push(d + '/' + f);
+        }
+      }
+    }
+  }
   {
     const idx23L = exists('index.html') ? read('index.html') : '';
     const scripts23L = [...new Set([...idx23L.matchAll(/src=["']\.\/([^/]+\.js)\?v=\d+/g)]
@@ -10061,13 +10082,14 @@ section('23. README 长段落摘要化（摘要 + 独立页面）');
   }
   const quoteHits23L = [];
   for (const f of quoteFiles23L) {
+    const pats = quoteExtra23L.includes(f) ? quotePatsBrand23L : quotePats23L;
     const lines23L = read(f).split('\n');
     for (let i = 0; i < lines23L.length; i++) {
-      if (quotePats23L.some(p => p.test(lines23L[i]))) quoteHits23L.push(f + ':' + (i + 1));
+      if (pats.some(p => p.test(lines23L[i]))) quoteHits23L.push(f + ':' + (i + 1));
     }
   }
   check(quoteFiles23L.length >= 9 && quoteHits23L.length === 0,
-    '§23l 对外文档与 ?v 补丁脚本零逐字口述引用（只写第三人称要点）',
+    '§23l 对外文档、品牌详情页、data 真相源与 ?v 补丁脚本零逐字口述引用（只写第三人称要点）',
     '命中：' + quoteHits23L.slice(0, 12).join(' / ')
       + ' → 私人对话原句暴露表达习惯，改成结论句');
 }
@@ -12833,9 +12855,9 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     '§37a 数据文件与 JSON 完全一致（最新 5 条、顺序一致）',
     '改了 JSON 没重跑生成器 → 面板展示的还是旧清单');
 
-  check(/<script defer src="\.\/recent-brands-data\.js\?v=6"><\/script>/.test(idx37a)
+  check(/<script defer src="\.\/recent-brands-data\.js\?v=7"><\/script>/.test(idx37a)
     && /<script defer src="\.\/recent-brands\.js\?v=3"><\/script>/.test(idx37a),
-    '§37a 首页按序挂载数据文件与补丁脚本（data ?v=6 / 补丁 ?v=3）',
+    '§37a 首页按序挂载数据文件与补丁脚本（data ?v=7 / 补丁 ?v=3）',
     '脚本没挂或顺序反了 → 补丁读不到数据，按钮静默不出现');
   check(/最新新增的企业<\/button>/.test(js37a) && /<b>最新新增的企业<\/b>/.test(js37a)
     && (js37a.match(/最新新增的企业/g) || []).length >= 3 && /getElementById\(BTN_ID\)/.test(js37a),
@@ -19083,6 +19105,17 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
   check(!/是这些仓库自己交出来的成绩单/.test(badPj85)
       && /双休购 \/ shuangxiugou \/ two-day-weekend/.test(badPj85b),
     '§85-11 故障注入：删掉成绩单句或写回英文后缀后 §85-10 判红');
+  // 2026-12-27 脱敏回归：人工干预记录只写定级结论与边界，不引用站长口述原话
+  const quotePat85 = /站长口径\s*[：:]\s*[「『"]|<strong[^>]*>\s*站长[^<]*<\/strong>\s*[：:]\s*[「『"]|站长(?!提供的|登记|转述|转载)[^\n。；：]{0,12}?「[^」]{20,}」/;
+  const recent85 = read('data/recent-brands.json') + '\n' + read('recent-brands-data.js');
+  check(!quotePat85.test(hy85) && !quotePat85.test(zj85) && !quotePat85.test(recent85)
+      && /定级口径/.test(hy85) && /定级口径/.test(zj85)
+      && /data-manual-override="1"/.test(hy85) && /data-manual-override="1"/.test(zj85),
+    '§85-12 两张 D 级详情页与最近新增登记脱敏：不引用站长口述原话，只保留定级结论与边界');
+  const badQuote85 = hy85.replace('<strong>定级口径</strong>',
+    '<strong>站长口径</strong>：「这段是私人对话里的口述内容，不应落到公开页面。」</p>\n  <p style="margin:0 0 8px"><strong>定级口径</strong>');
+  check(quotePat85.test(badQuote85),
+    '§85-13 故障注入：把标注式口述引用写回人工干预记录后 §85-12 判红');
 }
 
 // ---------- 86. 2026-12-27 陆喜依全局统一 S+，公益广告位备注仅限 S+ ----------
