@@ -12231,14 +12231,16 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
   const dock36s = read('fab-dock.js');
   const wf36s = read('.github/workflows/verify.yml');
 
-  // ① 事实点：目标站点、最新匿名邮箱、明确的「没 VPN 打不开」，只钉要素不钉逐字。
+  // ① 事实点：目标站点、最新匿名邮箱、区分「国内邮箱发信无需 VPN」与「申请匿名邮箱才需 VPN」。
   check(/SITE_URL\s*=\s*'https:\/\/m\.kuku\.lu\/cn\.php'/.test(am36s)
     && /MAIL\s*=\s*'tensi2026@choco\.la'/.test(am36s)
-    && /没有 VPN/.test(am36s) && /无法访问/.test(am36s)
-    && /大陆网络/.test(am36s)
+    && /申请免费匿名邮箱才需要 VPN/.test(am36s)
+    && /腾讯 QQ 邮箱/.test(am36s) && /网易 163 邮箱/.test(am36s)
+    && /不需要 VPN/.test(am36s) && /大陆网络/.test(am36s)
+    && !/没有 VPN（或代理）就无法访问/.test(am36s)
     && !/别抄原话|站长推荐|点此购买|直接url链接/.test(am36s),
-    '§36s 匿名邮箱弹窗写清「没有 VPN 无法访问」，展示「本站匿名邮箱地址」与 WhatsApp @dujeongil_galaxy（不把匿名邮箱写成发信前提）；草稿批注不上页面',
-    '少了 VPN 告知或邮箱写错 → 用户点进去白等；把站长括号批注贴到公开弹窗 → §36n 同款事故');
+    '§36s 匿名邮箱弹窗区分「国内邮箱发信无需 VPN」与「申请匿名邮箱才需 VPN」，展示「本站匿名邮箱地址」与 WhatsApp @dujeongil_galaxy；草稿批注不上页面',
+    '把发信和申请邮箱混为一谈或邮箱写错 → 用户误以为发信也要 VPN；把站长括号批注贴到公开弹窗 → §36n 同款事故');
 
   // ② 首次点击必须先弹窗：目标链接只存在于弹窗的「仍要前往」出口。
   const modalHtml36s = (am36s.match(/card\.innerHTML\s*=([\s\S]*?);/) || ['', ''])[1];
@@ -12275,14 +12277,14 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     '又写回折叠 / restore → 站长 §36t「全部展开，按钮不再做隐藏」被推翻');
 
   // ⑤ 挂载与 ?v 钉子（§21h 纪律）+ jsdom 行为测试挂进 CI（§21o）。
-  check(/<script defer src="\.\/anon-mail\.js\?v=6"><\/script>/.test(idx36s)
-    && idx36s.indexOf('anon-mail.js?v=6') > idx36s.indexOf('fab-dock.js?v=10')
+  check(/<script defer src="\.\/anon-mail\.js\?v=7"><\/script>/.test(idx36s)
+    && idx36s.indexOf('anon-mail.js?v=7') > idx36s.indexOf('fab-dock.js?v=10')
     && /fab-dock\.js\?v=10/.test(idx36s)
     && Number((idx36s.match(/mobile-fixes\.css\?v=(\d+)/) || [])[1] || 0) >= 26
     && /header-menu-patch\.js\?v=(1[1-9]|[2-9]\d)/.test(idx36s)
     && exists('scripts/test-anon-mail.cjs')
     && wf36s.indexOf('node scripts/test-anon-mail.cjs') !== -1,
-    '§36s index.html 挂载 anon-mail.js?v=6（排在 fab-dock 之后；v=6 为弹窗新增 WhatsApp 通道与口径调整那次 bump），三个改动资源 ?v 同步 bump，配套 jsdom 测试挂进 CI',
+    '§36s index.html 挂载 anon-mail.js?v=7（排在 fab-dock 之后；v=7 为弹窗区分国内邮箱发信与申请匿名邮箱那次 bump），三个改动资源 ?v 同步 bump，配套 jsdom 测试挂进 CI',
     '?v 没 bump → 浏览器/CDN 命中旧脚本；测试没挂 CI → §21o 判红或回归没人拦');
 
   // 隐藏开关 + CSS 隐藏规则必须都在（临时隐藏不删除：ENABLED 改 true 即恢复；
@@ -12593,11 +12595,11 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
 
   // ⑥ 挂载与 ?v：index.html 两个脚本同批 bump，sponsor.html 不挂分享入口（打赏页自己有分享逻辑）。
   check(/<script defer src="\.\/share-entry\.js\?v=6"><\/script>/.test(idx36w)
-    && idx36w.indexOf('share-entry.js?v=6') > idx36w.indexOf('anon-mail.js?v=6')
-    && /anon-mail\.js\?v=6/.test(idx36w)
-    && !/anon-mail\.js\?v=5/.test(idx36w)
+    && idx36w.indexOf('share-entry.js?v=6') > idx36w.indexOf('anon-mail.js?v=7')
+    && /anon-mail\.js\?v=7/.test(idx36w)
+    && !/anon-mail\.js\?v=6/.test(idx36w)
     && !/share-entry\.js/.test(sp36w),
-    '§36w index.html 挂载 share-entry.js?v=6（排在 anon-mail.js?v=6 之后）；sponsor.html 不挂本入口（打赏页分享走自己的 shareUrl）',
+    '§36w index.html 挂载 share-entry.js?v=6（排在 anon-mail.js?v=7 之后）；sponsor.html 不挂本入口（打赏页分享走自己的 shareUrl）',
     '?v 没 bump → 线上仍跑旧脚本；把入口也挂到 sponsor.html → 打赏页多出一枚重复分享，与「打赏页分享指向首页」的逻辑打架');
 
   // ⑦ README 规则章节跟着改：六枚 + 第 6 枚落位规则 + 新开关行（避免半年后又「被吃掉」）。
@@ -19183,27 +19185,82 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
 
   const waOk87 = (txt) => /本站匿名邮箱地址/.test(txt)
     && !/站长最新匿名邮箱/.test(txt)
-    && /不一定要用匿名邮箱才能来信/.test(txt)
+    && /不一定要自己申请匿名邮箱才能来信/.test(txt)
+    && /腾讯 QQ 邮箱/.test(txt) && /网易 163 邮箱/.test(txt)
+    && /不需要 VPN/.test(txt)
+    && /申请免费匿名邮箱才需要 VPN/.test(txt)
     && /WhatsApp/.test(txt) && /@dujeongil_galaxy/.test(txt)
     && /GitHub Issues/.test(txt);
   check(waOk87(am87) && waOk87(byd87)
       && /\+ WA_HTML\n/.test(am87)
-      && /不一定要用匿名邮箱才能来信/.test(bydModal87),
-    '§87-1 两处弹窗都用「本站匿名邮箱地址」、列 WhatsApp @dujeongil_galaxy 与 GitHub Issues，并说明不必有匿名邮箱也能来信',
-    '旧「站长最新匿名邮箱」口径回归 / 漏掉 WhatsApp 通道 → 用户误以为必须先有匿名邮箱才能发信');
+      && waOk87(bydModal87)
+      && /用腾讯 QQ 邮箱或网易 163 邮箱/.test(byd87),
+    '§87-1 两处弹窗区分「国内邮箱直接发信无需 VPN」与「申请免费匿名邮箱才需要 VPN」，列 WhatsApp 与 GitHub Issues，标签仍为「本站匿名邮箱地址」',
+    '旧「没有 VPN 就无法访问」口径回归 / 漏掉 WhatsApp 通道 → 用户误以为发信也要 VPN 或必须申请匿名邮箱');
 
   check(/\+ WA_HTML\n/.test(am87)
       && /<span class="sxg-anon-mail-txt">匿名邮箱<\/span>/.test(am87)
       && /data-sxg-dock-label', '匿名邮箱'/.test(am87)
-      && /<script defer src="\.\/anon-mail\.js\?v=6"><\/script>/.test(idx87)
-      && !/anon-mail\.js\?v=5/.test(idx87),
-    '§87-2 弹窗文案由单一 WA_HTML 常量驱动，匿名邮箱按钮文字/LOGO/落位不动，缓存号 bump 到 ?v=6',
+      && /<script defer src="\.\/anon-mail\.js\?v=7"><\/script>/.test(idx87)
+      && !/anon-mail\.js\?v=6/.test(idx87),
+    '§87-2 弹窗文案由单一 WA_HTML 常量驱动，匿名邮箱按钮文字/LOGO/落位不动，缓存号 bump 到 ?v=7',
     '按钮被顺手改掉或缓存号没 bump → 破坏既有入口约定 / 线上仍跑旧弹窗');
 
   const badLabel87 = am87.split('本站匿名邮箱地址').join('站长最新匿名邮箱');
   const badWa87 = am87.split('@dujeongil_galaxy').join('@someone_else');
-  check(waOk87(am87) && !waOk87(badLabel87) && !waOk87(badWa87),
-    '§87-3 故障注入：标签改回旧口径或 WhatsApp 账号改错后 §87-1 判红');
+  const badVpn87 = am87.split('申请免费匿名邮箱才需要 VPN').join('没有 VPN（或代理）就无法访问');
+  check(waOk87(am87) && !waOk87(badLabel87) && !waOk87(badWa87) && !waOk87(badVpn87),
+    '§87-3 故障注入：标签改回旧口径、WhatsApp 账号改错或 VPN 口径回退后 §87-1 判红');
+}
+
+// ---------- 88. S/S+ 严格分档与 D 级卡去括号式强制标注（2026-12-27） ----------
+{
+  const idx88 = read('index.html');
+  const sf88 = read('stat-filter.js');
+  const ug88 = read('u-grade-patch.js');
+  const rd88 = read('README.md');
+  const rdEn88 = read('README.en.md');
+  const rdJa88 = read('README.ja.md');
+  const rdKo88 = read('README.ko.md');
+  const zj88 = idx88.slice(idx88.indexOf("id: 'zhoujixiapu-card'"), idx88.indexOf("id: 'huofuying-card'"));
+  const hy88 = idx88.slice(idx88.indexOf("id: 'huofuying-card'"), idx88.indexOf('// ==IMPORTED-CARDS-END=='));
+  const boundary88 = /该卡经站长人工定为 D 级后，AI 不得再判回 U 级/.test(zj88)
+    && /该卡经站长人工定为 D 级后，AI 不得再判回 U 级/.test(hy88)
+    && /该卡经站长人工定为 D 级后，AI 不得再判回 U 级/.test(read('brand/zhoujixiapu.html'))
+    && /该卡经站长人工定为 D 级后，AI 不得再判回 U 级/.test(read('brand/huofuying.html'))
+    && /经站长人工改判为 D 级的卡片，\*\*AI 不得再将其判回 U 级\*\*/.test(read('README-细则.md'));
+  const d88 = /recommendText: 'D 级 · 站长人工定档'/.test(zj88)
+    && /recommendText: 'D 级 · 站长人工定档'/.test(hy88)
+    && !/站长强制降级（/.test(zj88) && !/站长强制降级（/.test(hy88)
+    && !/禁止 AI 评 U 级/.test(zj88) && !/禁止 AI 评 U 级/.test(hy88)
+    && !/无论调查与处置结果如何/.test(hy88)
+    && boundary88;
+  check(d88,
+    '§88-1 两张 D 级卡红框无括号式强制标注，备注写明人工改 D 后 AI 不得再判回 U 级（其余企业仍按查不到 → U 级）');
+
+  const strict88 = /if \(meta\.grade !== gradeShort\) shouldShow = false;/.test(idx88)
+    && /grade: 'S\+级'/.test(idx88)
+    && /card\.setAttribute\(TIER_ATTR, 'S\+'\)/.test(ug88)
+    && /return conf\.tiers\.indexOf\(tier\) !== -1;/.test(sf88);
+  check(strict88,
+    '§88-2 S 与 S+ 严格分档：自定义卡 grade 精确相等 + 陆喜依 data-sxg-tier=S+ + 证据板分档精确匹配，绝不把 S+ 当 S 放过');
+
+  const mem88 = (txt) => /点击「S 级」只显示 S 级卡|clicking "S 级" shows only S-grade cards|「S 級」をクリックしたら S 級カードのみ|"S 등급"을 클릭하면 S 등급 카드만/.test(txt)
+    && /不得同时出现 S\+|must never show S\+|S\+ を同時に出してはならない|S\+를 함께 보여서는 안 됩니다/.test(txt)
+    && /AI 不得再判回 U 级|AI must not reassign it back to U|AI が再び U 級へ戻してはならない|AI가 다시 U 등급으로 되돌려서는 안 됩니다/.test(txt)
+    && !/禁止 AI 评 U 级|AI is forbidden from assigning U-grade|AI が U 級を付与|AI가 U 등급을 부여/.test(txt);
+  check(mem88(rd88) && mem88(rdEn88) && mem88(rdJa88) && mem88(rdKo88),
+    '§88-3 S/S+ 严格分档与「人工改 D 后 AI 不得再判回 U」写进四语 README 强制记忆，不写成全局禁止 AI 评 U 级');
+
+  const badPrefix88 = idx88.replace('if (meta.grade !== gradeShort) shouldShow = false;',
+    'if (meta.grade.indexOf(gradeShort) !== 0) shouldShow = false;');
+  const badTag88 = hy88.replace("recommendText: 'D 级 · 站长人工定档'",
+    "recommendText: 'D 级 · 站长强制降级（毫无底线）'");
+  const badU88 = hy88.replace('该卡经站长人工定为 D 级后，AI 不得再判回 U 级', '该卡可由 AI 重新判回 U 级');
+  check(!/if \(meta\.grade !== gradeShort\) shouldShow = false;/.test(badPrefix88)
+      && !/recommendText: 'D 级 · 站长人工定档'/.test(badTag88)
+      && !/该卡经站长人工定为 D 级后，AI 不得再判回 U 级/.test(badU88),
+    '§88-4 故障注入：把精确相等改成前缀匹配、红框改回括号标注或删掉人工 D 不再判 U 边界后 §88-1/2 判红');
 }
 
 // ---------- 汇总 ----------

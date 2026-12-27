@@ -127,13 +127,14 @@ function mkDom(opts) {
   /* ⑤ 弹窗内容 */
   console.log('\n⑤ 弹窗内容');
   const txt = modal ? modal.textContent : '';
-  check('明确写「没有 VPN … 无法访问」', /没有 VPN/.test(txt) && /无法访问/.test(txt));
-  check('写明大陆网络直连会打不开', /大陆网络/.test(txt) && /连接失败/.test(txt));
+  check('明确写「申请免费匿名邮箱才需要 VPN」', /申请免费匿名邮箱才需要 VPN/.test(txt));
+  check('写明大陆网络直连境外站点会连接失败', /大陆网络/.test(txt) && /连接失败/.test(txt));
   check('标注「本站匿名邮箱地址」且不再用旧口径', /本站匿名邮箱地址/.test(txt) && !/站长最新匿名邮箱/.test(txt));
-  check('写明不一定要用匿名邮箱才能来信', /不一定要用匿名邮箱才能来信/.test(txt));
+  check('写明不一定要自己申请匿名邮箱才能来信', /不一定要自己申请匿名邮箱才能来信/.test(txt));
+  check('写明腾讯 QQ / 网易 163 邮箱直接发信不需要 VPN', /腾讯 QQ 邮箱/.test(txt) && /网易 163 邮箱/.test(txt) && /不需要 VPN/.test(txt));
   check('列出 WhatsApp @dujeongil_galaxy 与 GitHub Issues 通道', /WhatsApp/.test(txt) && /@dujeongil_galaxy/.test(txt) && /GitHub Issues/.test(txt));
   check('备注本站匿名邮箱地址（与 MAIL 常量同源）', txt.indexOf('tensi2026@choco.la') !== -1);
-  check('备注点明目标站点是境外临时邮箱', /m\.kuku\.lu/.test(txt) && /境外/.test(txt));
+  check('备注点明目标站点仅供自行申请匿名邮箱', /m\.kuku\.lu/.test(txt) && /仅供自行申请匿名邮箱/.test(txt));
   check('草稿批注 / 推广话术不上页面', !/别抄原话|站长推荐|点此购买|直接url链接/.test(txt));
   const go = modal.querySelector('.sxg-am-go');
   check('「仍要前往」是唯一目标链接且新标签打开', !!go && go.href === 'https://m.kuku.lu/cn.php'

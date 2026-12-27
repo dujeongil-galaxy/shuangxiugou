@@ -2,8 +2,9 @@
    anon-mail.js —— 「匿名邮箱」入口 + 访问前告知弹窗（2026-11-12 §36s）
    --------------------------------------------------------------------------
    站长指令（口径）：右上角新增「匿名邮箱」按钮，指向 https://m.kuku.lu/cn.php；
-   点击**先弹窗**明确告知「没有 VPN 就无法访问」，同时展示本站匿名邮箱地址、
-   WhatsApp @dujeongil_galaxy 与 GitHub Issues 通道（说明不需要匿名邮箱也能来信）。
+   点击**先弹窗**区分两件事：用腾讯 QQ / 网易 163 等国内邮箱直接发信到本站匿名邮箱地址
+   不需要 VPN，只有自行申请免费匿名邮箱（访问境外站点）才需要 VPN；同时列出
+   WhatsApp @dujeongil_galaxy 与 GitHub Issues 通道。
    **地址只写在下方 MAIL 常量这一处**，弹窗展示与「复制邮箱」
    共用同一份，别在别处再写一遍。按钮文字与落位维持原样。手机端落位由本文件按断点自行处理。
 
@@ -163,8 +164,8 @@
     fallbackCopy(btn, done);
   }
 
-  /* 弹窗联系方式口径：不把匿名邮箱写成发信前提，并列出 WhatsApp 通道 */
-  var WA_HTML = '<div class="sxg-am-wa"><b>不一定要用匿名邮箱才能来信</b>也可以直接在 GitHub Issues 留言，或加 WhatsApp <code>@dujeongil_galaxy</code> 联系站长；匿名邮箱只是方便不公开身份时用的其中一个通道。</div>';
+  /* 弹窗联系方式口径：不把「申请匿名邮箱」写成发信前提，并列出 WhatsApp 通道 */
+  var WA_HTML = '<div class="sxg-am-wa"><b>不一定要自己申请匿名邮箱才能来信</b>用腾讯 QQ 邮箱、网易 163 邮箱等国内邮箱直接发信到下面的地址就可以，不需要 VPN；也可以直接在 GitHub Issues 留言，或加 WhatsApp <code>@dujeongil_galaxy</code> 联系站长。</div>';
 
   function openModal() {
     closeModal();
@@ -181,14 +182,14 @@
       '<div class="sxg-am-hd"><h3>匿名邮箱</h3>'
       + '<button type="button" class="sxg-am-x" aria-label="关闭">×</button></div>'
       + WA_HTML
-      + '<div class="sxg-am-warn"><b>没有 VPN（或代理）就无法访问</b>'
-      + '这个临时邮箱站点在境外，大陆网络直接点开通常只会一直转圈或显示连接失败。'
-      + '请先确认自己有可用的网络环境，再决定要不要过去。</div>'
+      + '<div class="sxg-am-warn"><b>申请免费匿名邮箱才需要 VPN</b>'
+      + '点「仍要前往」打开的是境外临时邮箱站点 m.kuku.lu，大陆网络直接访问通常只会一直转圈或连接失败；'
+      + '用国内邮箱发信到下面的地址不受影响。</div>'
       + '<span class="sxg-am-label">本站匿名邮箱地址</span>'
       + '<div class="sxg-am-mail"><code data-sxg-anon-mail="' + MAIL + '">' + MAIL + '</code>'
       + '<button type="button" class="sxg-am-copy">复制邮箱</button></div>'
-      + '<p class="sxg-am-note">目标站点 m.kuku.lu 是境外临时邮箱服务；'
-      + '若以后更换地址，以这里显示为准。</p>'
+      + '<p class="sxg-am-note">目标站点 m.kuku.lu 仅供自行申请匿名邮箱；'
+      + '若以后更换收信地址，以这里显示为准。</p>'
       + '<div class="sxg-am-acts">'
       + '<button type="button" class="sxg-am-cancel">先不去</button>'
       + '<a class="sxg-am-go" href="' + SITE_URL + '" target="_blank" '
