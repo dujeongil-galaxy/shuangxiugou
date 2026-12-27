@@ -8,7 +8,7 @@ window.__SXG_RECENT__ = {
       "slug": "huofuying",
       "name": "火夫营石锅饭",
       "date": "2026-12-27",
-      "kind": "新增品牌卡（站长强制降级）",
+      "kind": "新增品牌卡（站长人工定档）",
       "grade": "D",
       "note": "广安吾悦广场门店被曝老板用同款勺喂狗，店方与品牌方致歉、市监部门介入；本站人工介入定为 D 级，越界理由见详情页",
       "href": "brand/huofuying.html"

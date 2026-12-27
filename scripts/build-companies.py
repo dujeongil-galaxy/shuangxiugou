@@ -1,12 +1,12 @@
-"""生成纯静态企业总览页 companies.html：零 JS 依赖，196 家企业全量纯 HTML 铺开。
+"""生成纯静态企业总览页 companies.html：零 JS 依赖，197 家企业全量纯 HTML 铺开。
 数据源：index.html 里现成的 details data-* + summary（与线上口径完全一致）。
 """
 import re, os, html, datetime
 
-ROOT = r'D:/Ai/WorkBuddy/2026-12-09-11-43-22/shuangxiugou'
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 s = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
 
-# 解析 196 个 details 块
+# 解析 197 个 details 块
 pat = re.compile(
     r'<details[^>]*id="ev-(?P<id>[^"]+)"[^>]*data-b="(?P<b>[^"]+)"[^>]*data-g="(?P<g>[^"]+)"'
     r'[^>]*data-n="(?P<n>[^"]+)"[^>]*data-l="(?P<l>[^"]+)"[^>]*>(?P<body>[\s\S]*?)</details>'
@@ -26,7 +26,7 @@ for m in pat.finditer(s):
         'name': html.unescape(name.group(1).strip()) if name else m.group('b'),
         'company': html.unescape(co.group(1).strip()) if co else '',
     })
-assert len(rows) == 196, f'期望 196 家，实际 {len(rows)}'
+assert len(rows) == 197, f'期望 197 家，实际 {len(rows)}'
 
 # 评级说明（与站点口径一致）
 GRADE_DESC = {
@@ -69,7 +69,7 @@ for g in ['S', 'A', 'B', 'C', 'D', 'U']:
 ld = {
     "@context": "https://schema.org",
     "@type": "ItemList",
-    "name": "双休购 · 196 家企业双休评级总览",
+    "name": "双休购 · 197 家企业双休评级总览",
     "description": f"查公司双休评级、避雷单休大小周 996。{len(rows)} 家企业、{total_ev} 条公开可查证据。",
     "url": "https://dujeongil-galaxy.github.io/shuangxiugou/companies.html",
     "numberOfItems": len(rows),
@@ -85,7 +85,7 @@ ld = {
 import json
 ld_json = json.dumps(ld, ensure_ascii=False, indent=2)
 
-title = '双休公司名单 196 家｜查企业双休评级，避雷单休大小周 996｜双休购'
+title = '双休公司名单 197 家｜查企业双休评级，避雷单休大小周 996｜双休购'
 desc = (f'双休购收录 {len(rows)} 家企业双休评级，{total_ev} 条证据全部公开可查。'
         f'按 S/A/B/C/D/U 分级列出，查公司双休、单休、大小周、996，求职消费前先查一查。'
         f'评级口径与证据来源随页公示。')

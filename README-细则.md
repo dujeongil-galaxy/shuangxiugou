@@ -416,6 +416,10 @@
 **故障注入**（改完必须验一遍）：从登记列表删掉一条新卡 → §55c/§55d 判红；
 把 `registeredAt` 改成与登记不同的日期 → §55c 判红；把某张卡详情页的「登记于」删掉 → §55d 判红；
 手改 `recent-brands-data.js` 让面板与列表对不上 → §55e 判红。
+
+### 12.2 全站数字随企业总数同步（2026-12-27 定规，长期有效，verify §89 机器强制）
+
+新增企业使总数从 196 变为 197 时，除 §12.1 的「最新新增的企业」登记外，**全站现行口径的旧数字必须一次同步**：首页 `meta description`、滚动公告 `#evidence-notice`、证据板 `data-ev-brands` / 标题与统计、页签角标、`ai-notice-patch.js` 滚动正文、`companies.html`、`scripts/build-companies.py`、四语 README（含卡片数与「收录 N 家」）以及 `scripts/test-home-tabs.cjs` / `scripts/verify.mjs` 断言，全部统一到同一数字；变动的补丁脚本同步 bump `?v`。历史变更记录（`CHANGELOG.md` / `最近更新.md` / `BUG-ROOT-CAUSES.md`）和带日期的沿革说明按原样保留，不追溯改写。漏改任一现行入口 → §89 判红。
 ## 13. 文档分工（别写错地方）
 
 | 文档 | 只写这些 |

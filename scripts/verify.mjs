@@ -7427,7 +7427,7 @@ section('21c. 首页滑到底部按钮');
 
   // ---- AI 公告文案（2026-11-22 站长要求彻底重写）----
   // 第一行动态运行时长（建仓时刻 2026-09-29T16:54:35Z 起算，时分秒齐全）；
-  // 2026-12-26 站长定稿：只替换首尾两段之间的中间文案（196 家复核 + 评级政策 + 三入口计划），
+  // 2026-12-26 站长定稿：只替换首尾两段之间的中间文案（197 家复核 + 评级政策 + 三入口计划），
   // 「📢 本站已运行 x天x时x分x秒」与「欢迎Star on GitHub，谢谢~！连不上GitHub的请点击【提交数据申诉】按钮查看教程」
   // 一字不动，仍在两行结构内；逐字钉死，旧口径不得回潮。
   section('21g-3. AI 公告文案');
@@ -7436,12 +7436,12 @@ section('21c. 首页滑到底部按钮');
     '公告用 GitHub API 建仓时刻 2026-09-29T16:54:35Z 起算（时分秒齐全，非 0 点兜底）',
     '把建仓时刻写成 2026-09-29T00:00:00Z → 运行时长多算约一天，与真实建仓时刻不符');
   const noticeTail = (noticeJs.match(/var NOTICE_TAIL = '([^']*)'/) || [])[1] || '';
-  const NOTICE_TAIL_EXPECT = '12月完成196家企业按新规全面复核，评级分布已更新；评级政策新增19:00晚班线，取消「特殊行业」分类，晚班挡S+、夜班挡S，理由与本站观点已写进评级政策公告。下一步开发计划：首页改版为【企业档案】【双休岗位】【好物推荐】三个入口——企业档案即现有196家评级档案；双休岗位聚合第三方双休岗位（数据来自第三方，未经本站核验，不保证100%准确）；好物推荐只导购本站S/A级企业的商品，让「双休购」落到字面意思。欢迎Star on GitHub，谢谢~！连不上GitHub的请点击【提交数据申诉】按钮查看教程';
+  const NOTICE_TAIL_EXPECT = '12月完成197家企业按新规全面复核，评级分布已更新；评级政策新增19:00晚班线，取消「特殊行业」分类，晚班挡S+、夜班挡S，理由与本站观点已写进评级政策公告。下一步开发计划：首页改版为【企业档案】【双休岗位】【好物推荐】三个入口——企业档案即现有197家评级档案；双休岗位聚合第三方双休岗位（数据来自第三方，未经本站核验，不保证100%准确）；好物推荐只导购本站S/A级企业的商品，让「双休购」落到字面意思。欢迎Star on GitHub，谢谢~！连不上GitHub的请点击【提交数据申诉】按钮查看教程';
   check(/var NOTICE_HEAD = '📢 本站已运行 '/.test(noticeJs)
     && noticeTail === NOTICE_TAIL_EXPECT
     && noticeTail.endsWith('欢迎Star on GitHub，谢谢~！连不上GitHub的请点击【提交数据申诉】按钮查看教程')
     && !/11 月升级 AI 劳动法小助手|云备份|多会话任务|2026-11-21|2026-12-18/.test(noticeTail),
-    '公告第一行动态运行时长、第二行逐字为站长定稿（196 家复核 + 评级政策 + 三入口计划）且保留末尾欢迎 Star 与申诉教程原句，旧文案不回潮',
+    '公告第一行动态运行时长、第二行逐字为站长定稿（197 家复核 + 评级政策 + 三入口计划）且保留末尾欢迎 Star 与申诉教程原句，旧文案不回潮',
     '删了首尾原句、改了中间定稿文案、或旧升级/云备份/多会话文案回潮 → 站长定稿口径丢失');
   check(/days \+ '天' \+ hours \+ '时' \+ minutes \+ '分' \+ seconds \+ '秒'/.test(noticeJs)
     && /setInterval\(/.test(noticeJs) && /\}, 1000\)/.test(noticeJs),
@@ -7454,11 +7454,11 @@ section('21c. 首页滑到底部按钮');
   check(!/(右下角|左下角|左下|右下|🤖)/.test(noticeJs),
     '公告不含方位词或 🤖（PC 右侧 dock / 手机位置不统一）');
   const noticeHtmlNoCmt = html.replace(/<!--[\s\S]*?-->/g, '');
-  check(/<script[^>]*src="\.\/ai-notice-patch\.js\?v=7"/.test(noticeHtmlNoCmt),
-    '首页活跃引用 ai-notice-patch.js?v=7（非注释，文案变更 bump 破缓存）');
+  check(/<script[^>]*src="\.\/ai-notice-patch\.js\?v=8"/.test(noticeHtmlNoCmt),
+    '首页活跃引用 ai-notice-patch.js?v=8（非注释，文案变更 bump 破缓存）');
 
   // ---- 首页三页签预留按钮（2026-12-26 站长指令）----
-  // 企业档案沿用原档案页签与 196 角标、默认选中；双休岗位 / 好物推荐灰置 disabled、
+  // 企业档案沿用原档案页签与 197 角标、默认选中；双休岗位 / 好物推荐灰置 disabled、
   // 悬停「即将上线」、不挂链接不做假页面。行为层另由 scripts/test-home-tabs.cjs 钉死。
   section('21g-4. 首页三页签预留按钮');
   const tabsJs = exists('home-tabs-patch.js') ? read('home-tabs-patch.js') : '';
@@ -7475,10 +7475,10 @@ section('21c. 首页滑到底部按钮');
     && /whitespace-nowrap shrink-0/.test(tabsCode)
     && /main\.style\.whiteSpace = 'nowrap'/.test(tabsCode)
     && !/\.href\s*=|location\.href|window\.open|addEventListener\('click'|<a\b/i.test(tabsCode),
-    '首页三页签：企业档案沿用原按钮与 196 角标，双休岗位 / 好物推荐灰置 disabled 且悬停「即将上线」，无链接无跳转',
+    '首页三页签：企业档案沿用原按钮与 197 角标，双休岗位 / 好物推荐灰置 disabled 且悬停「即将上线」，无链接无跳转',
     '删掉灰置按钮、放开点击、挂链接或改掉悬停提示 → 站长「先不做功能」要求失守');
-  check(/<script[^>]*src="\.\/home-tabs-patch\.js\?v=3"/.test(noticeHtmlNoCmt),
-    '首页活跃引用 home-tabs-patch.js?v=3（非注释，页签图标换装 bump 破缓存）');
+  check(/<script[^>]*src="\.\/home-tabs-patch\.js\?v=4"/.test(noticeHtmlNoCmt),
+    '首页活跃引用 home-tabs-patch.js?v=4（非注释，页签图标换装 bump 破缓存）');
   // 2026-12-27 站长指令：三枚页签图标成套（建筑/公文包/购物车），不再沿用上游指南针；
   // 主图标绿色、灰置图标 currentColor 继承 text-slate-400 + opacity-60 同步变灰。
   check(/var ICONS = \{[\s\S]*?company:[\s\S]*?jobs:[\s\S]*?goods:/.test(tabsCode)
@@ -12857,9 +12857,9 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     '§37a 数据文件与 JSON 完全一致（最新 5 条、顺序一致）',
     '改了 JSON 没重跑生成器 → 面板展示的还是旧清单');
 
-  check(/<script defer src="\.\/recent-brands-data\.js\?v=7"><\/script>/.test(idx37a)
+  check(/<script defer src="\.\/recent-brands-data\.js\?v=8"><\/script>/.test(idx37a)
     && /<script defer src="\.\/recent-brands\.js\?v=3"><\/script>/.test(idx37a),
-    '§37a 首页按序挂载数据文件与补丁脚本（data ?v=7 / 补丁 ?v=3）',
+    '§37a 首页按序挂载数据文件与补丁脚本（data ?v=8 / 补丁 ?v=3）',
     '脚本没挂或顺序反了 → 补丁读不到数据，按钮静默不出现');
   check(/最新新增的企业<\/button>/.test(js37a) && /<b>最新新增的企业<\/b>/.test(js37a)
     && (js37a.match(/最新新增的企业/g) || []).length >= 3 && /getElementById\(BTN_ID\)/.test(js37a),
@@ -19261,6 +19261,74 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
       && !/recommendText: 'D 级 · 站长人工定档'/.test(badTag88)
       && !/该卡经站长人工定为 D 级后，AI 不得再判回 U 级/.test(badU88),
     '§88-4 故障注入：把精确相等改成前缀匹配、红框改回括号标注或删掉人工 D 不再判 U 边界后 §88-1/2 判红');
+}
+
+// ---------- 89. 企业总数与「最新新增的企业」全站同步（2026-12-27） ----------
+{
+  const idx89 = read('index.html');
+  const bundle89 = read('assets/index-YthXZ9eP.js');
+  const notice89 = read('ai-notice-patch.js');
+  const tabs89 = read('home-tabs-patch.js');
+  const comp89 = read('companies.html');
+  const build89 = read('scripts/build-companies.py');
+  const homeTest89 = read('scripts/test-home-tabs.cjs');
+  const wf89 = read('.github/workflows/verify.yml');
+  const live89 = {
+    'index.html': idx89,
+    'ai-notice-patch.js': notice89,
+    'home-tabs-patch.js': tabs89,
+    'companies.html': comp89,
+    'scripts/build-companies.py': build89,
+    'scripts/test-home-tabs.cjs': homeTest89,
+    '.github/workflows/verify.yml': wf89
+  };
+  const stale89 = [];
+  for (const [f, txt] of Object.entries(live89)) {
+    // 只查企业数量口径（不碰 URL/端口/像素/历史沿革）
+    const txtLive = txt.replace(/20\d\d-\d\d-\d\d[^。；\n]{0,40}196\s*家[^。；\n]{0,30}/g, '');
+    if (/196\s*(?:家|家企业|个企业|companies|企業)|企业档案196|企业档案 196/.test(txtLive)) stale89.push(f);
+  }
+  check(stale89.length === 0 && /children:197/.test(bundle89)
+      && /data-ev-brands="197"/.test(idx89)
+      && /197 家企业 586 条证据/.test(idx89)
+      && /197家企业按新规全面复核/.test(notice89)
+      && /现有197家评级档案/.test(notice89)
+      && /双休公司名单 197 家/.test(comp89)
+      && /assert len\(rows\) == 197/.test(build89),
+    '§89-1 现行口径全站企业总数统一 197 / 证据 586，零「196 家」残留（历史变更记录不追溯）',
+    stale89.join('；'));
+
+  const rd89 = read('README.md');
+  const mem89 = (f, pat) => pat.test(read(f));
+  const memPat89 = [
+    /企业总数与「最新新增的企业」全站同步/,
+    /Site-wide sync of company totals and the "Latest added companies" panel/,
+    /企業総数と「最新追加企業」パネルの全サイト同期/,
+    /기업 총수 및 "최근 추가된 기업" 패널의 전 사이트 동기화/
+  ];
+  check(['README.md', 'README.en.md', 'README.ja.md', 'README.ko.md']
+      .every((f, i) => mem89(f, memPat89[i]))
+      && /53 张内置品牌卡 \+ 145 张自定义卡（共 198 张；其中 1 张虚拟对比卡不计入「收录 197 家」）/.test(rd89)
+      && /145 custom cards \(198 in total; of which 1 virtual comparison card is not counted toward the "197 companies included"\)/.test(read('README.en.md'))
+      && /145 枚のカスタムカード（計 198 枚。うち 1 枚の仮想比較カードは「収録 197 社」に含めない）/.test(read('README.ja.md'))
+      && /145개의 사용자 정의 카드\(총 198개; 그중 1개의 가상 비교 카드는 「수록 197개 기업」에 포함되지 않음\)/.test(read('README.ko.md'))
+      && /全站数字随企业总数同步/.test(read('README-细则.md')),
+    '§89-2 全站数字同步与「最新新增的企业」登记规则写进四语 README 强制记忆与细则 12.2，卡片数 145/198/197 四语一致');
+
+  const reg89 = read('data/recent-brands.json');
+  const dy89 = read('recent-brands-data.js');
+  check(/"slug": "huofuying"/.test(reg89) && /"slug": "zhoujixiapu"/.test(reg89)
+      && /"slug": "huofuying"/.test(dy89) && /"slug": "zhoujixiapu"/.test(dy89)
+      && /recent-brands-data\.js\?v=8/.test(idx89)
+      && /新增品牌卡（站长人工定档）/.test(reg89) && !/站长强制降级/.test(reg89),
+    '§89-3 首页右上角「最新新增的企业」真相源与产物同步含最新两张 D 卡，缓存号 ?v=8');
+
+  const bad89 = idx89.replace('data-ev-brands="197"', 'data-ev-brands="196"');
+  const badReg89 = reg89.replace('"slug": "huofuying"', '"slug": "nonexistent"');
+  check(!/data-ev-brands="197"/.test(bad89)
+      && !/"slug": "huofuying"/.test(badReg89)
+      && mem89('README.md', memPat89[0]),
+    '§89-4 故障注入：把证据板改回 196 或删掉最新新增登记后 §89 判红');
 }
 
 // ---------- 汇总 ----------

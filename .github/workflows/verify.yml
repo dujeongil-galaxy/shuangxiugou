@@ -123,7 +123,7 @@ jobs:
       - name: 政策声明条测试
         run: node scripts/test-policy-notice.cjs
 
-      # 首页三页签预留（2026-12-26 站长指令）：企业档案可点默认选中且保留 196；
+      # 首页三页签预留（2026-12-26 站长指令）：企业档案可点默认选中且角标随收录总数同步（现 197）；
       # 双休岗位 / 好物推荐灰置 disabled、悬停「即将上线」、无链接无跳转。
       - name: 首页三页签预留测试
         run: node scripts/test-home-tabs.cjs

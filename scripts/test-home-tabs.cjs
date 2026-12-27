@@ -1,7 +1,7 @@
 // 首页三页签预留按钮行为验证（home-tabs-patch.js）。
 //
-// 站长 2026-12-26 要求：在「企业真假双休档案 196」同一行改成三个页签：
-//   【企业档案】沿用现有档案区、可点击、默认选中、196 数字保留；
+// 站长 2026-12-26 要求：在「企业真假双休档案 197」同一行改成三个页签：
+//   【企业档案】沿用现有档案区、可点击、默认选中、197 数字保留；
 //   【双休岗位】【好物推荐】灰色置灰、disabled、不可点击、悬停提示「即将上线」，
 //   不挂链接、不做假页面、不占位跳转。
 //
@@ -29,7 +29,7 @@ function makeDom(js) {
         <button class="flex items-center gap-2 py-2 px-3 sm:px-4 rounded-xl text-xs sm:text-sm font-black transition bg-emerald-50 text-emerald-800 border-2 border-emerald-500 shadow-xs">
           <svg class="lucide lucide-compass w-4 h-4 text-emerald-600"></svg>
           <span>企业真假双休档案</span>
-          <span class="text-[10px] font-mono bg-emerald-200/60 text-emerald-900 px-1.5 py-0.5 rounded-full">196</span>
+          <span class="text-[10px] font-mono bg-emerald-200/60 text-emerald-900 px-1.5 py-0.5 rounded-full">197</span>
         </button>
       </div>
     </div>
@@ -47,8 +47,8 @@ function makeDom(js) {
 
   console.log('--- 挂载与源码约束 ---');
   check('home-tabs-patch.js 存在且非空', js.length > 200);
-  check('index.html 活跃引用 home-tabs-patch.js?v=3（非注释）',
-    /<script[^>]*src="\.\/home-tabs-patch\.js\?v=3"/.test(htmlNoComments));
+  check('index.html 活跃引用 home-tabs-patch.js?v=4（非注释）',
+    /<script[^>]*src="\.\/home-tabs-patch\.js\?v=4"/.test(htmlNoComments));
   check('补丁源码不含任何链接/跳转/点击导航',
     !/\.href\s*=|location\.href|window\.open|addEventListener\('click'|<a\b/i.test(codeNoComments));
   check('补丁含 MutationObserver 兜底 React 重渲染', /new MutationObserver/.test(codeNoComments));
@@ -61,16 +61,16 @@ function makeDom(js) {
 
   console.log('\n--- 三页签结构 ---');
   check('同一行恰好 3 个按钮', buttons.length === 3, buttons.length);
-  check('第 1 个为「企业档案 196」且可点击、默认选中',
-    buttons[0] && buttons[0].textContent.replace(/\s+/g, '') === '企业档案196'
+  check('第 1 个为「企业档案 197」且可点击、默认选中',
+    buttons[0] && buttons[0].textContent.replace(/\s+/g, '') === '企业档案197'
     && !buttons[0].hasAttribute('disabled')
     && buttons[0].className.includes('bg-emerald-50')
     && buttons[0].className.includes('border-emerald-500'),
     buttons[0] && buttons[0].textContent);
   check('第 1 个按钮文案从「企业真假双休档案」改为「企业档案」',
     buttons[0] && [...buttons[0].querySelectorAll('span')].some((s) => s.textContent.trim() === '企业档案'));
-  check('第 1 个按钮保留 196 数字角标',
-    buttons[0] && [...buttons[0].querySelectorAll('span')].some((s) => s.textContent.trim() === '196'));
+  check('第 1 个按钮保留 197 数字角标',
+    buttons[0] && [...buttons[0].querySelectorAll('span')].some((s) => s.textContent.trim() === '197'));
   check('灰置按钮依次为「双休岗位」「好物推荐」',
     grays.length === 2 && grays[0].textContent.trim() === '双休岗位' && grays[1].textContent.trim() === '好物推荐',
     grays.map((b) => b.textContent.trim()));
@@ -123,7 +123,7 @@ function makeDom(js) {
   check('三枚图标路径各不相同且均为真图形（非占位空 svg）',
     new Set(icons.map((s) => s.innerHTML)).size === 3 && icons.every((s) => s.children.length >= 3));
   check('换图标后文字、数量与禁用逻辑一字未动',
-    buttons[0].textContent.replace(/\s+/g, '') === '企业档案196'
+    buttons[0].textContent.replace(/\s+/g, '') === '企业档案197'
     && grays[0].textContent.trim() === '双休岗位' && grays[1].textContent.trim() === '好物推荐'
     && grays.every((b) => b.disabled === true && b.getAttribute('aria-disabled') === 'true'));
 
