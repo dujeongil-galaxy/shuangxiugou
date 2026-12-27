@@ -1,3 +1,10 @@
+### fix(rating)：S/S+ 严格分档入强制记忆，D 卡去括号标注并写明人工 D 不再判回 U（2026-12-27 · 提交 `f153f7b1`）
+
+- 四语 README 顶部强制记忆与 `README-细则.md` 第七条写明：点击「S 级」只显示 S 级卡、不得同时出现 S+，筛选按徽标、卡档位与 `data-sxg-tier` 精确相等判定；经站长人工改判为 D 级的卡片 AI 不得再判回 U 级，其余企业仍按第六条「查不到 → U 级」执行，不写成全局禁止 AI 评 U 级。
+- 两张 D 级卡红框由「D 级 · 站长强制降级（…）」改为「D 级 · 站长人工定档」，去掉括号式强制标注；卡面 `desc` 与 `brand/huofuying.html`、`brand/zhoujixiapu.html` 的「定级口径」写明本站为何强制介入与人工 D 不再判回 U 的边界，越界理由仍指向自写备注。
+- 匿名邮箱弹窗及 `byd-report.html` 重写 VPN 口径：用腾讯 QQ / 网易 163 等国内邮箱发信到 `tensi2026@choco.la` 不需要 VPN，只有自行申请免费匿名邮箱（m.kuku.lu）才需要 VPN；保留 WhatsApp @dujeongil_galaxy 与 GitHub Issues 通道、按钮不动，`anon-mail.js?v=6→7`。
+- `verify.mjs` §87/§88 补齐断言与故障注入；verify 3181 项、自检 6/6、anon-mail 44 项、share-entry 38 项、stat-filter 38 项全绿。
+
 ### fix(privacy)：D 级详情页与最近新增登记脱敏，§23l 扫描面扩至品牌页与 data（2026-12-27 · 提交 `ee61de4b`）
 
 - 两张 D 级详情页的人工干预记录、首页「最新新增的企业」真相源 `data/recent-brands.json` 与生成物 `recent-brands-data.js` 撤掉逐字引用的私人对话指令，统一改为「定级口径」结论句与事实边界；同步清理两张历史品牌页残留的同类标注式引用，第三方员工自述与媒体标题作为证据链例外保留。
