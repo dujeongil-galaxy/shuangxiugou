@@ -182,7 +182,7 @@ function snapshot() {
 
   console.log('点「D 级」');
   clickBtn('D');
-  await until(() => gfMarked() > 0 && snapshot().visibleTiers.length === 1);
+  await until(() => gfMarked() > 0 && snapshot().visibleTiers.length === 3);
   await stable();
   let s = snapshot();
   check('搜索框仍可见（核心回归：2026-11-03 bug）',
@@ -190,9 +190,9 @@ function snapshot() {
   check('过滤确实生效（有节点被打上隐藏标记，否则上一条恒真）', s.marked > 0, s.marked);
   check('被隐藏的节点里没有「无档位容器」（布局容器不许被碰）',
     s.hiddenNoTier.length === 0, s.hiddenNoTier);
-  // v2 定版 D 级 1 家（奇瑞，站长人工降级，计入避雷格）。
-  check('D 级视图 1 张卡（奇瑞，站长人工降级）',
-    s.visibleTiers.length === 1 && s.visibleTiers[0] === 'D',
+  // v2 定版 D 级 3 家（奇瑞、火夫营石锅饭、周记虾铺，站长人工降级，计入避雷格）。
+  check('D 级视图 3 张卡（奇瑞、火夫营石锅饭、周记虾铺，站长人工降级）',
+    s.visibleTiers.length === 3 && s.visibleTiers.every((t) => t === 'D'),
     { tiers: s.visibleTiers, ids: s.visibleIds });
   const dEmpty = doc.getElementById('sxg-gf-empty');
   check('D 级有卡时不注入「本站 D 级 0 家」空态提示（不出现幽灵计数）',
@@ -210,12 +210,12 @@ function snapshot() {
 
   console.log('点「U 级」');
   clickBtn('U');
-  await untilTiers(7, 'U');
+  await untilTiers(6, 'U');
   s = snapshot();
   check('搜索框仍可见（U 分支同样不许误伤）',
     searchHiddenBy(input).length === 0, searchHiddenBy(input));
-  check('U 级视图只剩 U 卡（v2 定版 7 张，不计入四格）',
-    s.visibleTiers.length === 7 && s.visibleTiers.every((t) => t === 'U'), s.visibleTiers);
+  check('U 级视图只剩 U 卡（v2 定版 6 张，不计入四格）',
+    s.visibleTiers.length === 6 && s.visibleTiers.every((t) => t === 'U'), s.visibleTiers);
   check('U 级视图下被隐藏的节点里也没有无档位容器',
     s.hiddenNoTier.length === 0, s.hiddenNoTier);
 
