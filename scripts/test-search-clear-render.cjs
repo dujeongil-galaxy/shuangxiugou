@@ -84,12 +84,39 @@ const check = (label, cond, extra) => {
 
   check('★ filter-flash.js 仍被 index.html 引用且版本戳为 ?v=8',
     await ev(`!!document.querySelector('script[src*="filter-flash.js?v=8"]')`) === true);
+  /* 2026-12-28：filter-flash.js 以 <script defer> 挂在 index.html 末尾（第 11430 行），
+     首页 defer 队列里还有大 JSON / 补丁脚本，实测该文件请求耗时可达 5.6s；若页面 DOM 已渲染
+     就去取值，会读到「脚本还没轮到执行」的假红（readyState=interactive）。故先等标记出现
+     （最多 15s），再严格判定真值；断言本身未放宽，仍要求 flag 为布尔 true。 */
+  let ff = { flag: 'undefined', val: 'undefined', ready: 'loading', reqs: [] };
+  for (let i = 0; i < 50; i++) {
+    ff = JSON.parse(await ev(`(()=>{
+      const e=(performance.getEntriesByType('resource')||[]).filter(r=>r.name.indexOf('filter-flash')>=0)
+        .map(r=>({n:r.name.split('/').pop(), dur:Math.round(r.duration), size:r.transferSize}));
+      return JSON.stringify({flag:typeof window.__SXG_FLASH_DISABLED,
+        val:String(window.__SXG_FLASH_DISABLED), ready:document.readyState, reqs:e});
+    })()`));
+    if (ff.flag === 'boolean' && ff.val === 'true') break;
+    await sleep(300);
+  }
+  console.log('  [诊断] filter-flash 执行情况 =', JSON.stringify(ff));
   check('★ filter-flash.js 真被下载执行（禁用标记为 true）',
-    await ev(`window.__SXG_FLASH_DISABLED === true`) === true);
+    ff.flag === 'boolean' && ff.val === 'true');
   check('★ 初始状态就没有 #sxg-flash-mask 遮罩节点',
     await ev(`!document.getElementById('sxg-flash-mask')`) === true);
 
-  const baseline = await ev(`document.querySelectorAll('div.bg-white.rounded-2xl.border').length`);
+  // 2026-12-28：首页卡片是分批渐进渲染的（首屏先出一批，其余随后补齐）。
+  // 原来只取一次数量当基线，实测会取到 102 这种「半成品」值，之后页面继续补齐到 147+，
+  // 于是「输入关键词后卡片变少」永远判红（其实功能正常，是基线取早了）。
+  // 这里改为等卡片数连续 4 次采样不变（≈1.6s 无新增）再锁定基线，断言本身不变。
+  let baseline = 0, prevCards = -1, stableRounds = 0;
+  for (let i = 0; i < 30; i++) {
+    const c = await ev(`document.querySelectorAll('div.bg-white.rounded-2xl.border').length`);
+    baseline = typeof c === 'number' ? c : baseline;
+    if (baseline === prevCards) stableRounds++; else { stableRounds = 0; prevCards = baseline; }
+    if (stableRounds >= 4 && baseline > 0) break;
+    await sleep(400);
+  }
   const kidsBase = await ev(`document.body.children.length`);
   console.log('基线卡片数:', baseline, '| body 子节点:', kidsBase);
 

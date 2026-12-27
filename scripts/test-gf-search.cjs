@@ -61,7 +61,7 @@ const until = async (fn, timeout = 6000) => {
 };
 const gfMarked = () => doc.querySelectorAll('[data-sxg-gf]').length;
 
-// 等「可见档位集合」达到期望（点 D 期望 [D]，点 U 期望 [U,U]），超时就按现状断言。
+// 等「可见档位集合」达到期望（点 D 期望 3 张 D 卡，点 U 期望 9 张 U 卡），超时就按现状断言。
 // 为什么不数标记、也不固定 sleep：
 //   ① 数标记 —— 打第一个标记时就 >0，拿到半完成状态（实测 U 分支少算卡）；
 //   ② 固定 sleep —— 本地 50ms 够、CI 机器慢时不够（2026-11-03 CI 判红）；
@@ -191,6 +191,7 @@ function snapshot() {
   check('被隐藏的节点里没有「无档位容器」（布局容器不许被碰）',
     s.hiddenNoTier.length === 0, s.hiddenNoTier);
   // v2 定版 D 级 3 家（奇瑞、火夫营石锅饭、周记虾铺，站长人工降级，计入避雷格）。
+  // 2026-12-27 54 家复核：U 级由 6 家增至 9 家（新增得物、哔哩哔哩、英伟达）。
   check('D 级视图 3 张卡（奇瑞、火夫营石锅饭、周记虾铺，站长人工降级）',
     s.visibleTiers.length === 3 && s.visibleTiers.every((t) => t === 'D'),
     { tiers: s.visibleTiers, ids: s.visibleIds });
@@ -210,12 +211,12 @@ function snapshot() {
 
   console.log('点「U 级」');
   clickBtn('U');
-  await untilTiers(6, 'U');
+  await untilTiers(9, 'U');
   s = snapshot();
   check('搜索框仍可见（U 分支同样不许误伤）',
     searchHiddenBy(input).length === 0, searchHiddenBy(input));
-  check('U 级视图只剩 U 卡（v2 定版 6 张，不计入四格）',
-    s.visibleTiers.length === 6 && s.visibleTiers.every((t) => t === 'U'), s.visibleTiers);
+  check('U 级视图只剩 U 卡（2026-12-27 复核后 9 张，不计入四格）',
+    s.visibleTiers.length === 9 && s.visibleTiers.every((t) => t === 'U'), s.visibleTiers);
   check('U 级视图下被隐藏的节点里也没有无档位容器',
     s.hiddenNoTier.length === 0, s.hiddenNoTier);
 

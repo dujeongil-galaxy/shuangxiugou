@@ -123,19 +123,19 @@ function click(box) {
       return !!b && /^U级\s*·\s*证据不足$/.test((b.textContent || '').trim());
     }),
     { badges: uCards.map((c) => { const b = c.querySelector('[data-sxg-ubadge]'); return b ? b.textContent.trim() : '(无)'; }) });
-  check('★ 四格下方有 U 级出口说明（6 家 U 不在四格，78+43+70+6=197）',
+  check('★ 四格下方有 U 级出口说明（9 家 U 不在四格，61+48+79+9=197）',
     (() => {
       const n = window.document.getElementById('sxg-u-note');
-      return !!n && /另有\s*6\s*家/.test(n.textContent || '');
+      return !!n && /另有\s*9\s*家/.test(n.textContent || '');
     })());
 
-  // —— 双休红榜：只显示 S+/S/A（S+1 + S5 + A72 = 78） ——
+  // —— 双休红榜：只显示 S+/S/A（S+1 + S5 + A55 = 61） ——
   click(red);
   let s = snapshot();
-  const okRed = s.visible.length === 78
+  const okRed = s.visible.length === 61
     && s.visible.every((c) => { const t = tierOf(c); return t === 'S+' || t === 'S' || t === 'A'; })
-    && s.hidden === s.total - 78;
-  check('点「双休红榜」→ 仅 S+/S/A 级可见（78 张 = S+1/S5/A72；78+43+70+6=197）', okRed,
+    && s.hidden === s.total - 61;
+  check('点「双休红榜」→ 仅 S+/S/A 级可见（61 张 = S+1/S5/A55；61+48+79+9=197）', okRed,
     { visible: s.visible.length, hidden: s.hidden,
       tiers: [...new Set(s.visible.map((c) => tierOf(c)))] });
   check('红榜激活态写上 data-sxg-active', red.getAttribute('data-sxg-active') === '1');
@@ -149,15 +149,15 @@ function click(box) {
   // —— 大小周观察：只显示 B ——
   click(zhou);
   s = snapshot();
-  check('点「大小周观察」→ 仅 B 级可见（43 张，与四格修正后「大小周观察 43」一致：Apple 2026-11-04 S→B，小米 2026-11-05 B→A，长城 2026-11-12 C→B，小米汽车 2026-11-13 C→B 站长人工介入，11-13 新增广汽丰田 B 级，11-13 小米 A→B 站长要求下调）',
-    s.visible.length === 43 && s.visible.every((c) => tierOf(c) === 'B'),
+  check('点「大小周观察」→ 仅 B 级可见（48 张，与四格修正后「大小周观察 48」一致：Apple 2026-11-04 S→B，小米 2026-11-05 B→A，长城 2026-11-12 C→B，小米汽车 2026-11-13 C→B 站长人工介入，11-13 新增广汽丰田 B 级，11-13 小米 A→B 站长要求下调）',
+    s.visible.length === 48 && s.visible.every((c) => tierOf(c) === 'B'),
     { visible: s.visible.length, tiers: [...new Set(s.visible.map((c) => tierOf(c)))] });
 
-  // —— 避雷预警：显示 C + D（C67 + D3 = 70，奇瑞/周记虾铺/火夫营石锅饭 D 计入避雷格）——
+  // —— 避雷预警：显示 C + D（C76 + D3 = 79，奇瑞/周记虾铺/火夫营石锅饭 D 计入避雷格）——
   click(lei);
   s = snapshot();
-  check('点「避雷预警」→ C/D 级可见（70 张 = C 67 + D 3；78+43+70=191，另有 6 家 U 不在四格，合计 197）',
-    s.visible.length === 70 && s.visible.every((c) => ['C', 'D'].includes(tierOf(c))),
+  check('点「避雷预警」→ C/D 级可见（79 张 = C 76 + D 3；61+48+79=188，另有 9 家 U 不在四格，合计 197）',
+    s.visible.length === 79 && s.visible.every((c) => ['C', 'D'].includes(tierOf(c))),
     { visible: s.visible.length, tiers: [...new Set(s.visible.map((c) => tierOf(c)))] });
   const dInLei = s.visible.filter((c) => tierOf(c) === 'D');
   check('★ D 级卡 3 张（奇瑞/周记虾铺/火夫营石锅饭，站长人工降级，计入避雷格）',
@@ -223,7 +223,7 @@ function click(box) {
   click(red);
   s = snapshot();
   check('互斥前置：点红榜后隐藏 ' + (s.total - s.visible.length) + ' 张（含 class 隐藏的虚拟卡）',
-    s.hidden === 120, s.hidden); // 现行 total 198 - 红榜可见 78 = 120
+    s.hidden === 137, s.hidden); // 现行 total 198 - 红榜可见 61 = 137
   const allBtn = rowBtn('全部评级');
   if (allBtn) click(allBtn);
   s = snapshot();
@@ -234,7 +234,7 @@ function click(box) {
   (async () => {
     const cCards = [...window.document.querySelectorAll('div.bg-white.rounded-2xl.border')]
       .filter((c) => tierOf(c) === 'C');
-    check('前置：DOM 中 C 级卡 67 张（C 67 + D 3 = 避雷 70）', cCards.length === 67, cCards.length);
+    check('前置：DOM 中 C 级卡 76 张（C 76 + D 3 = 避雷 79）', cCards.length === 76, cCards.length);
     // 只摘 2 张代表性 C 卡（1 张自定义 + 1 张 React 原生）验证「卸载不改变手写常数」；
     // 一次摘全部 67 张会触发自定义卡自愈分批重建风暴（jsdom 下 MO 反复重入会拖垮测试），
     // C 总量已由上方前置断言钉死，不靠大规模卸载来凑回归。
@@ -246,10 +246,10 @@ function click(box) {
     });
     await new Promise((r) => setTimeout(r, 450));
     const lei2 = boxOf('避雷预警');
-    // 四格避雷数字是 bundle 手写常数经 rating-stats-patch 修正为 70（C 67 + D 3），
+    // 四格避雷数字是 bundle 手写常数经 rating-stats-patch 修正为 79（C 76 + D 3），
     // 搜索卸载卡不改变盒子数字
-    check('搜索过滤（C 卡被卸载）后避雷盒仍是修正常数 70',
-      lei2 && lei2.children[0].textContent === '70', lei2 && lei2.children[0].textContent);
+    check('搜索过滤（C 卡被卸载）后避雷盒仍是修正常数 79',
+      lei2 && lei2.children[0].textContent === '79', lei2 && lei2.children[0].textContent);
     // ⚠️ 恢复前先清掉「MO 自愈在卸载窗口期重建的同 id 新卡」：
     // removeChild 后 MutationObserver 会触发 insertAllCustomCards 重建自定义卡
     //（降级插列表末）。若直接把旧节点插回原位，DOM 里会出现同 id 两张卡。

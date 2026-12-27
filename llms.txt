@@ -2,11 +2,11 @@
 
 > 开源的劳工友好品牌索引与购物/求职透镜：把「这家公司到底双不休」做成可查证的评级。查企业双休制度、真实双休率、平均下班时间，所有结论附公开证据链（裁判文书、劳动监察通报、官方公示、媒体报道、招聘口径与众包反馈）。
 
-双休购是一个由 dujeongil-galaxy 维护的开源静态站，收录 173 家企业、416 条公开证据（截至 2026-11-17，最新以首页实时公示为准）。评级分 S/A/B/C/D/U：S/A/B/C 按证据强度与换算后的双休率定档；U 表示已尽合理检索仍无可采信证据，不评级、不估算。评级只反映休息制度，不构成对企业的法律定性。数据有异议可通过 GitHub Issues 申诉。本站为二次开发版本。
+双休购是一个由 dujeongil-galaxy 维护的开源静态站，收录 197 家企业、613 条公开证据（截至 2026-12-27，最新以首页实时公示为准）。评级分 S/A/B/C/D/U：S/A/B/C 按证据强度与换算后的双休率定档；U 表示已尽合理检索仍无可采信证据，不评级、不估算。评级只反映休息制度，不构成对企业的法律定性。数据有异议可通过 GitHub Issues 申诉。本站为二次开发版本。
 
 ## 核心页面（开始这里）
 
-- [首页：企业双休评级与证据链公示](https://dujeongil-galaxy.github.io/shuangxiugou/index.html): 评级入口、S/A/B/C/D/U 口径、全部 416 条证据的原始清单与来源链接。
+- [首页：企业双休评级与证据链公示](https://dujeongil-galaxy.github.io/shuangxiugou/index.html): 评级入口、S/A/B/C/D/U 口径、全部 613 条证据的原始清单与来源链接。
 - [关于本站](https://dujeongil-galaxy.github.io/shuangxiugou/about.html): 站点是什么、评级口径、运营者与数据处理方式。
 - [同类项目导航](https://dujeongil-galaxy.github.io/shuangxiugou/projects.html): 相关开源项目与专题页索引。
 - [奶茶品牌月休对照](https://dujeongil-galaxy.github.io/shuangxiugou/tea-rest-board.html): 10 个奶茶品牌月休天数与地区差异对照表（站长仅核实西南地区，外区数据标注待核实）。

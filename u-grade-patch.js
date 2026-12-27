@@ -52,7 +52,10 @@
   var CARDNOTE_ATTR = 'data-sxg-dnote';
 
   // 与 bundle 内 tier:`U` 的卡一一对应（verify §2d-3 强制核对）
-  var U_BRANDS = ['三星', '宏碁', '三只松鼠', '江苏科盛汽车部件', 'Patagonia', '飞利浦汽车生活'];
+  // 2026-12-27「榜单口径双休（待独立复核）」54 家复核后：得物、哔哩哔哩、英伟达 由 A 改判 U
+  // （自定义卡 U 级 2 → 5 张），故名单 = bundle 4 张 + 自定义 5 张 = 9 条。
+  var U_BRANDS = ['三星', '宏碁', '三只松鼠', '江苏科盛汽车部件', 'Patagonia', '飞利浦汽车生活',
+    '得物', '哔哩哔哩', '英伟达'];
   // 与 bundle 内 grade:'S+级' 的卡一一对应（bundle 档位 switch 只有 S/A/B/C，
   // 不渲染 S+ 徽标；不注入徽标与 data-sxg-tier 会导致 S+ 卡在分档筛选时被当
   // null 放过，红榜少算 1 张、避雷多露 1 张）。
@@ -369,6 +372,7 @@
   }
   var gfBar = null;                   // 评级过滤按钮容器
   var _scanTimer = null;              // 统一的 scan 防抖计时器（16ms = 一帧）
+  var _scanTimerSince = 0;            // 本轮防抖链的首次调度时刻（防抖饥饿保护用）
   var _observer = null;               // MutationObserver 实例
   var _skipMO = false;                // scan() 执行期间设为 true，防止 MO 触发自己
   var _userActionPending = false;     // 用户操作后设为 true，scan() 跳过 gfSyncAndApply()
@@ -410,11 +414,25 @@
     }, 500);
   }
   function _scheduleScan() {
+    var now = Date.now();
     if (_scanTimer) {
       clearTimeout(_scanTimer);  // 清除旧的定时器，确保最后一次点击后 16ms 才执行
+      /* 2026-12-28 防抖饥饿保护：自定义卡分批注入或 React 持续重渲染时，
+         变更间隔可能一直小于 16ms，纯防抖会把定时器无限重置、scan() 永不执行
+         （本轮真踩：「另有 N 家」冻在 4 家、「其中 N 家为 D 级」冻在 1 家）。
+         这里给防抖链设 250ms 上限，超限立刻执行一次，保证计数最终收敛。 */
+      if (_scanTimerSince && now - _scanTimerSince >= 250) {
+        _scanTimer = null;
+        _scanTimerSince = 0;
+        scan();
+        return;
+      }
+    } else {
+      _scanTimerSince = now;
     }
     _scanTimer = setTimeout(function () {
       _scanTimer = null;
+      _scanTimerSince = 0;
       scan();
     }, 16);
   }

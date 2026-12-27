@@ -670,11 +670,11 @@ check(locked2e.length === 11,
 // 2026-11-02 起：A 级 / C 级计数含榜单导入卡（A 58 张、C 29 张）。
 // 断言仍然写成「基准 + 导入数」的算式，导入批次调整时改 IMPORTED_CARD_COUNT 一处即可，
 // 但两个基准值（4 / 11）必须保持 —— 那是手工卡的既有口径，动了就等于偷偷改档。
-check(byGrade2e('A级') === 58,
-  '自定义卡 A 级共 58 张（2026-12-24 新规则复核后）',
+check(byGrade2e('A级') === 41,
+  '自定义卡 A 级共 41 张（2026-12-27 54 家复核后：7 家 A→C、7 家 A→B、3 家 A→U）',
   '实际 ' + byGrade2e('A级'));
-check(byGrade2e('C级') === 51,
-  '自定义卡 C 级共 51 张（2026-12-24 新规则复核后）',
+check(byGrade2e('C级') === 60,
+  '自定义卡 C 级共 60 张（2026-12-27 54 家复核后：A→C 7 家、B→C 2 家转入）',
   '实际 ' + byGrade2e('C级'));
 // 2026-11-12 新增「零跑汽车」自定义卡（站长指令：新增品牌、证据链由联网核实公开报道；
 // 两条抖音短视频线索归属首页弹窗新版入口、不挂本卡证据链；备注栏必须注明内容存疑）。
@@ -7153,9 +7153,9 @@ section('21b-2. 安全事件默认收起 + 分享弹窗接线');
     'README 留痕一句话略过且不提对方名称',
     '留痕缺失或写出对方名称 → 不符合「直接一句话略过」的最新指令');
   // 脚本缓存号：改 u-grade-patch.js 必须同步 ?v=，否则线上仍是旧抵制区
-  check(/u-grade-patch\.js\?v=31/.test(idxUgp)
+  check(/u-grade-patch\.js\?v=32/.test(idxUgp)
     && !/u-grade-patch\.js\?v=30/.test(idxUgp),
-    'index.html 引用 u-grade-patch.js?v=31（缓存号已随 D 级统计刷新同步 +1）',
+    'index.html 引用 u-grade-patch.js?v=32（缓存号已随 D 级统计刷新同步 +1）',
     '漏 bump ?v 或仍写旧值 → 浏览器命中旧缓存，新抵制区不生效');
 }
 
@@ -9208,8 +9208,8 @@ section('21c. 首页滑到底部按钮');
   check(/'D 级'/.test(rowTexts) && /'U 级'/.test(rowTexts),
     'stat-filter.js 评级行互斥枚举含「D 级」「U 级」（点 D/U 清五格筛选）',
     'stat-filter 没跟上 → 点 D/U 不清四格筛选，两套过滤层互相覆盖出现空面板');
-  check(/u-grade-patch\.js\?v=31/.test(idx) && /stat-filter\.js\?v=10/.test(idx),
-    'u-grade-patch.js?v=31 / stat-filter.js?v=10（缓存号已随 D 级统计刷新 bump；11-16 锚点直达站长备注）',
+  check(/u-grade-patch\.js\?v=32/.test(idx) && /stat-filter\.js\?v=10/.test(idx),
+    'u-grade-patch.js?v=32 / stat-filter.js?v=10（缓存号已随 D 级统计刷新 bump；11-16 锚点直达站长备注）',
     '缓存号没 bump → 用户拿旧补丁，D/U 按钮注入不生效（2026-11-01 拼音索引同类事故）');
   // 2026-12-24 S+ 成为真实档位后，三处档位识别正则与红榜枚举必须同步认 S+，
   // 否则陆喜依类 S+ 卡在「全部」与「双休红榜」下凭空消失（CI #1056 四格筛选测试因此判红）。
@@ -9659,7 +9659,7 @@ section('21c. 首页滑到底部按钮');
 // 无一手可核验证据，按「员工自述、待核实」单列登记，不替换西南已核实口径，
 // 也不据此单独改判 C 级。蜜雪是内置卡（bundle 不可改），故独立补丁
 // mixue-region-note.js 在渲染层挂红框；详情页是真相源，证据公示区由生成器同步
-// （ev-mixue 5 条、全站 586 条）。
+// （ev-mixue 5 条、全站 613 条）。
 // 隐私红线：不展示聊天截图，不记录昵称/账号/城市/门店等可识别信息。
 // 三层强制：静态断言 + 故障注入（全判红）+ CHANGELOG / 最近更新 / README 三处记账。
 {
@@ -9698,8 +9698,8 @@ section('21c. 首页滑到底部按钮');
     && /员工自述、待核实/.test(detailT),
     '§21t 详情页写明西南 4 天 / 华北员工自述 2 天且华北标为待核实');
   const evMixueT = idxT.slice(idxT.indexOf('id="ev-mixue"'), idxT.indexOf('id="ev-mixue"') + 240);
-  check(/data-n="5" data-l="3"/.test(evMixueT) && /data-ev-total="586"/.test(idxT),
-    '§21t 公示区由生成器同步：ev-mixue 5 条证据 / 全站 586 条');
+  check(/data-n="5" data-l="3"/.test(evMixueT) && /data-ev-total="613"/.test(idxT),
+    '§21t 公示区由生成器同步：ev-mixue 5 条证据 / 全站 613 条');
   check(/华北地区门店员工自述：两天公休（月休 2 天）（待核实）/.test(detailT)
     && /华北地区门店员工自述：两天公休（月休 2 天）（待核实）/.test(idxT)
     && /华北月休 2 天口径更紧/.test(detailT),
@@ -9734,7 +9734,7 @@ section('21c. 首页滑到底部按钮');
 // 2026-11-30 唯一例外：茶百道经站长线下核实改大学城两家门店学期内月休 3 天，
 // 原「西南地区门店月休 4 天」口径作废，详见 §23n（本段其余品牌断言不变）。
 // 内置卡数据在压缩 bundle 不能改 → 独立 DOM 补丁 tea-region-note.js + 复用
-// luckin-note-patch.js；详情页是真相源，证据公示区由生成器同步（586 条）。
+// luckin-note-patch.js；详情页是真相源，证据公示区由生成器同步（613 条）。
 {
   const idxU = read('index.html');
   const bundleU = read('assets/index-YthXZ9eP.js');
@@ -9782,9 +9782,9 @@ section('21c. 首页滑到底部按钮');
     '§21u 瑞幸补丁工时政策栏同步加西南地区限定');
 
   // ④ 公示区由生成器同步：证据总数不变，喜茶证据标题带地区
-  check(/data-ev-total="586"/.test(idxU)
+  check(/data-ev-total="613"/.test(idxU)
     && /站长线下核实：西南地区门店月休 4 天/.test(idxU),
-    '§21u 证据公示区已同步：586 条且喜茶证据标题带地区');
+    '§21u 证据公示区已同步：613 条且喜茶证据标题带地区');
   // ⑤ 铁律：压缩 bundle 里旧文案一字未动（新口径全在渲染层/详情页）
   check(/站长线下核实六休一（月休 4 天）/.test(bundleU)
     && !/西南地区门店线下一手核实：月休 4 天/.test(bundleU),
@@ -10337,8 +10337,8 @@ section('24. 白屏兜底与加载态（防用户误退出）');
   check(/--only/.test(impPy25) && /def guard_full_rebuild/.test(impPy25)
     && /重新生成已存在的卡片配置/.test(impPy25),
     '§25r 导入脚本有增量模式 + 全量重建保护 + 已存在卡可重新生成');
-  check(/'双休红榜':\s*78/.test(read('rating-stats-patch.js')),
-    '§25s 四格红榜补丁同步为 78（2026-12-24 新规则 S+1+S5+A72）');
+  check(/'双休红榜':\s*61/.test(read('rating-stats-patch.js')),
+    '§25s 四格红榜补丁同步为 61（2026-12-27 54 家复核后 S+1+S5+A55）');
 }
 
 // ---------- 26. 淘宝评论补充说明 / 奶茶类 B/C 平替陆喜依 / 天猫链接隐私 / 别名直搜 ----------
@@ -15376,10 +15376,10 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     && /严格 8 小时不加班/.test(sb)
     && /22:30 打烊不覆盖 23:00 至次日 04:00 夜班时段/.test(sb) && /由 S 级改回 A 级/.test(sb),
     '§57k 星巴克详情页写明 S→A 复核依据、轮班排除 S+ 与「22:30 不属夜班定义区间」边界');
-  check(/S\+ 级 · 1 家/.test(comp) && /S 级 · 5 家/.test(comp) && /A 级 · 72 家/.test(comp)
+  check(/S\+ 级 · 1 家/.test(comp) && /S 级 · 5 家/.test(comp) && /A 级 · 55 家/.test(comp)
     && /background:#6d28d9">S\+<\/span><a href="\.\/brand\/luxiyi\.html"/.test(comp),
-    '§57l companies.html S+ 1 家（陆喜依）、S 5 家、A 72 家');
-  check(/1\/5\/72\/43\/67\/3/.test(idx)
+    '§57l companies.html S+ 1 家（陆喜依）、S 5 家、A 55 家（2026-12-27 54 家复核后）');
+  check(/1\/5\/55\/48\/76\/3/.test(idx)
     && /brand\/starbucks\.html">Starbucks \(星巴克中国\)<\/a><\/strong>：A 级/.test(idx)
     && /brand\/starbucks\.html">Starbucks \(星巴克中国\)<\/a> —— A 级/.test(idx)
     && /brand\/starbucks\.html">Starbucks \(星巴克中国\)<\/a> —— A 级/.test(proj)
@@ -15580,7 +15580,7 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
 }
 
 // ---------- 62. meta description 数字口径与公示区实况一致（2026-12-03 AdSense 复审整改） ----------
-// 站长指出：meta 写 173 家 / 416 条，但公示区可见正文与 brand/ 实况是 197 家 / 586 条。
+// 站长指出：meta 写 173 家 / 416 条，但公示区可见正文与 brand/ 实况是 197 家 / 613 条。
 // Google 抓取时 meta 与可见正文数字矛盾，属「不可靠声明」风险。机器钉死：
 // ① meta 数字与公示区 data-ev-total 同源；② 旧数字 173/416 不得回潮。
 // 注释里的 193/553 爬虫看不到，不纳入断言（那是生成器注释，另案处理）。
@@ -15590,19 +15590,19 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   const seo62 = (idx62.match(/<meta name="description" content="([^"]*)"/) || [])[1] || '';
   const total62 = (idx62.match(/data-ev-total="(\d+)"/) || [])[1] || '';
 
-  check(/197 家企业/.test(seo62) && /586 条证据/.test(seo62),
-    '§62a meta description 写 197 家 / 586 条（与公示区实况一致）');
-  check(total62 === '586',
-    '§62b 公示区 data-ev-total 为 586（与 meta 数字同源）');
+  check(/197 家企业/.test(seo62) && /613 条证据/.test(seo62),
+    '§62a meta description 写 197 家 / 613 条（与公示区实况一致）');
+  check(total62 === '613',
+    '§62b 公示区 data-ev-total 为 613（与 meta 数字同源）');
   check(!/173|416/.test(seo62),
     '§62c meta description 不含旧数字 173 / 416（防止口径回潮）');
 
   // 故障注入：meta 退回旧数字 / 公示区数字被改 → 对应断言必须判红。
-  const seoBad62 = seo62.replace('197 家企业', '173 家企业').replace('586 条证据', '416 条证据');
+  const seoBad62 = seo62.replace('197 家企业', '173 家企业').replace('613 条证据', '416 条证据');
   check(!/197 家企业/.test(seoBad62) && /173|416/.test(seoBad62),
     '§62d 故障注入：meta 退回旧数字后一致断言判红');
-  const totalBad62 = total62.replace('586', '553');
-  check(totalBad62 !== '586',
+  const totalBad62 = total62.replace('613', '553');
+  check(totalBad62 !== '613',
     '§62e 故障注入：公示区数字被改成旧值后同源断言判红');
 }
 
@@ -18498,10 +18498,10 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
     '§81a 首页证据板 14 家关键档位与定版一致（6 家产线降 B、IBM A、2 家 U、4 家 S 待核、奇瑞 D）',
     Object.entries(G).filter(([k, v]) => got103[k] !== v).map(([k, v]) => k + ':' + got103[k] + '≠' + v).join(', '));
   const dist103 = grades103.reduce((m, x) => { m[x[2]] = (m[x[2]] || 0) + 1; return m; }, {});
-  check(dist103['S+'] === 1 && dist103.S === 5 && dist103.A === 72
-    && dist103.B === 43 && dist103.C === 67 && dist103.D === 3 && dist103.U === 6
+  check(dist103['S+'] === 1 && dist103.S === 5 && dist103.A === 55
+    && dist103.B === 48 && dist103.C === 76 && dist103.D === 3 && dist103.U === 9
     && grades103.length === 197,
-    '§81b 证据板分布 S+ 1 / S 5 / A 72 / B 43 / C 67 / D 3 / U 6（共 197 家）',
+    '§81b 证据板分布 S+ 1 / S 5 / A 55 / B 48 / C 76 / D 3 / U 9（共 197 家，2026-12-27 54 家复核后）',
     JSON.stringify(dist103));
   // 每家降档品牌页必须写明 v2 处置依据与取证出处，不许只改字母
   const QUOTES = {
@@ -18602,12 +18602,12 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
   const comp103 = read('companies.html');
   const proj103 = read('projects.html');
   check(/S\+ 级 · 1 家/.test(comp103) && /S 级 · 5 家/.test(comp103)
-      && /A 级 · 72 家/.test(comp103) && /B 级 · 43 家/.test(comp103)
-      && /C 级 · 67 家/.test(comp103) && /D 级 · 3 家/.test(comp103)
-      && /U 级 · 6 家/.test(comp103)
-      && /S\+ 1 家 · S 5 家 · A 72 家 · B 43 家 · C 67 家 · D 3 家 · U 6 家/.test(comp103)
+      && /A 级 · 55 家/.test(comp103) && /B 级 · 48 家/.test(comp103)
+      && /C 级 · 76 家/.test(comp103) && /D 级 · 3 家/.test(comp103)
+      && /U 级 · 9 家/.test(comp103)
+      && /S\+ 1 家 · S 5 家 · A 55 家 · B 48 家 · C 76 家 · D 3 家 · U 9 家/.test(comp103)
       && (proj103.match(/证据不足，现有 S 待核/g) || []).length >= 4,
-    '§81h 榜单与项目页同步分组计数、统计与 4 家待核标注');
+    '§81h 榜单与项目页同步分组计数、统计与 4 家待核标注（2026-12-27 分布）');
 }
 
 // ---------- 82. 上游仓库状态：目前仍公开、MIT 署名保留、维护相互独立（2026-12-25） ----------
@@ -19075,14 +19075,14 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
     && /不涉及、也不用于推断休息制度与工时/.test(hy85),
     '§85-5 两家 D 级卡仍守住工时维度边界：双休率/下班时间未核实、不按营业时间或卫生事件推定工时');
   check(/目前 3 家/.test(idx85)
-    && /data-ev-brands="197" data-ev-total="586"/.test(idx85)
+    && /data-ev-brands="197" data-ev-total="613"/.test(idx85)
     && /197 家企业/.test((idx85.match(/<meta name="description" content="([^"]*)"/) || [])[1] || '')
     && /brand\/huofuying\.html/.test(read('sitemap.xml'))
     && /"id":"huofuying-card"/.test(read('pinyin-index.js'))
     && /"slug": "huofuying"/.test(read('data/recent-brands.json'))
     && /brand\/huofuying\.html/.test(read('companies.html'))
     && /brand\/huofuying\.html/.test(read('projects.html')),
-    '§85-6 全站同步：D 级 3 家、197 家/586 条、sitemap/拼音索引/最新登记/企业总览/项目页全部收录');
+    '§85-6 全站同步：D 级 3 家、197 家/613 条、sitemap/拼音索引/最新登记/企业总览/项目页全部收录');
   const badHy = cardHy.replace('顾客端着勺子吃饭，老板转手拿同款勺子去喂怀里的狗：入口餐具与宠物口水之间连最起码的分隔都没守住，把餐饮经营最基础的卫生底线当成了小事。', '毫无底线。');
   check(hyOk85(cardHy) && !hyOk85(badHy),
     '§85-7 故障注入：把火夫营自写理由改回照抄「毫无底线。」后 §85-1 判红');
@@ -19290,12 +19290,12 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
   }
   check(stale89.length === 0 && /children:197/.test(bundle89)
       && /data-ev-brands="197"/.test(idx89)
-      && /197 家企业 586 条证据/.test(idx89)
+      && /197 家企业 613 条证据/.test(idx89)
       && /197家企业按新规全面复核/.test(notice89)
       && /现有197家评级档案/.test(notice89)
       && /双休公司名单 197 家/.test(comp89)
       && /assert len\(rows\) == 197/.test(build89),
-    '§89-1 现行口径全站企业总数统一 197 / 证据 586，零「196 家」残留（历史变更记录不追溯）',
+    '§89-1 现行口径全站企业总数统一 197 / 证据 613，零「196 家」残留（历史变更记录不追溯）',
     stale89.join('；'));
 
   const rd89 = read('README.md');
