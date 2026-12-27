@@ -1,3 +1,9 @@
+### fix(sync)：全站 196 同步到 197，最新新增企业面板与同步规则入 README（2026-12-27 · 提交 `142a9611`）
+
+- 现行口径全站扫尾：首页滚动公告 `ai-notice-patch.js` 两处 196 家、页签角标注释、`scripts/build-companies.py`、`scripts/test-home-tabs.cjs`、英日韩 README（143/196/195 → 145/198/197）与 `.github/workflows/verify.yml` 注释统一到 197 家 / 198 张卡 / 586 条证据；历史变更记录与带日期沿革说明按「不追溯」保留。
+- 首页右上角「最新新增的企业」：`data/recent-brands.json` 火夫营登记口径改「新增品牌卡（站长人工定档）」，重跑 `scripts/gen-recent-brands.py` 同步 `recent-brands-data.js`；缓存号 `ai-notice-patch.js?v=8`、`home-tabs-patch.js?v=4`、`recent-brands-data.js?v=8`。
+- 四语 README 顶部强制记忆与 `README-细则.md` §12.2 写入「企业总数与『最新新增的企业』全站同步」规则；`verify.mjs` §89 四项断言与故障注入，对带日期历史句豁免。verify 3185 项、自检 6/6、home-tabs 30/30、stat-filter 38/38、ai-global 12/12、policy-notice 36/36 全绿。
+
 ### fix(rating)：S/S+ 严格分档入强制记忆，D 卡去括号标注并写明人工 D 不再判回 U（2026-12-27 · 提交 `f153f7b1`）
 
 - 四语 README 顶部强制记忆与 `README-细则.md` 第七条写明：点击「S 级」只显示 S 级卡、不得同时出现 S+，筛选按徽标、卡档位与 `data-sxg-tier` 精确相等判定；经站长人工改判为 D 级的卡片 AI 不得再判回 U 级，其余企业仍按第六条「查不到 → U 级」执行，不写成全局禁止 AI 评 U 级。
