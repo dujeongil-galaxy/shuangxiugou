@@ -50,11 +50,11 @@ const tick = (ms) => new Promise((r) => setTimeout(r, ms));
     /买车之前，先看清谁在替比亚迪说话/.test(detail)
     && /byd-report\.html#archive-20261116/.test(detail));
   const ebByd = (html.match(/<details id="ev-byd"[\s\S]*?<\/details>/) || [])[0] || '';
-  check('公示区 ev-byd 4 条证据、可点链接 3 条（直营门店那条已撤）',
-    /data-n="4" data-l="3"/.test(ebByd), ebByd.slice(0, 120));
+  check('公示区 ev-byd 6 条证据、可点链接 4 条（直营门店那条已撤；2026-12 增智联招聘 JD、雪球上六休一反馈）',
+    /data-n="6" data-l="4"/.test(ebByd), ebByd.slice(0, 120));
   check('公示区不再出现直营门店话题', !/直营门店强制加班曝光/.test(ebByd));
-  check('公示区无链接条目 1 条（仲裁那条）',
-    (ebByd.match(/（本条无可点原始链接/g) || []).length === 1);
+  check('公示区无链接条目 2 条（仲裁那条 + 雪球二手反馈那条）',
+    (ebByd.match(/（本条无可点原始链接/g) || []).length === 2);
 
   // ─────────── 2. 补丁源码口径 ───────────
   console.log('\n--- 2. 补丁源码口径 ---');
