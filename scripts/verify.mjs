@@ -19331,6 +19331,171 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
     '§89-4 故障注入：把证据板改回 196 或删掉最新新增登记后 §89 判红');
 }
 
+// ============91. 2026-12-27 54 家复核结果锁定（第 2 阶段断言）============
+section('91. 54 家「榜单口径双休（待独立复核）」复核结果锁定（2026-12-27）');
+// 背景：2026-12-27 对「榜单口径双休（待独立复核）」54 家逐家复核，四组结论 54 = 7 + 20 + 5 + 22：
+//   A 组 7 家：补齐独立证据、去掉「待复核」标记；
+//   B 组 20 家：榜单口径已证伪，撤掉「✅ 榜单口径双休」正向表述并按复核结论降档；
+//   C 组 5 家：集团主体与子公司范围矛盾，保留待核；D 组 22 家：证据不足，备注写明缺口。
+// 本节把上面三件事锁死：①证伪组不得把正向表述写回来；②A 组关键短语与 tags 不得回退；
+// ③全站分布数字必须与真实数据统计逐项一致（首页证据板 / companies / 四语 README / 测试断言）。
+// 改动本节任何期望值时，必须同时回到 §2e 的真相源（bundle 内置卡 tier + index.html 内联卡 grade）。
+
+// 91-1 证伪组 20 家（榜单口径已证伪，不得再出现正向表述）
+const REFUTED91 = [
+  ['阿里巴巴', 'alibaba'], ['京东', 'jd'], ['得物', 'dewu'], ['哔哩哔哩', 'bilibili'],
+  ['英伟达', 'nvidia'], ['联想', 'lenovo'], ['荣耀', 'honor'], ['科沃斯', 'ecovacs'],
+  ['天马微电子', 'tianma'], ['元气森林', 'genki'], ['可口可乐', 'coke'], ['蓝月亮', 'bluemoon'],
+  ['苏泊尔', 'supor'], ['欧派家居', 'oppein'], ['公牛集团', 'bull'], ['同仁堂', 'tongrentang'],
+  ['国药控股', 'sinopharm'], ['九州通', 'jzt'], ['华泰证券', 'htsec'], ['恒瑞医药', 'hengrui'],
+];
+const POS91 = /✅\s*榜单口径双休/;
+const scanSites91 = (extra) => {
+  const list = [['index.html', html]];
+  for (const [, slug] of REFUTED91) {
+    const p = 'brand/' + slug + '.html';
+    list.push([p, exists(p) ? read(p) : '']);
+  }
+  for (const f of ['data/imported-brands.json', 'data/recent-brands.json']) {
+    if (exists(f)) list.push([f, read(f)]);
+  }
+  if (extra) for (const pair of extra) list.push(pair);
+  return list;
+};
+const refutedHits91 = (extra) => scanSites91(extra).filter(([, t]) => POS91.test(t)).map(([f]) => f);
+const missingRefuted91 = REFUTED91.map(([, s]) => 'brand/' + s + '.html').filter((p) => !exists(p));
+check(missingRefuted91.length === 0,
+  '§91-1a 证伪组 20 家详情页齐全（阿里/京东/得物/哔哩哔哩/英伟达/联想/荣耀/科沃斯/天马微电子/元气森林/可口可乐/蓝月亮/苏泊尔/欧派家居/公牛集团/同仁堂/国药控股/九州通/华泰证券/恒瑞医药，删页判红）',
+  missingRefuted91.join(', '));
+const hits91 = refutedHits91();
+check(hits91.length === 0,
+  '§91-1b 证伪组 20 家（index.html + 20 个 brand 页 + data/*.json）不得再出现「✅ 榜单口径双休」正向表述（证伪后写回即红）',
+  hits91.join(', '));
+
+// 91-2 A 组 7 家（去待复核：新备注关键短语必须存在，tags 不含「待复核」）
+const KEEP91 = [
+  ['蚂蚁集团', 'ant', 'ant-card', '正编双休；部分部门晚下班；客服外包单独披露'],
+  ['百度', 'baidu', 'baidu-card', '名义双休（975/985，销售至20:00）；一线月休未查到<8天证据'],
+  ['网易', 'netease', 'netease-card', '名义双休，客服排班轮休；加班看部门'],
+  ['莉莉丝游戏', 'lilith', 'lilith-card', '双休有据（2021年表态）；一线排班未查到'],
+  ['心动网络', 'xindong', 'xindong-card', '双休有据；一线排班未查到'],
+  ['金山办公', 'wps', 'wps-card', '双休有员工证据；一线排班未查到'],
+  ['安克创新', 'anker', 'anker-card', '官方简章明示双休；代工产线单独披露'],
+];
+// 备注短语在页面上会随排版插入空格/全角空格，比对前统一去掉空白（不改变文字内容）
+const norm91 = (s) => String(s).replace(/[\s\u00a0\u3000]/g, '');
+const cardBlock91 = (id) => {
+  const src = cfg2e ? cfg2e[1] : '';
+  const s = src.indexOf("id: '" + id + "'");
+  if (s < 0) return '';
+  const e = src.indexOf('\n        {', s);
+  return src.slice(s, e < 0 ? src.length : e);
+};
+// 返回缺口清单（空数组=全部通过）。over 只为 §91-4 故障注入自检预留，正常调用不传。
+const keepGaps91 = (over) => {
+  const o = over || {};
+  const gaps = [];
+  for (const [name, slug, id, phrase] of KEEP91) {
+    const p = 'brand/' + slug + '.html';
+    const pageOk = exists(p);
+    const bd = 'brandText' in o && o.slug === slug ? o.brandText : (pageOk ? read(p) : '');
+    const cd = 'cardText' in o && o.id === id ? o.cardText : cardBlock91(id);
+    if (!pageOk && !('brandText' in o && o.slug === slug)) gaps.push(name + '：缺 brand/' + slug + '.html');
+    if (!norm91(bd).includes(norm91(phrase))) gaps.push(name + '：详情页缺关键短语「' + phrase + '」');
+    if (bd.includes('待复核')) gaps.push(name + '：详情页仍含「待复核」');
+    if (!cd) gaps.push(name + '：首页未找到卡 ' + id + '（卡被改名或删除？）');
+    else {
+      if (!norm91(cd).includes(norm91(phrase))) gaps.push(name + '：首页卡缺关键短语');
+      const tm = cd.match(/tags:\s*\[([^\]]*)\]/);
+      if (!tm) gaps.push(name + '：首页卡无 tags 字段');
+      else if (tm[1].includes('待复核')) gaps.push(name + '：首页卡 tags 仍含「待复核」');
+    }
+  }
+  return gaps;
+};
+const gaps91 = keepGaps91();
+check(gaps91.length === 0,
+  '§91-2 A 组 7 家（蚂蚁集团/百度/网易/莉莉丝游戏/心动网络/金山办公/安克创新）新备注关键短语在首页卡与详情页齐全，且首页卡 tags 与详情页均不含「待复核」',
+  gaps91.join(' ; '));
+
+// 91-3 分布数字自洽（真实数据统计 → 与四处展示逐项比对）
+const dist91 = {
+  'S+': tier2e['S+'] + byGrade2e('S+级'),
+  S: tier2e.S + byGrade2e('S级'),
+  A: tier2e.A + byGrade2e('A级'),
+  B: tier2e.B + byGrade2e('B级'),
+  C: tier2e.C + byGrade2e('C级'),
+  D: tier2e.D + byGrade2e('D级'),
+  U: tier2e.U + byGrade2e('U级'),
+  total: statTotal,
+};
+const distStr91 = ['S+', 'S', 'A', 'B', 'C', 'D'].map((k) => dist91[k]).join('/');
+const sum91 = ['S+', 'S', 'A', 'B', 'C', 'D', 'U'].reduce((a, k) => a + dist91[k], 0);
+check(distStr91 === '1/5/55/48/76/3' && dist91.U === 9 && dist91.total === 197 && sum91 === 197,
+  '§91-3a 真实数据统计锁定：S+ 1 / S 5 / A 55 / B 48 / C 76 / D 3 / U 9（共 197 家，四组 54 = 7 + 20 + 5 + 22 复核后）',
+  '实际 S+/S/A/B/C/D=' + distStr91 + '，U=' + dist91.U + '，总 ' + dist91.total + ' 家，七档合计 ' + sum91);
+// 比对器：传入一份分布，返回与四处展示的差异（空数组=完全一致）
+const layoutDiff91 = (d) => {
+  const diffs = [];
+  const want = ['S+', 'S', 'A', 'B', 'C', 'D'].map((k) => d[k]).join('/');
+  // ① 首页 #evidence-board 公示区
+  const ev = (html.match(/<section id="evidence-board"[\s\S]*?<\/section>/) || [''])[0];
+  if (!ev) diffs.push('首页缺 #evidence-board 公示区');
+  const evBrands = (ev.match(/data-ev-brands="(\d+)"/) || [])[1];
+  if (evBrands !== String(d.total)) diffs.push('证据板 data-ev-brands=' + evBrands + '（应 ' + d.total + '）');
+  const evDist = (ev.match(/<b[^>]*>([\d\/]+)<\/b><i>S\+\/S\/A\/B\/C\/D 家数<\/i>/) || [])[1];
+  if (evDist !== want) diffs.push('证据板 S+/S/A/B/C/D 家数=' + evDist + '（应 ' + want + '）');
+  const evD = (ev.match(/<b[^>]*>(\d+) 家<\/b><i>D 级（站长强制降级）/) || [])[1];
+  if (evD !== String(d.D)) diffs.push('证据板 D 级=' + evD + ' 家（应 ' + d.D + '）');
+  const evU = (ev.match(/<b[^>]*>(\d+) 家<\/b><i>U 级（证据不足）/) || [])[1];
+  if (evU !== String(d.U)) diffs.push('证据板 U 级=' + evU + ' 家（应 ' + d.U + '）');
+  // ② companies.html 分组计数
+  const comp = exists('companies.html') ? read('companies.html') : '';
+  for (const k of ['S+', 'S', 'A', 'B', 'C', 'D', 'U']) {
+    const re = new RegExp('<h2>' + (k === 'S+' ? 'S\\+' : k) + ' 级 · (\\d+) 家');
+    const got = (comp.match(re) || [])[1];
+    if (got !== String(d[k])) diffs.push('companies.html ' + k + ' 级=' + got + ' 家（应 ' + d[k] + '）');
+  }
+  // ③ 四语 README 的企业总数（各语言写法不同，取同一句「企业总数 / company total」）
+  const readmeChecks = [
+    ['README.md', /企业总数（现 (\d+) 家）/],
+    ['README.en.md', /company total \(now (\d+)\)/],
+    ['README.ja.md', /企業総数（現在 (\d+) 社）/],
+    ['README.ko.md', /기업 총수\(현재 (\d+)개\)/],
+  ];
+  for (const [f, re] of readmeChecks) {
+    const txt = exists(f) ? read(f) : '';
+    const got = (txt.match(re) || [])[1];
+    if (got !== String(d.total)) diffs.push(f + ' 企业总数=' + got + '（应 ' + d.total + '）');
+  }
+  // ④ 首页历史说明里的「现行分布」
+  const cur = html.match(/现行分布 S\+ (\d+) \/ S (\d+) \/ A (\d+) \/ B (\d+) \/ C (\d+) \/ D (\d+) \/ U (\d+)（共 (\d+) 家）/);
+  if (cur) {
+    const got = cur.slice(1, 8).join('/');
+    if (got !== want + '/' + d.U) diffs.push('首页「现行分布」=' + got + '（应 ' + want + '/' + d.U + '）');
+    if (cur[8] !== String(d.total)) diffs.push('首页「现行分布」总家数=' + cur[8] + '（应 ' + d.total + '）');
+  } else diffs.push('首页缺「现行分布 S+ … （共 N 家）」明文');
+  // ⑤ scripts/test-gf-search.cjs 的 D/U 视图卡数断言
+  const tgs = exists('scripts/test-gf-search.cjs') ? read('scripts/test-gf-search.cjs') : '';
+  const td = (tgs.match(/D 级视图 (\d+) 张卡/) || [])[1];
+  if (td !== String(d.D)) diffs.push('test-gf-search「D 级视图」=' + td + ' 张卡（应 ' + d.D + '）');
+  const tu = (tgs.match(/U 级视图只剩 U 卡（2026-12-27 复核后 (\d+) 张/) || [])[1];
+  if (tu !== String(d.U)) diffs.push('test-gf-search「U 级视图」=' + tu + ' 张（应 ' + d.U + '）');
+  return diffs;
+};
+const layoutDiffs91 = layoutDiff91(dist91);
+check(layoutDiffs91.length === 0,
+  '§91-3b 全站分布自洽：证据板 + companies.html + 四语 README + 首页「现行分布」+ test-gf-search 断言，五处必须与真实统计一致（不一致即红）',
+  layoutDiffs91.join(' ; '));
+
+// 91-4 故障注入自检：确认上面三条断言真的会红（不是恒真）
+const injRet91 = refutedHits91([['brand/alibaba.html（注入副本）', '✅ 榜单口径双休']]);
+const injKeep91 = keepGaps91({ slug: 'ant', brandText: '2026-12-27 独立复核：正编双休；部分部门晚下班' });
+const injDist91 = layoutDiff91({ ...dist91, A: dist91.A + 1 });
+check(injRet91.length > 0 && injKeep91.length > 0 && injDist91.length > 0,
+  '§91-4 故障注入自检：把证伪家写回「✅ 榜单口径双休」/ 删掉 A 组关键短语 / 把分布数字改错，三者分别被 §91-1b、§91-2、§91-3b 判红',
+  '注入命中：短语=' + injRet91.length + '，A 组缺口=' + injKeep91.length + ' 条，分布差异=' + injDist91.length + ' 条');
+
 // ---------- 汇总 ----------
 console.log('\n' + '='.repeat(60));
 if (QUIET === false) {
