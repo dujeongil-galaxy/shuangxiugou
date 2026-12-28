@@ -293,6 +293,7 @@ Star는 첫 번째 점등만 인정합니다. 시스템이 취소를 감지하�
 
 진실 원천은 `data/imported-brands.json` 하나뿐입니다. 이를 수정 → `python scripts/import-brands.py`로 상세 페이지 / 카드 설정 / noscript / 브랜드 색인 / sitemap 생성 → 병음 색인을 다시 만들고 `?v` 버전 올림 → 증거 체인 공개 재구축 → verify와 관련 테스트 세 개 실행.
 - **새 브랜드 카드는 반드시 동시에 「최근 추가된 기업」에 등록(2026-11-29 확정, 장기 유효)**: 새 카드는 ①브랜드 데이터에 `registeredAt`을 기록(상세 페이지 부제목에 「YYYY-MM-DD에 등록」이 표시됨) ②`data/recent-brands.json`의 `entries`에 한 건 추가(slug / name / date / kind / grade / note / href, `date`는 `registeredAt`과 일치) ③`python scripts/gen-recent-brands.py`를 다시 실행하고 홈페이지의 `recent-brands-data.js?v=N`에서 N을 +1. 홈페이지 공지 바 오른쪽의 「최근 추가된 기업」 패널이 바로 이 등록 내용을 보여줍니다. **카드만 만들고 등록하지 않으면 = 새 카드가 홈페이지 이 진입점에는 아예 존재하지 않습니다.** **이 규칙은 카드를 만드는 누구에게나 동일하게 적용됩니다**(사이트 운영자 본인, 모든 AI 비서, 수동 카드 제작 모두). verify §55가 기계적으로 강제합니다. 전체 조항은 [세부 사항: 브랜드 추가 데이터 체인](./README-细则.md#加品牌的数据链)에 있습니다. 카드 앵커는 반드시 이전 카드의 **id**를 가리켜야 하며 h3 텍스트를 가리켜서는 안 됩니다. 전체 다섯 단계와 초기 수동 카드 16장에 대한 설명은 [세부 사항: 브랜드 추가 데이터 체인](./README-细则.md#import-brands)에 있습니다.
+- **페이지를 수정하면 sitemap 날짜를 반드시 동기화한다**(2026-12-29 확정, 장기 유효): `sitemap.xml`의 `lastmod`는 해당 페이지의 최근 git 커밋 날짜입니다. 어떤 페이지를 수정하든 해당 페이지의 lastmod를 동기화해야 하며, 사이트 전체를 같은 날짜로 일괄 변경해서는 안 됩니다. `python scripts/seo/generate-sitemap.py`를 다시 실행하거나 같은 기준으로 해당 항목을 직접 수정하십시오. 홈페이지와 `success-stories.html`의 두 고정 값(Bing 재크롤 신호)은 이 규칙의 예외입니다.
 
 ### 문서 역할 분담(잘못된 곳에 쓰지 말 것)
 

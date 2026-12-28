@@ -150,6 +150,39 @@ for slug, lastmod in [('unicom.html', '2026-11-02'), ('netease-games.html', '202
         f'    <priority>0.7</priority>\n  </url>'
     )
 
+# ===== lastmod 按各页真实 git 提交日期回填 =====
+# 规则：哪个页面改了，它自己的 lastmod 就跟着变；不许整站刷成同一个日期——
+# 那是「看着新鲜、实际没动」的假信号，搜索引擎会逐渐不再信 lastmod。
+# 首页与成功案例页由常量单独维护（verify §36y / §44t 与这里成对锁定）。
+import re as _re
+import subprocess as _sp
+
+_FIXED_LASTMOD = {'': LASTMOD_HOME, 'success-stories.html': LASTMOD_STORIES}
+
+
+def _git_lastmod(rel, fallback):
+    if rel in _FIXED_LASTMOD:
+        return _FIXED_LASTMOD[rel]
+    try:
+        got = _sp.check_output(
+            ['git', 'log', '-1', '--date=short', '--format=%ad', '--', rel or 'index.html'],
+            stderr=_sp.DEVNULL, text=True).strip()
+    except Exception:
+        got = ''
+    return got or fallback
+
+
+_bumped = 0
+for _i, _blk in enumerate(parts):
+    _m = _re.search(r'<loc>' + _re.escape(BASE) + r'/([^<]*)</loc>\s*\n\s*<lastmod>([\d-]+)</lastmod>', _blk)
+    if not _m:
+        continue
+    _rel, _old = _m.group(1), _m.group(2)
+    _new = _git_lastmod(_rel, _old)
+    if _new != _old:
+        parts[_i] = _blk.replace(f'<lastmod>{_old}</lastmod>', f'<lastmod>{_new}</lastmod>', 1)
+        _bumped += 1
+
 parts.append('</urlset>')
 
 out = '\n'.join(parts) + '\n'
