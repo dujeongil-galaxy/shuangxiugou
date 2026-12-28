@@ -1,3 +1,9 @@
+### fix(byd)：补两条 2026-12 用工证据并同步全站证据口径 615 条（2026-12-28 · 提交 `6d576022`）
+
+- `brand/byd.html` 证据由 4 条增至 6 条，评级仍 C（双休率 15% / 平均下班 20:00 / 休息制度与加班情况不动）：新增「智联招聘比亚迪操作工在招职位（西安／济南／户县等多地在招，2026-12-26 · recruit_posting）」明示月休 4 天、做六休一、白夜两班倒、单班 12 小时，带 `zhaopin.com/jobdetail/CC132962990J41045538202.htm`；新增「雪球员工反馈：2026 年 12 月起集团强制最多上六休一（2026-12-27 · 自媒体转述（二手））」，写明月休 4 天仍非双休、无可点原始链接、按旁证登记、不参与定档。
+- 重跑 `scripts/gen-evidence-board.py` 回写 `index.html` 证据板：197 家 / 615 条证据 / 546 条带原始链接 / 69 条无链接，`ev-byd` 由 `data-n="4" data-l="3"` 变 `data-n="6" data-l="4"`；`index.html` 标题与 meta description、`companies.html`（meta / og / twitter / JSON-LD / 两条统计条）、四语 README、`llms.txt` 的 613 → 615、545 → 546 一次同步。
+- `verify.mjs` §21t、§21u、§62a–§62e（含故障注入 615→416 / 553）、§85-6、§89-1 与 §30h（6 条证据、可点 4 条、无可点标注 2 条、含「智联招聘」「上六休一」）同步；`test-byd-expose.cjs`、`test-chabupu-note.cjs` 断言同步。校验：`sync-version.mjs --check` 通过、`verify.mjs` 3191 项全绿、全量 77 个 `test-*.cjs` 全绿。
+
 ### fix(sync)：全站 196 同步到 197，最新新增企业面板与同步规则入 README（2026-12-27 · 提交 `142a9611`）
 
 - 现行口径全站扫尾：首页滚动公告 `ai-notice-patch.js` 两处 196 家、页签角标注释、`scripts/build-companies.py`、`scripts/test-home-tabs.cjs`、英日韩 README（143/196/195 → 145/198/197）与 `.github/workflows/verify.yml` 注释统一到 197 家 / 198 张卡 / 586 条证据；历史变更记录与带日期沿革说明按「不追溯」保留。
