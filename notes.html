@@ -275,6 +275,68 @@
   }
   .apk-dl__updated { margin: -0.9rem 0 1.2rem; font-size: 0.75rem; color: var(--ink-3); line-height: 1.7; text-align: left; }
   .apk-dl__updated span { white-space: nowrap; }
+  /* 2026-12-29 站长定：临时直链已过期 → 按钮置灰不可点，位置只留一行提示；
+     PowerShell 代码与弹窗照旧保留在页面里，一个字都不删。 */
+  .apk-dl__expired {
+    display: block;
+    margin-top: 0.55rem;
+    padding: 0.6rem 0.7rem;
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--ink-3);
+    font-size: 0.8rem;
+    line-height: 1.6;
+    text-align: center;
+    cursor: not-allowed;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  /* 过期日期标红加粗：走站内 --hl 变量，暗色模式自动提亮 */
+  .apk-dl__expired b { color: var(--hl); font-weight: 700; }
+  /* 2026-12-29 站长定：右侧目录栏。沿用首页那套配色（墨绿 accent + 细边框圆角卡片），
+     桌面端固定贴右，不压 42rem 正文容器；窄屏整体收起，正文一格都不遮。 */
+  .page-toc {
+    position: fixed;
+    top: 50%;
+    right: 1rem;
+    transform: translateY(-50%);
+    z-index: 5;
+    width: 11rem;
+    padding: 0.7rem 0.6rem;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--bg);
+    box-shadow: 0 12px 40px -22px rgba(15, 118, 110, 0.35);
+    text-align: left;
+  }
+  .page-toc__title {
+    margin: 0 0 0.45rem;
+    padding: 0 0.35rem;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .page-toc__list { margin: 0; padding: 0; list-style: none; }
+  .page-toc__link {
+    display: block;
+    width: 100%;
+    padding: 0.3rem 0.35rem;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--ink-2);
+    font: inherit;
+    font-size: 0.78rem;
+    line-height: 1.5;
+    text-align: left;
+    cursor: pointer;
+  }
+  .page-toc__link:hover { background: var(--accent-soft); color: var(--accent-ink); }
+  .page-toc__link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* 窄屏（≤1180px，含 APP 内置的竖屏窗口）：留着会压住卡片正文，整体隐藏 */
+  @media (max-width: 1180px) { .page-toc { display: none; } }
   @media (max-width: 440px) { .apk-dl__grid, .apk-dl__qr { grid-template-columns: 1fr; } .dl-modal__panel { height: 56vh; max-height: 56vh; } .dl-modal__head { flex-wrap: wrap; } }
   /* 密码框不占满 42rem，否则按钮会被推到很远的右边 */
   .lock form { max-width: 100%; }
@@ -557,7 +619,7 @@
           <div class="apk-dl__qr-item"><img src="./assets/qr-baidu-v201.png?v=2" alt="百度网盘扫码下载 v2.0.1 APK（提取码 643j）" width="96" height="96"><span class="apk-dl__qr-text"><b>百度云扫码</b><span class="apk-dl__code">提取码 643j</span></span></div>
           <div class="apk-dl__qr-item"><img src="./assets/qr-quark-v201.png" alt="夸克网盘扫码下载 v2.0.1 APK（提取码 QH33）" width="96" height="96"><span class="apk-dl__qr-text"><b>夸克扫码</b><span class="apk-dl__code">提取码 QH33</span></span></div>
         </div>
-        <a class="apk-dl__direct" id="ps-direct-open" href="#ps-direct-modal" data-modal-open="ps-direct-modal">临时直链：PowerShell 7 一键下载 7 份分片并拼接 APK<span>点击查看代码 ›</span></a>
+        <span class="apk-dl__expired" id="ps-direct-expired">临时直链 <b>2026-12-28</b> 已过期，请走上方网盘下载</span>
       </div>
 
       <div class="dl-modal" id="ps-direct-modal" role="dialog" aria-modal="true" aria-labelledby="ps-direct-title" hidden>
@@ -606,7 +668,7 @@ Get-FileHash v2.0.1-build2026122619.apk</code></pre>
         </div>
       </div>
 
-      <p class="apk-dl__updated"><span>Android版本最后一次更新日期：2026-12-26</span> <span>加密随笔最后一次更新日期 2026-12-25</span></p>
+      <p class="apk-dl__updated"><span>Android版本最后一次更新日期：2026-12-26</span> <span>加密随笔最后一次更新日期 2026-12-29</span></p>
 
       <!-- 门禁（2026-12-15）：GitHub 身份栏由 owner-gate 自动插入这里；
            确认是站长本人即自动解锁正文，不再有密码框 / 打开按钮。 -->
@@ -674,6 +736,41 @@ Get-FileHash v2.0.1-build2026122619.apk</code></pre>
   </section>
 
 </div>
+
+<!-- 2026-12-29 站长定：右侧目录栏，列出本页各栏目，点击滚动直达。
+     只在宽屏显示；≤1180px（含 APP 内置竖屏窗口）整体隐藏，绝不遮挡正文。 -->
+<nav class="page-toc" aria-label="本页目录">
+  <p class="page-toc__title">本页目录</p>
+  <ul class="page-toc__list">
+    <li><button type="button" class="page-toc__link" data-toc="toc-notice">更新公告</button></li>
+    <li><button type="button" class="page-toc__link" data-toc="toc-restore">下载通道恢复公告</button></li>
+    <li><button type="button" class="page-toc__link" data-toc="toc-download">下载 v2.0.1 APK</button></li>
+    <li><button type="button" class="page-toc__link" data-toc="toc-direct">临时直链（已过期）</button></li>
+    <li><button type="button" class="page-toc__link" data-toc="toc-summary">读者视角</button></li>
+  </ul>
+</nav>
+
+<script>
+  // 2026-12-29 站长定：目录栏点击跳转。键盘已全锁（站长 2026-12-24 口径），
+  // 这里只响应鼠标点击做 scrollIntoView，不挂 scroll 监听（那套 2026-12-11 已删干净）。
+  (function () {
+    var map = {
+      'toc-notice': '.apk-notice[aria-label="2026-12-26 更新公告"]',
+      'toc-restore': '.apk-notice[aria-label="2026-12-26 网盘分发恢复公告"]',
+      'toc-download': '.apk-dl',
+      'toc-direct': '.apk-dl__expired',
+      'toc-summary': '#reader-summary'
+    };
+    var links = document.querySelectorAll('.page-toc__link');
+    for (var i = 0; i < links.length; i++) {
+      links[i].addEventListener('click', function () {
+        var sel = map[this.getAttribute('data-toc')];
+        var target = sel ? document.querySelector(sel) : null;
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+  })();
+</script>
 
 <!-- 返回顶部：本页解锁后正文很长，滚到底需要一键回顶。
      随笔页没有首页那条吸底广告，data-bottom="28" 覆盖掉 96px 的避让高度。 -->
