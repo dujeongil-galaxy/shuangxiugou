@@ -200,6 +200,11 @@
       desc: '—— 深圳女乘客要求网约车逆行被拒、报警称被挟持，交警核查后封死护栏缺口并处罚多辆违法车辆…',
     },
     {
+      href: 'https://dujeongil-galaxy.github.io/theocracy-and-women/',
+      text: '宗教治国与女性地位',
+      desc: '—— 宗教治国与女性地位：阿富汗塔利班治下女性被禁止中学以上教育、多数工作与自由出行，伊朗…',
+    },
+    {
       href: 'https://kaiyuanbang.cn/',
       text: '开源榜',
       desc: '中文开发者开源项目发现与选型参考，本站「双休购」已被收录；英文版 reporank.net 切换语言后为同一站点，故只挂一处',
@@ -250,6 +255,7 @@
     '职业学校学生权益保护指南': 'fl-cat-data',
     'hosts 文件科普': 'fl-cat-tools',
     '深圳“网约车拒绝逆行”争议： 交警核查后的后续': 'fl-cat-data',
+    '宗教治国与女性地位': 'fl-cat-society',
     '开源榜': 'fl-cat-tools',
   };
 
