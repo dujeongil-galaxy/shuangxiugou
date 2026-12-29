@@ -17124,9 +17124,9 @@ section('78M. 评级政策弹窗按钮');
   const ball78 = read('mobile-fab-ball.js');
 
   check(exists('rating-policy.js')
-      && /<script defer src="\.\/rating-policy\.js\?v=8"><\/script>/.test(idx78)
+      && /<script defer src="\.\/rating-policy\.js\?v=9"><\/script>/.test(idx78)
       && idx78.indexOf('./rating-policy.js') < idx78.indexOf('./float-stack-scale.js'),
-    '§78M-a 挂载 rating-policy.js?v=8 且排在竖列补丁之前（按钮先建后搬）');
+    '§78M-a 挂载 rating-policy.js?v=9 且排在竖列补丁之前（按钮先建后搬）');
 
   check(/var BTN_ID = 'sxg-rating-policy-btn'/.test(rp78)
       && /var MODAL_ID = 'sxg-rating-policy-modal'/.test(rp78)
@@ -19498,6 +19498,83 @@ const injDist91 = layoutDiff91({ ...dist91, A: dist91.A + 1 });
 check(injRet91.length > 0 && injKeep91.length > 0 && injDist91.length > 0,
   '§107-4 故障注入自检：把证伪家写回「✅ 榜单口径双休」/ 删掉 A 组关键短语 / 把分布数字改错，三者分别被 §107-1b、§107-2、§107-3b 判红',
   '注入命中：短语=' + injRet91.length + '，A 组缺口=' + injKeep91.length + ' 条，分布差异=' + injDist91.length + ' 条');
+
+// ---------- 87. 2026-12-29：D 级九条底线 / 定级优先级 / 员工死亡 3·7 天时限 ----------
+// 站长的口径只有一句话：底线问题有硬证据就直接 D 级、不看排班；两者都无证据定 U 级、不凭怀疑定 D；
+// 员工死亡必须 3 天内公开说明、7 天内公开复盘，逾期视为装死。这套口径必须同时写在
+// ① README 四语 ② 站内「评级政策」弹窗（rating-policy.js，即首页按钮点开的那一个）三处，
+// 任何一处被改旧、漏条、或把时限改宽，都必须在 CI 判红。
+function dBottom87(t) {
+  return [
+    '九条底线任一条有硬证据即定 D 级，不等排班天数',
+    '① 管理层明知违法仍设计规避（要求员工签「自愿加班」协议、以派遣或外包名义规避直签用工）',
+    '② 食品安全造假',
+    '③ 虐待动物',
+    '④ 员工死亡后装死',
+    '⑤ 欠薪跑路',
+    '⑥ 使用童工或强迫劳动',
+    '⑦ 克扣工资或不缴社保',
+    '⑧ 打击报复举报员工',
+    '⑨ 重大安全事故瞒报',
+    'D 级须有司法裁判、劳动监察通报、监管处罚或企业公开文件等硬证据，员工单方爆料不单独定 D'
+  ].filter((x) => t.indexOf(x) < 0);
+}
+function dPriority87(t) {
+  return [
+    '排班天数可核实的，按排班定级',
+    '出现上面九条底线问题、且有硬证据的，直接定 D 级，不看排班',
+    '排班与底线都没有证据的，定 U 级，不凭怀疑定 D'
+  ].filter((x) => t.indexOf(x) < 0);
+}
+function dDeath87(t) {
+  return [
+    '员工在工作场所死亡，或因工作条件死亡的，企业应在 3 天内公开说明，7 天内公开复盘',
+    '逾期不做，视为装死，启动 D 级降级审查'
+  ].filter((x) => t.indexOf(x) < 0);
+}
+
+section('87. D 级九条底线 / 定级优先级 / 员工死亡 3·7 天时限（四语 README 与政策弹窗三处同步）');
+{
+  const rdZh87 = read('README.md');
+  const rp87 = read('rating-policy.js');
+
+  check(dBottom87(rdZh87).length === 0 && dPriority87(rdZh87).length === 0 && dDeath87(rdZh87).length === 0,
+    '§87-4 README.md 逐字含 D 级九条底线清单（①—⑨ + 硬证据要求）+ 定级优先级三条路 + 员工死亡 3 天说明 / 7 天复盘与装死降级审查',
+    '缺：' + dBottom87(rdZh87).concat(dPriority87(rdZh87), dDeath87(rdZh87)).join(' / '));
+
+  check(dBottom87(rp87).length === 0 && dPriority87(rp87).length === 0 && dDeath87(rp87).length === 0,
+    '§87-5 站内「评级政策」弹窗（rating-policy.js）与 README 逐字同源：同一份九条底线、同一条定级优先级、同一段 3 天 / 7 天时限',
+    '缺：' + dBottom87(rp87).concat(dPriority87(rp87), dDeath87(rp87)).join(' / '));
+
+  // 旧口径必须彻底消失：D 级不再只是「自愿加班协议 / 劝退社保 / 违法解除」四条，也不再缺时限。
+  check(!/劝员工自愿放弃社保/.test(rp87)
+      && !/规避法律风险安排加班（如要求员工签「自愿加班」协议）、劝员工/.test(rp87)
+      && rp87.indexOf('二、档位定义') < rp87.indexOf('定级优先级（三条路只走一条）')
+      && rp87.indexOf('定级优先级（三条路只走一条）') < rp87.indexOf('员工死亡事件的时限')
+      && rp87.indexOf('员工死亡事件的时限') < rp87.indexOf('三、晚班与夜班定义'),
+    '§87-6 弹窗 D 级已换掉旧四条口径、且定级优先级与死亡时限排在档位定义之后、晚班夜班定义之前');
+
+  const en87 = read('README.en.md');
+  const ja87 = read('README.ja.md');
+  const ko87 = read('README.ko.md');
+  check(['any one of the nine bottom lines with hard evidence', 'covering up a major safety accident',
+      'Grading priority (only one of the three paths applies)', 'grade U', 'within 3 days and a public review within 7 days',
+      'triggers a D-grade downgrade review'].every((k) => en87.includes(k))
+      && ['九条のボトムライン', '重大安全事故の隠蔽', '格付け優先順位', 'U 級', '3 日以内に公開説明し、7 日以内に公開検証',
+        'D 級への降級審査'].every((k) => ja87.includes(k))
+      && ['아홉 가지 바닥선', '중대 안전사고 은폐', '등급 판정 우선순위', 'U등급', '3일 이내에 공개 설명하고 7일 이내에 공개 검토',
+        'D등급 강등 심사'].every((k) => ko87.includes(k)),
+    '§87-7 README.en / ja / ko 三语同步九条底线、定级优先级与 3 天 / 7 天时限（不再只有中文更新）');
+
+  // 故障注入：三处分别打坏一处，上面三条断言必须各自判红（防止断言写成恒真）。
+  const injA87 = dBottom87(rdZh87.replace('② 食品安全造假；', ''));
+  const injB87 = dBottom87(rp87.replace('⑨ 重大安全事故瞒报', '')) ;
+  const injC87 = dDeath87(rp87.replace('应在 3 天内公开说明', '应在 5 天内公开说明'));
+  const injD87 = dPriority87(rp87.replace('排班与底线都没有证据的，定 U 级', '排班与底线都没有证据的，定 D 级'));
+  check(injA87.length > 0 && injB87.length > 0 && injC87.length > 0 && injD87.length > 0,
+    '§87-8 故障注入：删 README 第二条底线 / 删弹窗第九条底线 / 把「3 天」改「5 天」/ 把无证据该定的 U 改 D，四处分别被 §87-4、§87-5 判红',
+    '注入命中：' + [injA87.length, injB87.length, injC87.length, injD87.length].join('/'));
+}
 
 // ---------- 汇总 ----------
 console.log('\n' + '='.repeat(60));
