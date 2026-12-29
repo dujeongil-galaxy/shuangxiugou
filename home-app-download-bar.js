@@ -51,7 +51,7 @@
     '#sxg-app-download-bar .sxg-apk-qrs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}',
     /* 手机端：隐藏二维码卡、文案一行、两按钮等宽并排，压低高度让搜索框可见 */
     '@media(max-width:767px){'
-      + '#sxg-app-download-bar{padding:6px 12px 0}'
+      + '#sxg-app-download-bar{width:100vw;max-width:100vw;margin:0;padding:6px 12px 0}'
       + '#sxg-app-download-bar .sxg-apk-card{padding:8px 10px;gap:6px;border-radius:12px}'
       + '#sxg-app-download-bar .sxg-apk-main{gap:6px}'
       + '#sxg-app-download-bar .sxg-apk-copy{display:block;width:100%;min-width:0;font-size:11px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'

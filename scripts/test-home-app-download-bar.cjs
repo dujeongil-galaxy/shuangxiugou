@@ -106,8 +106,8 @@ function coloredPixels(png) {
   const htmlNoComments = html.replace(/<!--[\s\S]*?-->/g, '');
 
   console.log('--- 挂载与文案 ---');
-  check('index.html 活跃引用 home-app-download-bar.js?v=2（非注释）',
-    /<script[^>]*src="\.\/home-app-download-bar\.js\?v=2"/.test(htmlNoComments));
+  check('index.html 活跃引用 home-app-download-bar.js?v=3（非注释）',
+    /<script[^>]*src="\.\/home-app-download-bar\.js\?v=3"/.test(htmlNoComments));
   check('补丁含 MutationObserver 兜底 React 重渲染', /new MutationObserver/.test(js));
 
   const dom = makeDom(js);
@@ -192,7 +192,7 @@ function coloredPixels(png) {
     /\.sxg-apk-btns\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\);gap:6px;width:100%;flex-wrap:nowrap\}/.test(mobileBlock)
     && /\.sxg-apk-btn\{width:100%;min-width:0;padding:6px 4px;font-size:10px;/.test(mobileBlock));
   check('横条高度压缩（顶部与卡片内边距均收窄）',
-    mobileBlock.includes('#sxg-app-download-bar{padding:6px 12px 0}')
+    mobileBlock.includes('#sxg-app-download-bar{width:100vw;max-width:100vw;margin:0;padding:6px 12px 0}')
     && mobileBlock.includes('#sxg-app-download-bar .sxg-apk-card{padding:8px 10px;gap:6px;border-radius:12px}'));
   check('桌面端 ≥768px 仍保留左右双卡扫码不变',
     js.includes('#sxg-app-download-bar .sxg-apk-qrs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}'));
