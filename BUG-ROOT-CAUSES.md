@@ -7,6 +7,14 @@
 
 **别在这里堆改动明细**：逐批明细完整版在 [最近更新.md](./最近更新.md)，全量事实记录在 [CHANGELOG.md](./CHANGELOG.md)，失效模式在 [PITFALLS.md](./PITFALLS.md)。
 
+### 近期 bug 根因（fix）：答题纪律用 + 拼在 SXG_INTENT_DIRECTIVE 尾部，破了 test-ai-reply-depth 的单行常量提取，CI 拼音搜索测试退出码 1（2026-12-29 · 提交 `b811110`）
+
+- **现象**：提交 `51258ee2`（labor-ai 答题纪律六条）后，CI #1144「站点一致性校验」FAILURE，唯一红 job 是「拼音搜索测试」（step 41 退出码 1）；本地 `node scripts/verify.mjs` 3200 项全绿，看不出问题，只当作偶发。
+- **根因**：为把答题纪律挂上注入链路，前端的单行定义 `var SXG_INTENT_DIRECTIVE = '...';` 被改成 `'...' + SXG_ANSWER_DISCIPLINE;`；而 `scripts/test-ai-reply-depth.cjs` 用 `/var SXG_INTENT_DIRECTIVE = '[^']*';/` 提取常量，遇到拼接即失配并抛「SXG_INTENT_DIRECTIVE 未找到」。verify §108b 又把这条拼接写进断言，等于把「测试被破坏」锁成「合规」。
+- **修法**：`labor-ai.html` 恢复 `var SXG_INTENT_DIRECTIVE = '...';` 单行定义，紧随其后另起一行 `SXG_INTENT_DIRECTIVE += SXG_ANSWER_DISCIPLINE;`；`scripts/verify.mjs` §108b 改为同时校「单行定义仍在」「+= 拼接存在」「tail 注入存在」，§108d 故障注入同步改为删掉该拼接行。注入语义不变，push 即生效。
+- **验证**：`test-ai-reply-depth.cjs` 17 项全过（此前抛「SXG_INTENT_DIRECTIVE 未找到」）；`verify.mjs` 3200 项全绿；`test-verify-self.cjs` 6/6；再串行跑全部引用 labor-ai / ai-worker / README 的 18 个 `test-*.cjs` 全绿（`test-ai-worker.cjs` 因本机 CF 每日神经元配额用尽不可跑，CI 不挂该脚本）。最终以 CI 站点一致性校验结论为准。
+- **别动它**：`SXG_INTENT_DIRECTIVE` 的赋值必须保持「单行字面量 + 下一行 +=」两段式；合并回一行拼接会再次打掉所有靠正则提取常量的 `test-*.cjs`，而 verify 未必覆盖到那个脚本，红灯只会出现在 CI 里。
+
 ### 近期 bug 根因（fix）：比亚迪详情页漏收 2026-12-27 天神之眼 C OTA 技术动态，证据板与全站口径仍停在 6 条 / 615 条（2026-12-28 · 提交 `163860d1`）
 
 - **现象**：2026-12-27 凤凰网报道比亚迪天神之眼 C 分三批 OTA 升级城市领航（纯视觉版、无激光雷达，覆盖超 300 万用户，软件及功能终身免费），这是比亚迪当期最受关注的产品／技术动态，而 `brand/byd.html` 证据只有 6 条、未登记该条；全站现行口径仍是 615 条证据 / 546 条带原始链接，`ev-byd` 仍是 `data-n="6" data-l="4"`。
