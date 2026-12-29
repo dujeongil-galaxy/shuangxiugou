@@ -7,6 +7,13 @@
 
 **别在这里堆改动明细**：逐批明细完整版在 [最近更新.md](./最近更新.md)，全量事实记录在 [CHANGELOG.md](./CHANGELOG.md)，失效模式在 [PITFALLS.md](./PITFALLS.md)。
 
+### 近期 bug 根因（fix）：首页 App 下载横条手机端占大半屏挤没搜索框（2026-12-30 · 提交 `7317b5e3`）
+
+- **现象**：`c9a86ff` 在三 tab 下方、搜索框上方插入 App 下载横条后，Edge CDP 390×844 手机视口实测横条高 440px：文案折三行、两枚下载按钮上下堆叠、下方两张 96×96 扫码卡在 ≤520px 又变单列竖排 236px，整条占掉大半屏，搜索框被压到首屏之外，且按钮右缘受首页既有横向溢出裁切。
+- **根因**：横条只按桌面端写了一套样式（卡片 padding 16px、文案 14px 可折行、按钮 `flex-wrap:wrap`、`.sxg-apk-qrs` 两列并在 ≤520px 退化为单列），没给手机端做响应式收敛；同时 `#sxg-app-download-bar` 宽度随父容器被撑到 437px，超出 390px 视口。
+- **修法**：`home-app-download-bar.js` 加 `@media(max-width:767px)`：隐藏 `.sxg-apk-qrs` 扫码卡；文案 `display:block;width:100%;min-width:0` + 单行省略（`title` 保留完整文案）；两按钮 `display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%;flex-wrap:nowrap` 等宽并排；横条 `width:100vw;max-width:100vw;margin:0;padding:6px 12px 0` 锁视口宽，卡片 padding 收至 8px 10px；≥768px 桌面端 base 规则一字未动，左右双卡扫码不变。`index.html` 挂 `?v=3` 破缓存。
+- **验证**：`scripts/test-home-app-download-bar.cjs` 23 项全绿（新增手机端隐藏/单行/并排/压高与桌面端双卡不变断言），`scripts/verify.mjs` §21g-5 静态上锁并挂 CI；全量 68 个 `test-*.cjs` 全绿、`sync-version --check` 通过；Edge CDP 390×844 线上复测横条 440px → 70px、`.sxg-apk-qrs` `display:none`、两按钮同排 y=185、搜索框 y=269–315 完整可见。
+
 ### 近期 bug 根因（fix）：labor-ai 每次请求整包塞三部法律全文、模型名硬写导致显示与实际不符（2026-12-29 · 提交 f5d39d2）
 - **现象**：① 每一轮提问（含寒暄）都把三部法律全文 6 块、约 2.4 万字塞进请求，单次输入法条部分约 2.36 万 token，第 0 档小模型被噪声淹没，答非所问与「只读第一句」反复出现；② 页面「当前模型」硬写 `GPT-OSS-20B`，但未 Star / 限流的第 0 档实际调用 `@cf/ibm-granite/granite-4.0-h-micro`，用户看到的与实际跑的对不上。
 - **根因**：① 2026-12-04 的设计是「全文整包当唯一法条来源」，2026-12-17 只按轮次收缩到首轮 6 块 / 多轮 1 块，本质仍是整包注入；2026-12-29 已建起按题检索层（条号直查 + 概念召回），命中的只是少数几条，全文属于纯冗余。② `MODEL_LABEL` 是写死的常量对象，注释声称走 Worker capabilities 实际回报，代码从未动态取值。
