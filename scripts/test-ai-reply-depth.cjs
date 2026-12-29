@@ -32,6 +32,18 @@ function check(name, cond, detail) {
 const CORPUS_SRC = fs.readFileSync(path.join(ROOT, 'legal-corpus.js'), 'utf8');
 const LEGAL_CHUNKS = JSON.parse(CORPUS_SRC.match(/window\.SXG_LEGAL_CORPUS\s*=\s*(\[[\s\S]*?\]);/)[1]);
 
+/* 2026-12-29：法条注入改成只给本题【命中条文】后，注入文本由 sxgHitBlock(question) 产出。
+   检索层（条号直查 + 概念召回 + 词表 DF）本身已由 verify §108e 静态盯住，本测试只验
+   「注入策略」——命中块排第一、全文块不再出现、提示块不被裁掉，所以检索层用桩替掉，
+   免得把整条检索链抽出来让测试变脆。桩文本按真实格式带上三类提示块。 */
+const HIT_STUB = [
+  '【命中条文·本次回答只许引用下面这几条，共 1 条，均取自三部法律原文】',
+  '《中华人民共和国劳动法》第四十四条：安排延长工作时间的，支付不低于工资的百分之一百五十的工资报酬。',
+  '【引用规则】只能引用上面出现过的「法律名称 + 条号」，没出现的一律不许写。',
+  '【条号核对】提问里点到的条号若不存在，第一句必须明说该法没有这一条。',
+  '【时效提示】劳动仲裁申请时效现行一年，出自《劳动争议调解仲裁法》；库内「六十日内」为旧规定。',
+].join('\n');
+
 function extract(src) {
   // 2026-12-17/18 前端两次改口径：withLegalCorpus 多接一个 smallTalk 参数，
   // 寒暄/意图/多轮指令拆成独立常量，语料也改到提问之前。这里按「现行函数签名」
@@ -47,7 +59,6 @@ function extract(src) {
     pick(/var SXG_INTENT_DIRECTIVE = '[^']*';/, 'SXG_INTENT_DIRECTIVE'),
     pick(/var SXG_SMALLTALK_DIRECTIVE = '[^']*';/, 'SXG_SMALLTALK_DIRECTIVE'),
     pick(/var SXG_SMALLTALK_RE = \/.*?\/i;/, 'SXG_SMALLTALK_RE'),
-    pick(/function corpusBlocksForRound\(\)\{[\s\S]*?\n\}/, 'corpusBlocksForRound'),
     pick(/function isSmallTalk\(q\)\{[\s\S]*?\n\}/, 'isSmallTalk'),
     pick(/function withLegalCorpus\(parts[^)]*\)\{[\s\S]*?\n\}/, 'withLegalCorpus'),
     pick(/function withReplyDirective\(parts\)\{[\s\S]*?\n\}/, 'withReplyDirective'),
@@ -57,7 +68,7 @@ function extract(src) {
 }
 
 // 桩 fetch：记录请求 body，回一个最小 SSE 流让 askCF 正常收尾
-function makeAskCF(src, capture) {
+function makeAskCF(src, capture, hitStub) {
   const CFG = { cf: { endpoint: 'https://worker.example/worker', route: 'cf' } };
   const starStatus = () => ({ logged: false, quotaTier: 'guest', days: 0 });
   const currentModelTier = () => 0;
@@ -79,9 +90,12 @@ function makeAskCF(src, capture) {
   // 条号校验链（sxgGuardCitations 及词典）与本测试关注点无关，用恒等桩替掉；
   // 否则为了跑 askCF 得把整个校验词典一起抽出来，测试反而更脆。
   const sxgSafeGuard = (t) => t;
-  const fn = new Function('CFG', 'starStatus', 'fetch', 'AbortController', 'setTimeout', 'clearTimeout', 'TextDecoder', 'currentModelTier', 'window', 'GATE', 'sxgSafeGuard', src);
+  // 2026-12-29：withLegalCorpus 现在调 sxgHitBlock(question) 取本题命中条文，
+  // 检索层用桩替掉（真实检索由 verify §108e 盯），默认返回带三类提示块的命中块。
+  const sxgHitBlock = hitStub || function () { return HIT_STUB; };
+  const fn = new Function('CFG', 'starStatus', 'fetch', 'AbortController', 'setTimeout', 'clearTimeout', 'TextDecoder', 'currentModelTier', 'window', 'GATE', 'sxgSafeGuard', 'sxgHitBlock', src);
   const win = { SXG_LEGAL_CORPUS: LEGAL_CHUNKS };
-  return fn(CFG, starStatus, fakeFetch, AbortController, setTimeout, clearTimeout, TextDecoder, currentModelTier, win, GATE, sxgSafeGuard);
+  return fn(CFG, starStatus, fakeFetch, AbortController, setTimeout, clearTimeout, TextDecoder, currentModelTier, win, GATE, sxgSafeGuard, sxgHitBlock);
 }
 
 async function main() {
@@ -130,7 +144,7 @@ async function main() {
     check('非流式端点（带图走 /）', cap.url === 'https://worker.example/worker', cap.url);
   }
 
-  console.log('\n== ④ 劳动法全文语料注入 ==');
+  console.log('\n== ④ 法条注入：只给本题命中块（全文块已下线）==');
   {
     const cap = {};
     const askCF = makeAskCF(extract(HTML), cap);
@@ -139,21 +153,19 @@ async function main() {
     const corpusParts = sent.filter(function (p) {
       return typeof p.text === 'string' && p.text.indexOf('【劳动法全文资料') === 0;
     });
-    check('6 块全文语料注入 parts', corpusParts.length === 6, corpusParts.length);
-    // 2026-12-18 改：语料排在提问之前，最后一条才是用户当前问题，避免小模型顺着
-    // 末尾法条往下复述（「你好」→ 复述工时条款）。旧断言「语料在提问之后」已作废。
-    check('语料块排在提问之前', sent[0].text.indexOf('【劳动法全文资料') === 0
-      && sent[sent.length - 1].text.includes('加班费怎么算'), sent[sent.length - 1].text.slice(0, 40));
-    const all = corpusParts.map(function (p) { return p.text; }).join('');
-    check('语料含三部法律全文标志', all.includes('第一百零七条')
-      && all.includes('第九十八条') && all.includes('第三十八条')
-      && all.includes('npc.gov.cn') && all.includes('mohrss.gov.cn'), all.length);
-    check('每块 <=4000 字（Worker parts 上限）',
-      corpusParts.every(function (p) { return p.text.length <= 4000 + 60; }),
-      corpusParts.map(function (p) { return p.text.length; }));
-    check('原始 parts 未被语料污染', sent.length === 7 && cap.body.question === '加班费怎么算');
+    check('不再注入 6 块全文语料', corpusParts.length === 0, corpusParts.length);
+    check('请求只有 2 个 part：命中块 + 用户正文', sent.length === 2, sent.length);
+    check('命中块排在最前，提问压在最后',
+      sent[0].text.indexOf('【命中条文') === 0 && sent[sent.length - 1].text.includes('加班费怎么算'),
+      String(sent[0].text).slice(0, 24));
+    check('命中块保留条号核对 / 时效提示等提示块',
+      sent[0].text.includes('【引用规则】') && sent[0].text.includes('【条号核对】')
+      && sent[0].text.includes('【时效提示】') && sent[0].text.includes('第四十四条'),
+      String(sent[0].text).slice(0, 60));
+    check('原始 parts 未被语料污染', cap.body.question === '加班费怎么算');
   }
   {
+    // 带图：命中块 + 用户正文 + 图片，图片必须原样保留
     const cap = {};
     const askCF = makeAskCF(extract(HTML), cap);
     await askCF('看图', [], [
@@ -161,9 +173,29 @@ async function main() {
       { type: 'image_url', image_url: { url: 'data:image/png;base64,AAAA' } },
     ], () => {});
     const sent = cap.body.parts;
-    check('带图时图片仍在、语料按 8-part 上限让位',
+    check('带图时图片仍在、命中块让位不超过 8-part 上限',
       sent.filter(function (p) { return p.type === 'image_url'; }).length === 1
       && sent.length <= 8 && sent.length >= 2, sent.length);
+  }
+  {
+    // 检索层异常：不给全文兜底，改给「条号无法确认」的提示块
+    const cap = {};
+    const askCF = makeAskCF(extract(HTML), cap, function () { throw new Error('检索层异常'); });
+    await askCF('加班费怎么算', [], [{ type: 'text', text: '加班费怎么算' }], () => {});
+    const sent = cap.body.parts;
+    check('检索层抛错时给兜底提示块、不回退全文',
+      sent.length === 2 && sent[0].text.indexOf('【命中条文') === 0
+      && sent[0].text.includes('条号无法确认')
+      && !sent.some(function (p) { return String(p.text).indexOf('【劳动法全文资料') === 0; }),
+      String(sent[0].text).slice(0, 40));
+  }
+  {
+    // 寒暄：一块法条/提示都不注入
+    const cap = {};
+    const askCF = makeAskCF(extract(HTML), cap);
+    await askCF('你好', [], [{ type: 'text', text: '你好' }], () => {});
+    check('寒暄不注入任何法条块', cap.body.parts.length === 1
+      && cap.body.parts[0].text.indexOf('【命中条文') !== 0, cap.body.parts.length);
   }
 
   console.log('\n== ⑤ 故障注入 ==');

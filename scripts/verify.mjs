@@ -7922,12 +7922,29 @@ section('21c. 首页滑到底部按钮');
           '§21h-17a 可执行测试：Worker 天数 30→第5档、0→第0档、revoked→第0档且附件仍开（天数/档位全读门禁）',
           '天数/档位不随门禁 state 变化 → 分级失效（实际 ' + JSON.stringify({ full30, zero, revoked }) + '）');
       }
-      check(/var MODEL_LABEL\s*=\s*\{/.test(la)
+      /* 2026-12-29 站长后续第 2 项：显示名不许硬写。原先 MODEL_LABEL 写死「GPT-OSS-20B」，
+         未 Star / 限流的第 0 档实际跑 granite-4.0-h-micro，页面写的与实际调用的对不上。
+         改口径：MODEL_LABEL.cf 是 getter，经 modelLabelFor() 按 currentModelTier() 实时解析
+         MODEL_TIERS 的 label；currentModelLabel() 也只能向 MODEL_LABEL 取，不许另开一套映射。 */
+      const labelDef21 = (la.match(/var MODEL_LABEL\s*=\s*\{[\s\S]*?\n\};/) || [''])[0];
+      const labelDynamic21 = (src) => {
+        const def = (src.match(/var MODEL_LABEL\s*=\s*\{[\s\S]*?\n\};/) || [''])[0];
+        return /var MODEL_LABEL\s*=\s*\{\s*\n\s*get cf\(\)\{/.test(src)
+          && /function modelLabelFor\(route\)\{/.test(src)
+          && /return MODEL_LABEL\[route\]/.test(src)
+          && !/GPT-OSS-20B|granite|@cf\//.test(def);
+      };
+      check(labelDynamic21(la) && labelDef21.length > 0
         && !/Qwen3-VL-8B-Instruct|model:\s*"Qwen\//.test(la)
-        && /GPT-OSS-20B/.test(la)
         && /@cf\/openai\/gpt-oss-20b/.test(workerKv),
-        '§21h-16 模型显示名与真实模型一致：仅 CF GPT-OSS-20B（worker 回报同名），CN 模型名已撤',
-        '页面写的模型名与实际调用的不符 → 用户被误导；CN 模型名回流 → 撤线不彻底');
+        '§21h-16 模型显示名按实际档位动态解析（MODEL_LABEL.cf 为 getter，不再硬写 GPT-OSS-20B），档位白名单仍与 Worker 一致',
+        '硬写某个模型名 → 未 Star 档显示 GPT-OSS-20B 实跑 granite，用户被误导；CN 模型名回流 → 撤线不彻底');
+      {
+        const laLabelHard = la.replace(/var MODEL_LABEL\s*=\s*\{[\s\S]*?\n\};/,
+          'var MODEL_LABEL = {\n  cf: "GPT-OSS-20B（Cloudflare Workers AI）"\n};');
+        check(!labelDynamic21(laLabelHard),
+          '§21h-16b 故障注入：把 MODEL_LABEL 改回硬写模型名后 §21h-16 断言判红');
+      }
       check(/当前模型：/.test(routeBody)
         && !/一经取消即拉黑|再次 Star 也不赠送|取消后 EAC 协付渠道即永久失效/.test(routeBody)
         && !/减半|免费额度/.test(routeBody)
@@ -16183,17 +16200,24 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     check(!/SXG_REPLY_DEPTH_DIRECTIVE \+ '\\n\\n' \+ SXG_TURN_DIRECTIVE/.test(ai68NoTurn),
       '§68i 故障注入：拆掉锚定指令后 §68h 断言判红');
   }
-  /* 2026-12-19 修：实现里先算出 want（寒暄时 0 块，多轮时按 corpusBlocksForRound() 收缩），
-      再 Math.min(corpus.length, room, want)。原断言钉的是内联写法，实现拆分后判红。 */
-  check(/function corpusBlocksForRound\(\)\{[\s\S]{0,120}?chatLog\.length > 2[\s\S]{0,40}?\? 1 : 6/.test(ai68)
-    && /var want = smallTalk \? 0 : corpusBlocksForRound\(\)/.test(ai68)
-    && /Math\.min\(corpus\.length, room, want\)/.test(ai68),
-    '§68j 多轮时法条语料收缩到 1 块，不再用 2.4 万字正文把对话历史挤成噪声',
-    '语料恢复成满 6 块 → 历史又被淹掉，AI 会重新只盯第一句');
+  /* 2026-12-29 站长后续第 1 项：全文块整体下线，只注入本题【命中条文】（条号核对 /
+     库外法律 / 现行优先 / 时效提示这些提示块由 sxgHitBlock 一并给出，原样保留）。
+     原 §68j/§68k 钉的是 corpusBlocksForRound 收缩到 1 块，该实现已删除，
+     改为断言「请求里不再出现全文块，唯一法条块是命中块」。 */
+  const hitOnly68 = (src) =>
+    /function withLegalCorpus\(parts(?:, smallTalk)?(?:, question)?\)\{[\s\S]*?sxgHitBlock\(question\)/.test(src)
+    && /return \[\{ type:'text', text: hitText \}\]\.concat\(out\)/.test(src)
+    && !/【劳动法全文资料/.test(src)
+    && !/function corpusBlocksForRound\(\)/.test(src);
+  check(hitOnly68(ai68),
+    '§68j 法条注入只给本题命中条文：全文块与 corpusBlocksForRound 一并下线，命中块排在提问之前',
+    '全文块回流 → 单轮又顶到 1.5 万 token，对话历史继续被淹成噪声');
   {
-    const ai68NoShrink = ai68.replace('var want = smallTalk ? 0 : corpusBlocksForRound();', 'var want = 6;');
-    check(!/var want = smallTalk \? 0 : corpusBlocksForRound\(\)/.test(ai68NoShrink),
-      '§68k 故障注入：撤掉语料收缩后 §68j 断言判红');
+    const ai68BackFull = ai68.replace(
+      "return [{ type:'text', text: hitText }].concat(out);",
+      "return [{ type:'text', text: '【劳动法全文资料 1/6】\\n' + corpus[0] }].concat(out);");
+    check(!hitOnly68(ai68BackFull),
+      '§68k 故障注入：把全文块塞回注入链后 §68j 断言判红');
   }
   check(/chatLog\.slice\(0, -1\)\.slice\(-12\)\.map\([\s\S]{0,200}?slice\(0, 800\)/.test(ai68),
     '§68l 前端历史带 6 轮、每条 800 字（原 4 轮/200 字把长回答砍成第一句复述）',
@@ -16248,10 +16272,12 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   /* 2026-12-19 修：语料块改为排在提问之前（return blocks.concat(out)），原断言还钉着
      旧的 splice(1,0) 插到提问之后 → 与实现口径相反。改为钉「走副本 + 语料前置 + 提问仍是
      最后一块」，气泡/chatLog 仍取原始 parts 不被污染。 */
+  /* 2026-12-29：注入块从「6 块全文」换成「1 块命中条文 + 提示块」，拼接写法随之改为
+     return [{...hitText}].concat(out)，仍是前置、仍走副本。 */
   check(/window\.SXG_LEGAL_CORPUS/.test(ai69)
     && /var out = parts\.slice\(\)/.test(ai69)
-    && /return blocks\.concat\(out\);/.test(ai69),
-    '§69e 语料块排在提问之前、走副本，不污染用户气泡与 chatLog');
+    && /return \[\{ type:'text', text: hitText \}\]\.concat\(out\);/.test(ai69),
+    '§69e 法条块（命中条文+提示块）排在提问之前、走副本，不污染用户气泡与 chatLog');
   check(/var room = Math\.max\(0, 8 - out\.length - images\)/.test(ai69)
     && /out\.filter\(function\(p\)\{ return p && p\.type === 'image_url'; \}\)\.length/.test(ai69),
     '§69f 按 Worker 8-part 上限留图片附件名额，图片不被语料挤掉');
@@ -19623,8 +19649,8 @@ check(ban108.every((k) => !wkSeg108(wk108).includes(k)),
 // 检索层必须真存在：命中条文按题注入，而不是靠提示词背案例
 check(/function sxgHitBlock\(/.test(ai108)
   && /【命中条文/.test(ai108) && /【条号核对】/.test(ai108) && /【库外法律】/.test(ai108)
-  && /blocks\.unshift\(\{ type:'text', text: hitText \}\)/.test(ai108),
-  '§108e 命中条文按题检索后注入到请求最前：sxgHitBlock + 【命中条文】【条号核对】【库外法律】三块齐全，且命中块不会被 token 裁剪挤掉');
+  && /return \[\{ type:'text', text: hitText \}\]\.concat\(out\)/.test(ai108),
+  '§108e 命中条文按题检索后注入到请求最前：sxgHitBlock + 【命中条文】【条号核对】【库外法律】三块齐全，且命中块是请求里唯一的法条块（全文块已下线，不会再被裁剪挤掉）');
 
 // 故障注入：四个方向各打坏一处，对应断言必须判红
 const injA108 = ai108.replace(/21\.75/g, '21.7');
