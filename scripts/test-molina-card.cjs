@@ -149,7 +149,7 @@ const remindSrc = read('remind-button.js');
     (remindSrc.match(/劳工友好提醒/g) || []).length === 1);
   check('正文区有滚动（max-height，长文不撑爆小屏）',
     /sxg-rm-body\{'[^}]*max-height:52vh;overflow-y:auto/.test(remindSrc));
-  check('index.html 引用 remind-button.js?v=6（缓存刷新）', /remind-button\.js\?v=6/.test(html));
+  check('index.html 引用 remind-button.js?v=7（缓存刷新）', /remind-button\.js\?v=7/.test(html));
 
   // ── jsdom 行为断言：卡片真渲染 + 说明框真出现 ──
   const errors = [];
@@ -231,8 +231,8 @@ const remindSrc = read('remind-button.js');
     const bodyText = (modal.querySelector('.sxg-rm-body') || {}).textContent || '';
     check('★ 模态正文含首句关键词（价值观的投票）', bodyText.indexOf('价值观的投票') !== -1);
     check('★ 模态正文含末句（消费即立场）', bodyText.indexOf('消费即立场') !== -1);
-    check('模态正文为 17 段（新文案结构：3 引子 + 3 论证 + 3 过渡 + 末 2 段 + 存档 1 段 + 2026-12-27 插入《给用户的一封信》6 段）',
-      (modal.querySelectorAll('.sxg-rm-body p') || []).length === 17);
+    check('模态正文为 18 段（新文案结构：3 引子 + 3 论证 + 3 过渡 + 末 2 段 + 存档 1 段 + 2026-12-27 插入《给用户的一封信》6 段 + 2026-12-29 衔接过渡 1 段）',
+      (modal.querySelectorAll('.sxg-rm-body p') || []).length === 18);
     check('★ 模态正文不含旧文案',
       bodyText.indexOf('消费也是投票') === -1 && bodyText.indexOf('你手握这粒火种') === -1);
     // 关闭
