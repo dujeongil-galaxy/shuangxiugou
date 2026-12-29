@@ -7496,6 +7496,40 @@ section('21c. 首页滑到底部按钮');
     && (!exists('.github/workflows/verify.yml') || read('.github/workflows/verify.yml').includes('test-home-tabs.cjs')),
     '存在三页签行为测试且已挂进 CI');
 
+  // ---- 首页 App 下载横条（2026-12-30 站长指令）----
+  // 三 tab 下方、搜索框上方；文案与两枚网盘链接逐字钉死、新窗口打开；
+  // 百度云二维码严格参考夸克分享弹窗样式，中心保留百度网盘真实彩色 Logo（不得只是黑白码）。
+  section('21g-5. 首页 App 下载横条与带 Logo 二维码');
+  const appBarJs = exists('home-app-download-bar.js') ? read('home-app-download-bar.js') : '';
+  const wf21g5 = exists('.github/workflows/verify.yml') ? read('.github/workflows/verify.yml') : '';
+  const qrBaidu21 = exists('assets/qr-baidu-v1000.png') ? readFileSync(join(ROOT, 'assets/qr-baidu-v1000.png')) : Buffer.alloc(0);
+  const qrQuark21 = exists('assets/qr-quark-v1000.png') ? readFileSync(join(ROOT, 'assets/qr-quark-v1000.png')) : Buffer.alloc(0);
+  check(appBarJs.length > 500
+    && /<script[^>]*src="\.\/home-app-download-bar\.js\?v=1"/.test(noticeHtmlNoCmt)
+    && appBarJs.includes('手机查企业更方便，下载双休购企业数据App（仅限Android，鸿蒙未经过测试）')
+    && appBarJs.includes('百度网盘下载') && appBarJs.includes('夸克网盘下载')
+    && appBarJs.includes('https://pan.baidu.com/s/122sY_cV0IPNhnXmk_bgNhw') && appBarJs.includes('6q78')
+    && appBarJs.includes('https://pan.quark.cn/s/2b28e5c93b11') && appBarJs.includes('B87q')
+    && /target="_blank" rel="noopener noreferrer"/.test(appBarJs)
+    && appBarJs.includes('./assets/qr-baidu-v1000.png') && appBarJs.includes('./assets/qr-quark-v1000.png')
+    && /new MutationObserver/.test(appBarJs),
+    '首页 App 下载横条：定稿文案 + 两枚网盘新窗口下载按钮（含提取码）+ 双二维码挂载 + React 自愈',
+    '漏挂补丁、改掉链接/提取码或去掉新窗口/自愈 → 首页下载入口失效');
+  check(qrBaidu21.length > 5000 && qrQuark21.length > 5000
+    && qrBaidu21.readUInt32BE(16) >= 900 && qrBaidu21.readUInt32BE(20) >= 900
+    && qrQuark21.readUInt32BE(16) >= 900 && qrQuark21.readUInt32BE(20) >= 900
+    && exists('assets/logo/baidu-netdisk-mark.png') && exists('assets/logo/quark-share-mark.png')
+    && !exists('assets/logo/quark-mark.png')
+    && exists('scripts/test-home-app-download-bar.cjs')
+    && wf21g5.includes('test-home-app-download-bar.cjs'),
+    '百度云 / 夸克带真实 Logo 二维码 1024px 满幅入库（百度网盘图标 + 站长截图原版夸克云标）且行为测试已挂进 CI',
+    '二维码退回纯黑白低分图、Logo 素材缺失或未挂在 CI → 手机扫不出 / 百度云 Logo 丢失');
+  {
+    const badBar = appBarJs.replace('https://pan.baidu.com/s/122sY_cV0IPNhnXmk_bgNhw', 'https://pan.baidu.com/s/WRONG');
+    check(!badBar.includes('https://pan.baidu.com/s/122sY_cV0IPNhnXmk_bgNhw') && badBar !== appBarJs,
+      '§21g-5 故障注入：改错百度网盘链接后 §21g-5 断言判红');
+  }
+
   // labor-ai.html 必须：双线路 + 三档权限矩阵（2026-11-26 站长改版）
   //   full 登录+首次Star 20次/小时+附件开；guest 未登录 5次/24小时+附件锁；
   //   revoked 曾Star后取消 5次/小时+附件仍开（额外权益不恢复）

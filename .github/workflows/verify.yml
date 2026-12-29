@@ -128,6 +128,11 @@ jobs:
       - name: 首页三页签预留测试
         run: node scripts/test-home-tabs.cjs
 
+      # 首页三 tab 下方、搜索框上方 App 下载横条（2026-12-30 站长指令）：
+      # 两枚网盘新窗口按钮 + 百度云真实 Logo / 夸克 Logo 二维码（非黑白码）。
+      - name: 首页 App 下载横条测试
+        run: node scripts/test-home-app-download-bar.cjs
+
       # AI 按钮全局化：全站统一新版跳转、旧挂件清零、阅读态不复活。
       - name: AI 按钮全局化测试
         run: node scripts/test-ai-global.cjs
