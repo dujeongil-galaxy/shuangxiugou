@@ -7457,17 +7457,18 @@ section('21c. 首页滑到底部按钮');
   check(/<script[^>]*src="\.\/ai-notice-patch\.js\?v=8"/.test(noticeHtmlNoCmt),
     '首页活跃引用 ai-notice-patch.js?v=8（非注释，文案变更 bump 破缓存）');
 
-  // ---- 首页三页签预留按钮（2026-12-26 站长指令）----
-  // 企业档案沿用原档案页签与 197 角标、默认选中；双休岗位 / 好物推荐灰置 disabled、
-  // 悬停「即将上线」、不挂链接不做假页面。行为层另由 scripts/test-home-tabs.cjs 钉死。
+  // ---- 首页三页签预留按钮（2026-12-26 站长指令；2026-12-29 加注上线季度）----
+  // 企业档案沿用原档案页签与 197 角标、默认选中；双休岗位 · 2027 Q1上线 /
+  // 好物推荐 · 2027 Q2上线 灰置 disabled、悬停「即将上线」、不挂链接不做假页面。
+  // 行为层另由 scripts/test-home-tabs.cjs 钉死。
   section('21g-4. 首页三页签预留按钮');
   const tabsJs = exists('home-tabs-patch.js') ? read('home-tabs-patch.js') : '';
   const tabsCode = tabsJs.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
   check(/var MAIN_LABEL = '企业档案'/.test(tabsJs)
     && /var OLD_LABEL = '企业真假双休档案'/.test(tabsJs)
     && /var TIP = '即将上线'/.test(tabsJs)
-    && /label: '双休岗位', title: TIP/.test(tabsJs)
-    && /label: '好物推荐', title: TIP/.test(tabsJs)
+    && /label: '双休岗位 · 2027 Q1上线', title: TIP/.test(tabsJs)
+    && /label: '好物推荐 · 2027 Q2上线', title: TIP/.test(tabsJs)
     && /btn\.setAttribute\('disabled', ''\)/.test(tabsCode)
     && /btn\.setAttribute\('aria-disabled', 'true'\)/.test(tabsCode)
     && /wrap\.setAttribute\('title', TABS\[k\]\.title\)/.test(tabsCode)
@@ -7475,10 +7476,10 @@ section('21c. 首页滑到底部按钮');
     && /whitespace-nowrap shrink-0/.test(tabsCode)
     && /main\.style\.whiteSpace = 'nowrap'/.test(tabsCode)
     && !/\.href\s*=|location\.href|window\.open|addEventListener\('click'|<a\b/i.test(tabsCode),
-    '首页三页签：企业档案沿用原按钮与 197 角标，双休岗位 / 好物推荐灰置 disabled 且悬停「即将上线」，无链接无跳转',
-    '删掉灰置按钮、放开点击、挂链接或改掉悬停提示 → 站长「先不做功能」要求失守');
-  check(/<script[^>]*src="\.\/home-tabs-patch\.js\?v=4"/.test(noticeHtmlNoCmt),
-    '首页活跃引用 home-tabs-patch.js?v=4（非注释，页签图标换装 bump 破缓存）');
+    '首页三页签：企业档案沿用原按钮与 197 角标，双休岗位 · 2027 Q1上线 / 好物推荐 · 2027 Q2上线 灰置 disabled 且悬停「即将上线」，无链接无跳转',
+    '删掉灰置按钮、改掉上线季度、放开点击、挂链接或改掉悬停提示 → 站长「先不做功能」要求失守');
+  check(/<script[^>]*src="\.\/home-tabs-patch\.js\?v=5"/.test(noticeHtmlNoCmt),
+    '首页活跃引用 home-tabs-patch.js?v=5（非注释，上线季度文案 bump 破缓存）');
   // 2026-12-27 站长指令：三枚页签图标成套（建筑/公文包/购物车），不再沿用上游指南针；
   // 主图标绿色、灰置图标 currentColor 继承 text-slate-400 + opacity-60 同步变灰。
   check(/var ICONS = \{[\s\S]*?company:[\s\S]*?jobs:[\s\S]*?goods:/.test(tabsCode)

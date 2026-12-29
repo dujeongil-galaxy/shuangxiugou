@@ -2,8 +2,9 @@
 //
 // 站长 2026-12-26 要求：在「企业真假双休档案 197」同一行改成三个页签：
 //   【企业档案】沿用现有档案区、可点击、默认选中、197 数字保留；
-//   【双休岗位】【好物推荐】灰色置灰、disabled、不可点击、悬停提示「即将上线」，
-//   不挂链接、不做假页面、不占位跳转。
+//   【双休岗位 · 2027 Q1上线】【好物推荐 · 2027 Q2上线】灰色置灰、disabled、不可点击、
+//   悬停提示「即将上线」，不挂链接、不做假页面、不占位跳转。
+// 2026-12-29 站长要求两枚灰置按钮加注上线季度，禁用态与 197 角标一字不动。
 //
 // 钉死四件事：① 三个按钮在同一行且顺序正确；② 两枚灰置按钮真 disabled +
 // title「即将上线」+ 无 href/点击跳转；③ 幂等与 React 重渲染自愈；
@@ -38,8 +39,10 @@ function makeDom(js) {
   return dom;
 }
 
+const GRAY_LABELS = ['双休岗位 · 2027 Q1上线', '好物推荐 · 2027 Q2上线'];
+
 (async () => {
-  console.log('=== 首页三页签预留按钮验证（企业档案 + 双休岗位/好物推荐 disabled）===\n');
+  console.log('=== 首页三页签预留按钮验证（企业档案 197 + 2027 Q1/Q2 上线灰置按钮 disabled）===\n');
   const js = read('home-tabs-patch.js');
   const html = read('index.html');
   const htmlNoComments = html.replace(/<!--[\s\S]*?-->/g, '');
@@ -47,11 +50,13 @@ function makeDom(js) {
 
   console.log('--- 挂载与源码约束 ---');
   check('home-tabs-patch.js 存在且非空', js.length > 200);
-  check('index.html 活跃引用 home-tabs-patch.js?v=4（非注释）',
-    /<script[^>]*src="\.\/home-tabs-patch\.js\?v=4"/.test(htmlNoComments));
+  check('index.html 活跃引用 home-tabs-patch.js?v=5（非注释）',
+    /<script[^>]*src="\.\/home-tabs-patch\.js\?v=5"/.test(htmlNoComments));
   check('补丁源码不含任何链接/跳转/点击导航',
     !/\.href\s*=|location\.href|window\.open|addEventListener\('click'|<a\b/i.test(codeNoComments));
   check('补丁含 MutationObserver 兜底 React 重渲染', /new MutationObserver/.test(codeNoComments));
+  check('源码逐字钉死两枚灰置按钮的上线季度文案',
+    GRAY_LABELS.every((label) => js.includes("label: '" + label + "', title: TIP")));
 
   const dom = makeDom(js);
   const doc = dom.window.document;
@@ -71,8 +76,8 @@ function makeDom(js) {
     buttons[0] && [...buttons[0].querySelectorAll('span')].some((s) => s.textContent.trim() === '企业档案'));
   check('第 1 个按钮保留 197 数字角标',
     buttons[0] && [...buttons[0].querySelectorAll('span')].some((s) => s.textContent.trim() === '197'));
-  check('灰置按钮依次为「双休岗位」「好物推荐」',
-    grays.length === 2 && grays[0].textContent.trim() === '双休岗位' && grays[1].textContent.trim() === '好物推荐',
+  check('灰置按钮依次为「双休岗位 · 2027 Q1上线」「好物推荐 · 2027 Q2上线」',
+    grays.length === 2 && GRAY_LABELS.every((label, i) => grays[i].textContent.trim() === label),
     grays.map((b) => b.textContent.trim()));
   check('三个按钮同属同一行容器',
     buttons.every((b) => b.parentElement === row || b.parentElement.parentElement === row));
@@ -122,9 +127,9 @@ function makeDom(js) {
     }));
   check('三枚图标路径各不相同且均为真图形（非占位空 svg）',
     new Set(icons.map((s) => s.innerHTML)).size === 3 && icons.every((s) => s.children.length >= 3));
-  check('换图标后文字、数量与禁用逻辑一字未动',
+  check('换图标后文字、数量与禁用逻辑一字未动（含 2027 Q1/Q2 上线标注）',
     buttons[0].textContent.replace(/\s+/g, '') === '企业档案197'
-    && grays[0].textContent.trim() === '双休岗位' && grays[1].textContent.trim() === '好物推荐'
+    && GRAY_LABELS.every((label, i) => grays[i].textContent.trim() === label)
     && grays.every((b) => b.disabled === true && b.getAttribute('aria-disabled') === 'true'));
 
   console.log('\n--- 幂等与 React 重渲染自愈 ---');

@@ -6,6 +6,10 @@
  *   【双休岗位】【好物推荐】（灰色置灰、disabled、不可点击，悬停提示「即将上线」）
  * 两枚灰置按钮只预留入口位置：不挂链接、不做假页面、不占位跳转。
  *
+ * 2026-12-29 站长指令：两枚灰置按钮文案加注上线季度，明确预期：
+ *   【双休岗位 · 2027 Q1上线】【好物推荐 · 2027 Q2上线】
+ *   仍为灰色 disabled、不可点击、不挂链接；企业档案与 197 角标一字不动。
+ *
  * 为什么不改压缩 bundle：
  * 跟项目里其他 -patch.js 一样，运行时在 React 渲染后的 DOM 上改文案并追加按钮，
  * 不动 assets/index-YthXZ9eP.js，评级数据、证据链、公告与其他功能零改动。
@@ -30,8 +34,8 @@
   var TIP = '即将上线';
   var GRAY_CLASS = 'flex items-center gap-2 py-2 px-3 sm:px-4 rounded-xl text-xs sm:text-sm font-black transition bg-slate-100 text-slate-400 border-2 border-slate-200 cursor-not-allowed opacity-60 whitespace-nowrap shrink-0';
   var TABS = [
-    { label: '双休岗位', title: TIP, icon: 'jobs' },
-    { label: '好物推荐', title: TIP, icon: 'goods' }
+    { label: '双休岗位 · 2027 Q1上线', title: TIP, icon: 'jobs' },
+    { label: '好物推荐 · 2027 Q2上线', title: TIP, icon: 'goods' }
   ];
   // 三枚成套图标：与本站原 lucide 图标完全同规格（24×24 / stroke 2 / round / currentColor）
   var ICONS = {
