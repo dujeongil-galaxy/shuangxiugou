@@ -122,7 +122,7 @@
     {
       href: 'https://github.com/dujeongil-galaxy/investment-formulas/blob/main/formulas.md',
       text: '投资理财五个公式笔记',
-      desc: '',
+      desc: '—— 投资理财五个公式笔记：复利、资产配置、紧急储备金、财务自由与净资产，附算例与口径说明。',
     },
     {
       href: 'https://dujeongil-galaxy.github.io/nanjing-223-highrise-fire/',
@@ -252,9 +252,9 @@
     '吉首校园正当防卫案': 'fl-cat-society',
     '家庭教育 · 懂事孩子吃亏话题': 'fl-cat-society',
     '医生该救谁': 'fl-cat-society',
-    '职业学校学生权益保护指南': 'fl-cat-data',
+    '职业学校学生权益保护指南': 'fl-cat-safety',
     'hosts 文件科普': 'fl-cat-tools',
-    '深圳“网约车拒绝逆行”争议： 交警核查后的后续': 'fl-cat-data',
+    '深圳“网约车拒绝逆行”争议： 交警核查后的后续': 'fl-cat-society',
     '宗教治国与女性地位': 'fl-cat-society',
     '开源榜': 'fl-cat-tools',
   };
