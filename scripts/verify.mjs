@@ -19599,19 +19599,20 @@ const need108 = ['第四十二条', '第八十七条', '不得套用第四十条
 check(need108.every((k) => seg108(ai108).includes(k)),
   '§108a 前端答题纪律六条齐全：孕期辞退引《劳动合同法》第四十二条 + 第八十七条二倍赔偿且禁套第四十条；金额含 21.75 / 174 / 996 与 150%/200%/300% 分段；未签合同引第八十二条二倍；逐问逐答；不存在的条号明说没有',
   '缺项：' + need108.filter((k) => !seg108(ai108).includes(k)).join('、'));
-check(/禁止猜测、拼接、泛指条号。' \+ SXG_ANSWER_DISCIPLINE;/.test(ai108)
+check(/var SXG_INTENT_DIRECTIVE = '[^']*';/.test(ai108)
+  && /SXG_INTENT_DIRECTIVE \+= SXG_ANSWER_DISCIPLINE;/.test(ai108)
   && /tail = smallTalk \? '' : SXG_INTENT_DIRECTIVE/.test(ai108),
-  '§108b 答题纪律真的挂在注入链路上（拼进 SXG_INTENT_DIRECTIVE，非寒暄时作 tail 追加），不是定义完没人用的死常量');
+  '§108b 答题纪律真的挂在注入链路上（SXG_INTENT_DIRECTIVE 单行定义后 += 拼接，非寒暄时作 tail 追加），不是定义完没人用的死常量');
 check(need108.every((k) => wkRow108(wk108).includes(k)),
   '§108c Worker systemPrompt 第 15 条与前端同源同口径（部署后不会互相打架）',
   '缺项：' + need108.filter((k) => !wkRow108(wk108).includes(k)).join('、'));
 
 // 故障注入：三个方向各打坏一处，对应断言必须判红
 const injA108 = ai108.replace('日工资 = 月薪 ÷ 21.75', '日工资 = 月薪 ÷ 21.7');
-const injB108 = ai108.replace("禁止猜测、拼接、泛指条号。' + SXG_ANSWER_DISCIPLINE;", "禁止猜测、拼接、泛指条号。';");
+const injB108 = ai108.replace('SXG_INTENT_DIRECTIVE += SXG_ANSWER_DISCIPLINE;', '');
 const injC108 = wk108.replace('日工资 = 月薪 ÷ 21.75', '日工资 = 月薪 ÷ 21.7');
 check(!need108.every((k) => seg108(injA108).includes(k))
-  && !/' \+ SXG_ANSWER_DISCIPLINE;/.test(injB108)
+  && !/SXG_INTENT_DIRECTIVE \+= SXG_ANSWER_DISCIPLINE;/.test(injB108)
   && !need108.every((k) => wkRow108(injC108).includes(k)),
   '§108d 故障注入：改掉前端 21.75 / 摘掉注入拼接 / 改掉 Worker 21.75，§108a、§108b、§108c 分别判红');
 }
