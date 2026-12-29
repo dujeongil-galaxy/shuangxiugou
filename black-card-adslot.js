@@ -295,6 +295,10 @@
       'text-align:center;font-size:12px;line-height:1.7;color:#64748b}' +
       '.sxg-adslot__jump a{color:#2563eb;font-weight:700;text-decoration:none}' +
       '.sxg-adslot__jump a:hover{text-decoration:underline}' +
+      /* 2026-12-29 站长：公益广告位陆喜依卡补一段商品说明（刺梨原液冲泡与
+         规格），只作卡面补充文案，不改评级标签、不改其它卡与轮播结构。 */
+      '.sxg-adslot__brandnote{box-sizing:border-box;width:100%;padding:0 16px 10px;' +
+      'font-size:12px;line-height:1.7;color:#64748b;text-align:left}' +
       /* ⑭ 卡面下方新增的备注行（排名不分先后），与免责脚注分层。 */
       '.sxg-adslot__ranknote{box-sizing:border-box;width:100%;padding:9px 16px;' +
       'border-top:1px solid #f1f5f9;font-size:11.5px;line-height:1.7;color:#94a3b8;' +
@@ -417,6 +421,7 @@
               '<a class="sxg-adslot__cta" href="' + TMALL + '" target="_blank" rel="noopener">' +
                 '点此进入天猫旗舰店，支持真实双休企业 →</a>' +
             '</div>' +
+            '<div class="sxg-adslot__brandnote">刺梨原液偏酸，店家加了益生元调味。冲泡用冷水、温水或者冰咖啡，不要用热水，店家说热水会影响维C。70毫升小盒是旅行装，单价偏高，适合先尝口味；日常喝选300毫升规格更划算。</div>' +
           '</div>' +
           /* 胖东来卡（⑬ 2026-11-27 修订，⑭ 2026-11-28 恢复上架）：
              劳动者态度与挂广告位的原因都在图里；整图 + CTA 点击一律 preventDefault

@@ -22,7 +22,7 @@ LASTMOD = '2026-10-10'
 # lastmod 当作「优先重抓」信号（changefreq / priority 则被忽略）。2026-11-14
 # 修必应摘要时首页 lastmod 还停在 10-10，旧索引快照一直没被刷新。
 # ⚠️ 这一天由 verify §36y 写死断言，别单方面改；要改就两条一起改并同步断言。
-LASTMOD_HOME = '2026-11-14'
+LASTMOD_HOME = '2026-12-29'
 BASE = 'https://dujeongil-galaxy.github.io/shuangxiugou'
 
 parts = [
