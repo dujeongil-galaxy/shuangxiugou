@@ -1624,19 +1624,18 @@ function isSmallTalk(q){
 /* 寒暄专用指令（2026-12-18）：把「回答要完整、给足依据」换成「一两句自然回话」，
    否则完整度指令会把一句「你好」推成一篇结构化法条长文。 */
 var SXG_SMALLTALK_DIRECTIVE = '【寒暄回应】用户这条只是打招呼/寒暄/道谢，不是法律咨询。用一两句自然口语回应，说明你能帮什么（劳动法问题、企业双休查询、找工作、简历优化）即可；绝对不要输出任何法条、条文编号、条文清单、工时/加班费/休息日内容，也不要输出「结论：」这类结构化格式。\n【当前问题】';
-/* 答题纪律增补（2026-12-29）：10 条法务实测题只答对 2 条，共性错法四类——
-   ① 女职工孕期被辞退答成「合法」（把孕期套进第 40 条医疗期/不能胜任口径）；
-   ② 条号张冠李戴（放弃社保引年休假条、单休引法定节假日条）；
-   ③ 金额只给结论不列算式（21.75 天 / 174 小时 / 996 口径全丢）；
-   ④ 没签合同不问二倍工资、一条消息多问只答一问、不存在的条号硬编一个。
-   与 Worker systemPrompt 的「答题纪律」条同源：前端注入 push 即生效，Worker 侧待部署后同步。 */
-var SXG_ANSWER_DISCIPLINE = '\n\n【答题纪律·逐条照做，压过上面所有说明】'
- + '① 女职工在孕期、产期、哺乳期内被辞退：一律认定属《劳动合同法》第四十二条禁止解除情形，解除违法，按第八十七条支付二倍赔偿金；不得套用第四十条「医疗期满不能工作」「不能胜任」或经济性裁员口径说成合法，也不要说「需看是否在医疗期」。'
- + '② 引用法条必须写全「法律名称 + 条号」，且条号内容与所答问题一一对应：员工「自愿放弃社保」不得引年休假条款，「单休 / 大小周」不得引法定节假日条款（休息日 200% 与法定节假日 300% 分属不同档）。记不准就不写条号，只写法律名称与规则内容。'
- + '③ 凡涉及金额必须列出完整算式与参数，不许只给数字：日工资 = 月薪 ÷ 21.75；小时工资 = 月薪 ÷ 174（月计薪小时数）。996 按早 9 点到晚 9 点、每周 6 天计算。分段计价：平时延时 150%、休息日（周六）200%、法定节假日 300%，各段先算时长与金额、再给合计。'
- + '④ 用工超过一个月未签书面劳动合同：引《劳动合同法》第八十二条，按月计二倍工资，起算为用工满一个月次日、截止为补订合同前一日（满一年未订的自满一年前一日止），写明共几个月、二倍差额多少。'
- + '⑤ 用户一条消息问了几问就逐问编号答几问，不许合并、跳过或换题；被问「适用 / 不适用」「合法 / 违法」时先给正面结论，再讲理由，不许只列条件或反问用户。'
- + '⑥ 法条里查不到的条号，直接说「该法没有这一条」或「这个条号不存在」，不得编造，也不得拿别的条号顶替。';
+/* 答题纪律（2026-12-29 重写）：上一版把「孕期被辞退按第 42/87 条」「放弃社保不引年休假条」
+   这类具体案例写进了提示词，结果案例比规则好用——模型把孕期模板套到后面每一题上，
+   还把上一题的算式原样复制到下一题。现在只留通用规则，一条案例都不带；
+   具体条文由 sxgHitBlock() 按题检索后注入【命中条文】，规则与条文分开管。 */
+var SXG_ANSWER_DISCIPLINE = '\n\n【答题纪律·通用规则，逐条照做，压过上面所有说明】'
+ + '① 只答当前问题：下面是这次的【当前问题】，它是唯一要被回答的命题。之前的对话只作背景，上一题出现过的条号、结论、算式和行业场景一律不得搬进本题；换了主题就重新判断，不许沿用上一题的答案骨架。'
+ + '② 法律名称与条号必须对应：写「第X条」时，法律名称、条号、条文内容三者必须与本次注入的【命中条文】原文逐字一致。不得把 A 法的条号写到 B 法名下，不得把某条的内容挂到无关条号上，不得把两部法的条号混着用。'
+ + '③ 条号不确定就明说：命中条文里没有覆盖到的规则，只写法律名称加规则内容，并写明「资料中未命中该条，具体条号无法确认」，不许凭印象补一个条号。'
+ + '④ 不存在的条号直接说不存在：命中条文给出【条号核对】时，按核对结果明确回答「该法没有这一条」，不许换成相近条号作答，也不许只答「无法确认」了事。'
+ + '⑤ 金额必须列计算过程，并自检量级：先写公式、再代数、最后出结果，顺序不许跳。日工资 = 月薪 ÷ 21.75（只代表 8 小时的钱）；小时工资 = 月薪 ÷ 174；平时延时 150%、休息日 200%、法定节假日 300%；各段先算时长与金额，最后给合计。算每小时或每段的钱只能用小时工资，不许拿日工资直接乘倍数，也不许把小时工资再除以 8。算完做两次自检：一是锚点核对，日工资应约等于月薪 ÷ 21.75、小时工资应约等于月薪 ÷ 174，这两个数不能相差 8 倍以上；二是总量核对，全月加班费一般在月薪的 0.1 倍到 2 倍之间，算出 5 倍以上（例如月薪 1 万算出 5 万多）就是算错了，必须重算后再输出。工作时长按题目给出的时段折算，不许照搬上一题的时段。'
+ + '⑥ 逐问逐答、先结论后依据：一条消息问了几问，就按 1、2、3 编号分开答；被问「合法 / 违法」「适用 / 不适用」「有效 / 无效」「能 / 不能」时，第一句先给正面结论，再讲依据，不许只列条件或反问用户。'
+ + '⑦ 没有依据不下结论：命中条文为空时，只讲通用规则并说明「本资料库未收录该问题的直接条文」，不得编造条号、案例、地方规定或裁判结果。';
 /* 意图分流指令（2026-12-18）：问题正文永远是最后一块，末尾补一句「先判意图」，
    避免模型把资料库当成要回答的内容。 */
 var SXG_INTENT_DIRECTIVE = '\n\n【回答前先判意图】只有当上面的【当前问题】确实涉及劳动法、加班、辞退、双休、找工作、简历时，才引用前面资料里的条文并写条号；如果只是打招呼、道谢、闲聊或与劳动无关的问题，就正常对话，不要引用或复述任何条文。\n【条号纪律】写「第X条」时，条号与条文内容必须在前面资料原文里能逐字对上；对不上或记不清，就只写法律名称与规则本身（如「《劳动法》关于延长工作时间上限的规定」），不写条号。禁止猜测、拼接、泛指条号。';
@@ -1742,6 +1741,177 @@ function sxgLawAt(text, pos){
   }
   return null;
 }
+/* 2026-12-29 条文检索层：把「哪一部法、第几条」从模型脑子里挪到代码里算。
+   上一版只注入全文 + 写纪律，小模型抓不住重点：把上一题的案例与算式搬到下一题，
+   还硬引不存在的条号。现在三部法律原文按条拆表，用概念词典 + 二元组召回本题相关的
+   几条，作为【命中条文】放最前面注入，回答只许引用这几条。
+   注意：词典只用来「挑条文」，任何结论、案例都不进提示词，也不进回答。 */
+var SXG_ART_TABLE = null;
+function sxgArticleTable(){
+  if (SXG_ART_TABLE) return SXG_ART_TABLE;
+  SXG_ART_TABLE = [];
+  var full = (window.SXG_LEGAL_CORPUS || []).join('\n');
+  var marks = [], m, re = /《(中华人民共和国[^》]{2,30})》/g;
+  while ((m = re.exec(full))){
+    /* 文档起点：书名号后 260 字内跟换行 + 第一条（正文里的书名引用不会这样接） */
+    if (/\n\s*第一条[\s ]/.test(full.slice(m.index, m.index + 260))) marks.push({ idx: m.index, law: m[1] });
+  }
+  for (var d = 0; d < marks.length; d++){
+    var doc = full.slice(marks[d].idx, d + 1 < marks.length ? marks[d + 1].idx : full.length);
+    var hits = [], mm, rr = /第([一二三四五六七八九十百零〇\d]+)条(?![第])/g;
+    while ((mm = rr.exec(doc))){
+      var prevCh = mm.index === 0 ? '\n' : doc.charAt(mm.index - 1);
+      if (!/\s/.test(prevCh)) continue; // 排除「依照本法第四十六条规定」这类句中引用
+      var no = sxgCn2num(mm[1]);
+      if (!isFinite(no)) continue;
+      hits.push({ no: no, start: mm.index, body: mm.index + mm[0].length });
+    }
+    for (var h = 0; h < hits.length; h++){
+      var end = h + 1 < hits.length ? hits[h + 1].start : doc.length;
+      var body = doc.slice(hits[h].body, end).replace(/\s+/g, ' ').trim();
+      if (!body) continue;
+      var grams = sxgGrams(body);
+      SXG_ART_TABLE.push({ law: marks[d].law, no: hits[h].no, text: body, set: grams.set, size: grams.size });
+    }
+  }
+  return SXG_ART_TABLE;
+}
+/* 概念词典：左边是用户话术，右边是条文里必须出现的词。只做召回，不给结论。 */
+var SXG_LEGAL_CONCEPTS = [
+  { q: ['单休','大小周','一周休一天','只休一天','双休','每周休息','休息日','排班','上班时间'], m: ['每周至少休息一日','工作时间不超过','休息日'] },
+  { q: ['试用期','试用','转正'], m: ['试用期不得超过','试用期最长','试用期'] },
+  { q: ['试用期工资','试用工资','试用期多少钱','工资下限','最低多少','工资不能低于'], m: ['试用期的工资','百分之八十','最低工资标准'] },
+  { q: ['没签合同','不签合同','未签','没签劳动合同','书面劳动合同','二倍工资','双倍工资','两倍工资'], m: ['书面劳动合同','二倍'] },
+  { q: ['加班','加班费','几倍','150','200','300','996','加时','延长工作时间','超时'], m: ['延长工作时间','百分之一百五十','休息日安排劳动者工作','法定休假日'] },
+  { q: ['怀孕','孕期','产期','哺乳','产假','孕'], m: ['女职工','孕期','产期','哺乳'] },
+  { q: ['社保','社会保险','放弃社保','不缴社保','五险'], m: ['必须依法参加社会保险','缴纳社会保险费','社会保险'] },
+  { q: ['仲裁','时效','劳动仲裁','多久内'], m: ['仲裁','六十日内'] },
+  { q: ['辞退','开除','解雇','被裁','裁员','解除劳动合同','劝退','离职'], m: ['经济补偿标准的二倍','违法解除','解除劳动合同','经济补偿'] },
+  { q: ['适用','加州','国外','美国','境外','外国','香港','台湾','中国法'], m: ['在中华人民共和国境内','适用本法'] },
+  { q: ['经济补偿','赔偿金','补偿标准','赔偿标准','赔多少','怎么赔','怎么赔偿','赔我','赔钱','赔偿'], m: ['经济补偿','赔偿金'] },
+  { q: ['最低工资','工资标准','工资下限','多少钱'], m: ['最低工资'] },
+  { q: ['年假','年休假','带薪休假'], m: ['年休假'] }
+];
+function sxgLawHint(text){
+  var s = String(text || ''), best = null;
+  for (var i = 0; i < SXG_LAW_ALIAS.length; i++){
+    var at = s.indexOf(SXG_LAW_ALIAS[i][0]);
+    if (at >= 0 && (!best || at < best.at)) best = { at: at, law: SXG_LAW_ALIAS[i][1] };
+  }
+  return best ? best.law : null;
+}
+var SXG_ART_DF = null;
+function sxgArticleDf(table){
+  if (SXG_ART_DF) return SXG_ART_DF;
+  var df = {}, i, g;
+  for (i = 0; i < table.length; i++){ for (g in table[i].set){ df[g] = (df[g] || 0) + 1; } }
+  SXG_ART_DF = df;
+  return df;
+}
+var SXG_HIT_MIN = 6; // 低于这个分就当没检索到，宁可说「未命中」也不给模型递无关条文
+function sxgRetrieveArticles(question, limit){
+  var table = sxgArticleTable();
+  var df = sxgArticleDf(table);
+  var qs = String(question || '');
+  var qg = sxgGrams(qs).set, k, j, g;
+  var scored = [], conceptHit = false;
+  for (var i = 0; i < table.length; i++){
+    var a = table[i], concept = 0, gram = 0;
+    for (k = 0; k < SXG_LEGAL_CONCEPTS.length; k++){
+      var c = SXG_LEGAL_CONCEPTS[k], on = false;
+      for (j = 0; j < c.q.length; j++){ if (qs.indexOf(c.q[j]) >= 0){ on = true; break; } }
+      if (!on) continue;
+      conceptHit = true;
+      for (j = 0; j < c.m.length; j++){ if (a.text.indexOf(c.m[j]) >= 0) concept += 3; }
+    }
+    /* 二元组按 IDF 加权：像「劳动」「工资」这种满法都是的词几乎不加分，
+       「试用」「哺乳」「仲裁」这类判别词才顶用；再按条文长度开方归一，
+       避免又臭又长的条款（解除情形两长条）靠字数霸榜。 */
+    for (g in qg){
+      if (!a.set[g]) continue;
+      gram += Math.log(1 + table.length / (df[g] || 1));
+    }
+    var score = concept + (gram / Math.sqrt(a.size || 1)) * 3;
+    if (score > 0) scored.push({ law: a.law, no: a.no, text: a.text, score: score, concept: concept, gram: gram });
+  }
+  /* 概念一条都没命中（比如只问「第999条讲了什么」）就判为没有检索到，
+     免得把「劳动」「工资」这种泛词匹配的条文硬塞给模型当依据。 */
+  if (!conceptHit) return [];
+  scored.sort(function(x, y){
+    return (y.concept > 0 ? 1 : 0) - (x.concept > 0 ? 1 : 0) || y.score - x.score || x.no - y.no;
+  });
+  return scored.slice(0, Math.max(1, limit || 6));
+}
+/* 拼【命中条文】块：条号直查（含不存在的条号）+ 检索命中的条文 + 引用规则。 */
+function sxgHitBlock(question){
+  var qs = String(question || '');
+  if (!qs) return '';
+  var table = sxgArticleTable();
+  if (!table.length) return '';
+  var totals = {}, i;
+  for (i = 0; i < table.length; i++){
+    var t = table[i];
+    totals[t.law] = Math.max(totals[t.law] || 0, t.no);
+  }
+  var lines = [], pinned = [], asked = [], m, re = /第([一二三四五六七八九十百零〇\d]+)条/g;
+  while ((m = re.exec(qs))){
+    var no = sxgCn2num(m[1]);
+    if (!isFinite(no)) continue;
+    asked.push({ law: sxgLawAt(qs, m.index) || sxgLawHint(qs) || SXG_LAW_FULL, no: no, raw: m[0] });
+  }
+  for (i = 0; i < asked.length; i++){
+    var q = asked[i], total = totals[q.law] || 0;
+    if (!total) continue;
+    if (q.no < 1 || q.no > total){
+      lines.push('【条号核对】提问提到的「《' + q.law + '》' + q.raw + '」在该法律中不存在：'
+        + '本资料库收录该法全文共 ' + total + ' 条，条号只到第' + sxgNum2cn(total) + '条为止。'
+        + '回答第一句必须明确说「《' + q.law + '》没有' + q.raw + '」，不得改用其他相近条号替代，也不得编造这一条的内容。');
+      continue;
+    }
+    for (var p = 0; p < table.length; p++){
+      if (table[p].law === q.law && table[p].no === q.no) pinned.push(table[p]);
+    }
+  }
+  /* 仲裁时效：《劳动法》第八十二条是旧「六十日」口径，现行一年时效出自
+     《劳动争议调解仲裁法》，本资料库没有该法原文。这里只讲规则、不给条号，
+     免得模型把六十日当成现行答案。 */
+  if (qs.indexOf('仲裁') >= 0 && /时效|期限|多久|多长时间|过期|几年|一年|什么时候/.test(qs)){
+    lines.push('【时效提示】劳动仲裁的申请时效现行规定是一年，自当事人知道或者应当知道其权利被侵害之日起计算；该规则出自《劳动争议调解仲裁法》，本资料库未收录该法原文，条号无法确认。'
+      + '下面命中条文里如果出现「六十日内」，那是旧规定，已被一年时效取代，不得当作现行时效答案，也不要拿它的条号当时效依据。');
+  }
+  var hits = sxgRetrieveArticles(qs, 8);
+  /* 分数太低就当没命中：宁可让模型说「无法确认」，也不给它递无关条文当依据。
+     用户点名的条号（pinned）不受此限。 */
+  if (hits.length && hits[0].score < SXG_HIT_MIN) hits = [];
+  var seen = {}, merged = [];
+  for (i = 0; i < pinned.length; i++){
+    var key = pinned[i].law + '#' + pinned[i].no;
+    if (seen[key]) continue;
+    seen[key] = 1; merged.push(pinned[i]);
+  }
+  for (i = 0; i < hits.length && merged.length < 8; i++){
+    var k2 = hits[i].law + '#' + hits[i].no;
+    if (seen[k2]) continue;
+    seen[k2] = 1; merged.push(hits[i]);
+  }
+  if (merged.length){
+    lines.push('【命中条文·本次回答只许引用下面这几条，共 ' + merged.length + ' 条，均取自三部法律原文】');
+    for (i = 0; i < merged.length; i++){
+      /* 单条超过 260 字就截断（解除情形那两条动辄几百字），只影响展示，不影响条号准确性 */
+      var body = merged[i].text;
+      if (body.length > 260) body = body.slice(0, 260) + '……（后略，需要时以全文资料为准）';
+      lines.push('《' + merged[i].law + '》第' + sxgNum2cn(merged[i].no) + '条：' + body);
+    }
+    lines.push('【引用规则】只能写上面出现过的「法律名称 + 条号」；命中条文没有覆盖的规则，只写法律名称与规则内容并说明「资料中未命中该条，具体条号无法确认」，不得凭记忆补条号。');
+    lines.push('【库外法律】本资料库只有上面三部法律的原文。问题若涉及其他法律（例如劳动争议调解仲裁、社会保险），回答里写「该法未收录在本资料库，条号无法确认」，只讲规则内容，不得编造条号。');
+    lines.push('【现行优先】命中条文是法律原文；若某条与现行其他法律或最新规定不一致，按现行规定讲规则，并写明「该条的具体条号无法确认」，不得把旧口径当成唯一答案。');
+  } else if (!lines.length){
+    lines.push('【命中条文】本次提问在三部法律原文里没有检索到直接对应的条文。回答只讲通用规则、不写任何条号，并说明「本资料库未收录该问题的直接条文，具体条号无法确认」。');
+  } else {
+    lines.push('【命中条文】除上面【条号核对】提到的内容外，本次提问没有检索到其他对应条文，不要再引任何条号。');
+  }
+  return lines.join('\n');
+}
 function sxgClaim(text, from){
   var rest = text.slice(from, from + 160);
   rest = rest.replace(/^\s*(的)?\s*(相关)?\s*规定\s*[，,：:]?\s*/, '');
@@ -1830,7 +2000,7 @@ function sxgSafeGuard(text){
   try { return sxgGuardCitations(text); }
   catch (e) { try { console.warn('[sxg] 条号校验跳过：' + (e && e.message)); } catch (_) {} return text; }
 }
-function withLegalCorpus(parts, smallTalk){
+function withLegalCorpus(parts, smallTalk, question){
   if (!Array.isArray(parts) || !parts.length) return parts;
   var corpus = window.SXG_LEGAL_CORPUS;
 
@@ -1840,11 +2010,22 @@ function withLegalCorpus(parts, smallTalk){
   var images = out.filter(function(p){ return p && p.type === 'image_url'; }).length;
   var room = Math.max(0, 8 - out.length - images); // part 上限 8，图片另占名额
   var want = smallTalk ? 0 : corpusBlocksForRound();
+  /* 2026-12-29：先算本题的【命中条文】（条号直查 + 概念召回），放在全文块之前；
+     全文块继续按原逻辑收缩，块数超出 part 名额时先裁全文块、保住命中块。 */
+  var hitText = '';
+  if (!smallTalk && question){
+    try { hitText = sxgHitBlock(question) || ''; }
+    catch (e) { hitText = ''; try { console.warn('[sxg] 条文检索跳过：' + (e && e.message)); } catch (_) {} }
+  }
   var use = corpus.slice(0, Math.min(corpus.length, room, want));
-  if (!use.length) return out;
+  if (!use.length && !hitText) return out;
   var blocks = use.map(function(t, i){
     return { type:'text', text: '【劳动法全文资料 ' + (i + 1) + '/' + use.length + '，回答劳动法问题时以此原文为准】\n' + t };
   });
+  /* 2026-12-29：命中条文排最前（模型对小模型最前面几行最敏感），全文块跟在后面；
+     part 名额不够时先裁全文块尾部，命中块保住。 */
+  if (hitText) blocks.unshift({ type:'text', text: hitText });
+  if (blocks.length > room) blocks = blocks.slice(0, room);
   /* 2026-12-18：语料排在提问【之前】。原先是 splice(1,0) 插到提问后面，结果整段
      content 的结尾落在法条第 6 块上，小模型直接顺着最后的法条往下答（「你好」→
      复述第 36、38 条工时）。现在提问+指令固定压在最后一块。 */
@@ -1854,15 +2035,17 @@ function withReplyDirective(parts){
   if (!Array.isArray(parts) || !parts.length) return parts;
   var out = parts.slice();
   var smallTalk = isSmallTalk(out[0] && out[0].text);
+  var question = '';
   for (var i = 0; i < out.length; i++){
     if (out[i] && out[i].type === 'text'){
       var head = smallTalk ? SXG_SMALLTALK_DIRECTIVE : (SXG_REPLY_DEPTH_DIRECTIVE + '\n\n' + SXG_TURN_DIRECTIVE);
       var tail = smallTalk ? '' : SXG_INTENT_DIRECTIVE;
+      question = String(out[i].text || ''); // 注入指令前的原始提问，供条文检索用
       out[i] = { type:'text', text: head + '\n' + String(out[i].text || '') + tail };
       break;
     }
   }
-  return withLegalCorpus(out, smallTalk);
+  return withLegalCorpus(out, smallTalk, question);
 }
 async function askCF(question, history, parts, onPiece){
   var base = CFG.cf.endpoint.replace(/\/$/, '');

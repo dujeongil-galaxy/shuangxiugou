@@ -16241,7 +16241,7 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   /* 2026-12-19 修：withLegalCorpus 已带第二个参数（smallTalk），签名断言必须容忍可选参数，
      否则「寒暄不注入语料」一加就判红。 */
   check(/<script src="\.\/legal-corpus\.js\?v=\d+"><\/script>/.test(ai69)
-    && /function withLegalCorpus\(parts(?:, smallTalk)?\)/.test(ai69)
+    && /function withLegalCorpus\(parts(?:, smallTalk)?(?:, question)?\)/.test(ai69)
     && /parts: withReplyDirective\(parts\)/.test(ai69),
     '§69d 前端挂载语料脚本、定义注入函数，payload 经 withReplyDirective 一并注入');
   /* 2026-12-19 修：语料块改为排在提问之前（return blocks.concat(out)），原断言还钉着
@@ -19576,13 +19576,13 @@ section('87. D 级九条底线 / 定级优先级 / 员工死亡 3·7 天时限�
     '注入命中：' + [injA87.length, injB87.length, injC87.length, injD87.length].join('/'));
 }
 
-// ============§108 2026-12-29 AI 答题纪律（10 条法务实测只对 2 条）============
-// 用户反馈：labor-ai.html 背后那套 AI 提示词，10 条法务测试只答对 2 条。四类错法：
-// ① 女职工孕期被辞退答成「合法」（套用第 40 条医疗期 / 不能胜任口径）；
-// ② 条号张冠李戴（放弃社保引年休假条、单休引法定节假日条）；
-// ③ 金额只给结论不列算式（21.75 天 / 174 小时 / 996，周六 200% / 延时 150% / 节假日 300% 全丢）；
-// ④ 未签合同不问第八十二条二倍工资、一条多问只答一问、不存在的条号硬编。
-// 落地：前端 SXG_ANSWER_DISCIPLINE（push 即生效）＋ Worker systemPrompt 第 15 条（待 deploy 同步）。
+// ============§108 2026-12-29 AI 答题纪律（通用规则版·禁止塞具体案例）============
+// 用户复测：10 条法务题只对 1 条。根因不是模型笨，是提示词里塞了具体案例——
+// ① 孕期辞退写死「一律第四十二条 + 第八十七条」，模型把这条模板套到单休、未签合同、仲裁时效上；
+// ② 996 算式写死成常量化答案，模型把上一题算式原样复制到下一题，还因日工资少除 10 倍算出 57500 元。
+// 定稿：提示词只留通用规则（只答当前问题 / 法名条号必须对应 / 条号不确定明说 / 不存在的条号说不存在 /
+// 金额列算式并自检量级 / 逐问逐答 / 无依据不下结论），具体条文一律由 sxgHitBlock() 按题检索后注入【命中条文】。
+// 前端 SXG_ANSWER_DISCIPLINE（push 即生效）＋ Worker systemPrompt 第 15 条（deploy 后生效）必须同源。
 // 本节不注册 section()，写法同 §87 / §89 / §107。
 {
 const ai108 = read('labor-ai.html');
@@ -19591,30 +19591,50 @@ const seg108 = (s) => {
   const a = s.indexOf('var SXG_ANSWER_DISCIPLINE');
   return a < 0 ? '' : s.slice(a, a + 4200);
 };
-const wkRow108 = (s) => (s.split('\n').find((l) => l.includes('15. 【答题纪律')) || '');
-const need108 = ['第四十二条', '第八十七条', '不得套用第四十条',
-  '21.75', '174', '996', '150%', '200%', '300%',
-  '第八十二条', '二倍', '逐问', '该法没有这一条'];
+const wkSeg108 = (s) => {
+  const a = s.indexOf('15. 【答题纪律');
+  return a < 0 ? '' : s.slice(a, a + 2600);
+};
+// 通用规则七条必须齐全（不含任何具体案例、具体条号）
+const need108 = ['只答当前问题', '法律名称与条号必须对应', '条号不确定就明说',
+  '该法没有这一条', '21.75', '174', '150%', '200%', '300%',
+  '逐问逐答', '未命中'];
+// 具体案例一律不许回流（回归旧版就是这几句把模型带偏的）
+const ban108 = ['孕期', '产期、哺乳期内被辞退', '996', '放弃社保', '第四十二条',
+  '第八十七条', '第八十二条', '二倍赔偿', '不得套用第四十条'];
 
 check(need108.every((k) => seg108(ai108).includes(k)),
-  '§108a 前端答题纪律六条齐全：孕期辞退引《劳动合同法》第四十二条 + 第八十七条二倍赔偿且禁套第四十条；金额含 21.75 / 174 / 996 与 150%/200%/300% 分段；未签合同引第八十二条二倍；逐问逐答；不存在的条号明说没有',
+  '§108a 前端答题纪律是通用规则版：只答当前问题 / 法名条号对应 / 条号不确定明说 / 不存在条号说不存在 / 金额 21.75 与 174 及 150%-200%-300% 分段并列算式自检量级 / 逐问逐答 / 未命中不硬引',
   '缺项：' + need108.filter((k) => !seg108(ai108).includes(k)).join('、'));
+check(ban108.every((k) => !seg108(ai108).includes(k)),
+  '§108a2 前端答题纪律里不再有任何具体案例（孕期辞退 / 996 算式 / 放弃社保 / 具体条号），只剩通用规则',
+  '仍残留：' + ban108.filter((k) => seg108(ai108).includes(k)).join('、'));
 check(/var SXG_INTENT_DIRECTIVE = '[^']*';/.test(ai108)
   && /SXG_INTENT_DIRECTIVE \+= SXG_ANSWER_DISCIPLINE;/.test(ai108)
   && /tail = smallTalk \? '' : SXG_INTENT_DIRECTIVE/.test(ai108),
   '§108b 答题纪律真的挂在注入链路上（SXG_INTENT_DIRECTIVE 单行定义后 += 拼接，非寒暄时作 tail 追加），不是定义完没人用的死常量');
-check(need108.every((k) => wkRow108(wk108).includes(k)),
+check(need108.every((k) => wkSeg108(wk108).includes(k)),
   '§108c Worker systemPrompt 第 15 条与前端同源同口径（部署后不会互相打架）',
-  '缺项：' + need108.filter((k) => !wkRow108(wk108).includes(k)).join('、'));
+  '缺项：' + need108.filter((k) => !wkSeg108(wk108).includes(k)).join('、'));
+check(ban108.every((k) => !wkSeg108(wk108).includes(k)),
+  '§108c2 Worker 第 15 条同样不含具体案例',
+  '仍残留：' + ban108.filter((k) => wkSeg108(wk108).includes(k)).join('、'));
+// 检索层必须真存在：命中条文按题注入，而不是靠提示词背案例
+check(/function sxgHitBlock\(/.test(ai108)
+  && /【命中条文/.test(ai108) && /【条号核对】/.test(ai108) && /【库外法律】/.test(ai108)
+  && /blocks\.unshift\(\{ type:'text', text: hitText \}\)/.test(ai108),
+  '§108e 命中条文按题检索后注入到请求最前：sxgHitBlock + 【命中条文】【条号核对】【库外法律】三块齐全，且命中块不会被 token 裁剪挤掉');
 
-// 故障注入：三个方向各打坏一处，对应断言必须判红
-const injA108 = ai108.replace('日工资 = 月薪 ÷ 21.75', '日工资 = 月薪 ÷ 21.7');
+// 故障注入：四个方向各打坏一处，对应断言必须判红
+const injA108 = ai108.replace(/21\.75/g, '21.7');
 const injB108 = ai108.replace('SXG_INTENT_DIRECTIVE += SXG_ANSWER_DISCIPLINE;', '');
-const injC108 = wk108.replace('日工资 = 月薪 ÷ 21.75', '日工资 = 月薪 ÷ 21.7');
+const injC108 = wk108.replace(/21\.75/g, '21.7');
+const injD108 = ai108.replace('① 只答当前问题：', '① 孕期被辞退一律违法；只答当前问题：');
 check(!need108.every((k) => seg108(injA108).includes(k))
   && !/SXG_INTENT_DIRECTIVE \+= SXG_ANSWER_DISCIPLINE;/.test(injB108)
-  && !need108.every((k) => wkRow108(injC108).includes(k)),
-  '§108d 故障注入：改掉前端 21.75 / 摘掉注入拼接 / 改掉 Worker 21.75，§108a、§108b、§108c 分别判红');
+  && !need108.every((k) => wkSeg108(injC108).includes(k))
+  && !ban108.every((k) => !seg108(injD108).includes(k)),
+  '§108d 故障注入：改掉前端 21.75 / 摘掉注入拼接 / 改掉 Worker 21.75 / 把孕期案例塞回纪律，§108a、§108b、§108c、§108a2 分别判红');
 }
 
 // ---------- 汇总 ----------

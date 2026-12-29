@@ -47,7 +47,7 @@ function extractReplyDirective() {
     [/var SXG_SMALLTALK_RE = \/[\s\S]{0,400}?\/i;/, 'SXG_SMALLTALK_RE 常量'],
     [/function isSmallTalk\(q\)\{[\s\S]*?\n\}/, 'isSmallTalk'],
     [/function corpusBlocksForRound\(\)\{[\s\S]*?\n\}/, 'corpusBlocksForRound'],
-    [/function withLegalCorpus\(parts, smallTalk\)\{[\s\S]*?\n\}/, 'withLegalCorpus'],
+    [/function withLegalCorpus\(parts, smallTalk(?:, question)?\)\{[\s\S]*?\n\}/, 'withLegalCorpus'],
     [/function withReplyDirective\(parts\)\{[\s\S]*?\n\}/, 'withReplyDirective'],
     [/function sxgSafeGuard\(text\)\{[\s\S]*?\n\}/, 'sxgSafeGuard'],
   ];
