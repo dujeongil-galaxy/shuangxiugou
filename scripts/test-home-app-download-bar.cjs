@@ -106,8 +106,8 @@ function coloredPixels(png) {
   const htmlNoComments = html.replace(/<!--[\s\S]*?-->/g, '');
 
   console.log('--- 挂载与文案 ---');
-  check('index.html 活跃引用 home-app-download-bar.js?v=1（非注释）',
-    /<script[^>]*src="\.\/home-app-download-bar\.js\?v=1"/.test(htmlNoComments));
+  check('index.html 活跃引用 home-app-download-bar.js?v=2（非注释）',
+    /<script[^>]*src="\.\/home-app-download-bar\.js\?v=2"/.test(htmlNoComments));
   check('补丁含 MutationObserver 兜底 React 重渲染', /new MutationObserver/.test(js));
 
   const dom = makeDom(js);
@@ -177,6 +177,25 @@ function coloredPixels(png) {
     && qrCards[0].textContent.includes('百度云扫码') && qrCards[0].textContent.includes('6q78')
     && qrCards[1].textContent.includes('夸克扫码') && qrCards[1].textContent.includes('B87q'),
     qrCards.map((c) => c.textContent.trim()));
+
+  console.log('\n--- 手机端压缩 / 桌面端双卡不变 ---');
+  const cssSrc = (js.match(/var CSS = \[([\s\S]*?)\]\.join/) || [])[1] || '';
+  const cssText = [...cssSrc.matchAll(/'([^']*)'/g)].map((m) => m[1]).join('\n');
+  const mobileBlock = (cssText.match(/@media\(max-width:767px\)\{([\s\S]*?)^}/m) || [])[1] || '';
+  check('手机端（≤767px）隐藏二维码卡',
+    mobileBlock.includes('#sxg-app-download-bar .sxg-apk-qrs{display:none}')
+    && !/@media\(max-width:520px\)/.test(js));
+  check('文案单行省略且带完整 title',
+    mobileBlock.includes('#sxg-app-download-bar .sxg-apk-copy{display:block;width:100%;min-width:0;font-size:11px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}')
+    && bar.querySelector('.sxg-apk-copy').getAttribute('title') === COPY);
+  check('两枚按钮等宽并排（2 列网格、不换行）',
+    /\.sxg-apk-btns\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\);gap:6px;width:100%;flex-wrap:nowrap\}/.test(mobileBlock)
+    && /\.sxg-apk-btn\{width:100%;min-width:0;padding:6px 4px;font-size:10px;/.test(mobileBlock));
+  check('横条高度压缩（顶部与卡片内边距均收窄）',
+    mobileBlock.includes('#sxg-app-download-bar{padding:6px 12px 0}')
+    && mobileBlock.includes('#sxg-app-download-bar .sxg-apk-card{padding:8px 10px;gap:6px;border-radius:12px}'));
+  check('桌面端 ≥768px 仍保留左右双卡扫码不变',
+    js.includes('#sxg-app-download-bar .sxg-apk-qrs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}'));
 
   console.log('\n--- 幂等与 React 重渲染自愈 ---');
   dom.window.eval(js);

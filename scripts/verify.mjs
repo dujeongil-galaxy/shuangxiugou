@@ -7505,7 +7505,7 @@ section('21c. 首页滑到底部按钮');
   const qrBaidu21 = exists('assets/qr-baidu-v1000.png') ? readFileSync(join(ROOT, 'assets/qr-baidu-v1000.png')) : Buffer.alloc(0);
   const qrQuark21 = exists('assets/qr-quark-v1000.png') ? readFileSync(join(ROOT, 'assets/qr-quark-v1000.png')) : Buffer.alloc(0);
   check(appBarJs.length > 500
-    && /<script[^>]*src="\.\/home-app-download-bar\.js\?v=1"/.test(noticeHtmlNoCmt)
+    && /<script[^>]*src="\.\/home-app-download-bar\.js\?v=2"/.test(noticeHtmlNoCmt)
     && appBarJs.includes('手机查企业更方便，下载双休购企业数据App（仅限Android，鸿蒙未经过测试）')
     && appBarJs.includes('百度网盘下载') && appBarJs.includes('夸克网盘下载')
     && appBarJs.includes('https://pan.baidu.com/s/122sY_cV0IPNhnXmk_bgNhw') && appBarJs.includes('6q78')
@@ -7524,6 +7524,16 @@ section('21c. 首页滑到底部按钮');
     && wf21g5.includes('test-home-app-download-bar.cjs'),
     '百度云 / 夸克带真实 Logo 二维码 1024px 满幅入库（百度网盘图标 + 站长截图原版夸克云标）且行为测试已挂进 CI',
     '二维码退回纯黑白低分图、Logo 素材缺失或未挂在 CI → 手机扫不出 / 百度云 Logo 丢失');
+  const appBarCssSrc = (appBarJs.match(/var CSS = \[([\s\S]*?)\]\.join/) || [])[1] || '';
+  const appBarCssText = [...appBarCssSrc.matchAll(/'([^']*)'/g)].map((m) => m[1]).join('\n');
+  const mobileBarCss = (appBarCssText.match(/@media\(max-width:767px\)\{([\s\S]*?)^}/m) || [])[1] || '';
+  check(mobileBarCss.includes('#sxg-app-download-bar .sxg-apk-qrs{display:none}')
+    && mobileBarCss.includes('display:block;width:100%;min-width:0;font-size:11px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')
+    && /\.sxg-apk-btns\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\);gap:6px/.test(mobileBarCss)
+    && mobileBarCss.includes('#sxg-app-download-bar{padding:6px 12px 0}')
+    && appBarJs.includes('#sxg-app-download-bar .sxg-apk-qrs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}'),
+    '手机端（≤767px）隐藏二维码卡、文案单行省略、双按钮等宽并排并压低高度；桌面端保留左右双卡扫码',
+    '手机端留二维码卡或按钮换行 → 横条占大半屏挤没搜索框；桌面端双卡被改 → 扫码布局丢失');
   {
     const badBar = appBarJs.replace('https://pan.baidu.com/s/122sY_cV0IPNhnXmk_bgNhw', 'https://pan.baidu.com/s/WRONG');
     check(!badBar.includes('https://pan.baidu.com/s/122sY_cV0IPNhnXmk_bgNhw') && badBar !== appBarJs,
