@@ -19576,6 +19576,46 @@ section('87. D 级九条底线 / 定级优先级 / 员工死亡 3·7 天时限�
     '注入命中：' + [injA87.length, injB87.length, injC87.length, injD87.length].join('/'));
 }
 
+// ============§108 2026-12-29 AI 答题纪律（10 条法务实测只对 2 条）============
+// 用户反馈：labor-ai.html 背后那套 AI 提示词，10 条法务测试只答对 2 条。四类错法：
+// ① 女职工孕期被辞退答成「合法」（套用第 40 条医疗期 / 不能胜任口径）；
+// ② 条号张冠李戴（放弃社保引年休假条、单休引法定节假日条）；
+// ③ 金额只给结论不列算式（21.75 天 / 174 小时 / 996，周六 200% / 延时 150% / 节假日 300% 全丢）；
+// ④ 未签合同不问第八十二条二倍工资、一条多问只答一问、不存在的条号硬编。
+// 落地：前端 SXG_ANSWER_DISCIPLINE（push 即生效）＋ Worker systemPrompt 第 15 条（待 deploy 同步）。
+// 本节不注册 section()，写法同 §87 / §89 / §107。
+{
+const ai108 = read('labor-ai.html');
+const wk108 = read('ai-worker/src/worker.js');
+const seg108 = (s) => {
+  const a = s.indexOf('var SXG_ANSWER_DISCIPLINE');
+  return a < 0 ? '' : s.slice(a, a + 4200);
+};
+const wkRow108 = (s) => (s.split('\n').find((l) => l.includes('15. 【答题纪律')) || '');
+const need108 = ['第四十二条', '第八十七条', '不得套用第四十条',
+  '21.75', '174', '996', '150%', '200%', '300%',
+  '第八十二条', '二倍', '逐问', '该法没有这一条'];
+
+check(need108.every((k) => seg108(ai108).includes(k)),
+  '§108a 前端答题纪律六条齐全：孕期辞退引《劳动合同法》第四十二条 + 第八十七条二倍赔偿且禁套第四十条；金额含 21.75 / 174 / 996 与 150%/200%/300% 分段；未签合同引第八十二条二倍；逐问逐答；不存在的条号明说没有',
+  '缺项：' + need108.filter((k) => !seg108(ai108).includes(k)).join('、'));
+check(/禁止猜测、拼接、泛指条号。' \+ SXG_ANSWER_DISCIPLINE;/.test(ai108)
+  && /tail = smallTalk \? '' : SXG_INTENT_DIRECTIVE/.test(ai108),
+  '§108b 答题纪律真的挂在注入链路上（拼进 SXG_INTENT_DIRECTIVE，非寒暄时作 tail 追加），不是定义完没人用的死常量');
+check(need108.every((k) => wkRow108(wk108).includes(k)),
+  '§108c Worker systemPrompt 第 15 条与前端同源同口径（部署后不会互相打架）',
+  '缺项：' + need108.filter((k) => !wkRow108(wk108).includes(k)).join('、'));
+
+// 故障注入：三个方向各打坏一处，对应断言必须判红
+const injA108 = ai108.replace('日工资 = 月薪 ÷ 21.75', '日工资 = 月薪 ÷ 21.7');
+const injB108 = ai108.replace("禁止猜测、拼接、泛指条号。' + SXG_ANSWER_DISCIPLINE;", "禁止猜测、拼接、泛指条号。';");
+const injC108 = wk108.replace('日工资 = 月薪 ÷ 21.75', '日工资 = 月薪 ÷ 21.7');
+check(!need108.every((k) => seg108(injA108).includes(k))
+  && !/' \+ SXG_ANSWER_DISCIPLINE;/.test(injB108)
+  && !need108.every((k) => wkRow108(injC108).includes(k)),
+  '§108d 故障注入：改掉前端 21.75 / 摘掉注入拼接 / 改掉 Worker 21.75，§108a、§108b、§108c 分别判红');
+}
+
 // ---------- 汇总 ----------
 console.log('\n' + '='.repeat(60));
 if (QUIET === false) {
