@@ -7,6 +7,13 @@
 
 **别在这里堆改动明细**：逐批明细完整版在 [最近更新.md](./最近更新.md)，全量事实记录在 [CHANGELOG.md](./CHANGELOG.md)，失效模式在 [PITFALLS.md](./PITFALLS.md)。
 
+### 近期 bug 根因（fix）：首页 App 下载区字体观感不适，换楷体加粗而按钮不动（2026-12-30 · 提交 `1f8b1c7e`）
+
+- **现象**：站长反馈下载横条文字（文案、桌面扫码卡标签）默认无衬线字体看着难受，要求换楷体加粗；同时明确「按钮不改字体」——两枚绿色网盘按钮及其提取码仍沿用原字体。
+- **根因**：`home-app-download-bar.js` 根容器写 `font-family:inherit`，下载区全部文字继承首页默认无衬线字体，未对文案与扫码卡文字单独设字族。
+- **修法**：仅给 `#sxg-app-download-bar .sxg-apk-copy,#sxg-app-download-bar .sxg-apk-qr-text` 追加 `font-family:"KaiTi","STKaiti","楷体",serif;font-weight:700`，并去掉扫码卡提取码上的 `.font-mono`（让其继承楷体）；根容器 `font-family:inherit` 与 `.sxg-apk-btn` / `.sxg-apk-code` 一字未动，按钮字体保持原样。手机端括号说明整块换行与桌面端左右双卡扫码布局均不变；`index.html` 挂 `?v=6` 破缓存。
+- **验证**：`test-home-app-download-bar.cjs` 25/25（新增「下载区楷体加粗、按钮字体不改」断言）、`verify.mjs` §21g-5 同步上锁并全绿；隔离工作树（排除并行 sitemap 改动）全量 67/68 + `test-stat-filter` 放宽等待超时后通过，CI 全绿为准；Edge CDP 390×844 与 1280 预览确认文案/扫码卡文字为楷体加粗、两枚按钮字体与样式不变。
+
 ### 近期 bug 根因（fix）：手机端 App 下载横条文案在「（仅限」处断行（2026-12-30 · 提交 `5a26eac2`）
 
 - **现象**：承接 `608716ef` 的完整文案版在 390×844 手机视口下第一行排到「手机查企业更方便，下载双休购企业数据App（仅限」，第二行才从「Android，鸿蒙未经过测试）」起，把括号里的平台说明从「（仅限」后硬生生劈开，读起来断句别扭。
