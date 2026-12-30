@@ -7505,7 +7505,7 @@ section('21c. 首页滑到底部按钮');
   const qrBaidu21 = exists('assets/qr-baidu-v1000.png') ? readFileSync(join(ROOT, 'assets/qr-baidu-v1000.png')) : Buffer.alloc(0);
   const qrQuark21 = exists('assets/qr-quark-v1000.png') ? readFileSync(join(ROOT, 'assets/qr-quark-v1000.png')) : Buffer.alloc(0);
   check(appBarJs.length > 500
-    && /<script[^>]*src="\.\/home-app-download-bar\.js\?v=4"/.test(noticeHtmlNoCmt)
+    && /<script[^>]*src="\.\/home-app-download-bar\.js\?v=5"/.test(noticeHtmlNoCmt)
     && appBarJs.includes('手机查企业更方便，下载双休购企业数据App（仅限Android，鸿蒙未经过测试）')
     && appBarJs.includes('百度网盘下载') && appBarJs.includes('夸克网盘下载')
     && appBarJs.includes('https://pan.baidu.com/s/122sY_cV0IPNhnXmk_bgNhw') && appBarJs.includes('6q78')
@@ -7531,6 +7531,9 @@ section('21c. 首页滑到底部按钮');
     && mobileBarCss.includes('display:block;width:100%;min-width:0;font-size:12px;line-height:1.45;white-space:normal;overflow:visible;text-overflow:clip')
     && !/text-overflow:ellipsis/.test(mobileBarCss)
     && /\.sxg-apk-btns\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\);gap:8px/.test(mobileBarCss)
+    && mobileBarCss.includes('#sxg-app-download-bar .sxg-apk-copy-note{display:inline-block;white-space:nowrap}')
+    && appBarJs.includes("var COPY_MAIN = '手机查企业更方便，下载双休购企业数据App';")
+    && appBarJs.includes("var COPY_NOTE = '（仅限Android，鸿蒙未经过测试）';")
     && mobileBarCss.includes('#sxg-app-download-bar .sxg-apk-btn-name{font-size:12px;line-height:1.25}')
     && mobileBarCss.includes('#sxg-app-download-bar .sxg-apk-code{font-size:10px;line-height:1.25;margin-left:0;opacity:.95}')
     && mobileBarCss.includes('#sxg-app-download-bar{padding:8px 12px 0}')

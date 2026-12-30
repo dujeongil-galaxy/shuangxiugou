@@ -106,8 +106,8 @@ function coloredPixels(png) {
   const htmlNoComments = html.replace(/<!--[\s\S]*?-->/g, '');
 
   console.log('--- 挂载与文案 ---');
-  check('index.html 活跃引用 home-app-download-bar.js?v=4（非注释）',
-    /<script[^>]*src="\.\/home-app-download-bar\.js\?v=4"/.test(htmlNoComments));
+  check('index.html 活跃引用 home-app-download-bar.js?v=5（非注释）',
+    /<script[^>]*src="\.\/home-app-download-bar\.js\?v=5"/.test(htmlNoComments));
   check('补丁含 MutationObserver 兜底 React 重渲染', /new MutationObserver/.test(js));
 
   const dom = makeDom(js);
@@ -188,6 +188,12 @@ function coloredPixels(png) {
   check('手机端文案完整显示不截断（正常换行、无省略号）',
     mobileBlock.includes('#sxg-app-download-bar .sxg-apk-copy{display:block;width:100%;min-width:0;font-size:12px;line-height:1.45;white-space:normal;overflow:visible;text-overflow:clip}')
     && !/text-overflow:ellipsis/.test(mobileBlock)
+    && bar.querySelector('.sxg-apk-copy').textContent === COPY);
+  check('括号说明整体不断行（不在「（仅限」后劈开）',
+    mobileBlock.includes('#sxg-app-download-bar .sxg-apk-copy-note{display:inline-block;white-space:nowrap}')
+    && js.includes("var COPY_MAIN = '手机查企业更方便，下载双休购企业数据App';")
+    && js.includes("var COPY_NOTE = '（仅限Android，鸿蒙未经过测试）';")
+    && bar.querySelector('.sxg-apk-copy-note')?.textContent === '（仅限Android，鸿蒙未经过测试）'
     && bar.querySelector('.sxg-apk-copy').textContent === COPY);
   check('两枚按钮等宽并排，名称 12px + 完整提取码 10px 上下两行清晰显示',
     /\.sxg-apk-btns\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\);gap:8px;width:100%;flex-wrap:nowrap\}/.test(mobileBlock)

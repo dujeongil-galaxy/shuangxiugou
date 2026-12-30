@@ -10,6 +10,9 @@
  * 2026-12-30 站长追加（手机端压缩）：max-width:767px 隐藏扫码卡、文案完整换行不截断、
  *   两枚按钮等宽并排且名称与完整提取码上下两行清晰显示、压低内外边距，
  *   确保三 tab 下搜索框在手机首屏可见；≥768px 桌面端保持左右双卡扫码布局完全不变。
+ *   2026-12-30 站长再修断行位置：文案在「（仅限」处劈开括号说明，拆成 COPY_MAIN +
+ *   COPY_NOTE 两段，手机端 .sxg-apk-copy-note 设 inline-block + nowrap，让整段括号
+ *   说明作为整体换行（不会从「（仅限」后拆开），文案全文与桌面端显示均不变。
  *
  * 二维码资产（均 ECC H、1024px 满幅、96px 缩略图 jsQR 解码自检通过）：
  *   assets/qr-baidu-v1000.png —— 参照站长给的夸克分享弹窗二维码样式：黑白码 + 中心白色圆角方块 +
@@ -22,7 +25,9 @@
 (function () {
   'use strict';
   var BAR_ID = 'sxg-app-download-bar';
-  var COPY = '手机查企业更方便，下载双休购企业数据App（仅限Android，鸿蒙未经过测试）';
+  var COPY_MAIN = '手机查企业更方便，下载双休购企业数据App';
+  var COPY_NOTE = '（仅限Android，鸿蒙未经过测试）';
+  var COPY = COPY_MAIN + COPY_NOTE;
   var BAIDU_URL = 'https://pan.baidu.com/s/122sY_cV0IPNhnXmk_bgNhw';
   var QUARK_URL = 'https://pan.quark.cn/s/2b28e5c93b11';
   var LINKS = [
@@ -57,6 +62,7 @@
       + '#sxg-app-download-bar .sxg-apk-card{padding:10px;gap:8px;border-radius:12px}'
       + '#sxg-app-download-bar .sxg-apk-main{gap:8px}'
       + '#sxg-app-download-bar .sxg-apk-copy{display:block;width:100%;min-width:0;font-size:12px;line-height:1.45;white-space:normal;overflow:visible;text-overflow:clip}'
+      + '#sxg-app-download-bar .sxg-apk-copy-note{display:inline-block;white-space:nowrap}'
       + '#sxg-app-download-bar .sxg-apk-btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;flex-wrap:nowrap}'
       + '#sxg-app-download-bar .sxg-apk-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;min-width:0;padding:7px 4px;font-size:12px;border-radius:10px}'
       + '#sxg-app-download-bar .sxg-apk-btn-name{font-size:12px;line-height:1.25}'
@@ -97,7 +103,8 @@
     card.className = 'sxg-apk-card bg-white p-4 rounded-2xl border border-slate-200 shadow-sm';
     card.innerHTML =
       '<div class="sxg-apk-main">' +
-          '<span class="sxg-apk-copy" title="' + esc(COPY) + '">' + esc(COPY) + '</span>' +
+          '<span class="sxg-apk-copy" title="' + esc(COPY) + '">' + esc(COPY_MAIN)
+            + '<span class="sxg-apk-copy-note">' + esc(COPY_NOTE) + '</span></span>' +
           '<div class="sxg-apk-btns">' +
             '<a class="' + BTN_CLASS + '" href="' + esc(BAIDU_URL) + '" target="_blank" rel="noopener noreferrer"'
               + ' data-app-dl="baidu"><span class="sxg-apk-btn-name">百度网盘下载</span> <span class="sxg-apk-code">提取码 6q78</span></a>' +
