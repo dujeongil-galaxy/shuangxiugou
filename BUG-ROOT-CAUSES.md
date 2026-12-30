@@ -7,6 +7,13 @@
 
 **别在这里堆改动明细**：逐批明细完整版在 [最近更新.md](./最近更新.md)，全量事实记录在 [CHANGELOG.md](./CHANGELOG.md)，失效模式在 [PITFALLS.md](./PITFALLS.md)。
 
+### 近期 bug 根因（fix）：手机版右侧 76px 空白条未撤 + App 下载横条文案截断、提取码看不清（2026-12-30 · 提交 `608716ef`）
+
+- **现象**：① 手机首页内容右缘只到 x=299（390 视口），右侧空出 76px 白边（`#root` / header / 搜索卡均被压窄），仅横条写死 `100vw` 越出内容区，整体割裂；② 承接 `7317b5e3` 的横条虽压到 70px，但文案用 `text-overflow:ellipsis` 截成「…鸿蒙未经过…」，两按钮 10px/9px 字号下「提取码 6q78 / B87q」挤在一行看不清。
+- **根因**：① §36j（2026-11-11）为当时常驻右侧的 76px FAB 列在 `body` 上加了 `padding-right:76px`；2026-12-04 起悬浮钮已改为默认折叠的 AssistiveTouch 悬浮球（折叠态 `#sxg-fab-dock{display:none!important}`），旧留白规则没跟着退场；② `7317b5e3` 为压高度选了单行省略 + 按钮单行 10px，牺牲了文案完整度与提取码可读性。
+- **修法**：① `mobile-fixes.css` §36j 改 `body{padding-right:0}`，`index.html` 挂 `?v=32`；菜单展开/收起只切 dock 显隐，绝不改 body padding，收起后布局跟着全宽、不留旧空白；② `home-app-download-bar.js` ≤767px 改文案 `white-space:normal;overflow:visible;text-overflow:clip` 完整换行，按钮内拆 `.sxg-apk-btn-name`（12px）与 `.sxg-apk-code`（10px，完整「提取码 6q78 / B87q」）上下两行并排显示，仍隐藏 `.sxg-apk-qrs` 扫码卡，撤掉 `100vw` 随全宽 body 铺满；`index.html` 挂 `?v=4`；桌面端 ≥768px 双卡扫码 base 规则一字未动。
+- **验证**：verify §36g/§36j 改判全宽、`test-mobile-fab-ball.cjs` 新增 ⑩ 两项（45/45）、`test-home-app-download-bar.cjs` 23/23、verify §21g-5 同步上锁；全量 68 个 `test-*.cjs` 全绿、`sync-version --check` 通过；Edge CDP 390×844 线上实拍 body padding-right=0、header/main/搜索卡铺满、横条约 116px 文案两行完整、两按钮名称与提取码清晰、搜索框完整可见。顺带 `a936c9b3` 把 7a0b69dc 自动同步进 README 的友链明细外移到 README-细则.md，README 481 行修绿 CI #1160（§23k）。
+
 ### 近期 bug 根因（fix）：首页 App 下载横条手机端占大半屏挤没搜索框（2026-12-30 · 提交 `7317b5e3`）
 
 - **现象**：`c9a86ff` 在三 tab 下方、搜索框上方插入 App 下载横条后，Edge CDP 390×844 手机视口实测横条高 440px：文案折三行、两枚下载按钮上下堆叠、下方两张 96×96 扫码卡在 ≤520px 又变单列竖排 236px，整条占掉大半屏，搜索框被压到首屏之外，且按钮右缘受首页既有横向溢出裁切。
