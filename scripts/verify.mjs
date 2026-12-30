@@ -7505,7 +7505,7 @@ section('21c. 首页滑到底部按钮');
   const qrBaidu21 = exists('assets/qr-baidu-v1000.png') ? readFileSync(join(ROOT, 'assets/qr-baidu-v1000.png')) : Buffer.alloc(0);
   const qrQuark21 = exists('assets/qr-quark-v1000.png') ? readFileSync(join(ROOT, 'assets/qr-quark-v1000.png')) : Buffer.alloc(0);
   check(appBarJs.length > 500
-    && /<script[^>]*src="\.\/home-app-download-bar\.js\?v=3"/.test(noticeHtmlNoCmt)
+    && /<script[^>]*src="\.\/home-app-download-bar\.js\?v=4"/.test(noticeHtmlNoCmt)
     && appBarJs.includes('手机查企业更方便，下载双休购企业数据App（仅限Android，鸿蒙未经过测试）')
     && appBarJs.includes('百度网盘下载') && appBarJs.includes('夸克网盘下载')
     && appBarJs.includes('https://pan.baidu.com/s/122sY_cV0IPNhnXmk_bgNhw') && appBarJs.includes('6q78')
@@ -7528,12 +7528,16 @@ section('21c. 首页滑到底部按钮');
   const appBarCssText = [...appBarCssSrc.matchAll(/'([^']*)'/g)].map((m) => m[1]).join('\n');
   const mobileBarCss = (appBarCssText.match(/@media\(max-width:767px\)\{([\s\S]*?)^}/m) || [])[1] || '';
   check(mobileBarCss.includes('#sxg-app-download-bar .sxg-apk-qrs{display:none}')
-    && mobileBarCss.includes('display:block;width:100%;min-width:0;font-size:11px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')
-    && /\.sxg-apk-btns\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\);gap:6px/.test(mobileBarCss)
-    && mobileBarCss.includes('#sxg-app-download-bar{width:100vw;max-width:100vw;margin:0;padding:6px 12px 0}')
+    && mobileBarCss.includes('display:block;width:100%;min-width:0;font-size:12px;line-height:1.45;white-space:normal;overflow:visible;text-overflow:clip')
+    && !/text-overflow:ellipsis/.test(mobileBarCss)
+    && /\.sxg-apk-btns\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\);gap:8px/.test(mobileBarCss)
+    && mobileBarCss.includes('#sxg-app-download-bar .sxg-apk-btn-name{font-size:12px;line-height:1.25}')
+    && mobileBarCss.includes('#sxg-app-download-bar .sxg-apk-code{font-size:10px;line-height:1.25;margin-left:0;opacity:.95}')
+    && mobileBarCss.includes('#sxg-app-download-bar{padding:8px 12px 0}')
+    && !/100vw/.test(mobileBarCss)
     && appBarJs.includes('#sxg-app-download-bar .sxg-apk-qrs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}'),
-    '手机端（≤767px）隐藏二维码卡、文案单行省略、双按钮等宽并排并压低高度；桌面端保留左右双卡扫码',
-    '手机端留二维码卡或按钮换行 → 横条占大半屏挤没搜索框；桌面端双卡被改 → 扫码布局丢失');
+    '手机端（≤767px）隐藏二维码卡、文案完整换行不截断、双按钮等宽并排且名称与完整提取码清晰两行；桌面端保留左右双卡扫码',
+    '手机端文案省略/提取码缺失或留二维码卡 → 横条挤没搜索框；桌面端双卡被改 → 扫码布局丢失');
   {
     const badBar = appBarJs.replace('https://pan.baidu.com/s/122sY_cV0IPNhnXmk_bgNhw', 'https://pan.baidu.com/s/WRONG');
     check(!badBar.includes('https://pan.baidu.com/s/122sY_cV0IPNhnXmk_bgNhw') && badBar !== appBarJs,
@@ -11703,15 +11707,15 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
 {
   const mfc36g = exists('mobile-fixes.css') ? stripCssComments(read('mobile-fixes.css')) : '';
   const idx36g = read('index.html');
-  // 右侧 FAB 列锚定区：right:14px + 单枚最宽 ~62px → 右 76px。规则必须给内容预留这一列宽。
-  // 2026-11-11 §36j 起：这一列宽由 body 统一预留（padding-right:76px），
-  // 公告不再自己写 calc(100% - 76px)——那样会双重扣减，390 宽下被压成竖排窄条。
+  // 2026-12-30 §36j 改版：悬浮球默认折叠，取消常驻 76px 右列，整页全宽铺满；
+  // 公告继续块级左对齐，不再重复扣减任何列宽。
   const ruleOk = /@media\s*\(max-width:\s*640px\)/.test(mfc36g)
     && /\[data-ai-notice\][^{]*\{[^}]*display:\s*block\s*!important/.test(mfc36g)
-    && /body\s*\{[^}]*padding-right:\s*76px/.test(mfc36g);
+    && /body\s*\{[^}]*padding-right:\s*0/.test(mfc36g)
+    && !/body\s*\{[^}]*padding-right:\s*76px/.test(mfc36g);
   check(ruleOk,
-    '§36g 手机端 [data-ai-notice]（AI 开通公告）改块级，右列 76px 由 body 统一预留（§36j 上移）',
-    '公告仍是居中 inline-block 且无处预留右列宽 → 窄屏右缘压在右侧悬浮钮上（站长截图）');
+    '§36g 手机端 [data-ai-notice]（AI 开通公告）改块级，右侧不再预留 76px 列（§36j 2026-12-30 全宽铺满）',
+    '公告仍是居中 inline-block，或 body 又留回 76px 白边 → 窄屏右侧出现空白条');
   /* §36t 又改了同一份 CSS（顶栏全部常显），?v 随每次改动继续往上走。
      2026-11-15 撤折叠改滚动后又一次 bump 到 23：这里不再写死 22，
      改成「读当前号 + 下限断言」——原来 §36g/§36q/§36s/§36t 四处写死同一个
@@ -12041,9 +12045,9 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     '首页卡备注被改写 → 违反站长「不要在首页卡片更改备注」');
 }
 
-// ---------- 36i/36j. 广告位令牌对齐品牌卡；窄屏整页右留 76px（2026-11-11 站长「接着做」） ----------
+// ---------- 36i/36j. 广告位令牌对齐品牌卡；窄屏全宽铺满、撤 76px 白边（2026-12-30 改版） ----------
 // 站长拍板：§36i 只对齐观感令牌（不动内部结构 / 不删第三张招商卡）；
-// §36j 整页统一右留 76px，吸底条一起纳入。
+// §36j 原为悬浮常驻列预留 76px，现悬浮球折叠态不占列宽，body padding-right:0 全宽铺满。
 {
   const ad36i = exists('black-card-adslot.js') ? read('black-card-adslot.js') : '';
   check(/\.sxg-adslot\{[\s\S]{0,400}?rgba\(226,232,240,\.8\)/.test(ad36i) &&
@@ -12053,10 +12057,11 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
 
   // 与 §36g 一致剥掉 CSS 注释再断言：注释里也会出现「body padding-right:76px」这类说明文字
   const mf36j = exists('mobile-fixes.css') ? stripCssComments(read('mobile-fixes.css')) : '';
-  check(/body \{[\s\S]{0,80}?padding-right: 76px/.test(mf36j) &&
+  check(/body \{[\s\S]{0,80}?padding-right: 0/.test(mf36j) &&
+    !/body \{[\s\S]{0,80}?padding-right: 76px/.test(mf36j) &&
     !/\.lp-ad \{[^}]*right: 76px/.test(mf36j),
-    '§36j 窄屏（≤640px）整页内容右留 76px（body）；吸底条保持满宽（与 FAB 纵向不重叠，收右缘会把文案压成竖排）',
-    '窄屏没给右侧 FAB 列留列宽 → hero/卡片/统计滚动经过时仍被悬浮钮压住；或又把吸底条收窄导致文案竖排');
+    '§36j 窄屏（≤640px）整页内容全宽铺满（body padding-right:0，撤掉旧 76px 右空白条；菜单收起后不留旧空白）',
+    'body 又留回 76px 右空白条或吸底条被收窄 → hero/卡片/搜索框右侧出现白边、文案竖排');
 }
 
 // ---------- 36q. 悬浮层收口：唯一 #sxg-fab-dock 容器（2026-11-12） ----------

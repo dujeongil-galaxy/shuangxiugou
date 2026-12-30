@@ -7,9 +7,9 @@
  *   下方一左一右两张扫码卡（左百度、右夸克），与 notes.html .apk-dl__qr 同款。
  *   不挤顶部按钮、不改其他 UI。
  *
- * 2026-12-30 站长追加（手机端压缩）：max-width:767px 隐藏扫码卡、文案单行省略、
- *   两枚按钮等宽并排、压低内外边距，确保三 tab 下搜索框在手机首屏可见；
- *   ≥768px 桌面端保持左右双卡扫码布局完全不变。
+ * 2026-12-30 站长追加（手机端压缩）：max-width:767px 隐藏扫码卡、文案完整换行不截断、
+ *   两枚按钮等宽并排且名称与完整提取码上下两行清晰显示、压低内外边距，
+ *   确保三 tab 下搜索框在手机首屏可见；≥768px 桌面端保持左右双卡扫码布局完全不变。
  *
  * 二维码资产（均 ECC H、1024px 满幅、96px 缩略图 jsQR 解码自检通过）：
  *   assets/qr-baidu-v1000.png —— 参照站长给的夸克分享弹窗二维码样式：黑白码 + 中心白色圆角方块 +
@@ -49,15 +49,18 @@
     '#sxg-app-download-bar .sxg-apk-code{font-size:10px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;opacity:.9;margin-left:4px}',
     /* 一左一右两张扫码卡，与 notes.html .apk-dl__qr 同款：左百度、右夸克（桌面端） */
     '#sxg-app-download-bar .sxg-apk-qrs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}',
-    /* 手机端：隐藏二维码卡、文案一行、两按钮等宽并排，压低高度让搜索框可见 */
+    /* 2026-12-30 改版：手机端隐藏二维码卡，文案完整换行不截断，
+       两按钮等宽并排且名称与完整提取码上下两行显示（12px / 10px 清晰可读）。
+       横条随全宽 body 自然铺满，不再写死 100vw；≥768px 桌面端双卡扫码不动。 */
     '@media(max-width:767px){'
-      + '#sxg-app-download-bar{width:100vw;max-width:100vw;margin:0;padding:6px 12px 0}'
-      + '#sxg-app-download-bar .sxg-apk-card{padding:8px 10px;gap:6px;border-radius:12px}'
-      + '#sxg-app-download-bar .sxg-apk-main{gap:6px}'
-      + '#sxg-app-download-bar .sxg-apk-copy{display:block;width:100%;min-width:0;font-size:11px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
-      + '#sxg-app-download-bar .sxg-apk-btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%;flex-wrap:nowrap}'
-      + '#sxg-app-download-bar .sxg-apk-btn{width:100%;min-width:0;padding:6px 4px;font-size:10px;border-radius:8px;gap:0}'
-      + '#sxg-app-download-bar .sxg-apk-code{font-size:9px;margin-left:2px}'
+      + '#sxg-app-download-bar{padding:8px 12px 0}'
+      + '#sxg-app-download-bar .sxg-apk-card{padding:10px;gap:8px;border-radius:12px}'
+      + '#sxg-app-download-bar .sxg-apk-main{gap:8px}'
+      + '#sxg-app-download-bar .sxg-apk-copy{display:block;width:100%;min-width:0;font-size:12px;line-height:1.45;white-space:normal;overflow:visible;text-overflow:clip}'
+      + '#sxg-app-download-bar .sxg-apk-btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;flex-wrap:nowrap}'
+      + '#sxg-app-download-bar .sxg-apk-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;min-width:0;padding:7px 4px;font-size:12px;border-radius:10px}'
+      + '#sxg-app-download-bar .sxg-apk-btn-name{font-size:12px;line-height:1.25}'
+      + '#sxg-app-download-bar .sxg-apk-code{font-size:10px;line-height:1.25;margin-left:0;opacity:.95}'
       + '#sxg-app-download-bar .sxg-apk-qrs{display:none}'
       + '}',
     '#sxg-app-download-bar .sxg-apk-qr{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;color:#0f172a;min-width:0}',
@@ -97,9 +100,9 @@
           '<span class="sxg-apk-copy" title="' + esc(COPY) + '">' + esc(COPY) + '</span>' +
           '<div class="sxg-apk-btns">' +
             '<a class="' + BTN_CLASS + '" href="' + esc(BAIDU_URL) + '" target="_blank" rel="noopener noreferrer"'
-              + ' data-app-dl="baidu">百度网盘下载 <span class="sxg-apk-code">提取码 6q78</span></a>' +
+              + ' data-app-dl="baidu"><span class="sxg-apk-btn-name">百度网盘下载</span> <span class="sxg-apk-code">提取码 6q78</span></a>' +
             '<a class="' + BTN_CLASS + '" href="' + esc(QUARK_URL) + '" target="_blank" rel="noopener noreferrer"'
-              + ' data-app-dl="quark">夸克网盘下载 <span class="sxg-apk-code">提取码 B87q</span></a>' +
+              + ' data-app-dl="quark"><span class="sxg-apk-btn-name">夸克网盘下载</span> <span class="sxg-apk-code">提取码 B87q</span></a>' +
           '</div>' +
         '</div>' +
         '<div class="sxg-apk-qrs" data-app-dl-qrs>' +

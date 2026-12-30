@@ -106,8 +106,8 @@ function coloredPixels(png) {
   const htmlNoComments = html.replace(/<!--[\s\S]*?-->/g, '');
 
   console.log('--- 挂载与文案 ---');
-  check('index.html 活跃引用 home-app-download-bar.js?v=3（非注释）',
-    /<script[^>]*src="\.\/home-app-download-bar\.js\?v=3"/.test(htmlNoComments));
+  check('index.html 活跃引用 home-app-download-bar.js?v=4（非注释）',
+    /<script[^>]*src="\.\/home-app-download-bar\.js\?v=4"/.test(htmlNoComments));
   check('补丁含 MutationObserver 兜底 React 重渲染', /new MutationObserver/.test(js));
 
   const dom = makeDom(js);
@@ -185,15 +185,20 @@ function coloredPixels(png) {
   check('手机端（≤767px）隐藏二维码卡',
     mobileBlock.includes('#sxg-app-download-bar .sxg-apk-qrs{display:none}')
     && !/@media\(max-width:520px\)/.test(js));
-  check('文案单行省略且带完整 title',
-    mobileBlock.includes('#sxg-app-download-bar .sxg-apk-copy{display:block;width:100%;min-width:0;font-size:11px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}')
-    && bar.querySelector('.sxg-apk-copy').getAttribute('title') === COPY);
-  check('两枚按钮等宽并排（2 列网格、不换行）',
-    /\.sxg-apk-btns\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\);gap:6px;width:100%;flex-wrap:nowrap\}/.test(mobileBlock)
-    && /\.sxg-apk-btn\{width:100%;min-width:0;padding:6px 4px;font-size:10px;/.test(mobileBlock));
-  check('横条高度压缩（顶部与卡片内边距均收窄）',
-    mobileBlock.includes('#sxg-app-download-bar{width:100vw;max-width:100vw;margin:0;padding:6px 12px 0}')
-    && mobileBlock.includes('#sxg-app-download-bar .sxg-apk-card{padding:8px 10px;gap:6px;border-radius:12px}'));
+  check('手机端文案完整显示不截断（正常换行、无省略号）',
+    mobileBlock.includes('#sxg-app-download-bar .sxg-apk-copy{display:block;width:100%;min-width:0;font-size:12px;line-height:1.45;white-space:normal;overflow:visible;text-overflow:clip}')
+    && !/text-overflow:ellipsis/.test(mobileBlock)
+    && bar.querySelector('.sxg-apk-copy').textContent === COPY);
+  check('两枚按钮等宽并排，名称 12px + 完整提取码 10px 上下两行清晰显示',
+    /\.sxg-apk-btns\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\);gap:8px;width:100%;flex-wrap:nowrap\}/.test(mobileBlock)
+    && /\.sxg-apk-btn\{display:flex;flex-direction:column;/.test(mobileBlock)
+    && mobileBlock.includes('#sxg-app-download-bar .sxg-apk-btn-name{font-size:12px;line-height:1.25}')
+    && mobileBlock.includes('#sxg-app-download-bar .sxg-apk-code{font-size:10px;line-height:1.25;margin-left:0;opacity:.95}')
+    && links.every((a) => a.querySelector('.sxg-apk-btn-name') && a.querySelector('.sxg-apk-code')));
+  check('横条高度适中且随全宽 body 自然铺满（不写死 100vw）',
+    mobileBlock.includes('#sxg-app-download-bar{padding:8px 12px 0}')
+    && mobileBlock.includes('#sxg-app-download-bar .sxg-apk-card{padding:10px;gap:8px;border-radius:12px}')
+    && !/100vw/.test(mobileBlock));
   check('桌面端 ≥768px 仍保留左右双卡扫码不变',
     js.includes('#sxg-app-download-bar .sxg-apk-qrs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}'));
 

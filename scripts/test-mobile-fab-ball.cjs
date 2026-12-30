@@ -220,6 +220,17 @@ console.log('test-mobile-fab-ball.cjs —— 手机端悬浮球（点球才弹�
       check('⑨ 故障注入：视频标签改回 ▶ 后源码判红',
         !/'sxg-video-btn':\s*'视频'/.test(badLabel));
 
+      // ⑩ 2026-12-30 站长：撤掉右侧 76px 空白条，内容全宽铺满；
+      //     菜单展开/收起只切 dock 显隐，不切 body padding，收起后不留旧空白。
+      const mfActive = MF.replace(/\/\*[\s\S]*?\*\//g, '');
+      check('⑩ 窄屏 body padding-right:0（全宽铺满，无 76px 旧空白列）',
+        /body\s*\{[\s\S]{0,60}?padding-right:\s*0/.test(mfActive)
+        && !/body\s*\{[\s\S]{0,60}?padding-right:\s*76px/.test(mfActive));
+      check('⑩ 菜单收起/展开不改 body padding（不留旧空白）',
+        !/paddingRight|padding-right/.test(SRC)
+        && d.body.style.paddingRight === ''
+        && d.documentElement.getAttribute('data-sxg-fab-ball') === 'closed');
+
       console.log('\n通过 ' + passed + ' 项');
       if (failed) {
         console.log('错误 ' + failed + ' 项');
