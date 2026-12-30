@@ -20,6 +20,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
+import { checkSitemapTruth, FIXED_PAGES as SITEMAP_FIXED_PAGES } from './sitemap-truth.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const QUIET = process.argv.includes('--quiet');
@@ -12877,13 +12878,16 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
   check(!/品牌展示|广告位招商中/.test(adCode36y),
     '§36y 旧广告位文案确实不在现网代码里（必应截图属旧索引快照）',
     '旧文案回流 → 不是索引没刷新，是代码自己又写回去了');
-  check(/<loc>https:\/\/dujeongil-galaxy\.github\.io\/shuangxiugou\/<\/loc>\s*<lastmod>2026-12-29<\/lastmod>/.test(sm36y),
-    '§36y sitemap.xml 首页 lastmod 已刷新到 2026-12-29（给 Bing 重抓信号）',
-    'lastmod 还停在 10-10 → Bing 缺少重抓依据，旧摘要一直挂着');
-  check(/LASTMOD_HOME\s*=\s*'2026-12-29'/.test(gen36y)
-    && /<lastmod>\{LASTMOD_HOME\}<\/lastmod>/.test(gen36y),
-    '§36y sitemap 生成器首页 lastmod 单一真相源同步（不是只手改 xml）',
-    '只改 xml 不改生成器 → 下次重建首页 lastmod 被打回 10-10');
+  // 2026-12-30 起 lastmod 不再是人肉写的常量，而是 index.html 的最近一次 git 提交日期。
+  const day36y = execSync('git log -1 --date=short --format=%ad -- index.html',
+    { cwd: ROOT, encoding: 'utf8' }).trim();
+  check(new RegExp('<loc>https:\\/\\/dujeongil-galaxy\\.github\\.io\\/shuangxiugou\\/<\\/loc>\\s*<lastmod>' + day36y + '<\\/lastmod>').test(sm36y),
+    `§36y sitemap.xml 首页 lastmod = index.html 真实 git 提交日期（${day36y}，给 Bing 重抓信号）`,
+    'lastmod 与 git 不符 → 要么忘了重建 sitemap，要么手改了日期，给爬虫的都是假信号');
+  check(!/LASTMOD_(HOME|STORIES)\s*=\s*'[\d-]+'/.test(gen36y)
+    && /--check/.test(gen36y) && /--fault/.test(gen36y),
+    '§36y sitemap 生成器不再写死 LASTMOD_HOME，改为逐页取 git 日期，且带 --check / --fault 自检开关',
+    '写死常量回流 → 下次重建又把首页日期打回固定值');
 }
 
 // ---------- 37a. 首页「最新新增的企业」入口 + 海康网传登记卡（2026-11-15） ----------
@@ -14389,17 +14393,19 @@ section('41. 消费争议判据专题（「找茬」怎么用才算数）');
     '§44s 专题校验段仍在（防止整段被删空后恒真空转）',
     '校验段丢失 → 专题改坏也无人发现');
 
-  // sitemap.xml 与生成器的 lastmod 必须成对推进：这次首页与成功案例页都改了，
-  // 只改一边的话，下一次跑 seo:sitemap 就会动线上文件（且没人知道改了哪条）。
+  // 2026-12-30 起 lastmod 由 git 提交日期决定（生成器里已无常量），这里核对
+  // 「sitemap 里这两条是否等于各自文件的真实提交日期」——手改 xml 或忘了重建都会判红。
   const smCc = read('sitemap.xml');
   const genCc = read('scripts/seo/generate-sitemap.py');
+  const dayCc = (f) => execSync(`git log -1 --date=short --format=%ad -- ${f}`,
+    { cwd: ROOT, encoding: 'utf8' }).trim();
   const smStories = (smCc.match(/success-stories\.html<\/loc>\s*<lastmod>([\d-]+)<\/lastmod>/) || ['', ''])[1];
-  const genStories = (genCc.match(/LASTMOD_STORIES = '([\d-]+)'/) || ['', ''])[1];
   const smHome = (smCc.match(/shuangxiugou\/<\/loc>\s*<lastmod>([\d-]+)<\/lastmod>/) || ['', ''])[1];
-  const genHome = (genCc.match(/LASTMOD_HOME = '([\d-]+)'/) || ['', ''])[1];
-  check(smStories && smStories === genStories && smHome && smHome === genHome,
-    '§44t sitemap.xml 与生成器的 lastmod 逐条对得上（首页 / 成功案例页）',
-    '两处不一致 → 下次重建 sitemap 会静默改动线上文件');
+  check(smStories && smStories === dayCc('success-stories.html')
+      && smHome && smHome === dayCc('index.html')
+      && !/LASTMOD_(HOME|STORIES)\s*=/.test(genCc),
+    '§44t sitemap 的首页 / 成功案例页 lastmod 等于各自 git 提交日期，生成器里没有写死常量',
+    '不一致 → 下次重建 sitemap 会静默改动线上文件');
 }
 
 // ---------- 42. 有专题页的品牌：卡片底部加一枚「专题报道」按钮（2026-11-27 站长） ----------
@@ -19723,6 +19729,119 @@ check(!need108.every((k) => seg108(injA108).includes(k))
   && !need108.every((k) => wkSeg108(injC108).includes(k))
   && !ban108.every((k) => !seg108(injD108).includes(k)),
   '§108d 故障注入：改掉前端 21.75 / 摘掉注入拼接 / 改掉 Worker 21.75 / 把孕期案例塞回纪律，§108a、§108b、§108c、§108a2 分别判红');
+}
+
+// ============§109 2026-12-30 sitemap 真源校验（清单=磁盘真实页面，lastmod=git 提交日期）============
+// 旧生成器的问题：品牌页清单写死在脚本里（36 个详情页）、lastmod 一律 `LASTMOD='2026-10-10'`，
+// 后来靠人手批量把日期刷成「今天」。结果是 sitemap 既跟不上真实页面增删，又把假的修改时间喂给爬虫。
+// 现在三条硬约束：① 页面清单从磁盘 brand/*.html + 固定页白名单得出；② lastmod 只能取该文件
+// 最近一次 git 提交日期（无提交记录就报错，不许拿今天兜底）；③ 判据抽在 scripts/sitemap-truth.mjs，
+// 本地/CI 用同一份，故障注入见 scripts/test-sitemap-truth.cjs。
+// 本节不注册 section()，写法同 §87 / §108。
+{
+  const sm109 = read('sitemap.xml');
+  const gen109 = read('scripts/seo/generate-sitemap.py');
+  const brandFiles109 = readdirSync(join(ROOT, 'brand')).filter((f) => f.endsWith('.html'));
+
+  // 一次 git log 拿到每个文件的最近提交日期（逐文件跑 git log 要 200 多次进程，几十分钟）
+  const log109 = execSync(
+    'git log --date=short --pretty=format:__D__%ad --name-only --no-renames',
+    { cwd: ROOT, encoding: 'utf8', maxBuffer: 512 * 1024 * 1024 },
+  );
+  const dateOf109 = new Map();
+  let curDay109 = null;
+  for (const raw of log109.split('\n')) {
+    const line = raw.trim();
+    if (!line) continue;
+    if (line.startsWith('__D__')) curDay109 = line.slice(5);
+    else if (curDay109 && !dateOf109.has(line)) dateOf109.set(line, curDay109);
+  }
+  const today109 = new Date().toISOString().slice(0, 10);
+
+  const res109 = checkSitemapTruth({
+    sitemapText: sm109,
+    brandFiles: brandFiles109,
+    gitDateOf: (f) => dateOf109.get(f) || null,
+    today: today109,
+  });
+  check(res109.problems.length === 0,
+    `§109a sitemap.xml 与真源一致（${res109.entries.length} 条 URL，品牌页 ${brandFiles109.length} 个全覆盖，lastmod 全部等于各自 git 提交日期）`,
+    res109.problems.slice(0, 6).map((x) => `[${x.code}] ${x.msg}`).join(' / '));
+
+  check(/imported-brands\.json/.test(gen109)
+    && /brand['"\/*]/.test(gen109)
+    && /git\s+log|'git',\s*'log'/.test(gen109)
+    && /--check/.test(gen109) && /--fault/.test(gen109),
+    '§109b 生成器从品牌数据真源 + 磁盘真实页面出清单，lastmod 走 git log，且带 --check / --fault 自检',
+    '生成器又回到写死清单 / 写死日期 → sitemap 与站点真实状态必然脱节');
+
+  check(!/^LASTMOD\s*=/m.test(gen109) && !/'2026-(10|11)-\d\d'\s*$/m.test(gen109),
+    '§109c 生成器里没有任何写死日期兜底（日期只能来自 git，不许「今天」也不许常量）',
+    '存在写死日期 → 某个页面一旦取不到 git 日期就会被悄悄写成那个常量');
+
+  check(sm109.includes('<loc>https://dujeongil-galaxy.github.io/shuangxiugou/tea-rest-board.html</loc>')
+    && !sm109.includes('/brand/tea-rest-board.html'),
+    '§109d 奶茶休息日看板是根页 /tea-rest-board.html（旧 sitemap 曾错写成 /brand/ 前缀）',
+    '路径写错 → 爬虫抓到 404，该页永远不入索引');
+
+  const ci109 = read('.github/workflows/verify.yml');
+  check(ci109.includes('scripts/test-sitemap-truth.cjs'),
+    '§109e 故障注入自检已挂进 CI（8 组注入：同一天刷日期/漏品牌页/幽灵页/未来日期/日期与 git 不符/注释/缺固定页）',
+    '只在本地跑 → CI 上 sitemap 判据坏掉也没人知道');
+}
+
+// ============§110 2026-12-30 IndexNow 启用（密钥文件在根目录，key 自动解析）============
+// 之前的问题：indexnow.yml 只认 secrets.INDEXNOW_KEY，secret 没配时脚本 exit 1、
+// job 又 continue-on-error，于是「工作流是绿的」但其实一次都没提交过——静默失效。
+// 现在：key 优先取环境变量，取不到就用仓库根目录已部署的 <key>.txt（协议只校验
+// 「线上能 GET 到 keyLocation 且内容等于 key」）。下面把这条链路钉死。
+// 本节不注册 section()，写法同 §109。
+{
+  const inw110 = read('submit-indexnow.mjs');
+  const wf110 = read('.github/workflows/indexnow.yml');
+
+  check(/readdirSync/.test(inw110) && /function resolveKey/.test(inw110)
+    && /INDEXNOW_KEY/.test(inw110),
+    '§110a IndexNow 的 key 优先取环境变量、取不到时回落到根目录 <key>.txt（secret 未配也能真跑，不再静默失效）',
+    '只认 secret → 没配就一次都提交不了，而 job 又是 continue-on-error，绿灯骗人');
+
+  check(/const HOST = 'https:\/\/dujeongil-galaxy\.github\.io';/.test(inw110)
+    && /keyLocation: KEY_FILE/.test(inw110)
+    && /const KEY_FILE = `\$\{SITE\}\/\$\{KEY\}\.txt`/.test(inw110),
+    '§110b 提交体 host 只到域名（不带 /shuangxiugou/ 路径），keyLocation 指向站点内 <key>.txt',
+    'host 带路径 → IndexNow 直接拒收；keyLocation 缺失 → Bing 只按域名根去找，本站永远验不过');
+
+  check(/urlsFromSitemap/.test(inw110) && /sitemap\.xml/.test(inw110),
+    '§110c 待提交 URL 默认从 sitemap.xml 派生（sitemap 变了这里自动跟着变）',
+    '另写一份 URL 清单 → 迟早和 sitemap 对不上，推的页面漏一片');
+
+  // noindex 页不许出现在 sitemap 里（IndexNow 直接吃 sitemap，等于也不推它们）
+  const sm110 = read('sitemap.xml');
+  const noindex110 = ['sponsor.html', '404.html', 'notes.html', 'ua-check.html', 'discussion-closed.html',
+    'remind-original.html', 'usdt-guide.html'];
+  const leaked110 = noindex110.filter((f) => sm110.includes('/shuangxiugou/' + f + '<'));
+  check(leaked110.length === 0,
+    '§110d 声明 noindex 的页面没有混进 sitemap（IndexNow 按 sitemap 推送，推 noindex 页等于自相矛盾）',
+    '混入：' + leaked110.join('、'));
+
+  check(/push:\s*\n\s*branches:\s*\[main\]/.test(wf110) && /workflow_dispatch/.test(wf110)
+    && /INDEXNOW_KEY: \$\{\{ secrets\.INDEXNOW_KEY \}\}/.test(wf110),
+    '§110e indexnow.yml 挂在 push main 与手动 workflow_dispatch，密钥走 secret 注入',
+    '没挂 push main → 每次更新都要人肉点按钮');
+
+  check(!/Google.*官方都支持|Google、Bing 官方都支持/.test(inw110),
+    '§110f 脚本注释不再宣称 Google 支持 IndexNow（Google 不吃这个协议，只有 Bing/Yandex/Seznam/Naver）',
+    '写错渠道 → 以后排查「为什么 Google 没收录」会被带偏');
+
+  // 线上校验前提：根目录必须有 <key>.txt，且文件内容等于文件名
+  const keyFiles110 = readdirSync(ROOT).filter((f) => /^[0-9a-f]{8,128}\.txt$/i.test(f));
+  check(keyFiles110.length > 0,
+    `§110g 仓库根目录已部署 IndexNow 密钥文件（${keyFiles110.join('、') || '无'}）`,
+    '根目录没有 <key>.txt → 线上 keyLocation 404，Bing 一律拒绝提交');
+  const bad110 = keyFiles110.filter((f) => readFileSync(join(ROOT, f), 'utf8').trim() !== f.replace(/\.txt$/i, ''));
+  check(bad110.length === 0,
+    '§110h 每个密钥文件的内容就是它自己的 key（多一个字符 Bing 都验不过）',
+    '内容不一致：' + bad110.join('、'));
 }
 
 // ---------- 汇总 ----------

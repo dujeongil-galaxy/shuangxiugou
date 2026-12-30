@@ -449,3 +449,10 @@ jobs:
       # 无中文残留）。配套 verify §39x。
       - name: 《狗日的华为做过的恶》11 语独立 SEO 验收
         run: node scripts/test-zunjie-i18n.cjs
+
+      # 2026-12-30 sitemap 真源判据（scripts/sitemap-truth.mjs）的故障注入自检：
+      # 8 组伪造数据（整站 lastmod 刷同一天 / 漏品牌页 / 幽灵品牌页 / 不存在的普通页 /
+      # 未来日期 / 日期与 git 不符 / 夹注释 / 缺固定页）必须全部按预期判红。
+      # 配套 verify §109。
+      - name: sitemap 真源校验故障注入测试
+        run: node scripts/test-sitemap-truth.cjs

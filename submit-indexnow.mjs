@@ -4,7 +4,8 @@
  *
  * 作用：主动通知 Bing / Yandex / Google 等支持 IndexNow 的搜索引擎，
  *      "我刚更新了页面，请来抓取"。相比等爬虫自然回访，能显著加快收录速度。
- *      这是 Google、Bing 官方都支持的标准协议。
+ *      支持方：Bing / Yandex / Seznam / Naver。Google 不参与 IndexNow，
+ *      别把它当成 Google 的提交渠道（Google 只认 sitemap + Search Console）。
  *
  * 官方文档：https://www.indexnow.org/documentation
  *
@@ -19,7 +20,7 @@
  *      本脚本会提示确认该文件是否已就位。
  */
 
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -30,7 +31,33 @@ const ROOT = dirname(fileURLToPath(import.meta.url));
 
 // ===== 配置区=====
 const SITE = 'https://dujeongil-galaxy.github.io/shuangxiugou';
-const KEY = process.env.INDEXNOW_KEY || '';// 从环境变量读，或直接在此填入
+
+// Key 的取法，按顺序：
+//   ① 环境变量 INDEXNOW_KEY（CI 里用 secret，避免密钥进日志）；
+//   ② 仓库根目录已放着的 <key>.txt —— 协议校验的其实是「线上能 GET 到 keyLocation
+//      且内容等于 key」，key 本身只是随机串，谁生成都算数，所以根目录那个文件
+//      就是自证材料。2026-12-30 之前只认环境变量，secret 没配就整条链路静默不跑，
+//      IndexNow 等于没启用，这里补上兜底。
+function resolveKey() {
+  const fromEnv = (process.env.INDEXNOW_KEY || '').trim();
+  if (fromEnv) return fromEnv;
+  try {
+    const found = readdirSync(ROOT)
+      .filter((f) => /^[0-9a-f]{8,128}\.txt$/i.test(f))
+      .map((f) => f.replace(/\.txt$/i, ''))
+      .sort();
+    if (found.length) {
+      console.log(`· 未设置 INDEXNOW_KEY 环境变量，改用仓库根目录密钥文件：${found[0]}.txt`);
+      if (found.length > 1) {
+        console.log(`  （根目录还有 ${found.slice(1).map((k) => k + '.txt').join('、')}，同样可用，但要与 indexnow.yml 的 secret 保持一致）`);
+      }
+      return found[0];
+    }
+  } catch {}
+  return '';
+}
+
+const KEY = resolveKey();
 
 // IndexNow 的 host 必须是 URL 所属的**域名**（不含路径）。
 //本站所有页面都在 dujeongil-galaxy.github.io 这个 host 下，
