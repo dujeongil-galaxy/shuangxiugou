@@ -106,8 +106,8 @@ function coloredPixels(png) {
   const htmlNoComments = html.replace(/<!--[\s\S]*?-->/g, '');
 
   console.log('--- 挂载与文案 ---');
-  check('index.html 活跃引用 home-app-download-bar.js?v=5（非注释）',
-    /<script[^>]*src="\.\/home-app-download-bar\.js\?v=5"/.test(htmlNoComments));
+  check('index.html 活跃引用 home-app-download-bar.js?v=6（非注释）',
+    /<script[^>]*src="\.\/home-app-download-bar\.js\?v=6"/.test(htmlNoComments));
   check('补丁含 MutationObserver 兜底 React 重渲染', /new MutationObserver/.test(js));
 
   const dom = makeDom(js);
@@ -195,6 +195,11 @@ function coloredPixels(png) {
     && js.includes("var COPY_NOTE = '（仅限Android，鸿蒙未经过测试）';")
     && bar.querySelector('.sxg-apk-copy-note')?.textContent === '（仅限Android，鸿蒙未经过测试）'
     && bar.querySelector('.sxg-apk-copy').textContent === COPY);
+  check('下载区文案与扫码卡文字楷体加粗，按钮字体保持原样',
+    cssText.includes('#sxg-app-download-bar .sxg-apk-copy,#sxg-app-download-bar .sxg-apk-qr-text{font-family:"KaiTi","STKaiti","楷体",serif;font-weight:700}')
+    && cssText.includes('#sxg-app-download-bar{max-width:1152px;margin:0 auto;padding:16px 16px 0;box-sizing:border-box;font-family:inherit}')
+    && !/#sxg-app-download-bar \.sxg-apk-btn[^{]*\{[^}]*font-family/.test(cssText)
+    && !bar.querySelector('.sxg-apk-qr-code .font-mono'));
   check('两枚按钮等宽并排，名称 12px + 完整提取码 10px 上下两行清晰显示',
     /\.sxg-apk-btns\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\);gap:8px;width:100%;flex-wrap:nowrap\}/.test(mobileBlock)
     && /\.sxg-apk-btn\{display:flex;flex-direction:column;/.test(mobileBlock)

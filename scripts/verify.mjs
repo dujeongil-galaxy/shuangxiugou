@@ -7505,7 +7505,7 @@ section('21c. 首页滑到底部按钮');
   const qrBaidu21 = exists('assets/qr-baidu-v1000.png') ? readFileSync(join(ROOT, 'assets/qr-baidu-v1000.png')) : Buffer.alloc(0);
   const qrQuark21 = exists('assets/qr-quark-v1000.png') ? readFileSync(join(ROOT, 'assets/qr-quark-v1000.png')) : Buffer.alloc(0);
   check(appBarJs.length > 500
-    && /<script[^>]*src="\.\/home-app-download-bar\.js\?v=5"/.test(noticeHtmlNoCmt)
+    && /<script[^>]*src="\.\/home-app-download-bar\.js\?v=6"/.test(noticeHtmlNoCmt)
     && appBarJs.includes('手机查企业更方便，下载双休购企业数据App（仅限Android，鸿蒙未经过测试）')
     && appBarJs.includes('百度网盘下载') && appBarJs.includes('夸克网盘下载')
     && appBarJs.includes('https://pan.baidu.com/s/122sY_cV0IPNhnXmk_bgNhw') && appBarJs.includes('6q78')
@@ -7541,6 +7541,12 @@ section('21c. 首页滑到底部按钮');
     && appBarJs.includes('#sxg-app-download-bar .sxg-apk-qrs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}'),
     '手机端（≤767px）隐藏二维码卡、文案完整换行不截断、双按钮等宽并排且名称与完整提取码清晰两行；桌面端保留左右双卡扫码',
     '手机端文案省略/提取码缺失或留二维码卡 → 横条挤没搜索框；桌面端双卡被改 → 扫码布局丢失');
+  check(appBarCssText.includes('#sxg-app-download-bar .sxg-apk-copy,#sxg-app-download-bar .sxg-apk-qr-text{font-family:"KaiTi","STKaiti","楷体",serif;font-weight:700}')
+    && appBarCssText.includes('#sxg-app-download-bar{max-width:1152px;margin:0 auto;padding:16px 16px 0;box-sizing:border-box;font-family:inherit}')
+    && !/#sxg-app-download-bar \.sxg-apk-btn[^{]*\{[^}]*font-family/.test(appBarCssText)
+    && !appBarJs.includes('提取码 <span class="font-mono">'),
+    '下载区文案与扫码卡文字换楷体加粗，按钮字体保持原样',
+    '按钮被改字体或下载区文案未换楷体加粗 → 违反站长定稿');
   {
     const badBar = appBarJs.replace('https://pan.baidu.com/s/122sY_cV0IPNhnXmk_bgNhw', 'https://pan.baidu.com/s/WRONG');
     check(!badBar.includes('https://pan.baidu.com/s/122sY_cV0IPNhnXmk_bgNhw') && badBar !== appBarJs,

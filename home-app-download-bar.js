@@ -13,6 +13,7 @@
  *   2026-12-30 站长再修断行位置：文案在「（仅限」处劈开括号说明，拆成 COPY_MAIN +
  *   COPY_NOTE 两段，手机端 .sxg-apk-copy-note 设 inline-block + nowrap，让整段括号
  *   说明作为整体换行（不会从「（仅限」后拆开），文案全文与桌面端显示均不变。
+ *   2026-12-30 站长要求：下载区文字（文案 + 桌面扫码卡文字）换楷体加粗，按钮字体不改。
  *
  * 二维码资产（均 ECC H、1024px 满幅、96px 缩略图 jsQR 解码自检通过）：
  *   assets/qr-baidu-v1000.png —— 参照站长给的夸克分享弹窗二维码样式：黑白码 + 中心白色圆角方块 +
@@ -73,7 +74,9 @@
     '#sxg-app-download-bar .sxg-apk-qr img{width:96px;height:96px;flex:none;border-radius:4px;background:#fff;display:block}',
     '#sxg-app-download-bar .sxg-apk-qr-text{display:flex;flex-direction:column;gap:6px;min-width:0}',
     '#sxg-app-download-bar .sxg-apk-qr-label{font-size:13px;font-weight:700;color:#0f172a}',
-    '#sxg-app-download-bar .sxg-apk-qr-code{font-size:12px;color:#475569;white-space:nowrap}'
+    '#sxg-app-download-bar .sxg-apk-qr-code{font-size:12px;color:#475569;white-space:nowrap}',
+    /* 2026-12-30 站长：下载区文案与扫码卡文字换楷体加粗；按钮字体保持原样不改 */
+    '#sxg-app-download-bar .sxg-apk-copy,#sxg-app-download-bar .sxg-apk-qr-text{font-family:"KaiTi","STKaiti","楷体",serif;font-weight:700}'
   ].join('\n');
   var BTN_CLASS = 'sxg-apk-btn inline-flex items-center justify-center px-3 py-2 rounded-xl text-xs sm:text-sm font-bold '
     + 'bg-emerald-600 text-white hover:bg-emerald-700 transition whitespace-nowrap shrink-0';
@@ -119,7 +122,7 @@
                 + ' data-qr="' + (idx === 0 ? 'baidu' : 'quark') + '">' +
               '<div class="sxg-apk-qr-text">' +
                 '<b class="sxg-apk-qr-label">' + esc(it.qrLabel) + '</b>' +
-                '<span class="sxg-apk-qr-code">提取码 <span class="font-mono">' + esc(it.code) + '</span></span>' +
+                '<span class="sxg-apk-qr-code">提取码 <span>' + esc(it.code) + '</span></span>' +
               '</div>' +
             '</div>';
           }).join('') +
