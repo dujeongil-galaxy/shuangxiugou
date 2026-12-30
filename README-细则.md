@@ -624,3 +624,51 @@ U 级 = **证据缺失级**：仅当已尽合理检索（招聘平台 / 媒体�
 - [婚恋数据溯源核查](https://dujeongil-galaxy.github.io/dating-data-factcheck/)
 - [哈韩的一个理由](https://dujeongil-galaxy.github.io/why-i-like-korea/)
 - [成都地铁 16 年](https://dujeongil-galaxy.github.io/chengdu-metro-16-years/)
+
+## 友链明细（根站真源同步 2026-12-30）
+
+以下是 GitHub Actions 友链同步机器人按根仓库 `friendlinks.json` 真源写入的完整明细，README 只留分组摘要，明细备份在此，站点入口见 <https://dujeongil-galaxy.github.io/shuangxiugou/#friend-links>。
+
+同一账号下的其他项目（有 GitHub Pages 的挂网页，没网页的挂仓库页），按建站时间从旧到新排列。
+
+### 教程 · 工具 · 理财
+
+- [投资理财五个公式笔记](https://github.com/dujeongil-galaxy/investment-formulas/blob/main/formulas.md)
+- [Git 与 GitHub 中文教程](https://github.com/dujeongil-galaxy/git-github-tutorial)
+- [Visa / Mastercard 多币种余额账本](https://dujeongil-galaxy.github.io/visa-mastercard-balance-ledger/)
+- [Android 每日打卡提醒](https://github.com/dujeongil-galaxy/android-daily-checkin-reminder)
+- [计算机网络入门教程](https://dujeongil-galaxy.github.io/computer-network-beginner-guide/)
+- [Windows 安装原理](https://dujeongil-galaxy.github.io/windows-install-principle/)
+- [hosts 文件科普](https://dujeongil-galaxy.github.io/hosts-file-explained/)
+
+### 安全 · 维权 · 应急
+
+- [隧道火灾怎么逃生](https://dujeongil-galaxy.github.io/tunnel-fire-escape/)
+- [隧道 · 九十秒](https://dujeongil-galaxy.github.io/tunnel-fire-escape-sim/)
+- [12321 投诉骚扰电话指南](https://dujeongil-galaxy.github.io/12321-complaint-guide/)
+- [南京 2·23 高层火灾复盘](https://dujeongil-galaxy.github.io/nanjing-223-highrise-fire/)
+- [车主年检维权指南](https://dujeongil-galaxy.github.io/baoli-nianjian-weiquan/)
+- [手机被盗应急指南](https://dujeongil-galaxy.github.io/phone-stolen-emergency-guide/)
+- [职业学校学生权益保护指南](https://dujeongil-galaxy.github.io/vocational-student-rights/)
+
+### 社会事件 · 公共议题
+
+- [莆田系医院名单查询](https://dujeongil-galaxy.github.io/putian-hospital-list/)
+- [螃蟹有痛觉吗？](https://dujeongil-galaxy.github.io/crab-pain/)
+- [两起恶性事件记录](https://dujeongil-galaxy.github.io/jp-attacks/)
+- [戒网瘾学校之后](https://dujeongil-galaxy.github.io/internet-addiction-camps/)
+- [师生冲突对比](https://dujeongil-galaxy.github.io/teacher-student-conflict-cases/)
+- [家庭教育 · Switch 退货话题讨论](https://dujeongil-galaxy.github.io/parenting-switch-refund-debate/)
+- [家庭教育 · 女儿勇敢自信话题](https://dujeongil-galaxy.github.io/daughter-brave-over-docile/)
+- [吉首校园正当防卫案](https://dujeongil-galaxy.github.io/jishou-defense-case/)
+- [医生该救谁](https://dujeongil-galaxy.github.io/doctor-and-the-accused/)
+- [家庭教育 · 懂事孩子吃亏话题](https://dujeongil-galaxy.github.io/docile-kid-loses-out/)
+- [深圳“网约车拒绝逆行”争议： 交警核查后的后续](https://dujeongil-galaxy.github.io/shenzhen-wrong-way-case/)
+- [宗教治国与女性地位](https://dujeongil-galaxy.github.io/theocracy-and-women/)
+
+### 数据 · 观察 · 随笔
+
+- [车载 ETC 与 NOA 收费对比](https://dujeongil-galaxy.github.io/etc-fee-comparison/)
+- [婚恋数据溯源核查](https://dujeongil-galaxy.github.io/dating-data-factcheck/)
+- [哈韩的一个理由](https://dujeongil-galaxy.github.io/why-i-like-korea/)
+- [成都地铁 16 年](https://dujeongil-galaxy.github.io/chengdu-metro-16-years/)
