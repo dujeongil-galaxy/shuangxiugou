@@ -205,6 +205,11 @@
       desc: '—— 宗教治国与女性地位：阿富汗塔利班治下女性被禁止中学以上教育、多数工作与自由出行，伊朗…',
     },
     {
+      href: 'https://dujeongil-galaxy.github.io/hpv-vaccine-school-pressure/',
+      text: 'HPV疫苗：家长签字拒绝后学校仍施压',
+      desc: '—— 安徽池州：家长已签字拒绝接种，学校仍反复找初三女生谈话施压',
+    },
+    {
       href: 'https://kaiyuanbang.cn/',
       text: '开源榜',
       desc: '中文开发者开源项目发现与选型参考，本站「双休购」已被收录；英文版 reporank.net 切换语言后为同一站点，故只挂一处',
@@ -256,6 +261,7 @@
     'hosts 文件科普': 'fl-cat-tools',
     '深圳“网约车拒绝逆行”争议： 交警核查后的后续': 'fl-cat-society',
     '宗教治国与女性地位': 'fl-cat-society',
+    'HPV疫苗：家长签字拒绝后学校仍施压': 'fl-cat-society',
     '开源榜': 'fl-cat-tools',
   };
 
