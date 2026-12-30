@@ -163,7 +163,7 @@
     <!-- 首页视频推荐弹窗（改完请把 ?v=N 的 N +1 防缓存） -->
     <link rel="stylesheet" href="./douyin-prompt.css?v=29">
     <!-- 移动端排版修复（须在主 CSS 之后：靠覆盖生效；改完请把 ?v=N 的 N +1） -->
-    <link rel="stylesheet" href="./mobile-fixes.css?v=32">
+    <link rel="stylesheet" href="./mobile-fixes.css?v=33">
     <!-- 顶部公告栏单行滚动（2026-11-15 取代手机端折叠）：改完请把 ?v=N 的 N +1 -->
     <link rel="stylesheet" href="./notice-marquee.css?v=4">
   <!-- 黑卡预隐藏（2026-11-10 站长反馈「先加载黑色卡片，然后才出现广告位」）：
@@ -11532,14 +11532,14 @@
        点开弹窗直接在站内公示现行 S+/S/A/B/C/D/U 分级标准、夜班定义与判例，
        不依赖 GitHub README。排在 float-stack-scale.js 之前供竖列收编；窄屏由 dock 收编。 -->
   <script defer src="./rating-policy.js?v=9"></script>
-  <script defer src="./float-stack-scale.js?v=12"></script>
+  <script defer src="./float-stack-scale.js?v=13"></script>
   <!-- 手机端悬浮球（2026-12-04 站长指令）：≤640px 默认只显示「↑ / 九点球 / ↓」三颗，
        点球才弹出菜单（证据链/同类项目/成功案例/手气不错/提醒/视频/AI/登录/匿名邮箱/
        分享/版本号）；顶部与到底已移出菜单，改为球体上下两颗代理钮。再点球、点遮罩、
        点菜单项或 Esc 收起。球底距下方到底钮 24px，菜单底距 164px 不压球；
        折叠态整条 dock display:none。不推送，先本地验收。排在 fab-dock.js 之后；
        桌面端交给竖列补丁。 -->
-  <script defer src="./mobile-fab-ball.js?v=11"></script>
+  <script defer src="./mobile-fab-ball.js?v=12"></script>
   <!-- 首页黑色「全网打工人已转移消费额」卡片改为「滚动式广告位」（2026-11-09 站长指令升级：黑卡不保留，原位放滚动式广告位轮播——两张站点自绘矢量设计稿，陆喜依广告图与 CTA 提示词都是真链接可点跳天猫支持双休企业；卡片内容居中、箭头移到卡片下方导航条不再压住招商卡标题；支持手动切换与自动轮播；不动其它架构） -->
   <!-- 广告位补丁已前移到 <head> 用 async 加载（2026-11-10 站长「超过 10 秒都没加载成功」）：
        原来它排在第 40 个 defer 脚本，必须等 692KB body 解析完 + 前 39 个脚本执行完才跑，

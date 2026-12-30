@@ -1,7 +1,7 @@
 > 语言：**中文** · [English](README.en.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 > **README 同步规则（2026-12-05 新增，长期有效）**：中文 README 一旦更新，其他语言 README（English / 日本語 / 한국어）必须同步翻译并更新；不允许只改中文源文、让译文停在旧版本。
 > **右侧悬浮列版本号规则（2026-12-07 新增，2026-12-20 改「最近更新日期」，长期有效）**：桌面端与手机端完全一致，「最近更新日期」必须排在所有其它按钮下面（含 TOP）垫最末；不得再插到 TOP 上方或「收藏本站」上方。四语 README 同步。
-> **手机端悬浮列顺序规则（2026-12-07 新增，2026-12-20 插入劳动维权，2026-12-24 插入评级政策，长期有效）**：≤640px 的 `#sxg-fab-dock` 从上到下必须是 AI 对话 → 提醒 → 劳动维权 → 评级政策 → 视频 → 证据链公示 → 同类项目导航 → 成功案例 → 手气不错 → 收藏本站 → 友情链接到底 → ↑顶部 → 最近更新日期；核心功能置顶、滚动辅助沉底、更新日期垫最末。四语 README 同步。
+> **右侧悬浮列顺序规则（2026-12-30 站长重排，桌面与手机统一，长期有效）**：右侧按钮从上到下必须是 AI 对话 → 劳动维权 → 评级政策 → 证据链公示 → 成功案例 → 视频 → 同类项目导航 → 给用户的一封信 → 手气不错 → 收藏本站 → 友情链接到底 → ↑顶部 → 最近更新日期；桌面竖列与手机菜单同口径，只改顺序、不改样式与功能，版本号垫最末。四语 README 同步。
 > **手机菜单友情链接规则（2026-12-11 站长改口，长期有效）**：展开的悬浮球菜单**不单设「友情链接」按钮**；球下方那枚 ↓ 小圆钮就是友情链接，点击跳到页脚 `#friend-links`。不要再往菜单里加回 `#sxg-fab-friendlinks` 之类的具名项。
 > **企业总数与「最新新增的企业」全站同步（2026-12-27 定规，长期有效）**：新增或改档企业后，企业总数（现 197 家）、卡片数（现 198 张，含 1 张虚拟对比卡）、证据条数（现 616 条）必须在全站现行口径一次同步到同一数字——首页 `meta` 与滚动公告、证据板 `data-ev-*`、页签角标、`ai-notice-patch.js` 滚动正文、`companies.html`、四语 README、`scripts/build-companies.py` 与各项测试/断言一律不得残留旧数字（如 196 家 / 582 条）；历史变更记录与带日期的沿革说明按原样保留、不追溯重写。同时必须在 `data/recent-brands.json` 追加登记、重跑 `python scripts/gen-recent-brands.py` 并 bump `recent-brands-data.js?v=N`，让首页右上角「最新新增的企业」面板同步显示新卡（漏登 = 新卡在该入口不存在）。四语 README 同步，verify §89 机器强制。
 > **S+/S 严格分档与 D 级人工定档边界（2026-12-27 定规，长期有效）**：点击「S 级」只显示 S 级卡，不得同时出现 S+；S+ 与 S 严格分档、互不串档，筛选须按徽标、卡档位与 `data-sxg-tier` 精确相等判定，禁止用前缀或包含匹配把 S+ 当 S 放过。经站长人工改判为 D 级的卡片，AI 不得再判回 U 级（其余企业仍按「查不到 → U 级」执行）；D 级卡不写括号式强制标注，改为在备注写明本站为何强制介入。四语 README 同步。
@@ -472,46 +472,4 @@ MIT License © 2026 ZhiqingHeyi / dujeongil-galaxy
 
 ## 友链
 
-同一账号下的其他项目（有 GitHub Pages 的挂网页，没网页的挂仓库页），按建站时间从旧到新排列。
-
-### 教程 · 工具 · 理财
-
-- [投资理财五个公式笔记](https://github.com/dujeongil-galaxy/investment-formulas/blob/main/formulas.md)
-- [Git 与 GitHub 中文教程](https://github.com/dujeongil-galaxy/git-github-tutorial)
-- [Visa / Mastercard 多币种余额账本](https://dujeongil-galaxy.github.io/visa-mastercard-balance-ledger/)
-- [Android 每日打卡提醒](https://github.com/dujeongil-galaxy/android-daily-checkin-reminder)
-- [计算机网络入门教程](https://dujeongil-galaxy.github.io/computer-network-beginner-guide/)
-- [Windows 安装原理](https://dujeongil-galaxy.github.io/windows-install-principle/)
-- [hosts 文件科普](https://dujeongil-galaxy.github.io/hosts-file-explained/)
-
-### 安全 · 维权 · 应急
-
-- [隧道火灾怎么逃生](https://dujeongil-galaxy.github.io/tunnel-fire-escape/)
-- [隧道 · 九十秒](https://dujeongil-galaxy.github.io/tunnel-fire-escape-sim/)
-- [12321 投诉骚扰电话指南](https://dujeongil-galaxy.github.io/12321-complaint-guide/)
-- [南京 2·23 高层火灾复盘](https://dujeongil-galaxy.github.io/nanjing-223-highrise-fire/)
-- [车主年检维权指南](https://dujeongil-galaxy.github.io/baoli-nianjian-weiquan/)
-- [手机被盗应急指南](https://dujeongil-galaxy.github.io/phone-stolen-emergency-guide/)
-- [职业学校学生权益保护指南](https://dujeongil-galaxy.github.io/vocational-student-rights/)
-
-### 社会事件 · 公共议题
-
-- [莆田系医院名单查询](https://dujeongil-galaxy.github.io/putian-hospital-list/)
-- [螃蟹有痛觉吗？](https://dujeongil-galaxy.github.io/crab-pain/)
-- [两起恶性事件记录](https://dujeongil-galaxy.github.io/jp-attacks/)
-- [戒网瘾学校之后](https://dujeongil-galaxy.github.io/internet-addiction-camps/)
-- [师生冲突对比](https://dujeongil-galaxy.github.io/teacher-student-conflict-cases/)
-- [家庭教育 · Switch 退货话题讨论](https://dujeongil-galaxy.github.io/parenting-switch-refund-debate/)
-- [家庭教育 · 女儿勇敢自信话题](https://dujeongil-galaxy.github.io/daughter-brave-over-docile/)
-- [吉首校园正当防卫案](https://dujeongil-galaxy.github.io/jishou-defense-case/)
-- [医生该救谁](https://dujeongil-galaxy.github.io/doctor-and-the-accused/)
-- [家庭教育 · 懂事孩子吃亏话题](https://dujeongil-galaxy.github.io/docile-kid-loses-out/)
-- [深圳“网约车拒绝逆行”争议： 交警核查后的后续](https://dujeongil-galaxy.github.io/shenzhen-wrong-way-case/)
-- [宗教治国与女性地位](https://dujeongil-galaxy.github.io/theocracy-and-women/)
-
-### 数据 · 观察 · 随笔
-
-- [车载 ETC 与 NOA 收费对比](https://dujeongil-galaxy.github.io/etc-fee-comparison/)
-- [婚恋数据溯源核查](https://dujeongil-galaxy.github.io/dating-data-factcheck/)
-- [哈韩的一个理由](https://dujeongil-galaxy.github.io/why-i-like-korea/)
-- [成都地铁 16 年](https://dujeongil-galaxy.github.io/chengdu-metro-16-years/)
+同一账号下的其他项目（有 GitHub Pages 的挂网页，没网页的挂仓库页），按建站时间从旧到新排列，分「教程 · 工具 · 理财 / 安全 · 维权 · 应急 / 社会事件 · 公共议题 / 数据 · 观察 · 随笔」四类共 31 站。完整明细见 [README-细则.md#friendlinks](./README-细则.md#friendlinks)（根站真源同步）。
