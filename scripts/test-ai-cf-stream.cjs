@@ -48,7 +48,7 @@ function extractReplyDirective() {
     [/function isSmallTalk\(q\)\{[\s\S]*?\n\}/, 'isSmallTalk'],
     [/function withLegalCorpus\(parts, smallTalk(?:, question)?\)\{[\s\S]*?\n\}/, 'withLegalCorpus'],
     [/function withReplyDirective\(parts\)\{[\s\S]*?\n\}/, 'withReplyDirective'],
-    [/function sxgSafeGuard\(text\)\{[\s\S]*?\n\}/, 'sxgSafeGuard'],
+    [/function sxgSafeGuard\(text(?:, question)?\)\{[\s\S]*?\n\}/, 'sxgSafeGuard'],
   ];
   const found = need.map(([re, name]) => {
     const m = HTML.match(re);
@@ -73,9 +73,12 @@ function makeAskCF(fetchImpl) {
   // 测试只验流式解析，语料给空、条号校验给恒等桩，两者都不影响帧解析行为。
   const window = { SXG_LEGAL_CORPUS: [] };
   const sxgGuardCitations = (t) => t;
+  // 2026-12-30：sxgSafeGuard 收尾多了金额量级自检（sxgMoneyGuard），本测试只验流式帧解析，
+  // 给恒等桩即可，否则 new Function 作用域里直接 ReferenceError。
+  const sxgMoneyGuard = (t) => t;
   // eslint-disable-next-line no-new-func
-  const fn = new Function('CFG', 'starStatus', 'fetch', 'AbortController', 'setTimeout', 'clearTimeout', 'TextDecoder', 'currentModelTier', 'GATE', 'window', 'sxgGuardCitations', src);
-  return fn(CFG, starStatus, fetchImpl, AbortController, setTimeout, clearTimeout, TextDecoder, currentModelTier, GATE, window, sxgGuardCitations);
+  const fn = new Function('CFG', 'starStatus', 'fetch', 'AbortController', 'setTimeout', 'clearTimeout', 'TextDecoder', 'currentModelTier', 'GATE', 'window', 'sxgGuardCitations', 'sxgMoneyGuard', src);
+  return fn(CFG, starStatus, fetchImpl, AbortController, setTimeout, clearTimeout, TextDecoder, currentModelTier, GATE, window, sxgGuardCitations, sxgMoneyGuard);
 }
 
 // 把若干字符串帧编码成 SSE ReadableStream（可拆半行模拟网络分包）

@@ -16289,7 +16289,7 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   // a) 语料文件含三部法律完整条文（条号数量 + 来源网址）
   const chunks69 = JSON.parse((corpus69.match(/window\.SXG_LEGAL_CORPUS\s*=\s*(\[[\s\S]*?\]);/) || ['', '[]'])[1]);
   const full69 = chunks69.join('');
-  const titles69 = ['《中华人民共和国劳动法》', '《中华人民共和国劳动合同法》', '《中华人民共和国劳动合同法实施条例》']
+  const titles69 = ['《中华人民共和国劳动法》', '《中华人民共和国劳动合同法》', '《中华人民共和国劳动合同法实施条例》', '《中华人民共和国劳动争议调解仲裁法》']
     .map(function (n) { return { name: n, at: full69.indexOf(n) }; })
     .sort(function (a, b) { return a.at - b.at; });
   function countArt69(name) {
@@ -16299,17 +16299,20 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     const end = k + 1 < titles69.length ? titles69[k + 1].at : full69.length;
     return new Set(full69.slice(start, end).match(/第[一二三四五六七八九十百零]+条/g) || []).size;
   }
-  check(chunks69.length === 6 && chunks69.every(function (c) { return c.length <= 4000; })
+  /* 2026-12-30：补入《劳动争议调解仲裁法》全文（第 27 条一年时效），语料从 6 块变 8 块。 */
+  check(chunks69.length === 8 && chunks69.every(function (c) { return c.length <= 4000; })
     && full69.length > 20000,
-    '§69a 全文语料切 6 块、每块 <=4000 字（Worker parts 上限）、总量 >2 万字');
+    '§69a 全文语料切 8 块、每块 <=4000 字（Worker parts 上限）、总量 >2 万字');
   check(countArt69('《中华人民共和国劳动法》') >= 107
     && countArt69('《中华人民共和国劳动合同法》') >= 98
-    && countArt69('《中华人民共和国劳动合同法实施条例》') >= 38,
-    '§69b 三部法律条文齐全（劳动法 107 / 劳动合同法 98 / 实施条例 38 条）');
+    && countArt69('《中华人民共和国劳动合同法实施条例》') >= 38
+    && countArt69('《中华人民共和国劳动争议调解仲裁法》') >= 54,
+    '§69b 四部法律条文齐全（劳动法 107 / 劳动合同法 98 / 实施条例 38 / 调解仲裁法 54 条）');
   check(full69.includes('npc.gov.cn/npc/c2/c30834/201905/t20190521_296651.html')
     && full69.includes('npc.gov.cn/zgrdw/huiyi/lfzt/zybfzfxzaca/2011-06/24/content_1660113.htm')
-    && full69.includes('mohrss.gov.cn/xxgk2020/fdzdgknr/zcfg/fg/202011/t20201103_394939.html'),
-    '§69c 语料标注三条来源原始网址（人大网两条 + 人社部一条）');
+    && full69.includes('mohrss.gov.cn/xxgk2020/fdzdgknr/zcfg/fg/202011/t20201103_394939.html')
+    && full69.includes('npc.gov.cn/c2/c183/c198/201905/t20190522_28233.html'),
+    '§69c 语料标注四条来源原始网址（人大网三条 + 人社部一条）');
 
   // d) 前端挂载 + 注入（走副本、提问在 parts[0]、气泡/chatLog 不显示）
   /* 2026-12-19 修：withLegalCorpus 已带第二个参数（smallTalk），签名断言必须容忍可选参数，
