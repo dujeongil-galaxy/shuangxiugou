@@ -7,6 +7,12 @@
 
 **别在这里堆改动明细**：逐批明细完整版在 [最近更新.md](./最近更新.md)，全量事实记录在 [CHANGELOG.md](./CHANGELOG.md)，失效模式在 [PITFALLS.md](./PITFALLS.md)。
 
+### 近期 bug 根因：sitemap 数据口径不是真源、lastmod 批量刷同一天，IndexNow 配了却从未真正提交（2026-12-30 · 提交 `930bdf89`）
+
+- **现象**：sitemap 只列 197 个品牌页中的一部分，还混进一条不存在的 `/brand/tea-rest-board.html`；lastmod 集中在 12-27/28/29 三天；IndexNow 工作流历次都绿，但 Bing 从未收到过提交。
+- **根因**：生成器靠手写详单 + 写死日期常量，不读品牌数据真源、不读 git 历史；IndexNow 只认 `secrets.INDEXNOW_KEY`，secret 没配时脚本直接退出，job 又是 `continue-on-error`，失败被吞成绿灯。
+- **修法**：新增 `scripts/sitemap-truth.mjs`，把 sitemap 该长什么样写成可执行断言（URL 映射真实文件、品牌页集合与 `brand/*.html` 完全一致、lastmod 等于该文件最近一次 git 提交日期、禁未来日期、禁全站同一 lastmod、禁 noindex 页）；重写 `scripts/seo/generate-sitemap.py`，从 `data/imported-brands.json` + `data/recent-brands.json` 交叉核对真源并用一次 `git log` 建日期索引；`submit-indexnow.mjs` 增加 `resolveKey()`，secret 未配时回落根目录 `<key>.txt`，并改正「Google 支持 IndexNow」的错误注释。
+- **验证**：`node scripts/verify.mjs` 3482 项全过；`test-sitemap-truth.cjs` 8 组故障注入全部按预期判红；全量 `test-*.cjs` 78 个绿；`submit-indexnow.mjs` 实测 HTTP 200、提交 215 条 URL。
 ### 近期 bug 根因（fix）：首页 App 下载区字体观感不适，换楷体加粗而按钮不动（2026-12-30 · 提交 `1f8b1c7e`）
 
 - **现象**：站长反馈下载横条文字（文案、桌面扫码卡标签）默认无衬线字体看着难受，要求换楷体加粗；同时明确「按钮不改字体」——两枚绿色网盘按钮及其提取码仍沿用原字体。
