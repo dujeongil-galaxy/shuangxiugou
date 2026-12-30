@@ -1,3 +1,9 @@
+### feat(home)：右侧 12 枚按钮双端统一重排（2026-12-30 · 提交 `543d9bef`）
+- 按指定顺序重排右侧 12 枚按钮并同步桌面与手机网页版，只调整排列，样式与功能保持不变：AI → 劳动维权 → 评级政策 → 证据链公示 → 成功案例 → 视频 → 同类项目导航 → 给用户的一封信 → 手气不错 → 收藏本站 → 友情链接 → TOP。`float-stack-scale.js` 的 `IDS` 由十组（导航四项包在 `#sxg-nav` 容器内）改为十三组一级节点，按新顺序穿插四项导航（证据链公示 / 成功案例 / 视频之后 / 同类项目导航 / 手气不错）；`#sxg-nav` 空容器不再搬入竖列，版本号 `sxg-nav-ver` 仍垫最末。样式、尺寸 `BASE=1.06 / HOVER=1.22`、渐变色板 `RAINBOW`（按按钮绑定不随位置变）、hover/聚焦/减动效规则与所有点击行为均未改动。
+- `mobile-fixes.css` 的 12 位 flex `order` 表与 `mobile-fab-ball.js` 展开菜单的同名 `order` / `ITEMS` 表同步新相对顺序；TOP 与友情链接仍由悬浮球上下代理钮承担（菜单内 `display:none` + `hidden` 双兜底不变），折叠球与手机全宽布局不变。`index.html` 缓存号升 `float-stack-scale.js?v=13`、`mobile-fixes.css?v=33`、`mobile-fab-ball.js?v=12`。
+- `scripts/verify.mjs` §40w / §64d / §72j / §78L-f / §80、`scripts/test-float-stack-scale.cjs` 与四语 README 顶部顺序规则 + `README-细则.md` 同步；§40w 故障注入随新 order 编号调整。顺带将 README 友链明细外移到 `README-细则.md#friendlinks`（518 → 475 行），修绿并行提交 `997f1428` 触发的 CI #1164 §23k。
+- 校验：`sync-version.mjs --check` 通过、`verify.mjs` 3222/3222 全绿、CI 清单 70 个 `test-*.cjs` 全绿（含 `test-float-stack-scale.cjs` 40/40、`test-mobile-fab-ball.cjs` 45/45）；Edge CDP 本地 1440×900 与 390×844 实拍确认桌面竖列十二枚与手机展开菜单十枚相对顺序一致、样式无变化，截图 `D:/WorkBuddy-Cache/shots/fab-order-desktop.png` 与 `fab-order-mobile-menu.png`。
+
 ### fix(ai)：labor-ai 十题复测四处错答修复——补调解仲裁法第 27 条一年时效、怀孕答第 42 条、试用期分档、金额按 174 锚点自检（2026-12-30 · 提交 `a5393868`）
 - `legal-corpus.js`：补入《中华人民共和国劳动争议调解仲裁法》全文 54 条（人大网 `npc.gov.cn/c2/c183/c198/201905/t20190522_28233.html`），语料由 6 块增至 8 块，每块仍 ≤4000 字；块首标注《劳动法》第 82 条「六十日内」自 2008-05-01《劳动争议调解仲裁法》施行起已被取代、已失效。
 - `labor-ai.html`：新增 `SXG_LAW_MEDIATE` 常量与法名别名（排在「劳动法」前，避免子串误命中）；`sxgArticleTable()` 要求书名号处于行首才算文档起点（《实施条例》第三十七条正文引用《劳动争议调解仲裁法》不再被误判为新法起点）；仲裁时效题合并命中后剔除《劳动法》第 82 条并强制钉入第 27 条，未点名条号时只保留该法条文。
