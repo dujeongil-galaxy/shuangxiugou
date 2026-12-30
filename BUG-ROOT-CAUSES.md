@@ -7,6 +7,13 @@
 
 **别在这里堆改动明细**：逐批明细完整版在 [最近更新.md](./最近更新.md)，全量事实记录在 [CHANGELOG.md](./CHANGELOG.md)，失效模式在 [PITFALLS.md](./PITFALLS.md)。
 
+### 近期 bug 根因：友链同步把 README 明细写回，撑过 500 行硬限连续判红（2026-12-30 · 提交 `897b084`）
+
+- **现象**：CI #1164（`997f142`）、#1166（`d04bd1e`）、#1168（`1b57e2fb`）连续在 `verify.mjs 静态校验` 判红，断言原文为 §23k「README 只留精简摘要（当前 518 行 ≤ 500）」，拼音搜索测试均通过。
+- **根因**：根站 `sync-friendlinks.mjs` 用 GitHub API 直写子站 main，绕过本地 pre-push 校验；其 `patchReadme` 每次把 31/32 站全量友链明细写回 README，而本仓早已按 §23k 把明细外移到 `README-细则.md`、README 只留精简段。每次新站收录触发同步，README 就从 480 行涨到 518 行。
+- **修法**：本仓把 `## 友链` 恢复为 FLN 精简摘要（480 行），明细仍留在 `README-细则.md` 与站内友链区。根站 `friendlinks.json` 为本仓登记 `readmeMaxLines: 500`，`sync-friendlinks.mjs` 推送前若发现同步会超上限则保留目标精简段不写 README；同时对 TSV 四语站加字典预检（缺条目整仓停推、译文页按人工字典同步），根治同日 `dating-data-factcheck` 的四语判红。
+- **验证**：本仓 `verify.mjs` 3222/3222、CI 清单 70 个 `test-*.cjs` 全绿；根站预检分发 CI #44 SUCCESS 且未再向两仓推红灯提交；本仓 CI #1169 仅因 §21n 三处留痕未补判红，补齐后复验全绿。
+
 ### 近期 bug 根因：sitemap 数据口径不是真源、lastmod 批量刷同一天，IndexNow 配了却从未真正提交（2026-12-30 · 提交 `930bdf89`）
 
 - **现象**：sitemap 只列 197 个品牌页中的一部分，还混进一条不存在的 `/brand/tea-rest-board.html`；lastmod 集中在 12-27/28/29 三天；IndexNow 工作流历次都绿，但 Bing 从未收到过提交。
