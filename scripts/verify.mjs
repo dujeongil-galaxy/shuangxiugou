@@ -12141,9 +12141,9 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     && !/if\s*\(!isMobile\(\)\)\s*ensureItems\(\)/.test(nmNav)  // 两端都建条目（手机端不再等点开）
     && /^\s*ensureItems\(\);\s*$/m.test(nmNav);
   const dockOrderPairs = [
-    ['sxg-ai-fab', 1], ['sxg-remind-btn', 2], ['sxg-labor-rights-btn', 3],
-    ['sxg-rating-policy-btn', 4], ['sxg-video-btn', 5], ['sxg-nav-evidence', 6],
-    ['sxg-nav-projects', 7], ['sxg-nav-stories', 8], ['sxg-nav-notes', 9],
+    ['sxg-ai-fab', 1], ['sxg-labor-rights-btn', 2], ['sxg-rating-policy-btn', 3],
+    ['sxg-nav-evidence', 4], ['sxg-nav-stories', 5], ['sxg-video-btn', 6],
+    ['sxg-nav-projects', 7], ['sxg-remind-btn', 8], ['sxg-nav-notes', 9],
     ['sxg-favorite-btn', 10], ['sxg-bottom-btn', 11], ['sxg-top-btn', 12], ['sxg-nav-ver', 999]
   ];
   const dockOrderOk = function (s) {
@@ -12155,27 +12155,27 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     && /#sxg-fab-dock\s*>\s*#sxg-nav-ver::after\s*\{\s*content:\s*none\s*!important/.test(mfDock)
     && dockOrderOk(mfDock);
   check(exists('nav-menu.js') && liftOk && orderOk,
-    '§40w 手机端 ☰ 折叠导航取消：四项 + 版本号提升为 dock 一级（桌面还原回面板），2026-12-20 插入劳动维权、2026-12-24 插入评级政策后顺序 AI(1) / 提醒(2) / 劳动维权(3) / 评级政策(4) / 视频(5) / 证据链(6) / 同类项目(7) / 成功案例(8) / 手气不错(9) / 收藏本站(10) / 友情链接到底(11) / ↑顶部(12) / 版本号(999) 全十三位逐项钉死',
-    '折叠回潮或任一 order 错位 → 站长指定的手机端首末位置失守，版本号跑回菜单看不见');
+    '§40w 手机端 dock 十三位顺序（2026-12-30 站长重排，与桌面同口径）：AI(1) / 劳动维权(2) / 评级政策(3) / 证据链(4) / 成功案例(5) / 视频(6) / 同类项目(7) / 给用户的一封信(8) / 手气不错(9) / 收藏本站(10) / 友情链接到底(11) / ↑顶部(12) / 版本号(999) 逐项钉死',
+    '折叠回潮或任一 order 错位 → 站长指定的双端顺序失守，版本号跑回菜单看不见');
 
   // 规则写进四语 README + 机器钉死；并做故障注入，确认改错顺序 / 删规则都会判红。
   const readmes40w = [read('README.md'), read('README.en.md'), read('README.ja.md'), read('README.ko.md')];
   const dockRuleOk = function (r) {
-    return /手机端悬浮列顺序规则[^\n]*AI 对话 → 提醒 → 劳动维权 → 评级政策 → 视频 → 证据链公示 → 同类项目导航 → 成功案例 → 手气不错 → 收藏本站 → 友情链接到底 → ↑顶部 → 最近更新日期/.test(r[0])
-      && /Mobile floating dock order rule[^\n]*AI chat → Reminder → Labor rights → Rating policy → Video → Evidence index → Similar projects → Success stories → Lucky pick → Favorite this site → Jump to footer links → Back to top → Last update date/.test(r[1])
-      && /モバイルフローティング列の並び順ルール[^\n]*AI 対話 → リマインダー → 労働権益 → 評価方針 → 動画 → 証拠チェーン公示 → 同類プロジェクト案内 → 成功事例 → 手気まかせ → サイトをお気に入り → フッターリンクへ → ↑トップ → 最終更新日/.test(r[2])
-      && /모바일 플로팅 독 순서 규칙[^\n]*AI 대화 → 알림 → 노동 권익 → 등급 정책 → 동영상 → 증거 체인 공개 → 유사 프로젝트 → 성공 사례 → 운 좋은 선택 → 사이트 즐겨찾기 → 푸터 링크로 → ↑맨 위로 → 최근 업데이트 날짜/.test(r[3]);
+    return /右侧悬浮列顺序规则[^\n]*AI 对话 → 劳动维权 → 评级政策 → 证据链公示 → 成功案例 → 视频 → 同类项目导航 → 给用户的一封信 → 手气不错 → 收藏本站 → 友情链接到底 → ↑顶部 → 最近更新日期/.test(r[0])
+      && /Right-side floating order rule[^\n]*AI chat → Labor rights → Rating policy → Evidence index → Success stories → Video → Similar projects → Letter to you → Lucky pick → Favorite this site → Jump to footer links → Back to top → Last update date/.test(r[1])
+      && /右側フローティング列の並び順ルール[^\n]*AI 対話 → 労働権益 → 評価方針 → 証拠チェーン公示 → 成功事例 → 動画 → 同類プロジェクト案内 → あなたへの手紙 → 手気まかせ → サイトをお気に入り → フッターリンクへ → ↑トップ → 最終更新日/.test(r[2])
+      && /우측 플로팅 열 순서 규칙[^\n]*AI 대화 → 노동 권익 → 등급 정책 → 증거 체인 공개 → 성공 사례 → 동영상 → 유사 프로젝트 → 당신에게 보내는 편지 → 운 좋은 선택 → 사이트 즐겨찾기 → 푸터 링크로 → ↑맨 위로 → 최근 업데이트 날짜/.test(r[3]);
   };
   check(dockRuleOk(readmes40w),
-    '§40w-2 四语 README 写死手机端 dock 十三位顺序：核心功能置顶 / 滚动辅助沉底 / 更新日期垫最末',
+    '§40w-2 四语 README 写死双端右侧悬浮列十三位顺序（2026-12-30 重排，版本号垫最末）',
     '只改中文或顺序写错 → 规则回潮时无据可依');
 
   const badDock40w = mfDock
     .replace(/#sxg-fab-dock\s*>\s*#sxg-ai-fab\s*\{\s*order:\s*1\s*!important/, '#sxg-fab-dock > #sxg-ai-fab { order: 9 !important')
-    .replace(/#sxg-fab-dock\s*>\s*#sxg-top-btn\s*\{\s*order:\s*11\s*!important/, '#sxg-fab-dock > #sxg-top-btn { order: 1 !important')
-    .replace(/#sxg-fab-dock\s*>\s*#sxg-favorite-btn\s*\{\s*order:\s*9\s*!important/, '#sxg-fab-dock > #sxg-favorite-btn { order: 500 !important');
+    .replace(/#sxg-fab-dock\s*>\s*#sxg-top-btn\s*\{\s*order:\s*12\s*!important/, '#sxg-fab-dock > #sxg-top-btn { order: 1 !important')
+    .replace(/#sxg-fab-dock\s*>\s*#sxg-favorite-btn\s*\{\s*order:\s*10\s*!important/, '#sxg-fab-dock > #sxg-favorite-btn { order: 500 !important');
   const badReadmes40w = readmes40w.map(function (r) {
-    return r.replace(/^> \*\*(手机端悬浮列顺序规则|Mobile floating dock order rule|モバイルフローティング列の並び順ルール|모바일 플로팅 독 순서 규칙)[^\n]*\n/m, '');
+    return r.replace(/^> \*\*(右侧悬浮列顺序规则|Right-side floating order rule|右側フローティング列の並び順ルール|우측 플로팅 열 순서 규칙)[^\n]*\n/m, '');
   });
   check(!dockOrderOk(badDock40w) && !dockRuleOk(badReadmes40w),
     '§40w-3 故障注入：AI 挪下 / ↑顶部 回首位 / 收藏本站错序，或任一语 README 删掉顺序规则后判红',
@@ -15792,16 +15792,17 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     '§64c 竖列补丁排在 fab-dock 之后（源脚本建完再搬）');
 
   // 2) 搬迁清单：6 组顶层节点齐全，AI 必须在列首（提醒之上）、TOP 在列底
-  const IDS_EXPECT = ['sxg-ai-fab', 'sxg-remind-btn', 'sxg-labor-rights-btn',
-    'sxg-rating-policy-btn', 'sxg-video-btn', 'sxg-nav', 'sxg-favorite-btn',
-    'sxg-bottom-btn', 'sxg-top-btn', 'sxg-nav-ver'];
+  const IDS_EXPECT = ['sxg-ai-fab', 'sxg-labor-rights-btn', 'sxg-rating-policy-btn',
+    'sxg-nav-evidence', 'sxg-nav-stories', 'sxg-video-btn', 'sxg-nav-projects',
+    'sxg-remind-btn', 'sxg-nav-notes', 'sxg-favorite-btn', 'sxg-bottom-btn',
+    'sxg-top-btn', 'sxg-nav-ver'];
   const idsBlock = (stack.match(/var IDS\s*=\s*\[([\s\S]*?)\];/) || ['', ''])[1];
   const idsOrderOk = function (block) {
     const actual = block.trim().replace(/\s/g, '').split(',').map(function (s) { return s.replace(/'/g, ''); });
     return JSON.stringify(actual) === JSON.stringify(IDS_EXPECT);
   };
   check(idsOrderOk(idsBlock),
-    '§64d 竖列十组逐项钉死：AI 置顶 → 提醒 → 劳动维权 → 评级政策 → 视频 → 导航串 → 收藏本站 → 友情链接沉底 → TOP → 版本号垫最末，与手机端完全同口径');
+    '§64d 桌面竖列十三位逐项钉死（2026-12-30 重排）：AI → 劳动维权 → 评级政策 → 证据链公示 → 成功案例 → 视频 → 同类项目导航 → 给用户的一封信 → 手气不错 → 收藏本站 → 友情链接 → TOP → 版本号垫最末，与手机端完全同口径');
 
   // 3) 导航串横排改竖排，项独立胶囊（底部横排那圈也竖过来）
   check(/flex-direction:column!important/.test(stack)
@@ -16643,7 +16644,7 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   check(/max-height:calc\(100dvh - 296px\)/.test(ball72),
     '§72i 菜单高度上限未动（长文案只改宽度，滚动净空沿用已验收几何）');
   check(/fab-dock\.js\?v=10/.test(idx72) && /header-to-dock\.js\?v=2/.test(idx72)
-    && /share-entry\.js\?v=6/.test(idx72) && /mobile-fab-ball\.js\?v=11/.test(idx72),
+    && /share-entry\.js\?v=6/.test(idx72) && /mobile-fab-ball\.js\?v=12/.test(idx72),
     '§72j 四处源头脚本 ?v 全部 bump（改内容不改缓存号 = 静默失效老坑）');
 
   if (exists('.github/workflows/verify.yml')) {
@@ -17191,8 +17192,8 @@ section('78L. 劳动维权弹窗按钮');
       && /'sxg-labor-rights-btn'/.test(orderLr)
       && /'sxg-labor-rights-btn'/.test(itemsLr)
       && /'sxg-labor-rights-btn':\s*'劳动维权'/.test(read('fab-dock.js'))
-      && posAi < posRemind && posRemind < posLabor && posLabor < posVideo,
-    '§78L-f 双端登记：桌面 IDS / 窄屏 ORDER / 悬浮球 ITEMS 三处齐全，且位置在提醒与视频之间（非 AI 上方 / 非 TOP / 非友情链接）');
+      && posAi < posLabor && posLabor < posVideo && posVideo < posRemind,
+    '§78L-f 双端登记：桌面 IDS / 窄屏 ORDER / 悬浮球 ITEMS 三处齐全，2026-12-30 重排后劳动维权紧随 AI 且在视频与提醒之前');
 
   check(!/assets\/index-/.test(lr78) && !/index-YthXZ9eP/.test(lr78),
     '§78L-g 新脚本零 bundle 改动（红线：压缩包多一个字符就白屏）');
@@ -17359,7 +17360,7 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
 
   check(/black-card-adslot\.js\?v=31/.test(idx80)
       && /liangpei-ad\.css\?v=25/.test(idx80)
-      && /float-stack-scale\.js\?v=12/.test(idx80),
+      && /float-stack-scale\.js\?v=13/.test(idx80),
     '§80a 三份改动脚本/样式全部升缓存号，手机旧缓存不会继续隐藏广告或沿用旧竖列顺序');
 
   const keepSkipOk = function (s) {
@@ -17403,12 +17404,12 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
   const badZh80 = readmes80[0].replace(/^> \*\*右侧悬浮列版本号规则[^\n]*\n/m, '');
   const badIdx80 = idx80.replace('black-card-adslot.js?v=31', 'black-card-adslot.js?v=27')
     .replace('liangpei-ad.css?v=25', 'liangpei-ad.css?v=23')
-    .replace('float-stack-scale.js?v=12', 'float-stack-scale.js?v=11');
+    .replace('float-stack-scale.js?v=13', 'float-stack-scale.js?v=12');
   check(!keepSkipOk(badKeep80) && !adCssOk(badCss80) && !order80(badIds80)
       && !moveOut80(badMove80) && !zhRule80(badZh80)
       && !/black-card-adslot\.js\?v=31/.test(badIdx80)
       && !/liangpei-ad\.css\?v=25/.test(badIdx80)
-      && !/float-stack-scale\.js\?v=12/.test(badIdx80),
+      && !/float-stack-scale\.js\?v=13/.test(badIdx80),
     '§80e 故障注入：撤避让排除/CSS 兜底、挪版本号、破坏窄屏还原、删 README 规则或回退缓存号后判红');
 }
 
