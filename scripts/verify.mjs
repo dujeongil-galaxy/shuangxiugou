@@ -17963,7 +17963,7 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
         && diag.includes("} catch (e) { /* 诊断面板本身绝不能把页面带崩 */ }"),
         '§89e 整段包在 try/catch 里，诊断代码自身出错也不能带崩页面',
         '不兜异常 → 一个计时 API 缺失就让首页白屏，为诊断工具引入新故障');
-      check(/perf-diag\.js\?v=3/.test(read('index.html')),
+      check(/perf-diag\.js\?v=4/.test(read('index.html')),
         '§89f index.html 已挂载 perf-diag.js?v=1（带 ?v= 的脚本随内容 bump）',
         '不 bump → 改版后访客命中 SW 旧缓存，看到旧面板');
     }
@@ -18651,7 +18651,7 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
   check(/closest\('#sxg-bgm-btn'\)/.test(idx101) && /want!=='on'\|\|!a\.paused/.test(idx101),
     '§101e 手势补播跳过 BGM 按钮本身，且只在「期望开启且确实没在响」时补播',
     '手势兜底不看按钮 → 用户刚点关闭又被补播拉回来；不看期望状态 → 关闭的用户永远被强行放歌');
-  check(vid101.length > 0 && !/kinrou-bgm|__sxgBgm|sxg-bgm-btn/.test(vid101),
+  check(vid101.length > 0 && !/feel-so-alive-bgm|__sxgBgm|sxg-bgm-btn/.test(vid101),
     '§101f video.html 不碰首页 BGM（无暂停/关闭调用，返回首页状态由首页自己恢复）',
     '子页去 pause 首页音频 → 返回后静音且无法解释是哪一页关的');
   // §101g：全站其余页面一律不得接触首页 BGM。首页 BGM 是 index.html 自己的
@@ -18671,7 +18671,7 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
     walk('');
     return out;
   })();
-  const NEEDLES101 = ['kinrou-bgm', '__sxgBgm', 'sxg-bgm-btn', "setItem('sxg-bgm'", 'new Audio(', '<audio', '.pause('];
+  const NEEDLES101 = ['feel-so-alive-bgm', '__sxgBgm', 'sxg-bgm-btn', "setItem('sxg-bgm'", 'new Audio(', '<audio', '.pause('];
   const dirty101 = htmlAll101.filter((p) => p !== 'index.html').filter((p) => {
     const t = readFileSync(join(ROOT, p), 'utf8');
     return NEEDLES101.some((n) => t.includes(n));

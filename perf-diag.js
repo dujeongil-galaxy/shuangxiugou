@@ -90,7 +90,7 @@
     function readAudio() {
       var a = window.__sxgBgm;
       var state = !a ? '未创建' : (a.paused ? '已暂停' : '播放中');
-      var url = 'assets/kinrou-bgm.mp3?dg=' + Date.now();
+      var url = 'assets/feel-so-alive-bgm.mp3?dg=' + Date.now();
       var t0 = performance.now();
       var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
       var timer = ctl ? setTimeout(function () { ctl.abort(); }, PROBE_TIMEOUT) : null;
