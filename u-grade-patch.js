@@ -91,7 +91,7 @@
     'padding:4px 10px', 'border-radius:8px',
     'font-size:12px', 'font-weight:900', 'letter-spacing:.02em',
     'background:#450a0a', 'color:#fff', 'border:2px solid #7f1d1d',
-    'margin-left:auto', 'white-space:nowrap', 'flex:none'
+    'margin-left:auto', 'white-space:nowrap', 'flex:none', 'max-width:100%'
   ].join(';');
 
   function makeBadge() {
@@ -147,6 +147,17 @@
     return s;
   }
 
+  /* 2027-01-01：徽标文案较长时（D 徽章「D级 · 站长强制降级」约 130px，U 徽章在窄卡
+     也溢出 7–9px），卡头行（flex items-start justify-between gap-3）里的品牌标题块不收缩，
+     徽章又是 flex:none + nowrap，宽度不够时会顶出卡片右边界被 overflow:hidden 裁掉
+     （华为终端 1440px 下溢出 33px，右上角只剩半截）。让头行允许换行：放得下时与原布局
+     一致，放不下时徽章落到下一行右侧，完整可见。 */
+  function allowHeadWrap(badgeNode) {
+    if (badgeNode && badgeNode.parentElement && badgeNode.parentElement.style) {
+      badgeNode.parentElement.style.flexWrap = 'wrap';
+    }
+  }
+
   /* 卡内人工干预备注条（写明强制介入要求 AI 降级的说明，需留在卡面）。
      徽标只有几个字，装不下「为什么」；这条说明必须留在卡面上，不能只藏在详情页。
      2026-12-31 起第一句固定写「原评级 X 级」：读者先要知道这张卡原本不是 D 级、
@@ -165,7 +176,9 @@
       + '判据与理由见详情页「人工干预记录」——该档位不由 AI 判定，'
       + '只记录站长的人工结论。'
       + (brand === '华为终端'
-        ? '<br><br>站长认定：华为不是没来得及回应，而是算准了舆情迟早会散、公众迟早会淡忘，所以干脆不开口，用沉默把这件事拖过去。'
+        ? '<br><br><strong>红线事实</strong>：2026-12-21，22 岁的许艺馨在深圳龙岗一小区高坠身亡——据公开报道，她是香港中文大学（深圳）2026 届毕业生，2026 年 9 月入职华为财经（集团财经质量与运营部），事发时仍在试用期；警方通报排除刑事案件可能。按本站规则，员工死亡后企业须在 3 天内公开说明、7 天内公开复盘；截至 2026-12-31，华为官网与官方账号均未见任何公开说明，逾期视为装死，站长据此人工定档 D 级。'
+          + '<br><br>站长认定：华为不是没来得及回应，而是算准了舆情迟早会散、公众迟早会淡忘，所以干脆不开口，用沉默把这件事拖过去。'
+          + '<br><br><strong>对照</strong>：2025-03-29 小米 SU7 安徽高速事故致 3 名女大学生身亡，事发第 3 天（4 月 1 日）小米通报事故细节、公布数据、逐条回应质疑，雷军表态「无论发生什么，小米都不会回避」；4 月 8 日他公开露面时消瘦憔悴、头发白了不少（被形容「一夜苍老」）。出了人命，小米 3 天站出来，华为 10 天一个字没有——为什么小米做得到，华为做不到？'
         : '');
     return d;
   }
@@ -204,7 +217,9 @@
       var info = h.parentElement;
       var head = info && info.parentElement;
       if (!head) continue;
-      head.appendChild(makeSPlusBadge());
+      var spBadge = makeSPlusBadge();
+      head.appendChild(spBadge);
+      allowHeadWrap(spBadge);
     }
   }
 
@@ -222,7 +237,9 @@
       var info = h.parentElement;                              // 品牌信息块
       var head = info && info.parentElement;                   // 头部容器
       if (!head) continue;
-      head.appendChild(makeBadge());
+      var uBadge = makeBadge();
+      head.appendChild(uBadge);
+      allowHeadWrap(uBadge);
     }
   }
 
@@ -257,8 +274,10 @@
         badgeNode.title = D_BADGE_TITLE;
         if (badgeNode.parentElement) head = badgeNode.parentElement;
       } else {
-        head.appendChild(makeDBadge());
+        badgeNode = makeDBadge();
+        head.appendChild(badgeNode);
       }
+      allowHeadWrap(badgeNode);
       /* 备注条的位置：必须插在**卡片正文块**里、紧跟头部行之后。
        *
        * 2026-11-02 踩坑：最初写成「插到 head.parentElement 里 head 之后」，
