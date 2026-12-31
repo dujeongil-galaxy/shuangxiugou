@@ -1,3 +1,17 @@
+## 手机端横向溢出定位：CSS 选择器打在错的标签上，改了等于没改（2026-12-31）
+
+**现象**：390px 下首页 `document.scrollWidth = 525px`、全页可左右拖动。写了 `header div.flex.gap-1.py-2 { flex-wrap: wrap }`，`getComputedStyle` 仍返回 `nowrap`、字号仍是 12px —— 规则一条没命中，但看起来「已经加过了」。
+
+**根因**：bundle 把这条页签渲染成 `div.bg-white.border-b.sticky` 内的 `div`，页面里的 `<header>` 元素是另一个组件（sticky top-0 那条）。`querySelectorAll('header')` 能查到 1 个元素，会让人误以为选择器没错。
+
+**正确写法**：先用 CDP 打出真实命中情况再写规则 —— `document.querySelector('#root div.flex.gap-1.py-2')` 返回元素、且 `#root` 内该组合唯一，就用 `#root` 前缀。判定「改了有没有生效」的唯一标准是 `getComputedStyle` 真值，不是「文件里搜到了这行规则」。
+
+**配套两个坑**：
+1. **缓存号顺序**：先 bump `?v=` 再改文件内容，首屏已按新号缓存旧内容，后续请求不会再取 —— 复测永远是旧值。必须「先改内容、再 bump 号」（或换新号重测）。排查时给 CDP 加 `Network.setCacheDisabled`，但**别只靠它**：磁盘缓存命中时它不一定生效。
+2. **`git add -A` 吞掉 temp/**：本仓库 `temp/` 下有测试用的 node_modules（几十万文件），`git add -A` 会一起暂存，表现为 git 卡住、命令超时。正确写法：`git add -A -- ':!temp' ':!scripts/__pycache__'`。
+
+**注入验证**：verify §36aa 三条断言 + 两条注入（把 `flex-wrap: wrap` 改回 `nowrap`、把悬浮球 46px 改回 52px，必须判红）。固化了「390 下 scrollWidth 必须是 390」这条口径，回潮即拦。
+
 ## `fix:` 提交推送前本地 verify 绿、推后 CI §21n 判红：三处留痕必须回填新 fix 哈希（2026-12-26）
 
 §21n 按 `git log` 里最近一次 `fix:` 提交反查 `README.md` 摘要、`BUG-ROOT-CAUSES.md` 最新章节标题、`最近更新.md` 顶部条目。推前本地 HEAD 还是上一条 `feat:` 提交，反查到的是更早的 fix 哈希，本地全绿；一推上去 CI 的 HEAD 变成新 `fix:`，三处没回填真实哈希就判红（如 #1085 对 `016d3e7`）。修法：不修改断言，按规矩在 `fix:` 推送后立刻补 README 摘要（只留最近三条、每条 ≤250 字）、BUG 专文最新章节标题与最近更新顶部条目，再跑 verify 全绿后以 `docs:` 提交回填。另：改了已挂载补丁 JS 的内容会触发 §38c 缓存号硬规则，必须同步 bump 引用 `?v` 与断言。

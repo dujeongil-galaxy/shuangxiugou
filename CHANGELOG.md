@@ -1,3 +1,13 @@
+### fix：390px 顶栏页签横向溢出，同批四家 D 级透明化与 zunjie-report 语种换血（2026-12-31 · 提交 `951b0cb0`）
+- D 级从 3 家扩到 4 家。华为终端 C→D，红线事实「员工死亡后装死」：写入 2026-12-21 深圳龙岗 22 岁女子高坠事件的**分层来源**（已证实：警方排除刑事可能、仍在调查；单方说法：家属带教冷暴力等，不作认定；本站观点：3 天 / 7 天自然日时限、死亡当日不计、截止 2026-12-24 / 2026-12-28，逾期启动 D 级审查），并明确「工作关联未证实」、写清评级与政治立场无关（制裁、政治表态、反民族绑架均不作定级证据）；问界备注保留、不影响评级。
+- 奇瑞：现行 D 与历史（AI 原判 C → 2026-11-02 人工 D → 2026-11-03 回退 C）三段分开留痕，历史记录不改；周记虾铺、火夫营石锅饭的人工干预记录与首页卡备注第一行写明「原评级 U 级 → 现行 D 级」。火夫营只写「餐饮卫生底线越界」，公开材料不足以支撑「食品安全造假」，按站长要求不扩张定性。
+- `u-grade-patch.js`：`D_BRANDS` 只含 bundle 两家（奇瑞汽车、华为终端），周记与火夫营仍走自定义卡各自数据源；对 bundle 内已有正档位徽标改为**就地替换**成 D 档，修掉「详情页 D、卡面仍显示 C」的冲突；备注第一行固定「原评级 X 级」。
+- 联动同步：口径区分布、企业总览（C 76→75、D 3→4）、项目页、证据板统计与 `data-g="D"` 四家、`scripts/test-gf-search.cjs` D 级视图、`rating-stats-patch.js` 注释；`scripts/verify.mjs` 的 `BUNDLE_TIER_LOCK` 增 `huawei-consumer: C`，D 级断言扩到 4 家并新增 §2e-5 华为专项。
+- zunjie-report：`LANGS` 删 `ar`、`ur`，增 `de`、`it`，`fr` 保留（仍是 11 外语 + 中文母版 = 12 语）；新增 `data/de.json`、`data/it.json`，补齐母版许艺馨章节新增的 10 个节点漏译；`build.mjs` 重建 11 页，母版 hreflang 与语言条 `ar`→`de`、`ur`→`it`，删除 `zunjie-report/ar`、`ur` 与两份数据。verify §39x 改为 de/it 期望并新增 §39x-6「ar/ur 彻底清零」。
+- 390px 手机端：390×844 真渲染实测 `document.scrollWidth = 525px`，唯一溢出源是顶栏三枚页签（企业档案 197 / 双休岗位 / 好物推荐，合计 509px、父级 justify-between + 组内 nowrap）。`mobile-fixes.css` 新增 ≤640px 规则让该组 `flex-wrap: wrap`、每枚保持 nowrap 并收一档字号与内边距，页签改两行；`mobile-fab-ball.js` 悬浮球 52→46px、上下代理钮 40→34px；弹窗维持 92vw。新增 verify §36aa 与两条故障注入（改回 nowrap / 改回 52px 必须判红）。
+- 踩坑留痕：① 第一版选择器写成 `header div.flex.gap-1.py-2` **完全不生效** —— bundle 把这条页签渲染成 `div.bg-white.border-b.sticky` 内的 div，页面上的 `<header>` 是另一处；改 `#root` 前缀才命中。② 先 bump 缓存号、后改文件内容，浏览器已按新号缓存旧文件，实测规则不生效；必须「改完内容再 bump」。③ `git add -A` 会把 `temp/` 下 node_modules 一起吞进去导致卡死，须用 pathspec 排除。
+- 校验：`node scripts/verify.mjs` **3255 项 0 错误**；390 真渲染巡检 index / companies / projects / 四家 D 级品牌页 / zunjie 母版与 de 语页 / success-stories 共 10 页，全部 `scrollWidth = 390`、无可见溢出元素；桌面 1440 截图与 390 截图留档。
+
 ### feat(evidence)：内置卡（React 弹窗，如罗技）与自定义卡统一证据摘要口径（2026-12-31 · 提交 `58719761`）
 - 起因：`de79f358` 只统一了 `customCardsConfig` 覆盖的 145 张自定义卡；罗技等 React 内置卡点的「详情证据」走的是 bundle 内硬编码的 `evidence` 数组，那段「公开司法文书与事实证据链 (Timeline)」仍是旧口径，6 条证据只显示 1 条，同一家企业弹窗与证据链公示对不上，读者仍会以为证据只有一条。
 - 新增 `card-evidence-summary-patch.js?v=1`：识别内置详情弹窗（`div.fixed.inset-0` + `Timeline` 标题 + `h2/h3`），用弹窗标题在 `#evidence-board details[data-b]` 的 `.bn` 匹配 slug，直接调用 `window.__sxgSourceLinks.build({ id: slug })` 复用与自定义卡同一份摘要构建，**不另写第二份分类规则**；统一摘要插在 Timeline 区块前，原时间线原文原样保留并加一句「证据条数以证据链公示为准（共 N 条）」，底部固定跳转公示与完整详情页两个入口，`data-sxg-ev-summary` / `data-sxg-ev-sum` 双向防重复，幂等 + MutationObserver + click 兜底。

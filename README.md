@@ -255,9 +255,9 @@ Star 只认第一次点亮。系统检测到取消后，即便重新点亮也不
 **全部完整根因（现象 / 根因 / 修法 / 验证 / 真实提交哈希）见 [BUG-ROOT-CAUSES.md](./BUG-ROOT-CAUSES.md)**，按时间倒序；README 只留最近三条。
 
 **修 bug 三处留痕（§21n 机器反查）**：`README.md` 本节摘要、`BUG-ROOT-CAUSES.md` 新增章节、`最近更新.md` 顶部条目，都要带真实提交哈希与 commit 日期；verify 按 `git log` 最近一次 `fix:` 提交反查，缺一处判红。最近三条：
+- **2026-12-31 · `951b0cb0`**（fix）：390px 顶栏三枚页签合计 509px、组内 nowrap，整页 scrollWidth 被撑到 525px，右侧被切。`mobile-fixes.css` 让该组 `flex-wrap: wrap` 并收一档字号内边距，重回 390px；顺带把悬浮球 52→46px、代理钮 40→34px。根因：页签由 bundle 里的 div 渲染、不在 `<header>` 内，第一版 `header` 前缀选择器完全不生效。
 - **2026-12-30 · `897b084`**（fix）：友链同步把 README 明细写回至 518 行触发 §23k 红灯（#1164/#1166/#1168 同因），压回 FLN 精简段至 480 行；根站分发同步增加 `readmeMaxLines` 与四语字典预检，杜绝再推红灯。
 - **2026-12-30 · `930bdf89`**（fix）：sitemap 改由品牌真源生成，lastmod 取各页真实 git 提交日期，197 个品牌页全覆盖；IndexNow 在 secret 未配时回落到根目录密钥，实测提交 215 条 URL 成功。
-- **2026-12-30 · `5a26eac2`**（fix）：手机端 App 下载横条文案在「（仅限」后断行，把括号说明劈成两半。拆 COPY_MAIN/COPY_NOTE 两段，≤767px `.sxg-apk-copy-note` 设 `inline-block` + `nowrap`，括号说明整块换行；文案全文与桌面端双卡不变。
 > 首屏加载遮罩是**设计行为、不是 bug**（见上一节），别照着「修」它。
 
 ### 每次改完，按顺序做这四件事

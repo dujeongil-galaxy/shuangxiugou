@@ -7,6 +7,16 @@
 
 **别在这里堆改动明细**：逐批明细完整版在 [最近更新.md](./最近更新.md)，全量事实记录在 [CHANGELOG.md](./CHANGELOG.md)，失效模式在 [PITFALLS.md](./PITFALLS.md)。
 
+### 近期 bug 根因：390px 整页被撑到 525px，右侧内容被切；第一版选择器打在错的标签上（2026-12-31 · 提交 `951b0cb0`）
+
+- **现象**：390×844 真渲染（本机 Edge/CDP）实测 `document.documentElement.scrollWidth = 525px`，viewport 只有 390px —— 首页可左右拖动，右侧内容被切掉半截；顶栏三枚页签（企业档案 197 / 双休岗位 · 2027 Q1 上线 / 好物推荐 · 2027 Q2 上线）在屏外。
+- **根因**：这三枚页签所在组 `div.flex.gap-1.sm:gap-4.py-2` 自身宽 509px（137 + 182 + 183 加间距），父级是 `justify-between`、组内 `nowrap`；宽度只进不退，整组顶出右侧 135px，把全页 scrollWidth 一起撑到 525px。**其余 9 个主要页面 scrollWidth 都是 390，问题只在这一组。**
+- **第一版为什么不生效**：按直觉把规则写成 `header div.flex.gap-1.py-2`，实测 `flex-wrap` 仍是 `nowrap`、字号仍是 12px，规则一条没命中。原因是 bundle 把这条页签渲染成 `div.bg-white.border-b.sticky` 内的 `div`，**页面上的 `<header>` 是另一处组件**；`header ` 前缀把它排除在外。改成 `#root` 前缀后命中（该组合在 `#root` 内唯一，不会误伤其它 flex 组）。
+- **第二个坑**：先 bump `mobile-fixes.css?v=33→34` 再改文件内容 —— 首屏已经按新号请求并缓存了**改之前**的内容，之后同号不再重取，实测 `getComputedStyle` 仍是旧值。必须「先改完内容、再 bump 号」，或换新号复测。
+- **修法**：`mobile-fixes.css` 新增 ≤640px 段：该组 `flex-wrap: wrap`、`row-gap` / `column-gap: 4px`，每枚子项 `flex: 0 0 auto` + `white-space: nowrap`，字号 11.5px、按钮内边距收到 9px —— 390px 下排成两行（137+182 / 183）不再出屏。同一批把手机端悬浮浮层缩小：悬浮球 52→46px、上下代理钮 40→34px（`mobile-fab-ball.js`，缓存号 bump 到 v=13），弹窗维持 92vw。
+- **别动的东西**：`netease-vip-banner.js` 的底部通栏是站长 2026-12-15 明确要的 1100px 长条形态，§96j / §96k 有反向断言，**不许为了「收窄」改回 92vw 小卡片**；`aside.lp-ad` 吸底条满宽同理。本次只缩小悬浮类浮层。
+- **验证**：`node scripts/verify.mjs` 3255 项 0 错误；新增 §36aa 三条断言（`#root` 前缀命中、`flex-wrap: wrap`、悬浮球 46/34 与缓存号 v=13）与两条故障注入（改回 `nowrap`、改回 52px 必须判红）。390 真渲染巡检 index / companies / projects / 华为 / 奇瑞 / 周记 / 火夫营 / zunjie 母版 / zunjie de 语页 / success-stories 共 10 页，全部 `scrollWidth = 390`、`visibleOverflow` 为空；桌面 1440 与 390 截图留档。
+
 ### 近期 bug 根因：友链同步把 README 明细写回，撑过 500 行硬限连续判红（2026-12-30 · 提交 `897b084`）
 
 - **现象**：CI #1164（`997f142`）、#1166（`d04bd1e`）、#1168（`1b57e2fb`）连续在 `verify.mjs 静态校验` 判红，断言原文为 §23k「README 只留精简摘要（当前 518 行 ≤ 500）」，拼音搜索测试均通过。
