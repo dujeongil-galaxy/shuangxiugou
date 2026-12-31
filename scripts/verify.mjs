@@ -23,7 +23,7 @@ import crypto from 'node:crypto';
 import { checkSitemapTruth, FIXED_PAGES as SITEMAP_FIXED_PAGES } from './sitemap-truth.mjs';
 import { checkEvidenceCoverage } from './evidence-coverage.mjs';
 import { checkMetaDesc } from './meta-desc-rules.mjs';
-import { checkEvidenceSummary, parseEvidenceBoard, MAX_BASIS } from './evidence-summary-rules.mjs';
+import { checkEvidenceSummary, checkBuiltinCardPatch, parseEvidenceBoard, MAX_BASIS } from './evidence-summary-rules.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const QUIET = process.argv.includes('--quiet');
@@ -19977,6 +19977,18 @@ check(!need108.every((k) => seg108(injA108).includes(k))
   check(!!lg113 && lg113.n === 6 && lg113.jn === 4 && lg113.jo === 2,
     '§113f 罗技样本：6 条证据按 4 判据 + 2 无关摘要（不再只显示 1 条无外链外的外链条目）',
     lg113 ? `n=${lg113.n} jn=${lg113.jn} jo=${lg113.jo}` : '公示区找不到 logitech');
+
+  // 内置卡（React bundle 渲染，罗技就是这一类）不走 custom-card-actions，
+  // 弹窗里原本只有 bundle 硬编码的 1 条 Timeline；2026-12-31 加 card-evidence-summary-patch.js
+  // 插入同一口径的摘要面板，且必须复用 __sxgSourceLinks.build（不许再写第二份分类规则）。
+  const res113g = checkBuiltinCardPatch({
+    patchSource: exists('card-evidence-summary-patch.js') ? read('card-evidence-summary-patch.js') : null,
+    indexHtml: html,
+    readme: read('README.md'),
+  });
+  check(res113g.length === 0,
+    '§113g 内置卡（React 渲染，如罗技）弹窗同样按统一口径摘要：补丁已挂载且复用同一份 build',
+    res113g.slice(0, 6).join('；'));
 }
 
 // ---------- 汇总 ----------

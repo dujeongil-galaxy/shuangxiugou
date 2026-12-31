@@ -218,6 +218,41 @@ function check(label, cond, extra) {
   check('维度按固定顺序输出（月休→单班→夜班晚班→大小周→红线相关→其他）',
     idxs.length > 0 && idxs.every((v, i) => v >= 0 && (i === 0 || v >= idxs[i - 1])), dims);
 
+  /* ---------------- C. 内置卡（React 弹窗）补丁 ---------------- */
+  console.log('\n[C] 内置卡（React 渲染，如罗技）补丁：复用同一口径 + 已挂载，缺一处就判红');
+  const PATCH = read('card-evidence-summary-patch.js');
+  const gBase = rules.checkBuiltinCardPatch({
+    patchSource: PATCH, indexHtml: idx, readme: read('README.md'),
+  });
+  check('基线：内置卡补丁 0 错误（已挂载、复用同一份 build、有注入标记与出口）',
+    gBase.length === 0, gBase.slice(0, 4));
+
+  const g16 = rules.checkBuiltinCardPatch({
+    patchSource: null, indexHtml: idx, readme: read('README.md'),
+  });
+  check('注入⑭内置卡补丁文件缺失 → 判红 E16', g16.some((e) => e.startsWith('E16')), g16.slice(0, 2));
+
+  const g18 = rules.checkBuiltinCardPatch({
+    patchSource: PATCH.replace(/__sxgSourceLinks/g, 'buildOwnRule'),
+    indexHtml: idx, readme: read('README.md'),
+  });
+  check('注入⑮补丁不再复用 __sxgSourceLinks.build（另写一份分类规则）→ 判红 E18',
+    g18.some((e) => e.startsWith('E18')), g18.slice(0, 2));
+
+  const g17 = rules.checkBuiltinCardPatch({
+    patchSource: PATCH,
+    indexHtml: idx.replace(/card-evidence-summary-patch\.js\?v=\d+/, 'ghost-patch.js?v=1'),
+    readme: read('README.md'),
+  });
+  check('注入⑯index.html 不挂载补丁（文件在、页面不加载）→ 判红 E17',
+    g17.some((e) => e.startsWith('E17')), g17.slice(0, 2));
+
+  const g21 = rules.checkBuiltinCardPatch({
+    patchSource: PATCH, indexHtml: idx, readme: read('README.md').replace(/内置卡/g, '另一类卡'),
+  });
+  check('注入⑰README 没写清内置卡同口径 → 判红 E21',
+    g21.some((e) => e.startsWith('E21')), g21.slice(0, 2));
+
   console.log('\n通过 ' + pass + ' 项 / 失败 ' + fail + ' 项');
   if (fail) { console.log('失败项：' + fails.join('；')); process.exit(1); }
   process.exit(0);

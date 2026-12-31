@@ -264,3 +264,49 @@ export function checkEvidenceSummary(input) {
 
   return errors;
 }
+
+/**
+ * 内置卡（React bundle 渲染，如罗技）的详情弹窗不走 custom-card-actions，
+ * 它们自带一段 bundle 内硬编码的 Timeline（往往只有 1 条），与 brand/ 证据链公示条数
+ * 对不上。card-evidence-summary-patch.js 负责把同一口径的摘要面板插进去，
+ * 且必须复用 window.__sxgSourceLinks.build，不许再写第二份分类规则。
+ * 判据：E16 补丁缺失 / E17 未挂载 / E18 没复用同一口径 / E19 缺注入标记 /
+ *       E20 缺跳转公示入口 / E21 README 没写清内置卡同口径。
+ */
+export function checkBuiltinCardPatch(input) {
+  const errors = [];
+  const patch = input && input.patchSource != null ? input.patchSource : null;
+  const indexHtml = (input && input.indexHtml) || '';
+  const readme = (input && input.readme) || '';
+  const patchName = 'card-evidence-summary-patch.js';
+
+  if (!patch) {
+    errors.push('E16 缺 ' + patchName + '（内置卡弹窗没有统一摘要，197 家里 52 家内置卡仍是旧时间线）');
+  } else {
+    if (!/__sxgSourceLinks/.test(patch) || !/build\s*\(/.test(patch)) {
+      errors.push('E18 ' + patchName + ' 没复用 custom-card-actions 的 __sxgSourceLinks.build（另写一份分类规则必然漂移）');
+    }
+    if (!/data-sxg-ev-summary/.test(patch)) {
+      errors.push('E19 ' + patchName + ' 缺 data-sxg-ev-summary 注入标记（重复注入无法判断/幂等失效）');
+    }
+    if (!/Timeline/.test(patch)) {
+      errors.push('E19 ' + patchName + ' 没有识别内置弹窗的 Timeline 区块（认不出内置详情弹窗）');
+    }
+    if (!/__sxgOpenEvidenceBoard|evidence-board/.test(patch)) {
+      errors.push('E20 ' + patchName + ' 缺「查看全部证据链公示」跳转（读者没有出口）');
+    }
+    if (!/不影响评级|__sxgSourceLinks/.test(patch)) {
+      errors.push('E20 ' + patchName + ' 没体现「不影响评级」口径');
+    }
+  }
+
+  if (!new RegExp(patchName.replace('.', '\\.') + '\\?v=\\d+').test(indexHtml)) {
+    errors.push('E17 index.html 未挂载 ' + patchName + '（文件在但页面不加载，等于没做）');
+  }
+
+  if (!/内置卡/.test(readme)) {
+    errors.push('E21 README 没写清内置卡与自定义卡同一口径（只改一类卡等于没统一）');
+  }
+
+  return errors;
+}

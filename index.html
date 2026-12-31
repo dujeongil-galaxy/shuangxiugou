@@ -11471,6 +11471,10 @@
        1) 顶部「打卡并生成小票」改为弹窗，引导去品牌档案卡打卡（原来默认给第一家品牌打卡，会误导）
        2) 自定义品牌卡（DOM 克隆）没有 React onClick，补上「打卡」「详情证据」功能 -->
   <script defer src="./custom-card-actions.js?v=25"></script>
+<!-- 内置卡（React 渲染，如罗技）详情弹窗的证据摘要统一补丁：与自定义卡同一口径，
+     先报证据总数、列判定依据（最多 5 条）、无关证据折叠标「不影响评级」、给两个入口。
+     口径细则见 README-细则.md §19，机器强制见 verify §113g -->
+<script defer src="./card-evidence-summary-patch.js?v=1"></script>
   <script defer src="./share-modal.js?v=12"></script>
   <script defer src="./u-grade-patch.js?v=32"></script>
   <script defer src="./luckin-note-patch.js?v=2"></script>
