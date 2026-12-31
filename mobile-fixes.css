@@ -629,3 +629,49 @@ div[class*="border-t"][class*="bg-slate-50"] > div.flex.items-center.gap-2 {
     max-height: min(480px, calc(var(--sxg-ai-vh, 100dvh) - var(--sxg-ai-top, 72px) - 120px)) !important;
   }
 }
+
+/* --------------------------------------------------------------------------
+   2026-12-31 §36u：390px 手机端顶栏页签组换行，消除整页横向溢出
+   --------------------------------------------------------------------------
+   实测（真渲染 390×844，本机 Edge/CDP）：document.scrollWidth = 525px，
+   viewport 只有 390px —— 全页可左右拖动，右侧内容被切掉半截。
+
+   溢出源唯一：header 内「企业档案 197 / 双休岗位 · 2027 Q1 上线 /
+   好物推荐 · 2027 Q2 上线」这一组 div.flex.gap-1.sm:gap-4.py-2 自身宽 509px
+   （137 + 182 + 183 加间距），父级 header 是 justify-between、组内 nowrap，
+   于是整组顶出右侧 135px，连带把全页 scrollWidth 撑到 525px。
+
+   口径（站长 2026-12-31）：只改相关组件 —— 顶栏换行、不藏按钮、不省略文案。
+   做法：该组允许 flex-wrap；每枚按钮/标签保持自身宽度 + nowrap，
+   内边距与字号各收一档，390px 下自然排成两行（137+182 / 183），不再出屏。
+   不动 ≤640px 其它顶栏规则（div[data-hdr-acts] 那套是另一组组件）。
+
+   ⚠️ 两条踩过的坑：
+     ① :has() 在部分真机不生效，这里用类名直接命中，不依赖 :has()；
+     ② 这一组页签**不在 <header> 标签里** —— bundle 把它渲染成
+        div.bg-white.border-b.sticky 内的 div（页面上的 <header> 是另一处）。
+        第一版写成 header div.flex.gap-1.py-2 全无效果（实测 flex-wrap 仍是
+        nowrap、字号仍是 12px），改成 #root 前缀后才命中：实测该组合在
+        #root 内唯一，不会误伤其它 flex 组。
+   -------------------------------------------------------------------------- */
+@media (max-width: 640px) {
+  #root div.flex.gap-1.py-2 {
+    flex-wrap: wrap;
+    row-gap: 4px;
+    column-gap: 4px;
+    min-width: 0;
+    max-width: 100%;
+  }
+  #root div.flex.gap-1.py-2 > * {
+    flex: 0 0 auto;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    white-space: nowrap;
+    font-size: 11.5px;
+  }
+  #root div.flex.gap-1.py-2 > button {
+    padding-left: 9px;
+    padding-right: 9px;
+  }
+}

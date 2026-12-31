@@ -14,20 +14,25 @@
  *        （规则由 verify.mjs §2d 机器强制）。视觉用**中性灰**——既不是绿（良）也不是红（避雷），
  *        表达「本站暂无法评级，非褒非贬」。
  *
- *   D 级 = 站长人工干预级。判据（2026-11-03 扩为三类，占一条即够格）：
- *        ① 指令性规避法律风险安排加班（标本：奇瑞 2023-03 内部邮件「请想办法（规避法律风险）」）
- *        ② 公开倡导、以加班为荣  ③ 劝导／诱导员工放弃法定社保等义务。
+ *   D 级 = 站长人工干预级。判据：触发红线事实（占一条即够格）——虐待动物／
+ *        管理层明知违法仍设计规避（标本：奇瑞 2023-03 内部邮件要求「想办法（规避法律风险）」）／
+ *        员工死亡后装死（员工死亡逾期不作公开说明）／食品安全造假（须有监管或司法认定为前提）。
  *        **AI 不得自行判 D**：D 只由站长人工介入判定，详情页必须留「人工干预记录」，
  *        这是全站唯一一档「人的结论高于数据推演」的记录，视觉用**近黑深红** + 卡内备注条。
  *
- *        2026-11-03 站长拍板的现状（重要，别按老版本理解）：
- *        - **奇瑞已回退 C 级**（站长：「D级还原为C级吧…不然越改越混乱」），bundle 内不再有 D 档卡；
- *        - **2026-12-23 起 D 级为 0 家**：BOSS直聘曾按「平台类目例外」判 D，
- *          查到官方取消大小周恢复双休与自家岗位双休口径后改按新规判 A，
- *          首页抵制提示另行保留（见 brand/bosszhipin.html）；
- *        - BOSS直聘 在首页只出现在静态证据板（无 bundle 卡片），所以 **D_BRANDS 为空数组**——
- *          本补丁只负责「bundle 卡片上的 D 徽标」，证据板/详情页是手写 HTML，不需要补丁。
- *          将来若真有 bundle 卡被判 D，把品牌名加回 D_BRANDS 即可。
+ *        2026-12-31 现行状态（重要，别按老版本理解）：
+ *        - **现行 D 级 4 家**：奇瑞汽车、华为终端（bundle 卡，走本补丁，D_BRANDS 共 2 条）
+ *          + 周记虾铺、火夫营石锅饭（自定义卡，走 index.html 的 customCardsConfig）。
+ *          自定义卡**不能**写进 D_BRANDS，否则同一张卡会被注入两次徽标/两条备注。
+ *        - 奇瑞：bundle tier 原生就是 D；2026-11-02 判 D → 2026-11-03 回退 C（历史留档）
+ *          → 2026-12-31 恢复 D 级（现行）。三次变动在 brand/chery.html 分开记录、互不覆盖。
+ *        - 华为终端：bundle tier 是 C（压缩产物只读，不改 bundle），本补丁在运行时把卡面
+ *          那枚 C 徽标**就地替换**成 D 徽标，原评级从徽标文本现读，写进卡内备注第一行；
+ *          详情页 brand/huawei.html 与证据板 data-g 必须同步为 D，三处一致由 verify 核对。
+ *        - BOSS直聘 2026-12-23 按新规改判 A，首页仍只出现在静态证据板（无 bundle 卡片），
+ *          抵制提示另行保留（见 brand/bosszhipin.html）。
+ *        - 本补丁只负责「bundle 卡片上的 D 徽标」；证据板（index.html 的 data-g）与详情页
+ *          是手写 HTML，由 scripts/gen-evidence-board.py 生成、verify.mjs §2e 机器核对。
  *
  * 识别靠品牌名清单（不能靠 DOM class：Tailwind 是按需生成的，bundle 源码里没出现过的
  * class 在 CSS 里也不存在）。清单必须与 bundle 内 tier:`U` / tier:`D` 的卡一一对应，
@@ -60,11 +65,17 @@
   // 不渲染 S+ 徽标；不注入徽标与 data-sxg-tier 会导致 S+ 卡在分档筛选时被当
   // null 放过，红榜少算 1 张、避雷多露 1 张）。
   var SP_BRANDS = ['陆喜依'];
-  // 与 bundle 内 tier:`D` 的卡一一对应（verify §2e-4 强制核对）。
-  // 2026-11-03 起为**空**：奇瑞已回退 C（bundle 内 tier:D 归零），
-  // 2026-12-23 起 D 级 0 家；BOSS直聘 已按新规判 A，仍只在静态证据板 + 详情页，无 bundle 卡片。
+  // 需要在卡面渲染 D 徽标的 bundle 卡（verify §2e-4 强制核对）。2026-12-31 起 2 条：
+  //   奇瑞汽车 —— bundle 内 tier:`D`（原生 D，但 bundle 的档位 switch 只有 S/A/B/C
+  //               四个分支，D 不渲染徽标，必须由本补丁补上）
+  //   华为终端 —— bundle 内 tier:`C`（压缩产物只读，不改 bundle），由本补丁在运行时
+  //               把 C 徽标就地替换为 D 徽标；详情页 brand/huawei.html 与公示区
+  //               data-g 同步为 D，三处必须一致。
   // 加品牌 = 站长人工降级，必须同时在详情页写入「人工干预记录」区块。
-  var D_BRANDS = ['奇瑞汽车'];
+  var D_BRANDS = ['奇瑞汽车', '华为终端'];
+  // 人写不写「原判哪一级」由这里定：卡面备注条第一行要写明原评级，读者才知道
+  // 这不是 AI 自动判出来的档位。华为的 C 会在替换徽标时从徽标文本里现读，无需写死。
+  var D_ORIG_TIER = { '奇瑞汽车': 'C', '华为终端': 'C' };
 
   var U_BADGE_CSS = [
     'display:inline-flex', 'align-items:center', 'gap:4px',
@@ -93,14 +104,29 @@
     return s;
   }
 
+  var D_BADGE_TITLE = 'D 级不由 AI 判定：站长人工介入，强制把该卡从 AI 原判档位降为 D 级；'
+    + '判据是触发红线事实（虐待动物／管理层明知违法仍设计规避／员工死亡后装死），'
+    + '逐条理由见卡内备注第一行与该品牌详情页「人工干预记录」';
+
   function makeDBadge() {
     var s = document.createElement('span');
     s.setAttribute(DB, '1');
     s.setAttribute('style', D_BADGE_CSS);
     s.textContent = 'D级 · 站长强制降级';
-    s.title = 'D 级不由 AI 判定：站长人工介入，强制把该卡从 AI 原判档位降为 D 级；'
-      + '判据见详情页「人工干预记录」（三类：规避法律风险加班／以加班为荣／劝放弃法定社保）';
+    s.title = D_BADGE_TITLE;
     return s;
+  }
+
+  // 找到卡面上已有的正档位徽标节点（S+/S/A/B/C/U 级，兼容空格）。
+  // hasTierBadge 只答「有没有」，这里要拿到节点本身：华为终端 bundle 内是 tier:C，
+  // 卡面已经渲染出一枚 C 徽标，必须**就地替换**成 D，否则卡面继续显示 C。
+  function findTierBadge(card) {
+    var nodes = card.querySelectorAll('span');
+    for (var i = 0; i < nodes.length; i++) {
+      var t = (nodes[i].textContent || '').trim();
+      if (t.length < 24 && /^(S\+|[SABCDU])\s*级/.test(t)) return nodes[i];
+    }
+    return null;
   }
 
   var SP_BADGE_CSS = [
@@ -122,8 +148,11 @@
   }
 
   /* 卡内人工干预备注条（写明强制介入要求 AI 降级的说明，需留在卡面）。
-     徽标只有几个字，装不下「为什么」；这条说明必须留在卡面上，不能只藏在详情页。 */
-  function makeDCardNote() {
+     徽标只有几个字，装不下「为什么」；这条说明必须留在卡面上，不能只藏在详情页。
+     2026-12-31 起第一句固定写「原评级 X 级」：读者先要知道这张卡原本不是 D 级、
+     D 是人的结论，才谈得上透明。from 由调用方给（bundle 原档位或 D_ORIG_TIER）。 */
+  function makeDCardNote(from) {
+    var orig = from || 'C';
     var d = document.createElement('div');
     d.setAttribute(CARDNOTE_ATTR, '1');
     d.setAttribute('style', [
@@ -131,8 +160,8 @@
       'background:#fef2f2', 'border:1px solid #fecaca',
       'color:#991b1b', 'font-size:11px', 'line-height:1.6', 'text-align:left'
     ].join(';'));
-    d.innerHTML = '<strong>⚑ 站长人工干预 · 强制降级</strong>：'
-      + '本卡原判 <s>C 级</s>，站长介入后强制降为 <strong>D 级</strong>。'
+    d.innerHTML = '<strong>⚑ 原评级 ' + orig + ' 级</strong>（AI 原判）→ 站长人工介入，'
+      + '强制降为 <strong>D 级</strong>。'
       + '判据与理由见详情页「人工干预记录」——该档位不由 AI 判定，'
       + '只记录站长的人工结论。';
     return d;
@@ -201,14 +230,32 @@
       var h = card.querySelector('h3, h2');
       if (!h) continue;
       var name = h.textContent || '';
-      if (!nameHit(name, D_BRANDS)) continue;
+      var hitBrand = null;
+      for (var b = 0; b < D_BRANDS.length; b++) {
+        if (name.indexOf(D_BRANDS[b]) !== -1) { hitBrand = D_BRANDS[b]; break; }
+      }
+      if (!hitBrand) continue;
       card.setAttribute(TIER_ATTR, 'D');                       // stat-filter 靠这个认档，不等徽标
       if (card.querySelector('[' + DB + ']')) continue;
-      if (hasTierBadge(card)) continue;
       var info = h.parentElement;
       var head = info && info.parentElement;
       if (!head) continue;
-      head.appendChild(makeDBadge());
+      var from = D_ORIG_TIER[hitBrand] || 'C';
+      /* 卡上已经有正档位徽标时不能「跳过」：华为终端 bundle 内是 tier:`C`，
+         卡面已经渲染出一枚 C 徽标，跳过就变成「卡面写 C、详情页写 D、公示区 data-g=D」
+         三处打架。这里就地替换成 D 徽标，并把原评级从徽标文本里读出来写进备注条。 */
+      var badgeNode = findTierBadge(card);
+      if (badgeNode) {
+        var bm = /^(S\+|[SABCDU])\s*级/.exec((badgeNode.textContent || '').trim());
+        if (bm) from = bm[1];
+        badgeNode.setAttribute(DB, '1');
+        badgeNode.setAttribute('style', D_BADGE_CSS);
+        badgeNode.textContent = 'D级 · 站长强制降级';
+        badgeNode.title = D_BADGE_TITLE;
+        if (badgeNode.parentElement) head = badgeNode.parentElement;
+      } else {
+        head.appendChild(makeDBadge());
+      }
       /* 备注条的位置：必须插在**卡片正文块**里、紧跟头部行之后。
        *
        * 2026-11-02 踩坑：最初写成「插到 head.parentElement 里 head 之后」，
@@ -219,7 +266,7 @@
       var body = card.firstElementChild;                 // React 渲染的 div.p-5 正文块
       var row = head;
       while (row && row.parentElement && row.parentElement !== body) row = row.parentElement;
-      var note = makeDCardNote();
+      var note = makeDCardNote(from);
       if (body && row && row.parentElement === body) {
         body.insertBefore(note, row.nextSibling);
       } else if (body) {
@@ -678,10 +725,11 @@
     gfEmptyNote();
   }
 
-  /* D 级空态提示（2026-11-03 新增，2026-12-23 更新为 0 家）：
-     D 级现在没有 bundle 卡片，也没有自定义卡 —— BOSS直聘 2026-12-23 改判 A 后 D 级为 0 家。
-     于是「点 D 级」会筛出空面板，看起来像 bug。这里补一条说明，指向证据板对应条目。
-     只在「确实一张 D 卡都没有」时出现；将来若有 D 卡自动消失。 */
+  /* D 级空态提示（2026-11-03 新增，2026-12-31 改为不写死家数）：
+     「点 D 级」若筛出空面板，看起来像 bug，这里补一条说明指向证据板。
+     只在「当前一张 D 卡都取不到」时出现（现行 D 级 4 家，正常情况不会触发）。
+     文案**不写 D 级家数**：写死数字会在下次改档后变成假信息（2026-12-23 的「0 家」
+     就是这么过时的），家数一律以证据板与详情页为准。 */
   var GF_EMPTY_ID = 'sxg-gf-empty';
   function gfEmptyNote() {
     var old = document.getElementById(GF_EMPTY_ID);
@@ -711,8 +759,8 @@
     p.id = GF_EMPTY_ID;
     p.setAttribute('style', 'margin:0 0 14px;padding:10px 12px;border-radius:8px;'
       + 'background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:13px;line-height:1.7');
-    p.innerHTML = '本站 <strong>D 级 0 家</strong>——BOSS直聘 2026-12-23 按新规月休口径改判 A 级'
-      + '（官方 2021-09-01 起取消大小周恢复双休；首页抵制提示另行保留）。'
+    p.innerHTML = '当前没有取到可显示的 <strong>D 级</strong> 卡片——D 级只由站长人工定档、'
+      + '不参与数据推演；若此处为空，通常是筛选条件或卡片加载时序所致，切换一次评级即可复位。'
       + '请到下方 <a href="javascript:void(0)" onclick="window.__sxgOpenEvidenceBoard(\'ev-bosszhipin\')" '
       + 'style="color:#991b1b;font-weight:700;text-decoration:underline;cursor:pointer">'
       + '「全站证据链公示」</a> 查看沿革与证据（点击自动展开并跳转）。';

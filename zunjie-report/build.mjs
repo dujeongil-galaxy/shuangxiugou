@@ -18,12 +18,14 @@ export const LANGS = [
   { code: 'zh', name: '中文',               bcp: 'zh-CN', dir: 'ltr', url: ZH_URL },
   { code: 'hi', name: 'हिन्दी',             bcp: 'hi',    dir: 'ltr' },
   { code: 'es', name: 'Español',           bcp: 'es',    dir: 'ltr' },
-  { code: 'ar', name: 'العربية',           bcp: 'ar',    dir: 'rtl' },
   { code: 'fr', name: 'Français',          bcp: 'fr',    dir: 'ltr' },
   { code: 'bn', name: 'বাংলা',             bcp: 'bn',    dir: 'ltr' },
   { code: 'pt', name: 'Português',         bcp: 'pt',    dir: 'ltr' },
   { code: 'id', name: 'Bahasa Indonesia',  bcp: 'id',    dir: 'ltr' },
-  { code: 'ur', name: 'اردو',              bcp: 'ur',    dir: 'rtl' },
+  // 2026-12-31 站长调整语种：删阿拉伯语 ar、乌尔都语 ur（两个 RTL 语种），
+  // 新增德语 de、意大利语 it；法语 fr 保留。外语由 11 种换血为 11 种（en hi es fr bn pt id de it ja ko）。
+  { code: 'de', name: 'Deutsch',           bcp: 'de',    dir: 'ltr' },
+  { code: 'it', name: 'Italiano',          bcp: 'it',    dir: 'ltr' },
   { code: 'ja', name: '日本語',             bcp: 'ja',    dir: 'ltr' },
   { code: 'ko', name: '한국어',             bcp: 'ko',    dir: 'ltr' },
 ];

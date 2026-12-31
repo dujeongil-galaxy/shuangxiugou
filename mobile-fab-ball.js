@@ -119,7 +119,7 @@
       '  #' + BALL_ID + '{position:fixed!important;right:14px!important;',
       '    top:auto!important;left:auto!important;',
       '    bottom:calc(var(--sxg-bar-h,0px) + 84px + env(safe-area-inset-bottom,0px))!important;',
-      '    width:52px!important;height:52px!important;border-radius:50%!important;',
+      '    width:46px!important;height:46px!important;border-radius:50%!important;',
       '    border:1.5px solid rgba(15,118,110,.55)!important;',
       '    background:rgba(255,255,255,.86)!important;',
       '    -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);',
@@ -139,7 +139,7 @@
          展开菜单时隐藏（菜单会从球上方弹出盖住它们的位置）。箭头用 textContent。 */
       '  #' + TOP_PROXY_ID + ',#' + BOTTOM_PROXY_ID + '{position:fixed!important;right:16px!important;',
       '    top:auto!important;left:auto!important;',
-      '    width:40px!important;height:40px!important;border-radius:50%!important;',
+      '    width:34px!important;height:34px!important;border-radius:50%!important;',
       '    border:1.5px solid rgba(15,118,110,.55)!important;',
       '    background:rgba(255,255,255,.86)!important;',
       '    -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);',

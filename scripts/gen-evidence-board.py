@@ -426,9 +426,11 @@ def render_board(rows, generated_note):
     w('  </div>')
     if d_count:
         w('  <p class="ev-lead" style="margin:-8px 0 16px;font-size:13px">'
-          'D 级（站长强制降级）<strong>计入首页避雷预警格</strong>：判据是管理层指令性规避法律风险加班'
-          '（高管邮件主动要求「想办法规避法律风险」）。<strong>该档位不由 AI 判定</strong>，'
-          '只记录站长的人工介入结论，详情页附「人工干预记录」。</p>')
+          'D 级（站长强制降级）<strong>计入首页避雷预警格</strong>：判据是触发红线事实——'
+          '虐待动物、管理层明知违法仍设计规避、员工死亡后装死等，逐家理由见对应详情页'
+          '「人工干预记录」与卡面备注第一行写明的原评级。<strong>该档位不由 AI 判定</strong>，'
+          '只记录站长的人工介入结论；不因舆情起伏、企业致歉整改或后续调查结论自动回调，'
+          '要改档须站长再次明确决定并留痕。</p>')
     if u_count:
         w('  <p class="ev-lead" style="margin:-8px 0 16px;font-size:13px">'
           'U 级（证据不足）<strong>不计入 S/A/B/C 四档</strong>：这几家已尽合理检索仍拿不到'
