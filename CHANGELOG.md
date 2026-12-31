@@ -1,3 +1,9 @@
+### feat(home)：首页主标题下方添加品牌口号与副标题，四语 README 同步（2026-12-31 · 提交 `b8ae30fe`）
+- 按指定文案原样加入「双休不看宣传，看证据。」与「从企业评级到原始来源，让每一项判断都有据可查。」，落在 React 主标题 `<h1>` 下方原副标题 `<p>` 之后；口号 22px / 18px、副标题 15px / 13px，主题色沿用 emerald-700 与 slate-600，桌面 1440×900 与手机 390×844 真浏览器验收无截断、无溢出、无重叠，不遮挡三 Tab 与 App 下载横条。
+- 不动压缩 bundle 与既有 DOM 结构、导航、按钮、功能与交互：新增 `home-brand-slogan.js?v=1` 运行时 DOM 补丁（幂等 + MutationObserver 自愈、自带作用域样式）与 `index.html` 挂载；新增 `scripts/test-home-brand-slogan.cjs`（静态 + jsdom 端到端 + 6 组故障注入）、verify §23p 与 CI 步骤，未删改任何既有断言。
+- 四语 README 品牌定位同步：中文原样两句，英 / 日 / 韩采用自然表达，不改无关章节与规则。
+- 校验：`verify.mjs` 3231 项、CI 清单 72 个 `test-*.cjs` 串行、`sync-version.mjs --check` 全绿，pre-push 复验放行；线上截图 `D:/WorkBuddy-Cache/shots/brand-slogan-live-desktop.png` 与 `brand-slogan-live-mobile.png`。
+
 ### feat(evidence)：全站 197 家证据链补齐核查，616→639 条并新增三层强制（2026-12-31 · 提交 `a30b0603`）
 - 先读 README 评级政策与证据链规范再动手。对 197 家 `brand/*.html` 逐家只读解析改档说明、评级理由、证据来源与证据链 gap，把「月休天数 / 单班时长 / 夜班晚班 / 大小周 / 红线事实」五类判定依据与同页条目逐条比对，剔除规则复述句后分流「点名出处可补」12 家与「出处不明·待站长确认」52 家；后者一律停下报告、跳下一家，不猜、不伪造 URL。
 - 按原出处补 23 条：`aws` / `google` / `microsoft` / `sap` 各 3 条（共 12 条）登记改档说明正文已有的可点原文，类型「复核检索登记」，日期为本站 2026-12-31 复核检索日（非出处发布日）；`intel` 1、`logitech` 3（工立方 / 牛小二 JD / FY26 报告确认苏州自有工厂）、`osram` / `patagonia` / `pepsi` / `philips-automotive` / `volvo` 各 1、`sony` 2（共 11 条）按三批取证清单点名出处登记为「出处登记·链接待站长确认」，只写出处名称、核实日期与口径说明，不伪造 URL。罗技原 3 条证据（955.WLB 清单、广告致歉、运营方致歉信）与工时无关全部保留，B 级不改，降级依据「苏州产线两班倒、白班 10h / 夜班 11h」进了证据链条目。
