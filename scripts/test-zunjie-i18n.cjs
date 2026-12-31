@@ -12,17 +12,19 @@ const { JSDOM } = require('jsdom');
 const ROOT = path.resolve(__dirname, '..');
 const BASE = 'https://dujeongil-galaxy.github.io/shuangxiugou/';
 const ZH_URL = BASE + 'zunjie-report.html';
+// 语种清单与 zunjie-report/build.mjs 的 LANGS 保持同序：2026-12-31 语种换血
+// （删 ar / ur 两个 RTL 语种，新增 de / it），本文件当时漏同步导致 CI 判红。
 const LANGS = [
   { code: 'en', bcp: 'en', dir: 'ltr' },
   { code: 'zh', bcp: 'zh-CN', dir: 'ltr', url: ZH_URL, file: 'zunjie-report.html' },
   { code: 'hi', bcp: 'hi', dir: 'ltr' },
   { code: 'es', bcp: 'es', dir: 'ltr' },
-  { code: 'ar', bcp: 'ar', dir: 'rtl' },
   { code: 'fr', bcp: 'fr', dir: 'ltr' },
   { code: 'bn', bcp: 'bn', dir: 'ltr' },
   { code: 'pt', bcp: 'pt', dir: 'ltr' },
   { code: 'id', bcp: 'id', dir: 'ltr' },
-  { code: 'ur', bcp: 'ur', dir: 'rtl' },
+  { code: 'de', bcp: 'de', dir: 'ltr' },
+  { code: 'it', bcp: 'it', dir: 'ltr' },
   { code: 'ja', bcp: 'ja', dir: 'ltr' },
   { code: 'ko', bcp: 'ko', dir: 'ltr' },
 ];
