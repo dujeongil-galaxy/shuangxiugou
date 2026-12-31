@@ -255,7 +255,7 @@ Star 只认第一次点亮。系统检测到取消后，即便重新点亮也不
 **全部完整根因（现象 / 根因 / 修法 / 验证 / 真实提交哈希）见 [BUG-ROOT-CAUSES.md](./BUG-ROOT-CAUSES.md)**，按时间倒序；README 只留最近三条。
 
 **修 bug 三处留痕（§21n 机器反查）**：`README.md` 本节摘要、`BUG-ROOT-CAUSES.md` 新增章节、`最近更新.md` 顶部条目，都要带真实提交哈希与 commit 日期；verify 按 `git log` 最近一次 `fix:` 提交反查，缺一处判红。最近三条：
-- **2026-12-31 · `acc47f89`**（fix）：首页 JSON-LD 缺页面级 `dateModified`，Bing 显示旧索引日期 2026-10-01。补 WebPage 的 `dateModified`，与 `#site-version` 同源按 HEAD 提交日同步；verify §20g 上锁。2026-10-01 仅见于证据引用，非页面日期标记。
+- **2026-12-31 · `ea130ee1`**（fix）：`951b0cb0` 语种换血（删 ar/ur、补 de/it）漏同步 `scripts/test-zunjie-i18n.cjs` 的 `LANGS`，CI 的 11 语 SEO 验收去找已删的 ar/ur 页面判红；清单按 `build.mjs` 对齐，126 项全过，断言一条未删。
 - **2026-12-31 · `951b0cb0`**（fix）：390px 顶栏三枚页签合计 509px、组内 nowrap，整页 scrollWidth 被撑到 525px，右侧被切。`mobile-fixes.css` 让该组 `flex-wrap: wrap` 并收一档字号内边距，重回 390px；顺带把悬浮球 52→46px、代理钮 40→34px。根因：页签由 bundle 里的 div 渲染、不在 `<header>` 内，第一版 `header` 前缀选择器完全不生效。
 - **2026-12-31 · `c135f91c`**（fix）：并行批次把 D 级扩到 4 家后，`test-stat-filter.cjs` 仍按旧 3 家 D / C 76 断言判红；按 `rating-stats-patch.js` 真源对齐为 C75+D4=79，慢机等待上限 180s→300s（判据未动），38/38 全绿。
 > 首屏加载遮罩是**设计行为、不是 bug**（见上一节），别照着「修」它。

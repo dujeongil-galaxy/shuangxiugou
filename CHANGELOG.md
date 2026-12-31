@@ -1,3 +1,8 @@
+### fix(ci)：zunjie-report 11 语验收脚本语种清单对齐 build.mjs（删 ar/ur，补 de/it）（2026-12-31 · 提交 `ea130ee1`）
+- `951b0cb0` 语种换血删掉 ar / ur、新增 de / it，`zunjie-report/build.mjs`、页面目录、sitemap、`verify.mjs` 都已同步，但 `scripts/test-zunjie-i18n.cjs` 的 `LANGS` 仍是旧 12 语清单（含 ar / ur、缺 de / it），验收脚本去找已删除的 `zunjie-report/ar/index.html` 报 ENOENT，CI「站点一致性校验」自 `e1aeedb8` 起判红。
+- 修法：`scripts/test-zunjie-i18n.cjs` 的 `LANGS` 按 `build.mjs` 同序对齐为 en / zh / hi / es / fr / bn / pt / id / de / it / ja / ko，断言条数与判据一条未删；页面与译文数据未动。
+- 校验：`node scripts/test-zunjie-i18n.cjs` 126 PASS / 0 FAIL；`node scripts/verify.mjs` 全绿后推送，CI 转绿。
+
 ### fix(ci)：对齐四家 D 级计数断言并放宽慢机等待上限（2026-12-31 · 提交 `c135f91c`）
 - 并行提交 `951b0cb0` 扩为 4 家 D 级后，`scripts/test-stat-filter.cjs` 仍按 3 家 D / C 76 断言，导致 CI「四格筛选测试」判红；按 `rating-stats-patch.js` 真源与 verify §25s 对齐为 D 4 家（含华为终端）、C 75 张、避雷仍为 79 张、D 出口说明写 4 家，`test-gf-search.cjs` 过期注释同步。
 - `scripts/_wait-cards.cjs` 仅把等待上限从 180s 放宽到 300s（本机 204s、CI 212s 触顶），卡数 / 稳定轮次 / 兜底判据与所有断言不动。

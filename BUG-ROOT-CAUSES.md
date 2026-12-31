@@ -7,6 +7,13 @@
 
 **别在这里堆改动明细**：逐批明细完整版在 [最近更新.md](./最近更新.md)，全量事实记录在 [CHANGELOG.md](./CHANGELOG.md)，失效模式在 [PITFALLS.md](./PITFALLS.md)。
 
+### 近期 bug 根因：语种换血漏同步 11 语验收脚本的语种清单，CI 在 ar/ur 页面缺失处判红（2026-12-31 · 提交 `ea130ee1`）
+
+- **现象**：`951b0cb0` 语种换血合并后，CI「站点一致性校验」的「拼音搜索测试」作业在「《狗日的华为做过的恶》11 语独立 SEO 验收」一步判红：`11 个外语页面 + 中文母版全部存在`、`构建脚本与 11 份译文数据齐备`、各语种 hreflang 断言全挂，随后 `ENOENT zunjie-report/ar/index.html` 中断。
+- **根因**：`951b0cb0` 按站长要求删掉 RTL 的 ar / ur、新增 de / it，已同步 `zunjie-report/build.mjs` 的 `LANGS`、页面目录、sitemap 与 `verify.mjs` §36aa，但 `scripts/test-zunjie-i18n.cjs` 自己的 `LANGS` 仍是旧 12 语清单（含 ar / ur、缺 de / it），验收脚本因此去找已删除的目录，CI 自 `e1aeedb8` 起持续判红。
+- **修法**：按「改断言对齐事实」把 `scripts/test-zunjie-i18n.cjs` 的 `LANGS` 对齐 `build.mjs`（en / zh / hi / es / fr / bn / pt / id / de / it / ja / ko，同序），断言条数与判据一条未删；页面与译文数据未动。顺手核查 `verify.mjs` 已有 `zunjie-report/ar|ur 不存在` 断言，无其它脚本残留旧语种。
+- **验证**：`node scripts/test-zunjie-i18n.cjs` 126 PASS / 0 FAIL；`node scripts/verify.mjs` 全绿后推送，CI「站点一致性校验」转绿。
+
 ### 近期 bug 根因：并行改档后四格筛选测试断言过期，叠加慢机等待上限不足导致 CI 判红（2026-12-31 · 提交 `c135f91c`）
 
 - **现象**：合并并行提交 `951b0cb0` 后 `verify.mjs` 静态校验全绿，但 CI「拼音搜索测试」作业在「四格筛选测试」一步判红；本机复现先报 `waitCardsReady 超时：198 张未落齐（当前 125）`，放宽等待后暴露 3 条计数断言失败。
