@@ -4085,3 +4085,13 @@ verify 新增 §23m 扫两个品牌页 + index 自定义卡 + 备注补丁 + 缓
 **怎么修**：① `secureWipe` 卸载正文后直接 `finish()` + `Process.killProcess(myPid())` + `System.exit(0)` 三重保险立刻杀进程，不留弹窗等待。② API<34 动态注册 `BroadcastReceiver` 监听 `SCREEN_CAPTURE` / `SCREENSHOT` / `com.android.systemui.screen.capture` 三种广播动作做兜底，`onDestroy` 注销——注意这是尽力而为，非所有 ROM 都发，`FLAG_SECURE`（系统层截屏必黑屏）才是主防线。③ verify 钉住强杀 + 广播注册/注销 + 故障注入（撤 killProcess 判红）。
 
 **判据**：① 任何「检测到攻击再销毁」的逻辑都不能等用户交互，缓冲窗口就是后门。② 依赖高版本 API 的安全能力，必须评估低版本占比并给兜底，哪怕兜底不完美。③ 进程级销毁用 killProcess + System.exit 双保险，别只 finish（Activity 结束不等于进程内存清空）。
+
+## 第一百三十八章：脚手架超时假红先做 HEAD 基线对照，别急着改判据（2026-12-31）
+
+**现象**：全站证据链补齐核查的推前全量回归里，71 个 `test-*.cjs` 只有 `test-stat-filter.cjs` 判红，报 `✗ waitCardsReady 超时：198 张未落齐（当前 198，batchFlag=true）`；串行单跑仍红（95.8s），`run_all_tests.py` 里跑也是红。看上去像「这次把 `index.html` 证据板写大了，拖慢 jsdom 导致测试挂掉」。
+
+**根因**：`scripts/_wait-cards.cjs` 的轮询每轮要遍历 198 张卡片的 span/div 数徽标，`setInterval(1000)` 实际一轮可能耗时几十秒；判据要求「达到 min 且连续两轮数量不增长」才 resolve，而默认超时只有 90s，慢机上两轮根本跑不完 —— 卡其实早就落齐（`当前 198`），是超时把「慢」误判成「没落齐」。`batchFlag=true` 是 MutationObserver 重入的瞬时标志，helper 本来就有兜底，只是没等到那一轮。
+
+**怎么修**：① 先做**基线对照**：把 `index.html` 临时换成 `git show HEAD:index.html`（`git add` 后工作区与暂存区一致，可安全备份/还原），跑同一个测试 —— HEAD 版同样 95.8s 超时，证实与本次改动无关，这一步把「是不是我改坏了」和「本机慢」分开，避免误改业务代码或削弱断言。② 只把 helper 的 `opts.timeout || 90000` 放宽到 `180000`，卡数、稳定轮次、兜底条件一字不动；同一测试 135.2s 跑完 38/38 通过。③ 在 helper 注释里写清实测数据与判据未改，避免后人误以为放宽了断言。④ 提交后再跑完整全量回归：71 个 test + verify.mjs 3227 项 + `sync-version --check` 全绿才推。
+
+**判据**：① 测试判红先分清「业务退化」与「脚手架超时」——报错里带「当前 N 已达标」而 flag 未收尾，几乎都是后者；用未改版本的真源做基线对照是最省事的归因手段。② 放宽超时上限不是改弱断言，但必须同时写清「判据未动 + 基线对照 + 修后实测」三件事，否则下次有人会拿它当凑绿先例。③ 提交后 `git log` 日期变了，`sitemap.xml` 的 lastmod 与首页「最近更新日期」要按生成器 / `sync-version.mjs` 同步再推；`pre-push` 钩子会先拦这一项，别用 `--no-verify` 绕。
