@@ -67,22 +67,33 @@ const src = readFileSync(INDEX_HTML, 'utf8');
 const RE = /(最近更新日期\s*)(\d{4}-\d{2}-\d{2})(\s*<\/span>)/;
 const m = RE.exec(src);
 
+// 首页 JSON-LD WebPage 的 dateModified 与页面日期同源：都由 HEAD 提交日决定，
+// 避免搜索引擎读到旧的索引/抓取日期（例如 Bing 显示 2026-10-01）。
+const RE_MOD = /("dateModified"\s*:\s*")(\d{4}-\d{2}-\d{2})(")/;
+const mm = RE_MOD.exec(src);
+
 if (!m) {
   console.error('✗ index.html 里找不到「最近更新日期 YYYY-MM-DD</span>」这个锚点');
   process.exit(1);
 }
+if (!mm) {
+  console.error('✗ index.html 里找不到 JSON-LD WebPage 的 "dateModified": "YYYY-MM-DD" 锚点');
+  process.exit(1);
+}
 
 const current = m[2];
+const currentMod = mm[2];
 
-if (current === target) {
-  console.log(`✓ 页面最近更新日期已是最新：${target}（= ${REV} 提交日）`);
+if (current === target && currentMod === target) {
+  console.log(`✓ 页面最近更新日期与 JSON-LD dateModified 已是最新：${target}（= ${REV} 提交日）`);
   process.exit(0);
 }
 
 if (CHECK_ONLY) {
-  console.error(`✗ 页面日期 ${current} ≠ ${REV} 的提交日 ${target}`);
+  console.error(`✗ 页面日期 ${current} / dateModified ${currentMod} ≠ ${REV} 的提交日 ${target}`);
   process.exit(1);
 }
 
-writeFileSync(INDEX_HTML, src.replace(RE, `$1${target}$3`), 'utf8');
-console.log(`✓ 页面最近更新日期 ${current} → ${target}（= ${REV} 提交日）`);
+const updated = src.replace(RE, `$1${target}$3`).replace(RE_MOD, `$1${target}$3`);
+writeFileSync(INDEX_HTML, updated, 'utf8');
+console.log(`✓ 页面最近更新日期 ${current} → ${target}、JSON-LD dateModified ${currentMod} → ${target}（= ${REV} 提交日）`);

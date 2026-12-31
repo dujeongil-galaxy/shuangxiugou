@@ -7069,6 +7069,13 @@ section('20g. 页面最近更新日期');
     err(`页面最近更新日期 ${shown} 与 HEAD 提交日 ${headDate} 不符`,
       '多轮发版忘了同步。运行 node scripts/sync-version.mjs 自动写回。');
   }
+
+  // 首页 JSON-LD WebPage 的 dateModified 与 #site-version 同源（真实 HEAD 提交日）：
+  // 缺了它 Bing 会拿自己的索引/抓取日期当页面日期显示（曾显示 2026 年 10 月 1 日）。
+  const modHits = html.match(/"dateModified"\s*:\s*"(\d{4}-\d{2}-\d{2})"/g) || [];
+  check(modHits.length === 1 && headDate && modHits[0].includes(headDate),
+    `首页 JSON-LD WebPage dateModified 唯一且等于 HEAD 提交日（${headDate}，北京时间）`,
+    `dateModified 命中 ${modHits.length} 处：${modHits.join(' / ') || '(无)'}；运行 node scripts/sync-version.mjs 自动写回`);
 }
 
 // ---------- 21. USDT 教程页（usdt-guide.html） ----------
