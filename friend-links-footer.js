@@ -210,11 +210,6 @@
       desc: '—— 安徽池州：家长已签字拒绝接种，学校仍反复找初三女生谈话施压',
     },
     {
-      href: 'https://dujeongil-galaxy.github.io/workbuddy-to-you-2026/',
-      text: '致 你',
-      desc: '—— workbuddy-to-you-2026',
-    },
-    {
       href: 'https://dujeongil-galaxy.github.io/privacy-and-consumption/',
       text: '05后女生的隐私与消费观',
       desc: '—— 写给05后女生的隐私与消费观：晒证件只遮证号等于没遮，奶茶不要只要联名周边。晒驾驶证…',
@@ -272,7 +267,6 @@
     '深圳“网约车拒绝逆行”争议： 交警核查后的后续': 'fl-cat-society',
     '宗教治国与女性地位': 'fl-cat-society',
     'HPV疫苗：家长签字拒绝后学校仍施压': 'fl-cat-society',
-    '致 你': 'fl-cat-society',
     '05后女生的隐私与消费观': 'fl-cat-society',
     '开源榜': 'fl-cat-tools',
   };
