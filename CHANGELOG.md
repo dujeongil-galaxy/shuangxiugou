@@ -1,3 +1,11 @@
+### feat(evidence)：内置卡（React 弹窗，如罗技）与自定义卡统一证据摘要口径（2026-12-31 · 提交 `58719761`）
+- 起因：`de79f358` 只统一了 `customCardsConfig` 覆盖的 145 张自定义卡；罗技等 React 内置卡点的「详情证据」走的是 bundle 内硬编码的 `evidence` 数组，那段「公开司法文书与事实证据链 (Timeline)」仍是旧口径，6 条证据只显示 1 条，同一家企业弹窗与证据链公示对不上，读者仍会以为证据只有一条。
+- 新增 `card-evidence-summary-patch.js?v=1`：识别内置详情弹窗（`div.fixed.inset-0` + `Timeline` 标题 + `h2/h3`），用弹窗标题在 `#evidence-board details[data-b]` 的 `.bn` 匹配 slug，直接调用 `window.__sxgSourceLinks.build({ id: slug })` 复用与自定义卡同一份摘要构建，**不另写第二份分类规则**；统一摘要插在 Timeline 区块前，原时间线原文原样保留并加一句「证据条数以证据链公示为准（共 N 条）」，底部固定跳转公示与完整详情页两个入口，`data-sxg-ev-summary` / `data-sxg-ev-sum` 双向防重复，幂等 + MutationObserver + click 兜底。
+- `index.html` 在 `custom-card-actions.js?v=25` 后挂载 `card-evidence-summary-patch.js?v=1`。
+- `scripts/evidence-summary-rules.mjs` 新增 `checkBuiltinCardPatch`，E16–E21：补丁文件缺失、`index.html` 未挂载、不复用 `__sxgSourceLinks.build`、缺注入标记或未识别 Timeline、缺跳转口径、README 未写清内置卡与自定义卡同一口径。`scripts/verify.mjs` 新增 §113g 锁同一口径。
+- `scripts/test-evidence-summary.cjs` 增 4 组故障注入（删补丁 / 改成自己分类 / 不挂载 / README 去掉「内置卡」），每组先证明注入生效再判红；测试总数 29 → 34。README 只留一句摘要，全文进 `README-细则.md §19.6`。
+- 不改评级、不改任何证据条目正文，只改弹窗摘要展示规则。校验：`gen-evidence-board.py --check` 一致（197 家 / 639 条）；`test-evidence-summary` 34/0、`test-luxiyi-sources` 30/0、`test-evidence-jump` 74/0、`sync-version.mjs --check` 通过；`verify.mjs` 3238 项、0 错误。
+
 ### feat(evidence)：详情弹窗证据摘要全局统一，197 家一个口径（2026-12-31 · 提交 `de79f358`）
 - 起因：弹窗旧实现按「有没有可点外链」挑条目，纯文字登记（招聘口径、出处登记、无原始 URL 的一手核实）被静默跳过，同一份证据板上 6 条证据的企业可能只显示 1 条，读者会误以为证据只有一条、还要自己跳到公示区补看。摘要呈现随「偶然有没有外链」浮动，197 家不一致。
 - 判定前移到生成期、只算一次：`scripts/gen-evidence-board.py` 给 `details` 写 `data-jn`（判据数）/ `data-jo`（无关数），给每条 `li` 写 `data-j` / `data-jt`。维度固定为月休 / 单班 / 夜班晚班 / 大小周 / 红线相关，兜底「其他工时证据」；先判「与工时无关」，再按越具体越优先归维度，只看标题与摘要、不看类型字面。重跑后 197 家 / 639 条证据不变，`--check` 与 `brand/` 一致。
