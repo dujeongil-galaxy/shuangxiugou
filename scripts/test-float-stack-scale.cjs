@@ -3,7 +3,7 @@
    --------------------------------------------------------------------------
    被测：float-stack-scale.js（浏览器 IIFE，jsdom 真跑）
    覆盖：
-     ① 桌面端 13 组节点（AI 置顶、四项导航提升为一级、12 枚按钮按 2026-12-30 新顺序、版本号垫最末）搬进 #sxg-float-stack，验收标记 ready
+     ① 桌面端 14 组节点（AI 置顶、四项导航提升为一级、13 枚按钮按 2026-12-30 新顺序 + 2027-01-01 增补「狗日的华为」于友情链接之上 TOP 之下、版本号垫最末）搬进 #sxg-float-stack，验收标记 ready
      ② 搬进竖列后清掉 fixed 栈位、导航面板改竖排、导航项独立胶囊
      ③ 样式幂等、默认 scale(1.06) < hover scale(1.22)、右缘为轴、transition
      ④ 断点：窄屏完全不介入（节点回 body 交 fab-dock），跨断点双向还原不乱序
@@ -44,6 +44,7 @@ const HTML = '<!DOCTYPE html><html><head></head><body>'
   + '<div class="sxg-nav-item sxg-nav-ver" id="sxg-nav-ver">当前版本号</div>'
   + '</div></div>'
   + '<button id="sxg-favorite-btn">收藏本站</button>'
+  + '<button id="sxg-huawei-btn">狗日的华为</button>'
   + '<button id="sxg-top-btn">TOP</button>'
   + '</body></html>';
 
@@ -73,18 +74,18 @@ console.log('test-float-stack-scale.cjs —— 右侧竖列整合 + 默认稍大
   const expect = ['sxg-ai-fab', 'sxg-labor-rights-btn', 'sxg-rating-policy-btn',
     'sxg-nav-evidence', 'sxg-nav-stories', 'sxg-video-btn', 'sxg-nav-projects',
     'sxg-remind-btn', 'sxg-nav-notes', 'sxg-favorite-btn', 'sxg-bottom-btn',
-    'sxg-top-btn', 'sxg-nav-ver'];
-  check('① 十三组节点全进竖列（四项导航与版本号均提升为一级）',
+    'sxg-huawei-btn', 'sxg-top-btn', 'sxg-nav-ver'];
+  check('① 十四组节点全进竖列（四项导航与版本号均提升为一级）',
     expect.every(id => stack && stack.querySelector('#' + id)));
-  // 2026-12-30 站长重排，与手机 dock 完全同口径，只改顺序不改样式与功能。
-  check('① 双端同口径新顺序：AI → 劳动维权 → 评级政策 → 证据链公示 → 成功案例 → 视频 → 同类项目导航 → 给用户的一封信 → 手气不错 → 收藏本站 → 友情链接 → TOP → 版本号',
+  // 2026-12-30 站长重排，与手机 dock 完全同口径，只改顺序不改样式与功能；2027-01-01 增补「狗日的华为」（友情链接之上、TOP 之下）。
+  check('① 双端同口径新顺序：AI → 劳动维权 → 评级政策 → 证据链公示 → 成功案例 → 视频 → 同类项目导航 → 给用户的一封信 → 手气不错 → 收藏本站 → 友情链接 → 狗日的华为 → TOP → 版本号',
     [...stack.children].map(el => el.id).join(',')
-      === 'sxg-ai-fab,sxg-labor-rights-btn,sxg-rating-policy-btn,sxg-nav-evidence,sxg-nav-stories,sxg-video-btn,sxg-nav-projects,sxg-remind-btn,sxg-nav-notes,sxg-favorite-btn,sxg-bottom-btn,sxg-top-btn,sxg-nav-ver');
+      === 'sxg-ai-fab,sxg-labor-rights-btn,sxg-rating-policy-btn,sxg-nav-evidence,sxg-nav-stories,sxg-video-btn,sxg-nav-projects,sxg-remind-btn,sxg-nav-notes,sxg-favorite-btn,sxg-bottom-btn,sxg-huawei-btn,sxg-top-btn,sxg-nav-ver');
   check('① 四项导航与版本号均从面板提升为竖列一级节点',
     ['sxg-nav-evidence', 'sxg-nav-projects', 'sxg-nav-stories', 'sxg-nav-notes', 'sxg-nav-ver']
       .every(id => d.getElementById(id).parentNode === stack));
   check('① 验收标记 ready', d.documentElement.getAttribute('data-sxg-float-stack-ready') === 'ready');
-  check('① 十三组均打归位标记',
+  check('① 十四组均打归位标记',
     expect.every(id => d.getElementById(id).getAttribute('data-sxg-float-stack') === '1'));
 }
 
@@ -124,10 +125,10 @@ console.log('test-float-stack-scale.cjs —— 右侧竖列整合 + 默认稍大
 {
   const api = mkDom(false).window.SXGFloatStack;
   check('③ 默认稍大、hover 更大', api.BASE === 1.06 && api.HOVER === 1.22 && api.BASE < api.HOVER);
-  check('③ 十三组清单齐全，AI 列首、导航栏四项穿插、友情链接在 TOP 之上、版本号垫最末',
-    api.IDS.length === 13 && api.IDS.includes('sxg-ai-fab')
+  check('③ 十四组清单齐全，AI 列首、导航栏四项穿插、友情链接在狗日的华为之上、TOP 之上、版本号垫最末',
+    api.IDS.length === 14 && api.IDS.includes('sxg-ai-fab')
     && api.IDS.includes('sxg-favorite-btn') && api.IDS.includes('sxg-nav-ver')
-    && api.IDS.join(',') === 'sxg-ai-fab,sxg-labor-rights-btn,sxg-rating-policy-btn,sxg-nav-evidence,sxg-nav-stories,sxg-video-btn,sxg-nav-projects,sxg-remind-btn,sxg-nav-notes,sxg-favorite-btn,sxg-bottom-btn,sxg-top-btn,sxg-nav-ver');
+    && api.IDS.join(',') === 'sxg-ai-fab,sxg-labor-rights-btn,sxg-rating-policy-btn,sxg-nav-evidence,sxg-nav-stories,sxg-video-btn,sxg-nav-projects,sxg-remind-btn,sxg-nav-notes,sxg-favorite-btn,sxg-bottom-btn,sxg-huawei-btn,sxg-top-btn,sxg-nav-ver');
 }
 
 // ④ 断点：窄屏不介入 + 双向还原
