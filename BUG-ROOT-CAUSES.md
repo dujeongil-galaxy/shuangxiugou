@@ -7,6 +7,13 @@
 
 **别在这里堆改动明细**：逐批明细完整版在 [最近更新.md](./最近更新.md)，全量事实记录在 [CHANGELOG.md](./CHANGELOG.md)，失效模式在 [PITFALLS.md](./PITFALLS.md)。
 
+### 近期 bug 根因：首页结构化数据缺页面级 dateModified，搜索引擎显示旧的索引日期（2026-12-31 · 提交 `acc47f89`）
+
+- **现象**：Bing 结果把首页日期显示成 2026 年 10 月 1 日，而页面「最近更新日期」与 sitemap 首页 lastmod 都是 2026-12-31。
+- **根因**：排查 `index.html`、`assets/index-YthXZ9eP.js` 与全部生成脚本，首页 JSON-LD 只有 `WebSite` 与 `FAQPage` 两块，均无 `datePublished` / `dateModified`；`#site-version` 隐藏节点只供站内菜单读取，不是结构化日期。仓库内 2026-10-01 字面量只有证据原文引用的招聘信息日期、`ai-worker/wrangler.json` 的 `compatibility_date` 与单测夹具，不是页面日期标记，不能删证据正文。缺真实页面日期时搜索引擎回退到自己的索引/抓取日期。
+- **修法**：首页补 `WebPage` JSON-LD 节点，写真实 `dateModified`（HEAD 提交北京时间日期）；`scripts/sync-version.mjs` 同时同步 `#site-version` 与该 `dateModified`，CI `sync-version.yml` 自动保持两者与 HEAD 一致；`scripts/verify.mjs` §20g 新增 `dateModified` 唯一且等于 HEAD 提交日的断言。sitemap 首页 lastmod 原本已由 `sitemap-truth.mjs` §109 钉为真实 git 提交日期，未改动。
+- **验证**：`sync-version.mjs --check` 通过；`verify.mjs` 3257 项 0 错误；`test-meta-desc.cjs` 14 组故障注入全绿；全站 236 个非例外页 meta description ≥150 字且唯一，notes.html 维持 noindex / robots 禁止 / 不入 sitemap 与 IndexNow。
+
 ### 近期 bug 根因：390px 整页被撑到 525px，右侧内容被切；第一版选择器打在错的标签上（2026-12-31 · 提交 `951b0cb0`）
 
 - **现象**：390×844 真渲染（本机 Edge/CDP）实测 `document.documentElement.scrollWidth = 525px`，viewport 只有 390px —— 首页可左右拖动，右侧内容被切掉半截；顶栏三枚页签（企业档案 197 / 双休岗位 · 2027 Q1 上线 / 好物推荐 · 2027 Q2 上线）在屏外。
