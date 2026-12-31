@@ -45,7 +45,9 @@ module.exports = function waitCardsReady(window, opts) {
   // 是 jsdom 在 198 张卡下单轮 badgeCount() 变慢、90s 内跑不满两轮轮询所致。
   // 放宽到 180s 后同一测试 135.2s 跑完、38/38 通过。判据（卡数 / 稳定轮次 /
   // 兜底条件）一字未改，只延长等待上限，不削弱任何断言。
-  const timeout = opts.timeout || 180000;
+  // 2026-12-31 晚：并行批次合并后 CI 与本机同现 180s 内仅落 125/198 张的慢机假红
+  //（本机 204s、CI 212s 触顶），再次只把等待上限放宽到 300s，判据与断言不动。
+  const timeout = opts.timeout || 300000;
   const doc = window.document;
   const badgeCount = () => [...doc.querySelectorAll('div.bg-white.rounded-2xl.border')]
     .filter((c) => /^(S\+|S|A|B|C|D|U)\s*级/.test(someBadge(c))).length;
