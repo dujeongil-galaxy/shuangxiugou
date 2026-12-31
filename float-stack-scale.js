@@ -20,9 +20,10 @@
      一律用 500 亮色阶不用深色；AI 仍是固定色的唯一例外，只把深青绿换成亮绿
      当渐变起点，固定不变色的语义不动。hover / 键盘聚焦 / 暗色只放大不变色。
 
-   2026-12-30 站长重排右侧竖列 12 枚按钮顺序（与手机端完全同口径）：
+   2026-12-30 站长重排右侧竖列按钮顺序（与手机端完全同口径）；
+  2027-01-01 站长追加「狗日的华为」（huawei-report.js 创建，红 #EF4444）：
      AI → 劳动维权 → 评级政策 → 证据链公示 → 成功案例 → 视频 → 同类项目导航 →
-     给用户的一封信 → 手气不错 → 收藏本站 → 友情链接 → TOP（版本号仍垫最末）。
+     给用户的一封信 → 手气不错 → 收藏本站 → 友情链接 → 狗日的华为 → TOP（版本号仍垫最末）。
      为让四项导航穿插进顺序，把它们从 #sxg-nav-panel 提升到竖列一级；
      样式、尺寸、缩放、配色与点击行为全部沿用原 .sxg-nav-item 规则不变。
 
@@ -50,9 +51,9 @@
   var MARK = 'data-sxg-float-stack';
   var BOOT_ID = 'data-sxg-float-stack-ready';
 
-  /* 13 组顶层节点（2026-12-30 站长重排，双端同口径）：
+  /* 14 组顶层节点（2026-12-30 站长重排 + 2027-01-01 站长追加「狗日的华为」）：
      AI / 劳动维权 / 评级政策 / 证据链公示 / 成功案例 / 视频 / 同类项目导航 /
-     给用户的一封信 / 手气不错 / 收藏本站 / 友情链接 / TOP / 最近更新日期。
+     给用户的一封信 / 手气不错 / 收藏本站 / 友情链接 / 狗日的华为 / TOP / 最近更新日期。
      原先包在 #sxg-nav 面板里的四项导航（证据链公示 / 同类项目导航 / 成功案例 /
      手气不错）与版本号提升为竖列一级节点，才能与手机 dock 按同一顺序穿插；
      外观、尺寸、配色、缩放与点击行为全部沿用原有 .sxg-nav-item 规则，一个字不改。
@@ -70,6 +71,7 @@
     'sxg-nav-notes',
     'sxg-favorite-btn',
     'sxg-bottom-btn',
+    'sxg-huawei-btn',
     'sxg-top-btn',
     'sxg-nav-ver'
   ];
@@ -93,7 +95,8 @@
     '#D946EF', // 8 TOP         fuchsia-500 品红收尾
     '#F59E0B', // 9 收藏本站    amber-500 琥珀（2026-12-07，与紫族区分）
     '#34D399', // 10 劳动维权   emerald-400 亮绿（2026-12-20，追加末尾保持 0-9 索引不变）
-    '#0EA5E9'  // 11 评级政策   sky-500 亮天蓝（2026-12-24，追加末尾保持 0-10 索引不变）
+    '#0EA5E9', // 11 评级政策   sky-500 亮天蓝（2026-12-24，追加末尾保持 0-10 索引不变）
+    '#EF4444'  // 12 狗日的华为 red-500 亮红（2027-01-01 站长指令，愤怒控责用红色，色板此前无红）
   ];
 
   var homes = [];
@@ -175,6 +178,7 @@
       S + ' > #sxg-rating-policy-btn',
       S + ' > #sxg-video-btn',
       S + ' > #sxg-bottom-btn',
+      S + ' > #sxg-huawei-btn',
       S + ' > #sxg-top-btn',
       S + ' > #sxg-nav',
       S + ' > #sxg-favorite-btn'
@@ -195,7 +199,8 @@
       [S + ' #sxg-nav-stories', RAINBOW[6]],
       [S + ' #sxg-nav-notes', RAINBOW[7]],
       [S + ' > #sxg-top-btn', RAINBOW[8]],
-      [S + ' > #sxg-favorite-btn', RAINBOW[9]]
+      [S + ' > #sxg-favorite-btn', RAINBOW[9]],
+      [S + ' > #sxg-huawei-btn', RAINBOW[12]]
     ];
     var gradCss = '';
     gradPairs.forEach(function (pair) {
@@ -217,6 +222,7 @@
       S + ' > #sxg-rating-policy-btn',
       S + ' > #sxg-video-btn',
       S + ' > #sxg-bottom-btn',
+      S + ' > #sxg-huawei-btn',
       S + ' > #sxg-top-btn',
       S + ' .sxg-nav-item',
       S + ' > #sxg-favorite-btn'

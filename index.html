@@ -175,7 +175,7 @@
     <!-- 首页视频推荐弹窗（改完请把 ?v=N 的 N +1 防缓存） -->
     <link rel="stylesheet" href="./douyin-prompt.css?v=29">
     <!-- 移动端排版修复（须在主 CSS 之后：靠覆盖生效；改完请把 ?v=N 的 N +1） -->
-    <link rel="stylesheet" href="./mobile-fixes.css?v=35">
+    <link rel="stylesheet" href="./mobile-fixes.css?v=36">
     <!-- 顶部公告栏单行滚动（2026-11-15 取代手机端折叠）：改完请把 ?v=N 的 N +1 -->
     <link rel="stylesheet" href="./notice-marquee.css?v=4">
   <!-- 黑卡预隐藏（2026-11-10 站长反馈「先加载黑色卡片，然后才出现广告位」）：
@@ -11641,7 +11641,7 @@
   <!-- 悬浮层统一容器（2026-11-12 §36q，§36s 改为全部撑开）：必须排在所有
        悬浮脚本之后，defer 保证 DOMContentLoaded 监听器在它们的 build() 之后
        执行。只在 ≤640px 收编按钮；桌面端完全不启用，六枚原位。 -->
-  <script defer src="./fab-dock.js?v=10"></script>
+  <script defer src="./fab-dock.js?v=11"></script>
   <!-- 「匿名邮箱」入口（2026-11-12 §36s）：桌面顶栏第 5 枚按钮，≤640px 直接
        挂进上面刚建好的 #sxg-fab-dock（右侧已隔离的 76px 留白列；与 Login 同为
        客居入口，连同六枚常驻按钮一起撑开），不进已展开的顶栏。点击先弹访问告知
@@ -11690,7 +11690,12 @@
        点开弹窗直接在站内公示现行 S+/S/A/B/C/D/U 分级标准、夜班定义与判例，
        不依赖 GitHub README。排在 float-stack-scale.js 之前供竖列收编；窄屏由 dock 收编。 -->
   <script defer src="./rating-policy.js?v=9"></script>
-  <script defer src="./float-stack-scale.js?v=13"></script>
+  <!-- 狗日的华为（2027-01-01 站长指令）：右侧竖列与手机 dock 新增一枚「狗日的华为」，
+       点击进入 zunjie-report.html 专题报道；位置在「友情链接」之下、「TOP」之上，
+       双端同序；颜色 red-500 #EF4444（助手定，色板此前无红）。排在 float-stack-scale.js
+       之前供竖列收编；窄屏由 dock 收编。 -->
+  <script defer src="./huawei-report.js?v=1"></script>
+  <script defer src="./float-stack-scale.js?v=14"></script>
   <!-- 手机端悬浮球（2026-12-04 站长指令）：≤640px 默认只显示「↑ / 九点球 / ↓」三颗，
        点球才弹出菜单（证据链/同类项目/成功案例/手气不错/提醒/视频/AI/登录/匿名邮箱/
        分享/版本号）；顶部与到底已移出菜单，改为球体上下两颗代理钮。再点球、点遮罩、
