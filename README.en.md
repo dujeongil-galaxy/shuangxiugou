@@ -12,6 +12,9 @@
 
 Turn the KPI your boss uses to evaluate you into a currency ballot with which wage earners evaluate their boss.
 
+> **Two-day weekends are proven by evidence, not promises.**  
+> From company ratings to original sources, every judgment is traceable.
+
 > **Project positioning**: This repository is the main site of "ShuangxiuGo" (static deployment via GitHub Pages). The account also has two other repositories, `shuangxiugou-guide` (a static backup of the resource site) and `shuangxiu-go-archive` (an archive of third-party sites); their data is not mixed with this main site.
 >
 > **Inclusion principles**: objective and neutral, no emotional language, and no evasion even when the evidence chain is incomplete; ratings cover all full-time regular employees of a company in mainland China, and the company's grade is determined by the worst scope, not by headcount share or entity scope. S+ requires all six items (including no evening shift and no night shift); S looks at three items: two-day weekends, a strict 8-hour workday with no overtime, and no night shift; A/B/C/D are set by monthly rest days, excessive shifts and red lines; U (insufficient evidence) is listed separately with a missing-evidence statement. Full criteria are in the "Rating policy" section below; the data relationship between the two sites and past corrections are in **[README-详情.md](README-详情.md#scope)**; only a summary is kept here to avoid an overly long homepage.

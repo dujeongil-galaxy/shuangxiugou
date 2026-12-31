@@ -10326,6 +10326,31 @@ section('23o. AI 遗留单测可运行、无撤线残留且已挂 CI');
     '§23o 流式单测显式给页面全局 currentModelTier 打桩（不再 ReferenceError）');
 }
 
+// ---------- 23p. 首页品牌口号与副标题补丁：文案精确、字号层级、四语同步、故障注入 ----------
+section('23p. 首页品牌口号与副标题补丁（不动 bundle、幂等自愈、四语同步）');
+{
+  const SLOGAN_23P = '双休不看宣传，看证据。';
+  const SUB_23P = '从企业评级到原始来源，让每一项判断都有据可查。';
+  const patch23P = exists('home-brand-slogan.js') ? read('home-brand-slogan.js') : '';
+  const idx23P = read('index.html');
+  check(patch23P.includes(SLOGAN_23P) && patch23P.includes(SUB_23P),
+    '§23p 口号与副标题逐字原样（不润色、不改标点）');
+  check(/<script(?:\s+defer)? src="\.\/home-brand-slogan\.js\?v=\d+"><\/script>/.test(idx23P),
+    '§23p index.html 挂载品牌口号补丁脚本（带 ?v 缓存号）');
+  check(exists('scripts/test-home-brand-slogan.cjs')
+      && read('.github/workflows/verify.yml').includes('node scripts/test-home-brand-slogan.cjs'),
+    '§23p 故障注入自检已挂 CI');
+  let r23P = null;
+  try {
+    r23P = spawnSync(process.execPath, [join(ROOT, 'scripts/test-home-brand-slogan.cjs')], {
+      cwd: ROOT, encoding: 'utf8', timeout: 60000,
+    });
+  } catch (e) { r23P = { status: -1, stdout: '', stderr: String(e) }; }
+  check(r23P.status === 0,
+    '§23p 品牌口号补丁静态 + 端到端 + 故障注入测试真跑通过',
+    ((r23P.stdout || '') + (r23P.stderr || '')).slice(-400));
+}
+
 // ---------- 24. 白屏兜底 + 加载态（站长 2026-11-08「删空搜索后整站白屏，怕用户误退出」） ----------
 // 双层防御：① filter-flash.js 的近白磨砂层内加「转圈 + 加载中…」明确加载态（§17b 守）；
 //           ② white-screen-guard.js 盯 #root，真被 React 卸载时显示恢复卡片，不再永久白屏。

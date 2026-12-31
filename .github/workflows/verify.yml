@@ -456,6 +456,10 @@ jobs:
       # 配套 verify §109。
       - name: sitemap 真源校验故障注入测试
         run: node scripts/test-sitemap-truth.cjs
+      # 2026-12-31 首页品牌口号与副标题补丁：精确文案、字号层级、幂等自愈与
+      # 四语 README 同步的静态 + jsdom 端到端 + 6 组故障注入自检。配套 verify §23p。
+      - name: 首页品牌口号补丁故障注入测试
+        run: node scripts/test-home-brand-slogan.cjs
       # 2026-12-31 全站证据链补齐核查（scripts/evidence-coverage.mjs）的故障注入自检：
       # 8 组注入（删出处登记 / 删可点链接 / 抹不影响评级标注 / 删无关证据 /
       # 缺口径说明 / 无链接不写待确认 / 占位 URL / 改档说明之外的 URL）必须判红。
