@@ -462,3 +462,9 @@ jobs:
       # 配套 verify §111。
       - name: 证据链补齐核查故障注入测试
         run: node scripts/test-evidence-coverage.cjs
+      # 2026-12-31 全站 meta description 150 字下限（scripts/meta-desc-rules.mjs）的故障注入自检：
+      # 14 组注入，其中例外页（sponsor.html 145 字 / notes.html 无描述 / ua-check.html /
+      # google 站点验证文件）必须**不判红**，非例外页 149 字与删描述必须判红，
+      # 例外名单僵尸项、超上限、README 未登记也必须判红。配套 verify §112。
+      - name: meta description 下限故障注入测试
+        run: node scripts/test-meta-desc.cjs

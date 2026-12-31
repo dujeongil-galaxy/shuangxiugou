@@ -22,6 +22,7 @@ import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
 import { checkSitemapTruth, FIXED_PAGES as SITEMAP_FIXED_PAGES } from './sitemap-truth.mjs';
 import { checkEvidenceCoverage } from './evidence-coverage.mjs';
+import { checkMetaDesc } from './meta-desc-rules.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const QUIET = process.argv.includes('--quiet');
@@ -19862,6 +19863,39 @@ check(!need108.every((k) => seg108(injA108).includes(k))
     && read('.github/workflows/verify.yml').includes('scripts/test-evidence-coverage.cjs')
     && /checkEvidenceCoverage/.test(read('scripts/verify.mjs')),
     '§111b 判据模块 + 故障注入测试 + CI 挂载三层强制（8 组注入全部验过判红）');
+}
+// ---------- 112. 全站 meta description 150 字下限与例外页（2026-12-31） ----------
+// 站长口径：全站 description 短于 150 字符补到 150–160，只用页面已有事实。
+// 同日追加：sponsor.html 维持 145 字，**不放宽** §21r 整串等值锁，改为登记为
+// 150 字下限的例外页；例外共 4 页（sponsor / notes / ua-check / google 验证文件），
+// 规则与例外同时写进 scripts/meta-desc-rules.mjs 与 README（E6 反查，只写一处判红）。
+// 故障注入见 scripts/test-meta-desc.cjs（14 组：例外页不判红 / 非例外短描述判红）。
+{
+  const SKIP112 = new Set(['node_modules', '.git', 'temp', 'archive', 'vendor', 'ai-worker', 'android-app']);
+  const walk112 = (dir, rel = '', out = []) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const r = rel ? rel + '/' + e.name : e.name;
+      if (e.isDirectory()) {
+        if (!SKIP112.has(e.name)) walk112(join(dir, e.name), r, out);
+      } else if (e.name.toLowerCase().endsWith('.html')) {
+        out.push({ file: r, text: readFileSync(join(dir, e.name), 'utf8') });
+      }
+    }
+    return out;
+  };
+  const pages112 = walk112(ROOT);
+  const res112 = checkMetaDesc({ pages: pages112, readme: read('README.md') });
+  check(res112.problems.length === 0,
+    `§112a 全站 ${res112.stats.pages} 页 meta description ≥150 字（例外 ${res112.stats.exempt} 页：sponsor.html / notes.html / ua-check.html / googlea540a6c2cd5f0e6c.html；实检 ${res112.stats.checked} 页，最短 ${res112.stats.min} 字、最长 ${res112.stats.max} 字）`,
+    res112.problems.slice(0, 6).map((p) => `[${p.code}] ${p.msg}`).join(' / '));
+  check(exists('scripts/meta-desc-rules.mjs') && exists('scripts/test-meta-desc.cjs')
+    && read('.github/workflows/verify.yml').includes('scripts/test-meta-desc.cjs')
+    && /checkMetaDesc/.test(read('scripts/verify.mjs')),
+    '§112b 判据模块 + 故障注入测试 + CI 挂载三层强制（14 组注入：例外页不判红、非例外短描述判红、僵尸例外项与 README 未登记也判红）');
+  const spDesc112 = (read('sponsor.html').match(/name="description"\s+content="([^"]+)"/) || ['', ''])[1];
+  check(spDesc112.length === 145,
+    '§112c sponsor.html 维持 145 字原样（例外登记成立，而不是靠补长绕过 §21r 整串锁）',
+    `len=${spDesc112.length}`);
 }
 
 // ---------- 汇总 ----------
