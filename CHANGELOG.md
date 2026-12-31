@@ -1,3 +1,11 @@
+### feat(evidence)：详情弹窗证据摘要全局统一，197 家一个口径（2026-12-31 · 提交 `de79f358`）
+- 起因：弹窗旧实现按「有没有可点外链」挑条目，纯文字登记（招聘口径、出处登记、无原始 URL 的一手核实）被静默跳过，同一份证据板上 6 条证据的企业可能只显示 1 条，读者会误以为证据只有一条、还要自己跳到公示区补看。摘要呈现随「偶然有没有外链」浮动，197 家不一致。
+- 判定前移到生成期、只算一次：`scripts/gen-evidence-board.py` 给 `details` 写 `data-jn`（判据数）/ `data-jo`（无关数），给每条 `li` 写 `data-j` / `data-jt`。维度固定为月休 / 单班 / 夜班晚班 / 大小周 / 红线相关，兜底「其他工时证据」；先判「与工时无关」，再按越具体越优先归维度，只看标题与摘要、不看类型字面。重跑后 197 家 / 639 条证据不变，`--check` 与 `brand/` 一致。
+- 弹窗口径固定（`custom-card-actions.js`）：首行「证据链公示：共 N 条（判定依据 A 条 · 可点原文 L 条）」；判据按固定维度顺序最多列 5 条，超出只写「另有 X 条判定依据未在摘要展开」；与工时无关证据收进折叠块并标注「不影响评级」，不计入判据数；底部固定「查看全部 N 条证据链公示」与「查看完整详情页与证据链」。面板读的是 `data-j` 标记，不再按外链二次挑条目；缓存号升 `?v=25`，`test-luxiyi-sources.cjs` 与 verify §27h 同步。
+- 新增判据模块 `scripts/evidence-summary-rules.mjs`：独立解析 `brand/*.html` 复算判据数与公示区标记逐家对账，E0–E15 覆盖漏标 `data-jn`/`data-jo`、判据加无关不等于总数、维度越界、详情页与公示区条数不一致、弹窗常量或文案漂移、README 未写死规则。新增故障注入 `scripts/test-evidence-summary.cjs`（13 组注入全判红 + 罗技 / 陆喜依真渲染），其中「详情页多一条证据」一组改为锚定 `<h2>证据来源</h2>` 后的列表并加注入前后条数断言，避免插错首个 `</ul>` 造成注入未生效的假绿。
+- verify 新增 §113a–§113f，CI `verify.yml` 挂载注入测试；README 只留摘要，全文进 `README-细则.md §19` 并钉 `<a id="evidence-summary">` 锚点（verify §23j 锚点清单同步）。不改评级、不改任何证据条目正文，只改弹窗摘要展示规则。
+- 校验：`gen-evidence-board.py --check` 一致（197 家 / 639 条 / 559 条带链接）；`test-luxiyi-sources` 30/0、`test-evidence-summary` 29/0、`test-evidence-jump` 74/0、`test-evidence-coverage` / `test-meta-desc` / `test-verify-self` RC=0；`verify.mjs` 3237 项、0 错误。
+
 ### feat(home)：首页主标题下方添加品牌口号与副标题，四语 README 同步（2026-12-31 · 提交 `b8ae30fe`）
 - 按指定文案原样加入「双休不看宣传，看证据。」与「从企业评级到原始来源，让每一项判断都有据可查。」，落在 React 主标题 `<h1>` 下方原副标题 `<p>` 之后；口号 22px / 18px、副标题 15px / 13px，主题色沿用 emerald-700 与 slate-600，桌面 1440×900 与手机 390×844 真浏览器验收无截断、无溢出、无重叠，不遮挡三 Tab 与 App 下载横条。
 - 不动压缩 bundle 与既有 DOM 结构、导航、按钮、功能与交互：新增 `home-brand-slogan.js?v=1` 运行时 DOM 补丁（幂等 + MutationObserver 自愈、自带作用域样式）与 `index.html` 挂载；新增 `scripts/test-home-brand-slogan.cjs`（静态 + jsdom 端到端 + 6 组故障注入）、verify §23p 与 CI 步骤，未删改任何既有断言。
