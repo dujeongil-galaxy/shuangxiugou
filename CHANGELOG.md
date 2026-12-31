@@ -1,3 +1,9 @@
+### fix(rating)：华为终端/问界点名许艺馨并补小米 SU7 对照反问，徽章头行换行不再被裁（2027-01-01 · 提交 `f9a8ab29`）
+- 华为卡面备注（`u-grade-patch.js`）补「红线事实」：2026-12-21，22 岁的许艺馨（香港中文大学（深圳）2026 届毕业生、2026 年 9 月入职华为财经、事发时仍在试用期）在深圳龙岗一小区高坠身亡，警方通报排除刑事案件可能；3 天说明 / 7 天复盘期限均逾期未公开交代，视为装死。并补「对照」段与反问：2025-03-29 小米 SU7 安徽高速事故致 3 名女大学生身亡，小米事发第 3 天通报细节、逐条回应，雷军表态「无论发生什么，小米都不会回避」（4 月 8 日露面消瘦憔悴、头发白了不少「一夜苍老」）——为什么小米做得到，华为做不到？
+- 华为详情页新增「对照小米 SU7 安徽高速事故：为什么小米做得到，华为做不到？」小节（对照事实 + 本站反问）；meta 与正文 3 处「一名 22 岁试用期员工」改为点名许艺馨。问界详情页 2 处、首页问界卡备注同步点名许艺馨并补对照反问。
+- 修复右上角徽章被裁：`D 徽章` 约 130px，在华为终端卡溢出卡片右缘 33px（1440px 实测）被 `overflow:hidden` 裁掉；`u-grade-patch.js` 新增 `allowHeadWrap()`，D/U/S+ 徽章注入后让所在头行 `flex-wrap: wrap`，`D_BADGE_CSS` 加 `max-width:100%`；`u-grade-patch.js?v=33 → 34`，verify 两处缓存号断言同步。实测 1440 / 390 下 D 徽章均在卡内（-21px）。
+- 校验：`verify.mjs` 全绿；`test-stat-filter.cjs` 38/38。
+
 ### feat(bgm)：首页 BGM 换成《I FEEL SO ALIVE》，删除旧 kinrou-bgm.mp3（2027-01-01 · 提交 `abace737`）
 - 按站长指令删除旧 BGM `assets/kinrou-bgm.mp3`，新增 `assets/feel-so-alive-bgm.mp3`（LEVEL NINE / Cosmograph《I FEEL SO ALIVE》，NIKKE OST，循环播放）；`index.html` 唯一 `Audio` 实例改指新文件，播放器逻辑（手机端常驻悬浮球、点一下开/关、状态存 `sxg-bgm`、跨页恢复）一字未改。
 - `perf-diag.js` 音乐探针改测新文件，`index.html` 的引用同步 bump 到 `perf-diag.js?v=4`（§89f 断言同步）；`verify.mjs` §101f 子页不碰 BGM 的匹配词与 §101g `NEEDLES101` 由 `kinrou-bgm` 改为 `feel-so-alive-bgm`，断言条数未减。
