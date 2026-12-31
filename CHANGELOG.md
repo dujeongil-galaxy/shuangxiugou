@@ -1,3 +1,10 @@
+### feat(dock)：悬浮列新增「狗日的华为」按钮，双端同序（2027-01-01 · 提交 `8dee54b2`）
+
+- 站长指令：悬浮按钮列「友情链接」之下、「TOP」之上加一枚《狗日的华为》，点击进入 zunjie-report.html 专题报道（狗日的华为做过的恶），颜色由助手决定，手机版同步。
+- 颜色选 red-500 #EF4444：专题内容是愤怒控责，红色最贴切，且现有色板（绿→蓝→紫→琥珀）没有红色、色差拉得开；白字可读。
+- 实现（照抄 rating-policy.js 同族红线，不改压缩 bundle）：新增 huawei-report.js（<a href> 原生跳转，幂等建钮）；fab-dock.js ORDER/LABELS、float-stack-scale.js IDS/RAINBOW[12]/gradPairs/kidsArr/sizeTargets、mobile-fixes.css flex order（狗日的华为 12、TOP 顺移 13）双端同序注册；缓存号 fab-dock v=11、float-stack-scale v=14、mobile-fixes v=36；悬浮球菜单走 > *:not(#sxg-nav) 通配自动纳入。四语 README 顺序规则行同步加名。
+- verify：更新 §36q/§36s/§40w/§40w-2/§64d/§64w/§64x/§72j/§80a 九处既有断言（十三位→十四位、色板 12→13 档、渐变名单 11→12 颗），新增 §114 六项断言 + 故障注入（摘注册/错链接/摘 CSS order/摘 IDS/掉渐变/撤挂载判红）。全量 3264 项全绿。
+
 ### feat(ad)：网易云黑胶会员横幅换 1 月卡，月底自动失效（2027-01-01 · 提交 `190688b3`）
 - 12 月卡（`b34e7f9` 挂载的 163cn.tv/bniJdSnr）已于 2027-01-01 0 点自动失效，站长截图确认站上显示「活动已过期，等待站长替换」并下发 1 月新卡口令。按 `netease-vip-banner.js` 站长替换区设计换血：`title` 改「送你网易云音乐 1 月黑胶会员卡」，`copyText` / `link` 换新口令与短链 163cn.tv/bow90dEk，`expireAt` 改 `2027-02-01T00:00:00+08:00`（绝对时区判据不变）。
 - `index.html` 缓存号 `netease-vip-banner.js?v=4→5`；`verify.mjs` §96a 缓存号断言、§96b 截止时间断言与 §96 故障注入字符串同步改判，断言条数未减；过期机制、长条布局、BGM 动态避让（§96c–k / §97）全部不动。
