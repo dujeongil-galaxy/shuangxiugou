@@ -151,7 +151,7 @@
      徽标只有几个字，装不下「为什么」；这条说明必须留在卡面上，不能只藏在详情页。
      2026-12-31 起第一句固定写「原评级 X 级」：读者先要知道这张卡原本不是 D 级、
      D 是人的结论，才谈得上透明。from 由调用方给（bundle 原档位或 D_ORIG_TIER）。 */
-  function makeDCardNote(from) {
+  function makeDCardNote(from, brand) {
     var orig = from || 'C';
     var d = document.createElement('div');
     d.setAttribute(CARDNOTE_ATTR, '1');
@@ -163,7 +163,10 @@
     d.innerHTML = '<strong>⚑ 原评级 ' + orig + ' 级</strong>（AI 原判）→ 站长人工介入，'
       + '强制降为 <strong>D 级</strong>。'
       + '判据与理由见详情页「人工干预记录」——该档位不由 AI 判定，'
-      + '只记录站长的人工结论。';
+      + '只记录站长的人工结论。'
+      + (brand === '华为终端'
+        ? '<br><br>站长认定：企业方选择逾期不公开发声，并非来不及回应，而是判断舆情会自然降温、公众关注终会消退，因而以沉默替代说明与复盘；这一认定属站长对企业行为的定性，并非企业自述。'
+        : '');
     return d;
   }
 
@@ -266,7 +269,7 @@
       var body = card.firstElementChild;                 // React 渲染的 div.p-5 正文块
       var row = head;
       while (row && row.parentElement && row.parentElement !== body) row = row.parentElement;
-      var note = makeDCardNote(from);
+      var note = makeDCardNote(from, hitBrand);
       if (body && row && row.parentElement === body) {
         body.insertBefore(note, row.nextSibling);
       } else if (body) {
