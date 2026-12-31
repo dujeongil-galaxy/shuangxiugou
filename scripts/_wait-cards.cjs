@@ -39,7 +39,13 @@ module.exports = function waitCardsReady(window, opts) {
   // init()，复杂度接近 O(N²)；全套回归串行跑、或本机同时有 Edge 残留进程时，
   // 175 张卡落齐实测会超过 30s，固定短超时会把「慢」误判成「卡死」。
   // 上限放宽不影响快机（落齐即返回），只让慢机不再假红。
-  const timeout = opts.timeout || 90000;
+  // 2026-12-31：90s → 180s。本机全站证据链补齐核查的推前全量回归里
+  // test-stat-filter.cjs 报「198 张未落齐（当前 198，batchFlag=true）」超时；
+  // 用 HEAD 版 index.html 做基线对照同样 95.8s 超时，证实与本次改动无关，
+  // 是 jsdom 在 198 张卡下单轮 badgeCount() 变慢、90s 内跑不满两轮轮询所致。
+  // 放宽到 180s 后同一测试 135.2s 跑完、38/38 通过。判据（卡数 / 稳定轮次 /
+  // 兜底条件）一字未改，只延长等待上限，不削弱任何断言。
+  const timeout = opts.timeout || 180000;
   const doc = window.document;
   const badgeCount = () => [...doc.querySelectorAll('div.bg-white.rounded-2xl.border')]
     .filter((c) => /^(S\+|S|A|B|C|D|U)\s*级/.test(someBadge(c))).length;

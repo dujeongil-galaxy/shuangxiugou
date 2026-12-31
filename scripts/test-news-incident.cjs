@@ -58,8 +58,8 @@ const tick = (ms) => new Promise((r) => setTimeout(r, ms));
   check('罗技原有 955.WLB 证据条未被删改',
     /955\.WLB 开源清单收录企业/.test(logiEv));
   const ebLogi = (html.match(/<details id="ev-logitech"[\s\S]*?<\/details>/) || [])[0] || '';
-  check('公示区 ev-logitech 由 1 条如实升为 3 条（2 条带链接）',
-    /data-n="3" data-l="2"/.test(ebLogi), ebLogi.slice(0, 120));
+  check('公示区 ev-logitech 由 3 条如实升为 6 条（2 条带链接）',
+    /data-n="6" data-l="2"/.test(ebLogi), ebLogi.slice(0, 120));
   check('公示区能搜到「侮辱消费者广告致歉」标题（吃新闻流量的落点）',
     ebLogi.indexOf('侮辱消费者广告致歉') !== -1);
 

@@ -21,6 +21,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
 import { checkSitemapTruth, FIXED_PAGES as SITEMAP_FIXED_PAGES } from './sitemap-truth.mjs';
+import { checkEvidenceCoverage } from './evidence-coverage.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const QUIET = process.argv.includes('--quiet');
@@ -9774,8 +9775,8 @@ section('21c. 首页滑到底部按钮');
     && /员工自述、待核实/.test(detailT),
     '§21t 详情页写明西南 4 天 / 华北员工自述 2 天且华北标为待核实');
   const evMixueT = idxT.slice(idxT.indexOf('id="ev-mixue"'), idxT.indexOf('id="ev-mixue"') + 240);
-  check(/data-n="5" data-l="3"/.test(evMixueT) && /data-ev-total="616"/.test(idxT),
-    '§21t 公示区由生成器同步：ev-mixue 5 条证据 / 全站 616 条');
+  check(/data-n="5" data-l="3"/.test(evMixueT) && /data-ev-total="639"/.test(idxT),
+    '§21t 公示区由生成器同步：ev-mixue 5 条证据 / 全站 639 条');
   check(/华北地区门店员工自述：两天公休（月休 2 天）（待核实）/.test(detailT)
     && /华北地区门店员工自述：两天公休（月休 2 天）（待核实）/.test(idxT)
     && /华北月休 2 天口径更紧/.test(detailT),
@@ -9858,9 +9859,9 @@ section('21c. 首页滑到底部按钮');
     '§21u 瑞幸补丁工时政策栏同步加西南地区限定');
 
   // ④ 公示区由生成器同步：证据总数不变，喜茶证据标题带地区
-  check(/data-ev-total="616"/.test(idxU)
+  check(/data-ev-total="639"/.test(idxU)
     && /站长线下核实：西南地区门店月休 4 天/.test(idxU),
-    '§21u 证据公示区已同步：616 条且喜茶证据标题带地区');
+    '§21u 证据公示区已同步：639 条且喜茶证据标题带地区');
   // ⑤ 铁律：压缩 bundle 里旧文案一字未动（新口径全在渲染层/详情页）
   check(/站长线下核实六休一（月休 4 天）/.test(bundleU)
     && !/西南地区门店线下一手核实：月休 4 天/.test(bundleU),
@@ -11294,8 +11295,8 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
 
   const ebLogi32 = (idx32.match(/<details id="ev-logitech"[\s\S]*?<\/details>/) || [])[0] || '';
   const ebXing32 = (idx32.match(/<details id="ev-xingyu"[\s\S]*?<\/details>/) || [])[0] || '';
-  check(/data-n="3" data-l="2"/.test(ebLogi32) && /data-n="5" data-l="5"/.test(ebXing32),
-    '§32h 首页公示区计数由生成器托管同步（罗技 1→3、星宇 2→5），未手改计数');
+  check(/data-n="6" data-l="2"/.test(ebLogi32) && /data-n="5" data-l="5"/.test(ebXing32),
+    '§32h 首页公示区计数由生成器托管同步（罗技 3→6、星宇 2→5），未手改计数');
 
   const noteText32 = (s) => (s.match(/<p class="lock__launch-note">[\s\S]*?<\/p>/) || [])[0] || '';
   check(!/lock__agree-hint/.test(nt32) && /lock__launch-note/.test(nt32)
@@ -15674,19 +15675,19 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   const seo62 = (idx62.match(/<meta name="description" content="([^"]*)"/) || [])[1] || '';
   const total62 = (idx62.match(/data-ev-total="(\d+)"/) || [])[1] || '';
 
-  check(/197 家企业/.test(seo62) && /616 条证据/.test(seo62),
-    '§62a meta description 写 197 家 / 616 条（与公示区实况一致）');
-  check(total62 === '616',
-    '§62b 公示区 data-ev-total 为 616（与 meta 数字同源）');
+  check(/197 家企业/.test(seo62) && /639 条证据/.test(seo62),
+    '§62a meta description 写 197 家 / 639 条（与公示区实况一致）');
+  check(total62 === '639',
+    '§62b 公示区 data-ev-total 为 639（与 meta 数字同源）');
   check(!/173|416/.test(seo62),
     '§62c meta description 不含旧数字 173 / 416（防止口径回潮）');
 
   // 故障注入：meta 退回旧数字 / 公示区数字被改 → 对应断言必须判红。
-  const seoBad62 = seo62.replace('197 家企业', '173 家企业').replace('616 条证据', '416 条证据');
+  const seoBad62 = seo62.replace('197 家企业', '173 家企业').replace('639 条证据', '416 条证据');
   check(!/197 家企业/.test(seoBad62) && /173|416/.test(seoBad62),
     '§62d 故障注入：meta 退回旧数字后一致断言判红');
-  const totalBad62 = total62.replace('616', '553');
-  check(totalBad62 !== '616',
+  const totalBad62 = total62.replace('639', '553');
+  check(totalBad62 !== '639',
     '§62e 故障注入：公示区数字被改成旧值后同源断言判红');
 }
 
@@ -19172,14 +19173,14 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
     && /不涉及、也不用于推断休息制度与工时/.test(hy85),
     '§85-5 两家 D 级卡仍守住工时维度边界：双休率/下班时间未核实、不按营业时间或卫生事件推定工时');
   check(/目前 3 家/.test(idx85)
-    && /data-ev-brands="197" data-ev-total="616"/.test(idx85)
+    && /data-ev-brands="197" data-ev-total="639"/.test(idx85)
     && /197 家企业/.test((idx85.match(/<meta name="description" content="([^"]*)"/) || [])[1] || '')
     && /brand\/huofuying\.html/.test(read('sitemap.xml'))
     && /"id":"huofuying-card"/.test(read('pinyin-index.js'))
     && /"slug": "huofuying"/.test(read('data/recent-brands.json'))
     && /brand\/huofuying\.html/.test(read('companies.html'))
     && /brand\/huofuying\.html/.test(read('projects.html')),
-    '§85-6 全站同步：D 级 3 家、197 家/616 条、sitemap/拼音索引/最新登记/企业总览/项目页全部收录');
+    '§85-6 全站同步：D 级 3 家、197 家/639 条、sitemap/拼音索引/最新登记/企业总览/项目页全部收录');
   const badHy = cardHy.replace('顾客端着勺子吃饭，老板转手拿同款勺子去喂怀里的狗：入口餐具与宠物口水之间连最起码的分隔都没守住，把餐饮经营最基础的卫生底线当成了小事。', '毫无底线。');
   check(hyOk85(cardHy) && !hyOk85(badHy),
     '§85-7 故障注入：把火夫营自写理由改回照抄「毫无底线。」后 §85-1 判红');
@@ -19387,12 +19388,12 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
   }
   check(stale89.length === 0 && /children:197/.test(bundle89)
       && /data-ev-brands="197"/.test(idx89)
-      && /197 家企业 616 条证据/.test(idx89)
+      && /197 家企业 639 条证据/.test(idx89)
       && /197家企业按新规全面复核/.test(notice89)
       && /现有197家评级档案/.test(notice89)
       && /双休公司名单 197 家/.test(comp89)
       && /assert len\(rows\) == 197/.test(build89),
-    '§89-1 现行口径全站企业总数统一 197 / 证据 616，零「196 家」残留（历史变更记录不追溯）',
+    '§89-1 现行口径全站企业总数统一 197 / 证据 639，零「196 家」残留（历史变更记录不追溯）',
     stale89.join('；'));
 
   const rd89 = read('README.md');
@@ -19843,6 +19844,24 @@ check(!need108.every((k) => seg108(injA108).includes(k))
   check(bad110.length === 0,
     '§110h 每个密钥文件的内容就是它自己的 key（多一个字符 Bing 都验不过）',
     '内容不一致：' + bad110.join('、'));
+}
+
+// ---------- 111. 全站证据链补齐核查（2026-12-31） ----------
+// 站长指出：改档说明写了「苏州产线两班倒、白班10h/夜班11h封顶B」，证据出处点名
+// 工立方、牛小二JD、FY26报告，但罗技页三条证据全是 955.WLB 清单与广告致歉，
+// 降级依据没进证据链条目。判据抽成纯函数（scripts/evidence-coverage.mjs），
+// 这里拿真实仓库跑全量；故障注入见 scripts/test-evidence-coverage.cjs（8 组）。
+{
+  const brandFiles111 = readdirSync(join(ROOT, 'brand')).filter((f) => f.endsWith('.html'));
+  const pages111 = brandFiles111.map((f) => ({ slug: f.replace(/\.html$/, ''), text: read('brand/' + f) }));
+  const res111 = checkEvidenceCoverage({ pages: pages111 });
+  check(res111.problems.length === 0,
+    `§111a 全站 ${res111.stats.pages} 家证据链补齐核查：改档说明点名出处与可点链接均有条目、无关证据标注不影响评级、补齐条目字段齐全且不伪造 URL（${res111.stats.items} 条 / 附链接 ${res111.stats.linked} 条 / 本次补齐 ${res111.stats.newItems} 条）`,
+    res111.problems.slice(0, 6).map((x) => `[${x.code}] ${x.msg}`).join(' / '));
+  check(exists('scripts/evidence-coverage.mjs') && exists('scripts/test-evidence-coverage.cjs')
+    && read('.github/workflows/verify.yml').includes('scripts/test-evidence-coverage.cjs')
+    && /checkEvidenceCoverage/.test(read('scripts/verify.mjs')),
+    '§111b 判据模块 + 故障注入测试 + CI 挂载三层强制（8 组注入全部验过判红）');
 }
 
 // ---------- 汇总 ----------
