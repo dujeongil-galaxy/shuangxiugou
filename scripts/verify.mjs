@@ -19929,7 +19929,9 @@ check(!need108.every((k) => seg108(injA108).includes(k))
     if (line.startsWith('__D__')) curDay109 = line.slice(5);
     else if (curDay109 && !dateOf109.has(line)) dateOf109.set(line, curDay109);
   }
-  const today109 = new Date().toISOString().slice(0, 10);
+  // 北京时间口径：sitemap 的 lastmod 来自 git 提交的 +0800 本地日期，sync-version / 首页 dateModified 也按北京时间，
+  // 若这里用 UTC 日期，凌晨 00:00-08:00（北京）提交的页面 lastmod 会被误报成「未来日期」。
+  const today109 = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
   const res109 = checkSitemapTruth({
     sitemapText: sm109,
