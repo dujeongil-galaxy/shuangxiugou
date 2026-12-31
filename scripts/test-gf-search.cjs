@@ -190,10 +190,10 @@ function snapshot() {
   check('过滤确实生效（有节点被打上隐藏标记，否则上一条恒真）', s.marked > 0, s.marked);
   check('被隐藏的节点里没有「无档位容器」（布局容器不许被碰）',
     s.hiddenNoTier.length === 0, s.hiddenNoTier);
-  // 现行 D 级 4 家（奇瑞、华为终端、火夫营石锅饭、周记虾铺，站长人工降级，计入避雷格）。
+  // 现行 D 级 5 家（奇瑞、华为终端、火夫营石锅饭、周记虾铺、问界，站长人工定档，计入避雷格）。
   // 2026-12-27 54 家复核：U 级由 6 家增至 9 家（新增得物、哔哩哔哩、英伟达）。
-  check('D 级视图 4 张卡（奇瑞、华为终端、火夫营石锅饭、周记虾铺，站长人工降级）',
-    s.visibleTiers.length === 4 && s.visibleTiers.every((t) => t === 'D'),
+  check('D 级视图 5 张卡（奇瑞、华为终端、火夫营石锅饭、周记虾铺、问界，站长人工定档）',
+    s.visibleTiers.length === 5 && s.visibleTiers.every((t) => t === 'D'),
     { tiers: s.visibleTiers, ids: s.visibleIds });
   const dEmpty = doc.getElementById('sxg-gf-empty');
   check('D 级有卡时不注入「本站 D 级 0 家」空态提示（不出现幽灵计数）',

@@ -677,8 +677,8 @@ check(locked2e.length === 11,
 check(byGrade2e('A级') === 41,
   '自定义卡 A 级共 41 张（2026-12-27 54 家复核后：7 家 A→C、7 家 A→B、3 家 A→U）',
   '实际 ' + byGrade2e('A级'));
-check(byGrade2e('C级') === 60,
-  '自定义卡 C 级共 60 张（2026-12-27 54 家复核后：A→C 7 家、B→C 2 家转入）',
+check(byGrade2e('C级') === 59,
+  '自定义卡 C 级共 59 张（2026-12-31 问界 C→D 后 60→59；2026-12-27 54 家复核后：A→C 7 家、B→C 2 家转入）',
   '实际 ' + byGrade2e('C级'));
 // 2026-11-12 新增「零跑汽车」自定义卡（站长指令：新增品牌、证据链由联网核实公开报道；
 // 两条抖音短视频线索归属首页弹窗新版入口、不挂本卡证据链；备注栏必须注明内容存疑）。
@@ -721,13 +721,13 @@ check(byGrade2e('C级') === 60,
 }
 // D 级自定义卡：2026-12-23 起为 0 张（BOSS直聘按新规月休口径改判 A 级，平台类目 D 例外无在用例）。
 // 这一档是「人的结论」，被悄悄加卡就等于绕过站长拍板，多一张即判红。
-check(byGrade2e('D级') === 2,
-  '自定义卡 D 级 2 张（2026-12-27 站长人工介入：周记虾铺由 U 改 D、新增火夫营石锅饭 D，均备注「毫无底线」）',
+check(byGrade2e('D级') === 3,
+  '自定义卡 D 级 3 张（2026-12-27 站长人工介入：周记虾铺由 U 改 D、新增火夫营石锅饭 D；2026-12-31 问界 C 改 D）',
   '实际 ' + byGrade2e('D级') + ' 张：' + customPairs2e.filter((c) => c.grade === 'D级').map((c) => c.id).join(','));
 /* 2026-12-31 站长要求「D 级备注第一行写原评级」：读者先要知道这张卡原本不是 D 级，
  * D 是人的结论，否则 D 会被当成 AI 自动判出来的普通档位。四家 D 级（2 张自定义卡 +
  * 2 张 bundle 卡）都要有，bundle 侧由 u-grade-patch.js 注入，这里咬自定义卡。 */
-const dNoteCards2e = ['zhoujixiapu-card', 'huofuying-card'];
+const dNoteCards2e = ['zhoujixiapu-card', 'huofuying-card', 'wenjie-card'];
 const dNoteFirst2e = dNoteCards2e.map((id) => {
   const at = html.indexOf("id: '" + id + "'");
   if (at < 0) return null;
@@ -830,7 +830,7 @@ check(RUNTIME_C_TO_D === 1,
 
 // D 级页面白名单：2026-12-23 起为空白名单（BOSS直聘按新规改判 A）。
 // 空集会让「页数 = 清单数」「每个 D 页留账」恒真，故下方加故障注入验证检测本身有效。
-const D_MANUAL_PAGES = ['chery.html', 'huawei.html', 'zhoujixiapu.html', 'huofuying.html'];
+const D_MANUAL_PAGES = ['chery.html', 'huawei.html', 'zhoujixiapu.html', 'huofuying.html', 'wenjie.html'];
 const dBadgeRe = /class="badge"[^>]*>\s*D\s*级/;
 const dPages = [];
 const badDPage = [];
@@ -842,10 +842,10 @@ for (const f of readdirSync(join(ROOT, 'brand')).filter((x) => x.endsWith('.html
   if (!/站长/.test(ph)) badDPage.push(f + '：正文未写明是站长介入');
 }
 check(dPages.length === D_MANUAL_PAGES.length && D_MANUAL_PAGES.every((x) => dPages.includes(x)),
-  'brand/ 里标 D 级的页 = 白名单 4 家（奇瑞 / 华为终端 / 周记虾铺 / 火夫营石锅饭）',
+  'brand/ 里标 D 级的页 = 白名单 5 家（奇瑞 / 华为终端 / 周记虾铺 / 火夫营石锅饭 / 问界）',
   '页面 ' + dPages.join(',') + ' / 白名单 ' + D_MANUAL_PAGES.join(','));
 check(badDPage.length === 0,
-  '若出现 D 级页必须附「人工干预记录」并写明站长介入（当前 4 家）',
+  '若出现 D 级页必须附「人工干预记录」并写明站长介入（当前 5 家）',
   badDPage.join('；'));
 const bossPage = readFileSync(join(ROOT, 'brand', 'bosszhipin.html'), 'utf8');
 check(dBadgeRe.test(bossPage.replace('B 级', 'D 级 · 站长强制降级')) && !dBadgeRe.test(bossPage),
@@ -857,8 +857,8 @@ check(/D 级（站长人工介入，2026-11-02 设立/.test(html) && /不由 AI 
 // 平台类目例外（2026-11-03 站长拍板）：曾用于 BOSS直聘 的 C→D，2026-12-23 已无在用例；
 // 这条通道 AI 不得自行使用，口径区与详情页必须把「历史例外 + 改判 A + 抵制保留」写清。
 check(/平台类目例外/.test(html) && /BOSS直聘/.test(html)
-  && /目前 4 家/.test(html) && /按新规月休口径判/.test(html),
-  '★ 口径区写明「平台类目例外」历史 + BOSS直聘改判 B、D 级现行 4 家（奇瑞/华为终端/周记虾铺/火夫营石锅饭）',
+  && /目前 5 家/.test(html) && /按新规月休口径判/.test(html),
+  '★ 口径区写明「平台类目例外」历史 + BOSS直聘改判 B、D 级现行 5 家（奇瑞/华为终端/周记虾铺/火夫营石锅饭/问界）',
   '缺例外沿革或改判说明 → 读者会以为 D 级仍有在用例，或 AI 会照着给企业套 D');
 check(/平台类目例外/.test(bossPage) && /2026-11-03/.test(bossPage)
   && /B 级/.test(bossPage) && /2026-12-23/.test(bossPage)
@@ -899,9 +899,10 @@ const evBoss = (html.match(/<details id="ev-bosszhipin"[^>]*>/) || [''])[0];
 const evHuawei = (html.match(/<details id="ev-huawei"[^>]*>/) || [''])[0];
 const evZj = (html.match(/<details id="ev-zhoujixiapu"[^>]*>/) || [''])[0];
 const evHf = (html.match(/<details id="ev-huofuying"[^>]*>/) || [''])[0];
+const evWj = (html.match(/<details id="ev-wenjie"[^>]*>/) || [''])[0];
 check(/data-g="D"/.test(evChery) && /data-g="B"/.test(evBoss) && /data-g="D"/.test(evHuawei)
-  && /data-g="D"/.test(evZj) && /data-g="D"/.test(evHf),
-  '★ 首页证据板 data-g 与详情页档位一致（chery=D、huawei=D、zhoujixiapu=D、huofuying=D、bosszhipin=B）',
+  && /data-g="D"/.test(evZj) && /data-g="D"/.test(evHf) && /data-g="D"/.test(evWj),
+  '★ 首页证据板 data-g 与详情页档位一致（chery=D、huawei=D、zhoujixiapu=D、huofuying=D、wenjie=D、bosszhipin=B）',
   '证据板档位没跟着改 → 过滤/统计与详情页打架：' + evChery + ' / ' + evHuawei + ' / ' + evZj + ' / ' + evHf + ' / ' + evBoss);
 
 /* ---- 2e-5. 华为终端 C → D 透明化（2026-12-31 站长人工定档） ----
@@ -1769,7 +1770,7 @@ check(CUSTOM_COUNT === 26 + IMPORTED_CARD_COUNT,
 {
   const EV_CARS_3 = {
     'xiaopeng-card': { name: '小鹏汽车', grade: 'B级' },
-    'wenjie-card': { name: '问界（赛力斯）', grade: 'C级' },
+    'wenjie-card': { name: '问界（赛力斯）', grade: 'D级' },
     'jike-card': { name: '极氪', grade: 'B级' },
     'aion-card': { name: '广汽埃安', grade: 'B级' },
     'shenlan-card': { name: '深蓝汽车', grade: 'B级' },
@@ -13923,7 +13924,7 @@ section('38. QQ 浏览器 UA 拦截扩围 + 李跳跳微信文章存档');
   check(/key: 'huawei-zunjie'/.test(newsZj)
       && /title: \/\^华为终端\//.test(newsZj)
       && /href: '\.\/zunjie-report\.html'/.test(newsZj)
-      && /不据此调整 C 级评级/.test(newsZj)
+      && /不据此调整评级/.test(newsZj)
       && /<script defer src="\.\/news-incident-patch\.js\?v=10"><\/script>/.test(idxZj),
     '§40g 华为卡登记框只链站内专题页、声明不改评级，脚本 ?v=8 破缓存',
     '卡面挂外链或漏 bump 缓存号 → 违反外链白名单口径 / 用户拿旧补丁');
@@ -13958,7 +13959,7 @@ section('38. QQ 浏览器 UA 拦截扩围 + 李跳跳微信文章存档');
   check(/key: 'huawei-wenjie'/.test(newsZj)
       && /title: \/\^问界（赛力斯）\//.test(newsZj)
       && /href: '\.\/zunjie-report\.html'/.test(newsZj)
-      && /不据此调整 C 级评级/.test(newsZj),
+      && /不据此调整评级/.test(newsZj),
     '§39m 问界卡也有同款踏板支架备注、只链站内专题页（搜问界即可见）',
     '问界卡无备注 → 搜问界看不到这条线索，违背站长「问界也要写」');
   const idxWj = idxZj;
@@ -15632,7 +15633,7 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   check(/S\+ 级 · 1 家/.test(comp) && /S 级 · 5 家/.test(comp) && /A 级 · 55 家/.test(comp)
     && /background:#6d28d9">S\+<\/span><a href="\.\/brand\/luxiyi\.html"/.test(comp),
     '§57l companies.html S+ 1 家（陆喜依）、S 5 家、A 55 家（2026-12-27 54 家复核后）');
-  check(/1\/5\/55\/48\/75\/4/.test(idx)
+  check(/1\/5\/55\/48\/74\/5/.test(idx)
     && /brand\/starbucks\.html">Starbucks \(星巴克中国\)<\/a><\/strong>：A 级/.test(idx)
     && /brand\/starbucks\.html">Starbucks \(星巴克中国\)<\/a> —— A 级/.test(idx)
     && /brand\/starbucks\.html">Starbucks \(星巴克中国\)<\/a> —— A 级/.test(proj)
@@ -18765,9 +18766,9 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
     Object.entries(G).filter(([k, v]) => got103[k] !== v).map(([k, v]) => k + ':' + got103[k] + '≠' + v).join(', '));
   const dist103 = grades103.reduce((m, x) => { m[x[2]] = (m[x[2]] || 0) + 1; return m; }, {});
   check(dist103['S+'] === 1 && dist103.S === 5 && dist103.A === 55
-    && dist103.B === 48 && dist103.C === 75 && dist103.D === 4 && dist103.U === 9
+    && dist103.B === 48 && dist103.C === 74 && dist103.D === 5 && dist103.U === 9
     && grades103.length === 197,
-    '§81b 证据板分布 S+ 1 / S 5 / A 55 / B 48 / C 75 / D 4 / U 9（共 197 家；2026-12-31 华为终端 C→D）',
+    '§81b 证据板分布 S+ 1 / S 5 / A 55 / B 48 / C 74 / D 5 / U 9（共 197 家；2026-12-31 华为终端+问界 C→D）',
     JSON.stringify(dist103));
   // 每家降档品牌页必须写明 v2 处置依据与取证出处，不许只改字母
   const QUOTES = {
@@ -18869,9 +18870,9 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
   const proj103 = read('projects.html');
   check(/S\+ 级 · 1 家/.test(comp103) && /S 级 · 5 家/.test(comp103)
       && /A 级 · 55 家/.test(comp103) && /B 级 · 48 家/.test(comp103)
-      && /C 级 · 75 家/.test(comp103) && /D 级 · 4 家/.test(comp103)
+      && /C 级 · 74 家/.test(comp103) && /D 级 · 5 家/.test(comp103)
       && /U 级 · 9 家/.test(comp103)
-      && /S\+ 1 家 · S 5 家 · A 55 家 · B 48 家 · C 75 家 · D 4 家 · U 9 家/.test(comp103)
+      && /S\+ 1 家 · S 5 家 · A 55 家 · B 48 家 · C 74 家 · D 5 家 · U 9 家/.test(comp103)
       && (proj103.match(/证据不足，现有 S 待核/g) || []).length >= 4,
     '§81h 榜单与项目页同步分组计数、统计与 4 家待核标注（2026-12-27 分布）');
 }
@@ -19340,7 +19341,7 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
   check(/不以「查不到」代替「没有」/.test(hy85) && /不以「查不到」代替「没有」/.test(zj85)
     && /不涉及、也不用于推断休息制度与工时/.test(hy85),
     '§85-5 两家 D 级卡仍守住工时维度边界：双休率/下班时间未核实、不按营业时间或卫生事件推定工时');
-  check(/目前 4 家/.test(idx85)
+  check(/目前 5 家/.test(idx85)
     && /data-ev-brands="197" data-ev-total="639"/.test(idx85)
     && /197 家企业/.test((idx85.match(/<meta name="description" content="([^"]*)"/) || [])[1] || '')
     && /brand\/huofuying\.html/.test(read('sitemap.xml'))
@@ -19348,7 +19349,7 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
     && /"slug": "huofuying"/.test(read('data/recent-brands.json'))
     && /brand\/huofuying\.html/.test(read('companies.html'))
     && /brand\/huofuying\.html/.test(read('projects.html')),
-    '§85-6 全站同步：D 级 4 家、197 家/639 条、sitemap/拼音索引/最新登记/企业总览/项目页全部收录');
+    '§85-6 全站同步：D 级 5 家、197 家/639 条、sitemap/拼音索引/最新登记/企业总览/项目页全部收录');
   const badHy = cardHy.replace('顾客端着勺子吃饭，老板转手拿同款勺子去喂怀里的狗：入口餐具与宠物口水之间连最起码的分隔都没守住，把餐饮经营最基础的卫生底线当成了小事。', '毫无底线。');
   check(hyOk85(cardHy) && !hyOk85(badHy),
     '§85-7 故障注入：把火夫营自写理由改回照抄「毫无底线。」后 §85-1 判红');
@@ -19700,8 +19701,8 @@ const dist91 = {
 };
 const distStr91 = ['S+', 'S', 'A', 'B', 'C', 'D'].map((k) => dist91[k]).join('/');
 const sum91 = ['S+', 'S', 'A', 'B', 'C', 'D', 'U'].reduce((a, k) => a + dist91[k], 0);
-check(distStr91 === '1/5/55/48/75/4' && dist91.U === 9 && dist91.total === 197 && sum91 === 197,
-  '§107-3a 真实数据统计锁定：S+ 1 / S 5 / A 55 / B 48 / C 75 / D 4 / U 9（共 197 家；2026-12-31 华为终端 C→D 后 C 75 / D 4）',
+check(distStr91 === '1/5/55/48/74/5' && dist91.U === 9 && dist91.total === 197 && sum91 === 197,
+  '§107-3a 真实数据统计锁定：S+ 1 / S 5 / A 55 / B 48 / C 74 / D 5 / U 9（共 197 家；2026-12-31 华为终端+问界 C→D 后 C 74 / D 5）',
   '实际 S+/S/A/B/C/D=' + distStr91 + '，U=' + dist91.U + '，总 ' + dist91.total + ' 家，七档合计 ' + sum91);
 // 比对器：传入一份分布，返回与四处展示的差异（空数组=完全一致）
 const layoutDiff91 = (d) => {

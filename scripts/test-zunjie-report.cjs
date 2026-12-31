@@ -37,7 +37,7 @@ const tick = (ms) => new Promise((r) => setTimeout(r, ms));
     /key: 'huawei-zunjie'/.test(src)
     && /title: \/\^华为终端\//.test(src)
     && /href: '\.\/zunjie-report\.html'/.test(src));
-  check('条目声明与工时评级无关、不改 C 级', /不据此调整 C 级评级/.test(src));
+  check('条目声明与工时评级无关、不改评级', /不据此调整评级/.test(src));
   check('真 DOM 测试挂进 CI', /test-zunjie-report\.cjs/.test(wf));
   check('专题页进 sitemap', sm.includes('/zunjie-report.html</loc>'));
 

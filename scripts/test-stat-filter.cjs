@@ -4,8 +4,8 @@
 // 预期数字（v2 定版 196 家 + 2026-12-27 新增火夫营石锅饭，共 197 家）：
 //   badge 卡 198 张（197 家真实公司卡含陆喜依 S+ + 1 张虚拟对比黑榜卡），
 //   可见 197 张（虚拟卡由 sxg-vcard-gone class 隐藏）。
-//   红榜(S+1/S5/A55) 61 + 大小周(B48) 48 + 避雷(C75+D4) 79 + U 级 9（不在四格）= 197。
-//   D 级 4 张（奇瑞/周记虾铺/火夫营石锅饭/华为终端，站长人工降级，计入避雷格）；BOSS直聘按大小周封顶 B，
+//   红榜(S+1/S5/A55) 61 + 大小周(B48) 48 + 避雷(C74+D5) 79 + U 级 9（不在四格）= 197。
+//   D 级 5 张（奇瑞/周记虾铺/火夫营石锅饭/华为终端/问界，站长人工定档，计入避雷格）；BOSS直聘按大小周封顶 B，
 //   首页抵制立场文案仍保留。U 级 9 家由 u-grade-patch.js 在四格下方补出口说明，
 //   不参与四格筛选；sxg-d-note 有 D 卡时注入。
 //   数字仍写死，新增/改档卡时须同步更新本段。
@@ -153,15 +153,15 @@ function click(box) {
     s.visible.length === 48 && s.visible.every((c) => tierOf(c) === 'B'),
     { visible: s.visible.length, tiers: [...new Set(s.visible.map((c) => tierOf(c)))] });
 
-  // —— 避雷预警：显示 C + D（C75 + D4 = 79，奇瑞/周记虾铺/火夫营石锅饭/华为终端 D 计入避雷格）——
+  // —— 避雷预警：显示 C + D（C74 + D5 = 79，奇瑞/周记虾铺/火夫营石锅饭/华为终端/问界 D 计入避雷格）——
   click(lei);
   s = snapshot();
-  check('点「避雷预警」→ C/D 级可见（79 张 = C 75 + D 4；61+48+79=188，另有 9 家 U 不在四格，合计 197）',
+  check('点「避雷预警」→ C/D 级可见（79 张 = C 74 + D 5；61+48+79=188，另有 9 家 U 不在四格，合计 197）',
     s.visible.length === 79 && s.visible.every((c) => ['C', 'D'].includes(tierOf(c))),
     { visible: s.visible.length, tiers: [...new Set(s.visible.map((c) => tierOf(c)))] });
   const dInLei = s.visible.filter((c) => tierOf(c) === 'D');
-  check('★ D 级卡 4 张（奇瑞/周记虾铺/火夫营石锅饭/华为终端，站长人工降级，计入避雷格）',
-    dInLei.length === 4 && ['奇瑞','周记虾铺','火夫营石锅饭','华为终端'].every((k) => dInLei.some((c) => (c.textContent || '').includes(k))),
+  check('★ D 级卡 5 张（奇瑞/周记虾铺/火夫营石锅饭/华为终端/问界，站长人工定档，计入避雷格）',
+    dInLei.length === 5 && ['奇瑞','周记虾铺','火夫营石锅饭','华为终端','问界'].every((k) => dInLei.some((c) => (c.textContent || '').includes(k))),
     { found: dInLei.map((c) => (c.id || '') + ':' + (c.textContent || '').slice(0, 12)) });
   // BOSS直聘按大小周封顶 B，应出现在「大小周观察」，且首页抵制行仍在（评级与抵制分开）。
   click(zhou);
@@ -174,10 +174,10 @@ function click(box) {
   check('★ BOSS直聘卡仍保留「抵制」立场文案（只改评级，不删抵制）',
     !!bossInZhou && /抵制|假岗位|平台双标|规则双标/.test(bossInZhou.textContent || ''));
   click(lei);
-  // sxg-d-note 在存在 D 档卡时注入；现行 4 家 D，故必须有 D 出口说明且写 4 家。
+  // sxg-d-note 在存在 D 档卡时注入；现行 5 家 D，故必须有 D 出口说明且写 5 家。
   const dNote = window.document.getElementById('sxg-d-note');
-  check('★ D 出口说明：有 D 卡时注入 sxg-d-note 且写明 4 家（不出现幽灵计数）',
-    !!dNote && /其中\s*4\s*家为 D 级/.test(dNote.textContent || ''),
+  check('★ D 出口说明：有 D 卡时注入 sxg-d-note 且写明 5 家（不出现幽灵计数）',
+    !!dNote && /其中\s*5\s*家为 D 级/.test(dNote.textContent || ''),
     { text: dNote ? (dNote.textContent || '').slice(0, 80) : '(无)' });
   const bankInLei = s.visible.filter((c) =>
     ['农业银行', '淘宝闪购'].some((k) => (c.textContent || '').includes(k)));
@@ -234,7 +234,7 @@ function click(box) {
   (async () => {
     const cCards = [...window.document.querySelectorAll('div.bg-white.rounded-2xl.border')]
       .filter((c) => tierOf(c) === 'C');
-    check('前置：DOM 中 C 级卡 75 张（C 75 + D 4 = 避雷 79）', cCards.length === 75, cCards.length);
+    check('前置：DOM 中 C 级卡 74 张（C 74 + D 5 = 避雷 79）', cCards.length === 74, cCards.length);
     // 只摘 2 张代表性 C 卡（1 张自定义 + 1 张 React 原生）验证「卸载不改变手写常数」；
     // 一次摘全部 67 张会触发自定义卡自愈分批重建风暴（jsdom 下 MO 反复重入会拖垮测试），
     // C 总量已由上方前置断言钉死，不靠大规模卸载来凑回归。
