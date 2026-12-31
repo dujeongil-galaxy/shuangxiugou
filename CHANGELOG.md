@@ -1,3 +1,8 @@
+### feat(bgm)：首页 BGM 换成《I FEEL SO ALIVE》，删除旧 kinrou-bgm.mp3（2027-01-01 · 提交 `abace737`）
+- 按站长指令删除旧 BGM `assets/kinrou-bgm.mp3`，新增 `assets/feel-so-alive-bgm.mp3`（LEVEL NINE / Cosmograph《I FEEL SO ALIVE》，NIKKE OST，循环播放）；`index.html` 唯一 `Audio` 实例改指新文件，播放器逻辑（手机端常驻悬浮球、点一下开/关、状态存 `sxg-bgm`、跨页恢复）一字未改。
+- `perf-diag.js` 音乐探针改测新文件，`index.html` 的引用同步 bump 到 `perf-diag.js?v=4`（§89f 断言同步）；`verify.mjs` §101f 子页不碰 BGM 的匹配词与 §101g `NEEDLES101` 由 `kinrou-bgm` 改为 `feel-so-alive-bgm`，断言条数未减。
+- 校验：`node scripts/verify.mjs` 全绿。
+
 ### content(rating)：站长认定改用访客口吻（2027-01-01 · 提交 `2f407db3`）
 - 替换 `75f91f70` 的书面认定句：华为终端详情页、问界详情页与首页问界卡、华为卡面备注统一改为「站长认定：华为不是没来得及回应，而是算准了舆情迟早会散、公众迟早会淡忘，所以干脆不开口，用沉默把这件事拖过去。」；华为页小标题「沉默的动机认定」改为「为什么一直不发声」。
 - sitemap 同步 huawei / wenjie lastmod 至 2027-01-01。
