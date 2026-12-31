@@ -7,6 +7,13 @@
 
 **别在这里堆改动明细**：逐批明细完整版在 [最近更新.md](./最近更新.md)，全量事实记录在 [CHANGELOG.md](./CHANGELOG.md)，失效模式在 [PITFALLS.md](./PITFALLS.md)。
 
+### 近期 bug 根因：并行改档后四格筛选测试断言过期，叠加慢机等待上限不足导致 CI 判红（2026-12-31 · 提交 `c135f91c`）
+
+- **现象**：合并并行提交 `951b0cb0` 后 `verify.mjs` 静态校验全绿，但 CI「拼音搜索测试」作业在「四格筛选测试」一步判红；本机复现先报 `waitCardsReady 超时：198 张未落齐（当前 125）`，放宽等待后暴露 3 条计数断言失败。
+- **根因**：并行批次把 D 级由 3 家扩到 4 家（新增华为终端 C→D）、C 由 76 降到 75，避雷格 C+D=79 总数不变；`scripts/test-stat-filter.cjs` 仍按旧 3 家 D / C 76断言，与 `rating-stats-patch.js` 的 `CORRECTIONS` 和 verify §25s 真源脱节。同时 198 张卡下 jsdom 单轮 badgeCount 变慢，180s 上限在慢机/CI 上触顶。
+- **修法**：按第四十七章「改断言对齐事实，不改数据迁就断言」，以真源为准把断言更新为 D 4 家（奇瑞/周记虾铺/火夫营石锅饭/华为终端）、C 75 张、D 出口说明 4 家、`test-gf-search.cjs` 过期注释同步；`scripts/_wait-cards.cjs` 只把等待上限 180s→300s，卡数 / 稳定轮次 / 兜底判据与全部断言一字未改。
+- **验证**：`node scripts/test-stat-filter.cjs` 38/38 通过（4m50s），`verify.mjs` 全绿后推送，CI「站点一致性校验」转绿。
+
 ### 近期 bug 根因：首页结构化数据缺页面级 dateModified，搜索引擎显示旧的索引日期（2026-12-31 · 提交 `acc47f89`）
 
 - **现象**：Bing 结果把首页日期显示成 2026 年 10 月 1 日，而页面「最近更新日期」与 sitemap 首页 lastmod 都是 2026-12-31。

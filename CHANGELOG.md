@@ -1,3 +1,8 @@
+### fix(ci)：对齐四家 D 级计数断言并放宽慢机等待上限（2026-12-31 · 提交 `c135f91c`）
+- 并行提交 `951b0cb0` 扩为 4 家 D 级后，`scripts/test-stat-filter.cjs` 仍按 3 家 D / C 76 断言，导致 CI「四格筛选测试」判红；按 `rating-stats-patch.js` 真源与 verify §25s 对齐为 D 4 家（含华为终端）、C 75 张、避雷仍为 79 张、D 出口说明写 4 家，`test-gf-search.cjs` 过期注释同步。
+- `scripts/_wait-cards.cjs` 仅把等待上限从 180s 放宽到 300s（本机 204s、CI 212s 触顶），卡数 / 稳定轮次 / 兜底判据与所有断言不动。
+- 校验：`node scripts/test-stat-filter.cjs` 38/38、`verify.mjs` 全绿。
+
 ### fix(seo)：首页 JSON-LD 补真实 dateModified，与最近更新日期同源同步（2026-12-31 · 提交 `acc47f89`）
 - `index.html` 新增 `WebPage` JSON-LD 节点，`dateModified` 取 HEAD 提交的北京时间日期（2026-12-31）；原有 `WebSite` / `FAQPage` 两块不动。
 - `scripts/sync-version.mjs` 同时维护 `#site-version` 与该 `dateModified`，`--check` 两处都比对 HEAD 提交日；CI `sync-version.yml` 自动补提交，保证日期不回退到旧索引日期。
