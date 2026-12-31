@@ -472,3 +472,10 @@ jobs:
       # 例外名单僵尸项、超上限、README 未登记也必须判红。配套 verify §112。
       - name: meta description 下限故障注入测试
         run: node scripts/test-meta-desc.cjs
+      # 2026-12-31 弹窗证据摘要统一规则（scripts/evidence-summary-rules.mjs）故障注入自检：
+      # 13 组注入（漏标 data-jn/data-jo、判据数写错、漏标 data-j、无关标成判据、维度越界、
+      # 详情页加了证据没重跑生成器、判据改成与工时无关、删摘要条数常量、条数改成 8、
+      # 不读 data-j、去掉不影响评级、去掉总数口径、README 删规则）必须判红；
+      # 另含罗技（6 条 = 4 判据 + 2 无关）与陆喜依（5 条全判据）真渲染。配套 verify §113。
+      - name: 弹窗证据摘要统一规则故障注入测试
+        run: node scripts/test-evidence-summary.cjs

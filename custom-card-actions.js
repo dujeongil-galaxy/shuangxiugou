@@ -832,60 +832,180 @@
      产出，verify §25p 守），弹窗直接读它，天然与真相源同步、不会漂移。
   -------------------------------------------------------------------------- */
 
-  function readEvidenceLinks(cfg) {
+  /* ------------------------------- 弹窗证据摘要统一规则（2026-12-31 定规）
+     全站 197 家一个口径，无例外名单。过去这里只挑「带可点外链」的条目，
+     结果证据多的品牌反而显得证据少（6 条证据只显示 1 条），读者以为证据只有
+     一条、还得自己跳到公示区才知道还有别的。
+     现在的口径（判据见 scripts/evidence-summary-rules.mjs）：
+       ① 先报证据总数 N，再报「判定依据 A 条 / 可点原文 L 条」；
+       ② 判据按维度列出（月休 / 单班 / 夜班晚班 / 大小周 / 红线相关 / 其他工时证据），
+          最多 SUMMARY_MAX_BASIS 条，超出只写「另有 X 条」；
+       ③ 与工时无关的证据不删、但折叠，并统一标注「不影响评级」；
+       ④ 底部固定给「全部证据链公示」与「完整详情页」两个入口。
+     判定标记由生成器写在 li 的 data-j / data-jt 上，弹窗只读标记、
+     不自行分类——两份口径分散判定必然打架（§113 独立复算会判红）。 */
+  var SUMMARY_MAX_BASIS = 5;
+  var JUDGE_DIM_ORDER = ['月休', '单班', '夜班晚班', '大小周', '红线相关', '其他工时证据'];
+  var JUDGE_OTHER_DIM = '其他工时证据';
+
+  // 定位该卡对应的证据板条目；id 与 data-b 两条路都走，防命名分叉。
+  function evidenceDetailsOf(cfg) {
     var slug = String((cfg && cfg.id) || '').replace(/-card$/, '');
-    if (!slug) return [];
+    if (!slug) return null;
     var details = document.getElementById('ev-' + slug);
     if (!details) {
-      // 兜底：按 data-b 找，防止以后卡 id 与证据板 id 命名分叉
       var all = $$('#evidence-board details[data-b]');
       for (var i = 0; i < all.length; i++) {
         if (all[i].getAttribute('data-b') === slug) { details = all[i]; break; }
       }
     }
-    if (!details) return [];
-    var items = $$('ol.ev-items > li', details);
-    var out = [];
-    for (var j = 0; j < items.length; j++) {
-      var a = $('.u a[href]', items[j]);
-      var t = $('.t', items[j]);
-      if (!a) continue;
-      var href = a.getAttribute('href') || '';
-      if (!/^https?:\/\//.test(href)) continue;
-      out.push({
+    return details;
+  }
+
+  // 读全量证据条目（不再按外链过滤），返回总数/带链接数/判据数/无关数。
+  function readEvidenceDetail(cfg) {
+    var details = evidenceDetailsOf(cfg);
+    if (!details) return null;
+    var lis = $$('ol.ev-items > li', details);
+    var items = [];
+    for (var i = 0; i < lis.length; i++) {
+      var li = lis[i];
+      var t = $('.t', li);
+      var a = $('.u a[href]', li);
+      var href = a ? String(a.getAttribute('href') || '') : '';
+      if (href && !/^https?:\/\//.test(href)) href = '';
+      items.push({
         title: t ? String(t.textContent || '').trim() : '',
         href: href,
-        label: String(a.textContent || '').trim()
+        label: a ? String(a.textContent || '').trim() : '',
+        judge: li.getAttribute('data-j') !== '0',
+        dim: String(li.getAttribute('data-jt') || '')
       });
+    }
+    var basis = 0, off = 0, linked = 0;
+    for (var j = 0; j < items.length; j++) {
+      if (items[j].judge) basis++; else off++;
+      if (items[j].href) linked++;
+    }
+    return {
+      slug: String((cfg && cfg.id) || '').replace(/-card$/, ''),
+      n: items.length, linked: linked, basis: basis, off: off, items: items
+    };
+  }
+
+  // 兼容旧调用点与测试钩子：只取可点原文，但不再决定摘要显示什么。
+  function readEvidenceLinks(cfg) {
+    var d = readEvidenceDetail(cfg);
+    if (!d) return [];
+    var out = [];
+    for (var i = 0; i < d.items.length; i++) {
+      if (d.items[i].href) {
+        out.push({ title: d.items[i].title, href: d.items[i].href, label: d.items[i].label });
+      }
     }
     return out;
   }
 
   function buildSourcePanel(cfg) {
-    var links = readEvidenceLinks(cfg);
-    if (!links.length) return { html: '', count: 0 };
-    var slug = String((cfg && cfg.id) || '').replace(/-card$/, '');
-    var rows = '';
-    for (var i = 0; i < links.length; i++) {
-      rows += '<li style="margin:0 0 6px">' +
-        '<a href="' + esc(links[i].href) + '" rel="nofollow noopener" target="_blank" ' +
-        'style="color:#047857;font-weight:700">' +
-        esc(links[i].title || links[i].label) + ' ↗</a>' +
-        '<div class="sxg-xs sxg-mono">' + esc(links[i].label) + '</div>' +
-        '</li>';
+    var d = readEvidenceDetail(cfg);
+    if (!d || !d.n) return { html: '', count: 0, linked: 0, basis: 0, off: 0 };
+    var slug = d.slug;
+
+    var basisItems = [], offItems = [];
+    for (var i = 0; i < d.items.length; i++) {
+      (d.items[i].judge ? basisItems : offItems).push(d.items[i]);
     }
+    // 按固定维度顺序排，稳定输出（同维度保持公示区原顺序）
+    basisItems.sort(function (x, y) {
+      var ix = JUDGE_DIM_ORDER.indexOf(x.dim || JUDGE_OTHER_DIM);
+      var iy = JUDGE_DIM_ORDER.indexOf(y.dim || JUDGE_OTHER_DIM);
+      if (ix < 0) ix = JUDGE_DIM_ORDER.length;
+      if (iy < 0) iy = JUDGE_DIM_ORDER.length;
+      return ix - iy;
+    });
+    var shown = basisItems.slice(0, SUMMARY_MAX_BASIS);
+
+    var rows = '';
+    for (var k = 0; k < shown.length; k++) {
+      var it = shown[k];
+      var dim = it.dim || JUDGE_OTHER_DIM;
+      var head = it.href
+        ? '<a href="' + esc(it.href) + '" rel="nofollow noopener" target="_blank" ' +
+          'style="color:#047857;font-weight:700">' + esc(it.title || it.label) + ' ↗</a>'
+        : '<span style="font-weight:700;color:#334155">' + esc(it.title) + '</span>' +
+          '<span class="sxg-xs"> （本条无可点原始链接）</span>';
+      rows += '<li style="margin:0 0 6px">' +
+        '<span class="sxg-xs" style="display:inline-block;padding:0 6px;border:1px solid #cbd5e1;' +
+        'border-radius:999px;color:#475569;margin-right:4px">' + esc(dim) + '</span>' +
+        head + '</li>';
+    }
+
+    var more = basisItems.length > shown.length
+      ? '<div class="sxg-xs" style="margin-top:6px;color:#64748b">另有 ' +
+        (basisItems.length - shown.length) + ' 条判定依据未在摘要展开，点下方入口看全部。</div>'
+      : '';
+
+    var offBlock = '';
+    if (offItems.length) {
+      var offLis = '';
+      for (var q = 0; q < offItems.length; q++) {
+        var oi = offItems[q];
+        // 折叠区照样给原文链接：证据不删、链接不断，只是默认不展开。
+        offLis += '<li style="margin:0 0 4px">' +
+          (oi.href
+            ? '<a href="' + esc(oi.href) + '" rel="nofollow noopener" target="_blank" ' +
+              'style="color:#64748b">' + esc(oi.title || oi.label) + ' ↗</a>'
+            : esc(oi.title || '（无标题）')) +
+          '</li>';
+      }
+      offBlock =
+        '<details data-sxg-ev-off="1" style="margin-top:8px">' +
+          '<summary style="cursor:pointer;font-size:12px;color:#64748b">' +
+            '与工时无关 ' + offItems.length + ' 条（不影响评级，仅供完整公示）</summary>' +
+          '<ul style="margin:6px 0 0;padding-left:18px;font-size:12px;line-height:1.7;color:#64748b">' +
+            offLis +
+          '</ul>' +
+        '</details>';
+    }
+
     var html =
-      '<div class="sxg-panel" data-sxg-source-links="1" style="margin-top:10px">' +
-        '<div class="sxg-title-sm">证据来源（' + links.length + ' 条，均可点开原文）：</div>' +
-        '<ol style="margin:8px 0 0;padding-left:20px;font-size:12px;line-height:1.7;color:#475569">' +
+      '<div class="sxg-panel" data-sxg-source-links="1" data-sxg-ev-n="' + d.n +
+        '" data-sxg-ev-jn="' + d.basis + '" data-sxg-ev-jo="' + d.off + '" style="margin-top:10px">' +
+        '<div class="sxg-title-sm">证据链公示：共 ' + d.n + ' 条' +
+          '（判定依据 ' + d.basis + ' 条 · 可点原文 ' + d.linked + ' 条）</div>' +
+        '<ol style="margin:8px 0 0;padding-left:18px;font-size:12px;line-height:1.7;color:#475569">' +
           rows +
         '</ol>' +
+        more +
+        offBlock +
         '<div style="margin-top:8px;font-size:12px">' +
+          '<a href="#" data-sxg-ev-board="' + esc(slug) + '" rel="noopener" ' +
+          'style="color:#047857;font-weight:700">查看全部 ' + d.n + ' 条证据链公示 →</a>' +
+        '</div>' +
+        '<div style="margin-top:4px;font-size:12px">' +
           '<a href="./brand/' + esc(slug) + '.html" rel="noopener" ' +
           'style="color:#047857;font-weight:700">查看完整详情页与证据链 →</a>' +
         '</div>' +
       '</div>';
-    return { html: html, count: links.length };
+    return { html: html, count: d.n, linked: d.linked, basis: d.basis, off: d.off };
+  }
+
+  // 面板里的「全部证据链公示」入口：优先复用 evidence-jump-patch 的完整定位，
+  // 拿不到接口时退回带锚点的站内跳转（同页也能落到公示区）。
+  function bindBoardJump(root, slug) {
+    var links = $$('[data-sxg-ev-board]', root);
+    for (var i = 0; i < links.length; i++) {
+      links[i].addEventListener('click', function (ev) {
+        ev.preventDefault();
+        var id = this.getAttribute('data-sxg-ev-board') || slug;
+        if (typeof window.__sxgOpenEvidenceBoard === 'function') {
+          closeLayer();
+          window.__sxgOpenEvidenceBoard('ev-' + id);
+          return;
+        }
+        window.location.href = './index.html#ev-' + id;
+      });
+    }
   }
 
   // 测试钩子：scripts/test-luxiyi-sources.cjs 直接调，不必等弹窗事件链
@@ -948,11 +1068,18 @@
       '<div class="' + (src.count ? 'sxg-note-green' : 'sxg-note') + '">' +
         (src.count
           ? '<strong>说明：</strong>本卡依据独立公开来源（媒体报道多源交叉 + 企业公开的放假／录用通知），' +
-            '上方 ' + src.count + ' 条均可点开原文核对；证据强度归「媒体报道／调查」一档，不是榜单二手汇总。' +
+            '证据链公示共 ' + src.count + ' 条，其中 ' + src.linked + ' 条可点原文核对；' +
+            '摘要按固定规则列出 ' + src.basis + ' 条判定依据' +
+            (src.off ? '，另有 ' + src.off + ' 条与工时无关（不影响评级）已折叠' : '') +
+            '；证据强度归「媒体报道／调查」一档，不是榜单二手汇总。' +
             '本站未做员工实测，真实双休率与平均下班时间留空为「未核实」，不据估算改档。'
           : '<strong>说明：</strong>该品牌为社区提交数据，尚未接入公开司法文书与官方通报的交叉核验，' +
             '证据强度低于已核验档案。请以实际排班与劳动合同为准。') +
       '</div>';
+
+    // 面板里的「全部证据链公示」入口要挂事件：生成 HTML 时无法绑定，
+    // 这里在插进弹窗后统一绑（先 closeLayer 再定位，避免遮罩还盖着）。
+    bindBoardJump(body, String((cfg && cfg.id) || '').replace(/-card$/, ''));
 
     var foot = el('div', 'sxg-actions right');
     var evidenceBtn = el('button', 'sxg-btn sxg-btn-primary sxg-btn-sm', '生成我的投票小票');

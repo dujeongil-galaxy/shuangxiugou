@@ -105,6 +105,58 @@ def norm_kind(raw):
     return '未归类（%s）' % raw if raw else '未标注'
 
 
+# ---------------------------------------------------------------- 判定维度
+# 2026-12-31 站长要求：弹窗里的证据摘要必须全站一个口径（197 家一致），
+# 不能这家给一条、那家给六条。做法是把「这条证据算不算评级判据」变成
+# 生成期的结构化标记（li 的 data-j / data-jt、details 的 data-jn / data-jo），
+# 弹窗只按标记摘要，不再自行按「有没有外链」挑条目——那正是过去罗技这类
+# 6 条证据只显示 1 条的根因（无外链条目被静默跳过，读者以为证据只有一条）。
+#
+# 口径（README「弹窗证据摘要统一规则」一节写死，verify §113 独立复算对账）：
+#   1. 先判「与工时无关」：命中即 data-j="0"，进弹窗折叠区并标「不影响评级」；
+#   2. 再按维度归类（匹配顺序 = 具体优先）：红线相关 → 大小周 → 夜班晚班
+#      → 单班 → 月休；
+#   3. 都不命中仍算判据，维度记「其他工时证据」——宁可多列，也不把真证据
+#      藏起来（漏判据比多一条更伤）。
+JUDGE_OTHER = '其他工时证据'
+
+# 展示顺序与匹配顺序分开：展示按站长列举的维度顺序，匹配按「越具体越优先」。
+JUDGE_SHOW_ORDER = ['月休', '单班', '夜班晚班', '大小周', '红线相关', JUDGE_OTHER]
+
+JUDGE_OFF_RE = re.compile(
+    r'与工时(?:[、/][^，。；]{0,8})*(?:数据|评级|双休)?无关'
+    r'|不影响评级'
+    r'|与[^。；，]{0,12}评级无关'
+    r'|属(?:于)?品牌营销'
+    r'|消费者关系'
+    r'|产品质量',
+)
+
+JUDGE_MATCH_RULES = [
+    ('红线相关', re.compile(r'红线|法定工时|加班费|综合工时|违法|行政处罚|仲裁|判决|劳动监察')),
+    ('大小周', re.compile(r'大小周|单休|单双休|隔周|六天工作制|6天工作制')),
+    ('夜班晚班', re.compile(r'夜班|晚班|两班倒|三班倒|倒班|轮班|班次')),
+    ('单班', re.compile(r'单班|每班|一班|小时工作制|工作制[^。；]{0,6}小时')),
+    ('月休', re.compile(r'月休|周休|每月休息|休息天数|双休日')),
+]
+
+
+def classify_judge(item):
+    """判定一条证据与评级的关系：返回 (是否判据, 维度)。
+
+    只看标题 + 摘要（正文里那句「与工时无关…不影响评级」正是给读者的
+    口径说明，把它算成判据等于自相矛盾）。类型字面不参与判定：同一种
+    媒体报道既可能写工时、也可能写营销争议，靠类型分不出来。
+    """
+    text = (item.get('title', '') or '') + ' ' + (item.get('summary', '') or '')
+    if JUDGE_OFF_RE.search(text):
+        return False, '与工时无关'
+    for dim, pat in JUDGE_MATCH_RULES:
+        if pat.search(text):
+            return True, dim
+    return True, JUDGE_OTHER
+
+
 def strip_tags(s):
     """去 HTML 标签 + 反转义实体 + 压空白。"""
     s = re.sub(r'<br\s*/?>', ' ', s or '')
@@ -169,7 +221,7 @@ def parse_brand(path):
             body = re.sub(r'<a href="[^"]*".*?</a>', '', body, flags=re.S)
             summary = strip_tags(body)
 
-            items.append({
+            item = {
                 'title': strip_tags(st.group(1)) if st else '(无标题)',
                 'kind_raw': kind_raw,
                 'kind': norm_kind(kind_raw),
@@ -177,7 +229,9 @@ def parse_brand(path):
                 'doc': strip_tags(doc.group(1)) if doc else '',
                 'href': htmlmod.unescape(href.group(1)) if href else '',
                 'summary': summary,
-            })
+            }
+            item['judge'], item['jtype'] = classify_judge(item)
+            items.append(item)
 
     # 零证据页：退而取「为什么给出这个评级」的判据条，如实标注为「无公开链接」
     weak = []
@@ -432,8 +486,13 @@ def render_board(rows, generated_note):
         topic_attr = ''
         if r.get('topic'):
             topic_attr = ' data-topic="%s"' % esc(r['topic'])
-        w('    <details id="ev-%s" data-b="%s" data-g="%s" data-n="%d" data-l="%d"%s>'
-          % (esc(r['slug']), esc(r['slug']), esc(r['grade']), n, nl, topic_attr))
+        # data-jn / data-jo：判定依据条数 / 与工时无关条数（2026-12-31 统一弹窗摘要口径）。
+        # 弹窗只读这两个数字 + 每条 li 的 data-j，不再按「有没有外链」挑条目。
+        jn = sum(1 for i in r['items'] if i.get('judge'))
+        jo = n - jn
+        w('    <details id="ev-%s" data-b="%s" data-g="%s" data-n="%d" data-l="%d" '
+          'data-jn="%d" data-jo="%d"%s>'
+          % (esc(r['slug']), esc(r['slug']), esc(r['grade']), n, nl, jn, jo, topic_attr))
         w('      <summary><span class="g" style="background:%s">%s</span>'
           '<span class="bn">%s</span><span class="co">%s</span>'
           '<span class="ct%s">%s</span></summary>'
@@ -452,7 +511,10 @@ def render_board(rows, generated_note):
             w('        <ol class="ev-items">')
             for it in r['items']:
                 kc = KIND_COLOR.get(it['kind'], '#94a3b8')
-                w('          <li>')
+                # data-j=1 判据 / 0 与工时无关；data-jt 维度（月休/单班/夜班晚班/
+                # 大小周/红线相关/其他工时口径）。弹窗摘要只认这两个属性。
+                w('          <li data-j="%d" data-jt="%s">'
+                  % (1 if it.get('judge') else 0, esc(it.get('jtype', ''))))
                 w('            <div class="t">%s</div>' % esc(it['title']))
                 meta = ['<span class="k" style="border-color:%s;color:%s">%s</span>'
                         % (kc, kc if kc != '#94a3b8' else '#475569', esc(it['kind']))]

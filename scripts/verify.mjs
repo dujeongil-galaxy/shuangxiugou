@@ -23,6 +23,7 @@ import crypto from 'node:crypto';
 import { checkSitemapTruth, FIXED_PAGES as SITEMAP_FIXED_PAGES } from './sitemap-truth.mjs';
 import { checkEvidenceCoverage } from './evidence-coverage.mjs';
 import { checkMetaDesc } from './meta-desc-rules.mjs';
+import { checkEvidenceSummary, parseEvidenceBoard, MAX_BASIS } from './evidence-summary-rules.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const QUIET = process.argv.includes('--quiet');
@@ -10106,7 +10107,7 @@ section('23. README 长段落摘要化（摘要 + 独立页面）');
   const rules23 = exists('README-细则.md') ? read('README-细则.md') : '';
   const anchors23 = ['pitfalls-react', 'adslot', 'byd', 'evidence', 'batch-1110',
     'brand-scope', 'assets-blob', 'notes-style', 'header', 'share', 'bookkeeping',
-    'import-brands', 'doc-split', 'evidence-scope', 'ai-rules', 'u-grade', 'rate-zero', 'seo-bing'];
+    'import-brands', 'doc-split', 'evidence-scope', 'evidence-summary', 'ai-rules', 'u-grade', 'rate-zero', 'seo-bing'];
   const noAnchor23 = anchors23.filter(a => !rules23.includes('<a id="' + a + '"></a>'));
   const noLink23 = anchors23.filter(a => !rd23.includes('./README-细则.md#' + a));
   check(anchors23.length >= 12 && noAnchor23.length === 0 && noLink23.length === 0,
@@ -10654,9 +10655,9 @@ section('24. 白屏兜底与加载态（防用户误退出）');
   check(/window\.__sxgSourceLinks = \{ read: readEvidenceLinks, build: buildSourcePanel \}/.test(cca27),
     '§27g 暴露测试钩子，行为测试能直接验真实渲染逻辑');
 
-  check((idx27.match(/custom-card-actions\.js\?v=24/g) || []).length === 2,
-    '§27h 缓存号已 bump 到 ?v=24（§21h：preload + script 两处都要改）',
-    '实际 ' + (idx27.match(/custom-card-actions\.js\?v=24/g) || []).length + ' 处');
+  check((idx27.match(/custom-card-actions\.js\?v=25/g) || []).length === 2,
+    '§27h 缓存号已 bump 到 ?v=25（§21h：preload + script 两处都要改）',
+    '实际 ' + (idx27.match(/custom-card-actions\.js\?v=25/g) || []).length + ' 处');
   check(!!lxy27 && /5 条原文链接见「证据来源」/.test(lxy27.sourceOverride.cardDesc)
     && idx27.indexOf(lxy27.sourceOverride.cardDesc) !== -1,
     '§27i 卡面点名媒体时同时指向证据来源，且与真相源逐字一致');
@@ -19921,6 +19922,61 @@ check(!need108.every((k) => seg108(injA108).includes(k))
   check(spDesc112.length === 145,
     '§112c sponsor.html 维持 145 字原样（例外登记成立，而不是靠补长绕过 §21r 整串锁）',
     `len=${spDesc112.length}`);
+}
+
+// ---------- 113. 弹窗证据摘要统一规则（2026-12-31，197 家一致） ----------
+// 站长口径：企业详情弹窗的证据摘要全站必须一个口径，不能这家列一条、
+// 那家列六条；弹窗要报证据总数、列判定依据（月休／单班／夜班晚班／大小周／
+// 红线相关），与工时无关的证据折叠并标「不影响评级」，再给跳转入口看全部。
+// 做法：判定维度由生成器在**生成期**写成 li 的 data-j/data-jt 与 details 的
+// data-jn/data-jo，弹窗只读标记；本段用 scripts/evidence-summary-rules.mjs
+// 独立复算 brand/*.html，与生成器（Python）对账，任一边改了口径就判红。
+// 故障注入见 scripts/test-evidence-summary.cjs。
+{
+  const rows113 = parseEvidenceBoard(eb113Board());
+  const boardHtml113 = eb113Board();
+
+  function eb113Board() {
+    const st = html.indexOf('<!-- EVIDENCE-BOARD-START');
+    const en = html.indexOf('<!-- EVIDENCE-BOARD-END -->');
+    return st >= 0 && en > st ? html.slice(st, en) : '';
+  }
+
+  const pages113 = new Map();
+  for (const f of brandFiles113()) {
+    pages113.set(f.replace(/\.html$/, ''), read('brand/' + f));
+  }
+  function brandFiles113() {
+    const dir = join(ROOT, 'brand');
+    return existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.html')).sort() : [];
+  }
+
+  const res113 = checkEvidenceSummary({
+    boardHtml: boardHtml113,
+    brandPages: pages113,
+    readme: read('README.md'),
+    cardSource: read('custom-card-actions.js'),
+  });
+
+  check(boardHtml113.length > 1000 && rows113.length > 0,
+    `§113a 公示区可解析（${rows113.length} 家 / ${rows113.reduce((s, r) => s + r.n, 0)} 条证据）`,
+    '区块为空或结构变了');
+  check(res113.length === 0,
+    '§113b 197 家弹窗证据摘要口径一致：总数/判据/无关三项逐家对账通过（生成器与独立复算同口径）',
+    res113.slice(0, 8).join('；') + (res113.length > 8 ? ` …共 ${res113.length} 处` : ''));
+  check(rows113.every((r) => r.items.length === r.n && r.jn + r.jo === r.n),
+    '§113c 每条证据都带 data-j 标记，判据 + 无关 = 证据总数（不漏条、不虚报）');
+  check(/(var|const) SUMMARY_MAX_BASIS = 5/.test(read('custom-card-actions.js'))
+    && /不影响评级/.test(read('custom-card-actions.js'))
+    && /证据链公示：共 /.test(read('custom-card-actions.js')),
+    `§113d 弹窗按固定规则摘要：判据最多 ${MAX_BASIS} 条、无关证据折叠标「不影响评级」、先报总数`);
+  check(exists('scripts/evidence-summary-rules.mjs') && exists('scripts/test-evidence-summary.cjs')
+    && /^\s*run: node scripts\/test-evidence-summary\.cjs\s*$/m.test(read('.github/workflows/verify.yml')),
+    '§113e 判据模块 + 故障注入测试 + CI 挂载三层强制（注入「漏标 data-j / 判据数写错 / 无关条数写错」均判红）');
+  const lg113 = rows113.find((r) => r.slug === 'logitech');
+  check(!!lg113 && lg113.n === 6 && lg113.jn === 4 && lg113.jo === 2,
+    '§113f 罗技样本：6 条证据按 4 判据 + 2 无关摘要（不再只显示 1 条无外链外的外链条目）',
+    lg113 ? `n=${lg113.n} jn=${lg113.jn} jo=${lg113.jo}` : '公示区找不到 logitech');
 }
 
 // ---------- 汇总 ----------

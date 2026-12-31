@@ -120,8 +120,8 @@ function check(label, cond, extra) {
     /5 条原文链接见「证据来源」/.test(lxy.sourceOverride.cardDesc));
   check('首页卡的 desc 与真相源 cardDesc 逐字一致',
     idx.indexOf(lxy.sourceOverride.cardDesc) !== -1);
-  check('custom-card-actions.js 缓存号已 bump 到 ?v=24（两处）',
-    (idx.match(/custom-card-actions\.js\?v=24/g) || []).length === 2);
+  check('custom-card-actions.js 缓存号已 bump 到 ?v=25（两处）',
+    (idx.match(/custom-card-actions\.js\?v=25/g) || []).length === 2);
 
   // 详情页指引与真相源同步
   const detail = read('brand/luxiyi.html');
