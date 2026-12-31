@@ -1763,7 +1763,7 @@ if (cfgBlock) {
 }
 const CUSTOM_COUNT = customCards.length;
 check(CUSTOM_COUNT === 26 + IMPORTED_CARD_COUNT,
-  `自定义卡 ${CUSTOM_COUNT} 张（25 张手工 + ${IMPORTED_CARD_COUNT} 张导入；2026-11-02 批量导入，2026-11-03 增联通 B 级，2026-11-08 增陆喜依 S 级，2026-11-12 增广发银行/四川天府银行 A 级 + 零跑汽车 C 级，2026-11-13 增小米汽车（建卡 C 级、同日站长人工介入上调 B 级）+ 广汽丰田 B 级，2026-11-19 增 8 家国产新能源车企，2026-11-20 增网易游戏 B 级）`);
+  `自定义卡 ${CUSTOM_COUNT} 张（25 张手工 + ${IMPORTED_CARD_COUNT} 张导入；2026-11-02 批量导入，2026-11-03 增联通 B 级，2026-11-08 增陆喜依 S 级，2026-11-12 增广发银行/四川天府银行 A 级 + 零跑汽车 C 级，2026-11-13 增小米汽车（建卡 C 级、同日站长人工介入上调 B 级、2026-12-24 新规则复核改回 C 级）+ 广汽丰田 B 级，2026-11-19 增 8 家国产新能源车企，2026-11-20 增网易游戏 B 级）`);
 
 // 2026-11-19：8 家国产新能源车企卡（紧跟时事建卡，站长定级 + 招聘 JD 标注来源采信）。
 // 锁定 id/档位/详情页，删卡、改档或漏页都判红；评级按公开证据口径，非本站实测。
@@ -15161,14 +15161,19 @@ section('51. 小米汽车卡公开报道备注');
 {
   const XM_URL = 'finance.ce.cn/stock/gsgdbd/202612/t20261215_3330971.shtml';
   const xmStart = html.indexOf("id: 'xiaomi-auto-card'");
-  const xmEnd = html.indexOf('// ==IMPORTED-CARDS-END==');
+  // 2027-01-01：切片收紧到下一张卡（gac-toyota-card）。原先切到 IMPORTED-CARDS-END，
+  // 把后面广汽丰田等卡的 grade 也扫进来，grade 断言曾被别卡的 'B级' 误绿过。
+  const xmEnd = html.indexOf("id: 'gac-toyota-card'", xmStart);
   const xmBlock = xmStart >= 0 && xmEnd > xmStart ? html.slice(xmStart, xmEnd) : '';
   const xmNote = (xmBlock.match(/cardNote:\s*'([^']*)'/) || [, ''])[1];
   const xmTitle = (xmBlock.match(/cardNoteTitle:\s*'([^']*)'/) || [, ''])[1];
   check(xmStart >= 0, '小米汽车自定义卡存在', 'index.html 未发现 xiaomi-auto-card');
-  check(/grade:\s*'B级'/.test(xmBlock),
-    '小米汽车仍为 B 级（换备注不改评级，站长 2026-11-13 人工介入口径）',
-    'grade 被改动 → 备注不应影响评级');
+  check(/grade:\s*'C级'/.test(xmBlock) && !/grade:\s*'B级'/.test(xmBlock),
+    '小米汽车现行 C 级（2026-12-24 新规则复核 B→C：整家由最差范围决定、一厂六休一全覆盖；换备注不改评级）',
+    'grade 不是 C级 → 与详情页 12-24 复核改档不一致');
+  check(!xmBlock.includes('⚠️ B 级 · 站长人工介入'),
+    '小米汽车卡面提示条不再写「B 级 · 站长人工介入」（12-24 复核改回 C 后的过期文案已清）',
+    'recommendText 仍是 B 级口径 → 12-24 复核未同步');
   check(xmNote.includes(XM_URL) && /中国经济网/.test(xmNote),
     '小米汽车卡备注写入中国经济网 SU7 智驾事故报道原文链接（站长 2026-12-15 指令）',
     '报道链接或来源缺失');
