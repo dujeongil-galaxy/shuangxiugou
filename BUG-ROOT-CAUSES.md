@@ -7,6 +7,13 @@
 
 **别在这里堆改动明细**：逐批明细完整版在 [最近更新.md](./最近更新.md)，全量事实记录在 [CHANGELOG.md](./CHANGELOG.md)，失效模式在 [PITFALLS.md](./PITFALLS.md)。
 
+### 近期 bug 根因：问界（赛力斯）未按华为体系同批入 D 级，C/D 分布与多份断言不同步（2026-12-31 · 提交 `a440388a`）
+
+- **现象**：问界（赛力斯）详情页与首页卡片仍标 C 级，证据板与首页口径为 C 75 / D 4；站长指出问界属华为旗下鸿蒙智行，应与华为终端同批适用「员工死亡后装死」红线，人工定档 D 级。
+- **根因**：D 级名单此前只扩到 4 家，未把同属华为体系的问界（赛力斯）纳入；`imported-brands.json`、bundle 自定义卡、证据板、总览与多份校验/测试断言仍按旧 C 级口径。
+- **修法**：按站长口径将问界由 C 强制降为 D：详情页补 `data-manual-override="1"` 人工干预记录（首行写明「原评级 C 级 → 现行 D 级」、红线事实与档位边界，写明 AI 不得判回 U 级），首页卡备注与 D 级出口说明同步，`companies.html` / `projects.html` / AI 快照 / 导入数据 / 证据板统计改为 S+1/S5/A55/B48/C74/D5（197 家）；verify §2e/§81b/§81h/§85-6/§107/§57m 与四格筛选、gf-search、zunjie-report 断言同步。
+- **验证**：`verify.mjs` 全绿；`test-stat-filter.cjs` 38/38、`test-gf-search.cjs` 18/18、`test-zunjie-report.cjs` 28/28、`test-news-incident.cjs` 56/56、`test-etc-fee-note.cjs` 23/23 全绿。
+
 ### 近期 bug 根因：语种换血漏同步 11 语验收脚本的语种清单，CI 在 ar/ur 页面缺失处判红（2026-12-31 · 提交 `ea130ee1`）
 
 - **现象**：`951b0cb0` 语种换血合并后，CI「站点一致性校验」的「拼音搜索测试」作业在「《狗日的华为做过的恶》11 语独立 SEO 验收」一步判红：`11 个外语页面 + 中文母版全部存在`、`构建脚本与 11 份译文数据齐备`、各语种 hreflang 断言全挂，随后 `ENOENT zunjie-report/ar/index.html` 中断。

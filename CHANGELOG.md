@@ -1,3 +1,8 @@
+### fix(rating)：问界（赛力斯）上调为 D 级，站长人工定档与华为终端同批（2026-12-31 · 提交 `a440388a`）
+- 站长认定问界（赛力斯）属华为旗下鸿蒙智行品牌，与华为终端同批适用「员工死亡后装死」红线（3 天说明 / 7 天复盘逾期），由 C 级人工强制降为 D 级；详情页新增 `data-manual-override="1"` 人工干预记录，写明原评级 C→D、红线事实、档位边界与 AI 不得判回 U 级；工时证据与双休字段全部保留不改。
+- 全站分布由 C 75 / D 4 改为 C 74 / D 5（S+1/S5/A55/B48/C74/D5/U9，197 家，避雷格仍 79）；同步首页卡与口径区、`companies.html`、`projects.html`、`data/imported-brands.json`、`news-incident-patch.js`、AI 快照、证据板与 verify / 四格筛选 / gf-search / zunjie-report 断言。
+- 校验：`verify.mjs` 全绿；`test-stat-filter.cjs` 38/38、`test-gf-search.cjs` 18/18、`test-zunjie-report.cjs` 28/28、`test-news-incident.cjs` 56/56、`test-etc-fee-note.cjs` 23/23。
+
 ### fix(ci)：zunjie-report 11 语验收脚本语种清单对齐 build.mjs（删 ar/ur，补 de/it）（2026-12-31 · 提交 `ea130ee1`）
 - `951b0cb0` 语种换血删掉 ar / ur、新增 de / it，`zunjie-report/build.mjs`、页面目录、sitemap、`verify.mjs` 都已同步，但 `scripts/test-zunjie-i18n.cjs` 的 `LANGS` 仍是旧 12 语清单（含 ar / ur、缺 de / it），验收脚本去找已删除的 `zunjie-report/ar/index.html` 报 ENOENT，CI「站点一致性校验」自 `e1aeedb8` 起判红。
 - 修法：`scripts/test-zunjie-i18n.cjs` 的 `LANGS` 按 `build.mjs` 同序对齐为 en / zh / hi / es / fr / bn / pt / id / de / it / ja / ko，断言条数与判据一条未删；页面与译文数据未动。
