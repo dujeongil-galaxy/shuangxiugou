@@ -45,7 +45,7 @@
     'sxg-bottom-btn',     // 滑到底部
     'sxg-ai-fab',         // AI 劳动法小助手
     'sxg-favorite-btn',   // 收藏本站（2026-12-07 站长指令，favorite-site.js 创建）
-    'sxg-huawei-btn',     // 狗日的华为（2027-01-01 站长指令，huawei-report.js 创建；友情链接之下、TOP 之上）
+    'sxg-huawei-btn',     // 华为做过的恶（2027-01-01 站长指令，huawei-report.js 创建；友情链接之下、TOP 之上）
     'sxg-top-btn'         // 回顶部
   ];
   /* 2026-11-27 站长：手机端取消 ☰ 折叠，导航面板里的项提升为 dock 一级按钮。 */
@@ -83,7 +83,7 @@
     'sxg-nav-notes':      '手气不错',
     'sxg-nav-ver':        '当前版本',
     'sxg-favorite-btn':   '收藏本站',
-    'sxg-huawei-btn':     '狗日的华为',
+    'sxg-huawei-btn':     '华为做过的恶',
     'login-github-btn':   'Login GitHub'
   };
 

@@ -12239,12 +12239,12 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     '收编清单缺项 / 折叠层回潮 / 桌面端也被搬走 → 悬浮层又变成两套布局各自为政');
 
   // ④ 挂载顺序：dock 脚本必须排在所有悬浮脚本之后。
-  const mountOk = /<script defer src="\.\/fab-dock\.js\?v=11"><\/script>/.test(idx36q)
-    && idx36q.indexOf('fab-dock.js?v=11') > idx36q.indexOf('nav-menu.js?v=15')
+  const mountOk = /<script defer src="\.\/fab-dock\.js\?v=12"><\/script>/.test(idx36q)
+    && idx36q.indexOf('fab-dock.js?v=12') > idx36q.indexOf('nav-menu.js?v=15')
     && Number((idx36q.match(/mobile-fixes\.css\?v=(\d+)/) || [])[1] || 0) >= 26
     && /header-menu-patch\.js\?v=(1[1-9]|[2-9]\d)/.test(idx36q);
   check(mountOk,
-    '§36q index.html 已挂载 fab-dock.js?v=11 且排在所有悬浮脚本之后，mobile-fixes.css 带 ?v 缓存号 / header-menu-patch.js 缓存号随内容同步 bump',
+    '§36q index.html 已挂载 fab-dock.js?v=12 且排在所有悬浮脚本之后，mobile-fixes.css 带 ?v 缓存号 / header-menu-patch.js 缓存号随内容同步 bump',
     '挂载顺序错了 → dock 执行时按钮还没建好，收编为空；?v 没 bump → 浏览器缓存旧 CSS');
 
   // 2026-11-27 站长：手机端取消 ☰ 折叠，四项 + 版本号提升为 dock 一级；
@@ -12277,19 +12277,19 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
     && /#sxg-fab-dock\s*>\s*#sxg-nav-ver::after\s*\{\s*content:\s*none\s*!important/.test(mfDock)
     && dockOrderOk(mfDock);
   check(exists('nav-menu.js') && liftOk && orderOk,
-    '§40w 手机端 dock 十四位顺序（2026-12-30 站长重排 + 2027-01-01 追加狗日的华为，与桌面同口径）：AI(1) / 劳动维权(2) / 评级政策(3) / 证据链(4) / 成功案例(5) / 视频(6) / 同类项目(7) / 给用户的一封信(8) / 手气不错(9) / 收藏本站(10) / 友情链接到底(11) / 狗日的华为(12) / ↑顶部(13) / 版本号(999) 逐项钉死',
+    '§40w 手机端 dock 十四位顺序（2026-12-30 站长重排 + 2027-01-01 追加华为做过的恶，与桌面同口径）：AI(1) / 劳动维权(2) / 评级政策(3) / 证据链(4) / 成功案例(5) / 视频(6) / 同类项目(7) / 给用户的一封信(8) / 手气不错(9) / 收藏本站(10) / 友情链接到底(11) / 华为做过的恶(12) / ↑顶部(13) / 版本号(999) 逐项钉死',
     '折叠回潮或任一 order 错位 → 站长指定的双端顺序失守，版本号跑回菜单看不见');
 
   // 规则写进四语 README + 机器钉死；并做故障注入，确认改错顺序 / 删规则都会判红。
   const readmes40w = [read('README.md'), read('README.en.md'), read('README.ja.md'), read('README.ko.md')];
   const dockRuleOk = function (r) {
-    return /右侧悬浮列顺序规则[^\n]*AI 对话 → 劳动维权 → 评级政策 → 证据链公示 → 成功案例 → 视频 → 同类项目导航 → 给用户的一封信 → 手气不错 → 收藏本站 → 友情链接到底 → 狗日的华为 → ↑顶部 → 最近更新日期/.test(r[0])
-      && /Right-side floating order rule[^\n]*AI chat → Labor rights → Rating policy → Evidence index → Success stories → Video → Similar projects → Letter to you → Lucky pick → Favorite this site → Jump to footer links → Damn Huawei → Back to top → Last update date/.test(r[1])
-      && /右側フローティング列の並び順ルール[^\n]*AI 対話 → 労働権益 → 評価方針 → 証拠チェーン公示 → 成功事例 → 動画 → 同類プロジェクト案内 → あなたへの手紙 → 手気まかせ → サイトをお気に入り → フッターリンクへ → 狗日のファーウェイ → ↑トップ → 最終更新日/.test(r[2])
-      && /우측 플로팅 열 순서 규칙[^\n]*AI 대화 → 노동 권익 → 등급 정책 → 증거 체인 공개 → 성공 사례 → 동영상 → 유사 프로젝트 → 당신에게 보내는 편지 → 운 좋은 선택 → 사이트 즐겨찾기 → 푸터 링크로 → 빌어먹을 화웨이 → ↑맨 위로 → 최근 업데이트 날짜/.test(r[3]);
+    return /右侧悬浮列顺序规则[^\n]*AI 对话 → 劳动维权 → 评级政策 → 证据链公示 → 成功案例 → 视频 → 同类项目导航 → 给用户的一封信 → 手气不错 → 收藏本站 → 友情链接到底 → 华为做过的恶 → ↑顶部 → 最近更新日期/.test(r[0])
+      && /Right-side floating order rule[^\n]*AI chat → Labor rights → Rating policy → Evidence index → Success stories → Video → Similar projects → Letter to you → Lucky pick → Favorite this site → Jump to footer links → Huawei's Evils → Back to top → Last update date/.test(r[1])
+      && /右側フローティング列の並び順ルール[^\n]*AI 対話 → 労働権益 → 評価方針 → 証拠チェーン公示 → 成功事例 → 動画 → 同類プロジェクト案内 → あなたへの手紙 → 手気まかせ → サイトをお気に入り → フッターリンクへ → ファーウェイの悪行 → ↑トップ → 最終更新日/.test(r[2])
+      && /우측 플로팅 열 순서 규칙[^\n]*AI 대화 → 노동 권익 → 등급 정책 → 증거 체인 공개 → 성공 사례 → 동영상 → 유사 프로젝트 → 당신에게 보내는 편지 → 운 좋은 선택 → 사이트 즐겨찾기 → 푸터 링크로 → 화웨이의 악행 → ↑맨 위로 → 최근 업데이트 날짜/.test(r[3]);
   };
   check(dockRuleOk(readmes40w),
-    '§40w-2 四语 README 写死双端右侧悬浮列十四位顺序（2026-12-30 重排 + 2027-01-01 追加狗日的华为，版本号垫最末）',
+    '§40w-2 四语 README 写死双端右侧悬浮列十四位顺序（2026-12-30 重排 + 2027-01-01 追加华为做过的恶，版本号垫最末）',
     '只改中文或顺序写错 → 规则回潮时无据可依');
 
   const badDock40w = mfDock
@@ -12479,8 +12479,8 @@ check(exists('scripts/test-byd-expose.cjs') && /test-byd-expose\.cjs/.test(wf30)
 
   // ⑤ 挂载与 ?v 钉子（§21h 纪律）+ jsdom 行为测试挂进 CI（§21o）。
   check(/<script defer src="\.\/anon-mail\.js\?v=7"><\/script>/.test(idx36s)
-    && idx36s.indexOf('anon-mail.js?v=7') > idx36s.indexOf('fab-dock.js?v=11')
-    && /fab-dock.js\?v=11/.test(idx36s)
+    && idx36s.indexOf('anon-mail.js?v=7') > idx36s.indexOf('fab-dock.js?v=12')
+    && /fab-dock.js\?v=12/.test(idx36s)
     && Number((idx36s.match(/mobile-fixes\.css\?v=(\d+)/) || [])[1] || 0) >= 26
     && /header-menu-patch\.js\?v=(1[1-9]|[2-9]\d)/.test(idx36s)
     && exists('scripts/test-anon-mail.cjs')
@@ -15988,7 +15988,7 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     return JSON.stringify(actual) === JSON.stringify(IDS_EXPECT);
   };
   check(idsOrderOk(idsBlock),
-    '§64d 桌面竖列十四位逐项钉死（2026-12-30 重排 + 2027-01-01 追加狗日的华为）：AI → 劳动维权 → 评级政策 → 证据链公示 → 成功案例 → 视频 → 同类项目导航 → 给用户的一封信 → 手气不错 → 收藏本站 → 友情链接 → 狗日的华为 → TOP → 版本号垫最末，与手机端完全同口径');
+    '§64d 桌面竖列十四位逐项钉死（2026-12-30 重排 + 2027-01-01 追加华为做过的恶）：AI → 劳动维权 → 评级政策 → 证据链公示 → 成功案例 → 视频 → 同类项目导航 → 给用户的一封信 → 手气不错 → 收藏本站 → 友情链接 → 华为做过的恶 → TOP → 版本号垫最末，与手机端完全同口径');
 
   // 3) 导航串横排改竖排，项独立胶囊（底部横排那圈也竖过来）
   check(/flex-direction:column!important/.test(stack)
@@ -16040,7 +16040,7 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     && colors64[0] === '#10B981' && colors64[8] === '#D946EF'
     && colors64[9] === '#F59E0B' && colors64[10] === '#34D399'
     && colors64[11] === '#0EA5E9' && colors64[12] === '#EF4444',
-    '§64w 渐变色板 13 档各不相同、AI 固定亮绿 #10B981、TOP 收尾紫、收藏本站琥珀、劳动维权亮绿、评级政策亮天蓝、狗日的华为亮红 #EF4444');
+    '§64w 渐变色板 13 档各不相同、AI 固定亮绿 #10B981、TOP 收尾紫、收藏本站琥珀、劳动维权亮绿、评级政策亮天蓝、华为做过的恶亮红 #EF4444');
   /* 绿→蓝→紫三族齐备 + 全 500 亮色阶（最大通道 >= 0xB0，不用深色）。
      500 色阶高通道都 >= 0xB0；旧深绿 #0F766E(最高 76) / #15803D(最高 80) 判红。 */
   function bright64(hex) {
@@ -16061,7 +16061,7 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
       'sxg-favorite-btn', 'sxg-huawei-btn']
       .every(function (id) { return gradIds64.indexOf(id) >= 0; })
     && gradIds64.indexOf('sxg-nav-ver') < 0,
-    '§64x 渐变名单恰好 12 颗（提醒/劳动维权/评级政策/视频/友情链接/4 导航/TOP/收藏本站/狗日的华为），版本号不着色');
+    '§64x 渐变名单恰好 12 颗（提醒/劳动维权/评级政策/视频/友情链接/4 导航/TOP/收藏本站/华为做过的恶），版本号不着色');
   check(/var all = \[sel, sel \+ ':hover', sel \+ ':focus-visible'\]/.test(stack)
     && /gradCss \+= '  ' \+ all \+ '\{background:' \+ c \+ '!important;color:#fff!important;'/.test(stack),
     '§64y 每颗渐变色同时覆盖默认 / hover / 键盘聚焦（hover 只放大不变色）');
@@ -16829,7 +16829,7 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
     '§72h 菜单加宽到 186/170px 容纳长文案（原 158/142px 会把「提交数据 / 申诉」挤折行）');
   check(/max-height:calc\(100dvh - 296px\)/.test(ball72),
     '§72i 菜单高度上限未动（长文案只改宽度，滚动净空沿用已验收几何）');
-  check(/fab-dock.js\?v=11/.test(idx72) && /header-to-dock\.js\?v=2/.test(idx72)
+  check(/fab-dock.js\?v=12/.test(idx72) && /header-to-dock\.js\?v=2/.test(idx72)
     && /share-entry\.js\?v=6/.test(idx72) && /mobile-fab-ball\.js\?v=13/.test(idx72),
     '§72j 四处源头脚本 ?v 全部 bump（改内容不改缓存号 = 静默失效老坑）');
 
@@ -20153,8 +20153,8 @@ check(!need108.every((k) => seg108(injA108).includes(k))
     res113g.slice(0, 6).join('；'));
 }
 
-// ---------- 114. 「狗日的华为」悬浮按钮（2027-01-01 站长指令，双端同序） ----------
-// 站长指令：悬浮按钮列「友情链接」之下、「TOP」之上加一枚《狗日的华为》，
+// ---------- 114. 「华为做过的恶」悬浮按钮（2027-01-01 站长指令，双端同序） ----------
+// 站长指令：悬浮按钮列「友情链接」之下、「TOP」之上加一枚《华为做过的恶》，
 // 点击进入 zunjie-report.html 专题报道；颜色助手定（red-500 #EF4444，色板此前无红）；
 // 手机 dock 与桌面竖列双端同步。三层：huawei-report.js 建钮 / 双端注册 /
 // 渐变配色；故障注入：摘注册、错序、错链接、掉配色都判红。
@@ -20166,22 +20166,24 @@ check(!need108.every((k) => seg108(injA108).includes(k))
   const stack114 = read('float-stack-scale.js');
   const mf114 = stripCssComments(read('mobile-fixes.css'));
 
-  // ① 挂载：huawei-report.js?v=1 存在，排在 float-stack-scale.js 之前（先建钮再收编）
+  // ① 挂载：huawei-report.js?v=2 存在，排在 float-stack-scale.js 之前（先建钮再收编）
   check(exists('huawei-report.js')
-    && /<script defer src="\.\/huawei-report\.js\?v=1"><\/script>/.test(idxNoCmt114)
+    && /<script defer src="\.\/huawei-report\.js\?v=2"><\/script>/.test(idxNoCmt114)
     && idxNoCmt114.indexOf('./huawei-report.js') < idxNoCmt114.indexOf('./float-stack-scale.js')
     && exists('zunjie-report.html'),
-    '§114a 挂载 huawei-report.js?v=1 且排在竖列补丁之前（按钮先建后搬），专题页 zunjie-report.html 在位');
+    '§114a 挂载 huawei-report.js?v=2 且排在竖列补丁之前（按钮先建后搬），专题页 zunjie-report.html 在位');
 
-  // ② 按钮本体：<a> 指向 ./zunjie-report.html，文案「狗日的华为」，幂等建钮
+  // ② 按钮本体：<a> 指向 ./zunjie-report.html，文案「华为做过的恶」，幂等建钮
   const btnOk114 = /var BTN_ID = 'sxg-huawei-btn'/.test(hw114)
     && /var HREF = '\.\/zunjie-report\.html'/.test(hw114)
-    && /textContent = '狗日的华为'/.test(hw114)
+    && /textContent = '华为做过的恶'/.test(hw114)
+    && /a\.title = '华为做过的恶'/.test(hw114)
+    && /aria-label', '华为做过的恶（专题报道：狗日的华为做过的恶）'/.test(hw114)
     && /document\.createElement\('a'\)/.test(hw114)
     && /if \(document\.getElementById\(BTN_ID\)\) return;/.test(hw114)
     && /href = HREF/.test(hw114);
   check(btnOk114,
-    '§114b 按钮是 <a href="./zunjie-report.html"> 文案「狗日的华为」，幂等只建一枚（右键/中键可新开标签页）');
+    '§114b 按钮是 <a href="./zunjie-report.html"> 文案「华为做过的恶」，幂等只建一枚（右键/中键可新开标签页）');
 
   // ③ 双端注册：桌面 IDS 与手机 dock ORDER 都在 友情链接(bottom) 与 TOP 之间；LABELS 有短标签
   const idsAdj114 = (stack114.match(/var IDS\s*=\s*\[([\s\S]*?)\];/) || ['', ''])[1]
@@ -20192,7 +20194,8 @@ check(!need108.every((k) => seg108(injA108).includes(k))
       < (stack114.match(/var IDS\s*=\s*\[([\s\S]*?)\];/) || ['', ''])[1].indexOf("'sxg-top-btn'");
   const orderAdj114 = dock114.indexOf("'sxg-bottom-btn'") < dock114.indexOf("'sxg-huawei-btn'")
     && dock114.indexOf("'sxg-huawei-btn'") < dock114.indexOf("'sxg-top-btn'")
-    && /'sxg-huawei-btn':\s*'狗日的华为'/.test(dock114);
+    && /'sxg-huawei-btn':\s*'华为做过的恶'/.test(dock114)
+    && !/'sxg-huawei-btn':\s*'狗日的华为'/.test(dock114);
   const orderAdjFn = function (s) {
     return s.indexOf("'sxg-bottom-btn'") < s.indexOf("'sxg-huawei-btn'")
       && s.indexOf("'sxg-huawei-btn'") < s.indexOf("'sxg-top-btn'");
@@ -20200,7 +20203,7 @@ check(!need108.every((k) => seg108(injA108).includes(k))
   const cssAdj114 = /#sxg-fab-dock\s*>\s*#sxg-huawei-btn\s*\{\s*order:\s*12\s*!important/.test(mf114)
     && /#sxg-fab-dock\s*>\s*#sxg-top-btn\s*\{\s*order:\s*13\s*!important/.test(mf114);
   check(idsAdj114 && orderAdj114 && cssAdj114,
-    '§114c 双端同序：桌面 IDS 与手机 dock ORDER/LABELS 都把狗日的华为排在友情链接之下、TOP 之上，CSS order 12 / 13 钉死');
+    '§114c 双端同序：桌面 IDS 与手机 dock ORDER/LABELS 都把华为做过的恶排在友情链接之下、TOP 之上，CSS order 12 / 13 钉死');
 
   // ④ 配色：#EF4444 进 RAINBOW（第 13 档），gradPairs 覆盖默认/hover/聚焦
   const rainbow114 = (stack114.match(/var RAINBOW = \[([\s\S]*?)\];/) || ['', ''])[1];
@@ -20208,7 +20211,7 @@ check(!need108.every((k) => seg108(injA108).includes(k))
   check(rainbow114.includes("'#EF4444'")
     && gradPairs114.includes("#sxg-huawei-btn") && gradPairs114.includes('RAINBOW[12]')
     && /S \+ ' > #sxg-huawei-btn'/.test(stack114),
-    '§114f 渐变名单收录狗日的华为：RAINBOW[12]=#EF4444，gradPairs 覆盖默认/hover/键盘聚焦（hover 只放大不变色）');
+    '§114f 渐变名单收录华为做过的恶：RAINBOW[12]=#EF4444，gradPairs 覆盖默认/hover/键盘聚焦（hover 只放大不变色）');
 
   // ⑤ 手机悬浮球菜单通配纳入：新 dock 子项自动进菜单，无需白名单（负向钉死 MOVED_OUT 不含它）
   const ball114 = read('mobile-fab-ball.js');
@@ -20221,14 +20224,16 @@ check(!need108.every((k) => seg108(injA108).includes(k))
   const badCss114 = mf114.replace(/#sxg-fab-dock\s*>\s*#sxg-huawei-btn\s*\{\s*order:\s*12\s*!important/, '');
   const badIds114 = stack114.replace("'sxg-huawei-btn',", '');
   const badGrad114 = gradPairs114.replace(/[ ]*\[S \+ ' > #sxg-huawei-btn', RAINBOW\[12\]\],?/, '');
-  const badIdxHw114 = idxNoCmt114.replace('<script defer src="./huawei-report.js?v=1"></script>', '');
+  const badIdxHw114 = idxNoCmt114.replace('<script defer src="./huawei-report.js?v=2"></script>', '');
+  const badLabel114 = hw114.replace("a.textContent = '华为做过的恶';", "a.textContent = '狗日的华为';");
   check(!orderAdjFn(badOrder114)
     && !/var HREF = '\.\/zunjie-report\.html'/.test(badHref114)
     && !/#sxg-fab-dock\s*>\s*#sxg-huawei-btn\s*\{\s*order:\s*12\s*!important/.test(badCss114)
     && !badIds114.includes("'sxg-huawei-btn'")
     && !badGrad114.includes('#sxg-huawei-btn')
-    && !/<script defer src="\.\/huawei-report\.js\?v=1"><\/script>/.test(badIdxHw114),
-    '§114h 故障注入：摘 dock 注册 / 错链接 / 摘 CSS order / 摘竖列 IDS / 掉渐变 / 撤挂载后均判红');
+    && !/<script defer src="\.\/huawei-report\.js\?v=2"><\/script>/.test(badIdxHw114)
+    && !/textContent = '华为做过的恶'/.test(badLabel114),
+    '§114h 故障注入：摘 dock 注册 / 错链接 / 摘 CSS order / 摘竖列 IDS / 掉渐变 / 撤挂载 / 旧按钮文案回潮后均判红');
 }
 
 
