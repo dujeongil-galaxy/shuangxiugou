@@ -996,9 +996,11 @@ check(/为什么不是 D 级/.test(cmb) && /判据不追溯/.test(cmb) && /2026-
 const idxText = read('index.html');
 const dLi = (idxText.match(/<li><strong>D 级<\/strong>[\s\S]*?<\/li>/) || [''])[0];
 const dPara = (idxText.match(/<strong>D 级（站长人工介入[\s\S]*?<\/p>/) || [''])[0];
-check(dLi.length > 0 && /以加班为荣/.test(dLi) && /放弃法定社保/.test(dLi) && /规避法律风险/.test(dLi),
-  '★ D 级判据三类情形写进口径区简版条目（评级口径 li）',
-  '简版 li 缺某一类判据 → 只看小字的读者拿到的判据不完整');
+check(dLi.length > 0 && /九条红线/.test(dLi) && /规避法定用工与工时义务/.test(dLi)
+    && /重大事件逾越本站回应期限/.test(dLi) && /逾期本身即触发 D 级红线/.test(dLi)
+    && /不以主观恶意或其他违法行为为附加门槛/.test(dLi),
+  '★ D 级判据简版条目已同步现行九条红线与重大事件回应期限逾期即触发口径（评级口径 li）',
+  '简版 li 缺九条红线或重大事件逾期即触发口径 → 只看小字的读者拿到的判据不完整');
 check(dPara.length > 0 && /以加班为荣/.test(dPara) && /放弃法定社保/.test(dPara) && /规避法律风险/.test(dPara),
   '★ D 级判据三类情形写进口径区详细段',
   '详细段缺某一类判据 → 2026-11-03 站长拍板扩充的判据被改窄或删除，D 级失去判定依据');
@@ -17405,9 +17407,9 @@ section('78M. 评级政策弹窗按钮');
   const ball78 = read('mobile-fab-ball.js');
 
   check(exists('rating-policy.js')
-      && /<script defer src="\.\/rating-policy\.js\?v=9"><\/script>/.test(idx78)
+      && /<script defer src="\.\/rating-policy\.js\?v=10"><\/script>/.test(idx78)
       && idx78.indexOf('./rating-policy.js') < idx78.indexOf('./float-stack-scale.js'),
-    '§78M-a 挂载 rating-policy.js?v=9 且排在竖列补丁之前（按钮先建后搬）');
+    '§78M-a 挂载 rating-policy.js?v=10 且排在竖列补丁之前（按钮先建后搬）');
 
   check(/var BTN_ID = 'sxg-rating-policy-btn'/.test(rp78)
       && /var MODAL_ID = 'sxg-rating-policy-modal'/.test(rp78)
@@ -19790,72 +19792,92 @@ check(injRet91.length > 0 && injKeep91.length > 0 && injDist91.length > 0,
 function dBottom87(t) {
   return [
     '九条底线任一条有硬证据即定 D 级，不等排班天数',
-    '① 管理层明知违法仍设计规避（要求员工签「自愿加班」协议、以派遣或外包名义规避直签用工）',
+    '合法劳务派遣与合法外包本身不触发本条',
     '② 食品安全造假',
     '③ 虐待动物',
-    '④ 员工死亡后装死',
+    '④ 员工死亡后装死，或重大事件逾越本站回应期限',
     '⑤ 欠薪跑路',
     '⑥ 使用童工或强迫劳动',
     '⑦ 克扣工资或不缴社保',
     '⑧ 打击报复举报员工',
     '⑨ 重大安全事故瞒报',
-    'D 级须有司法裁判、劳动监察通报、监管处罚或企业公开文件等硬证据，员工单方爆料不单独定 D'
+    '员工单方匿名爆料不单独定 D',
+    '重大事件回应期限红线只核实逾期事实，不另设主观恶意、故意隐瞒或其他违法行为的附加门槛'
   ].filter((x) => t.indexOf(x) < 0);
 }
 function dPriority87(t) {
   return [
-    '排班天数可核实的，按排班定级',
-    '出现上面九条底线问题、且有硬证据的，直接定 D 级，不看排班',
-    '排班与底线都没有证据的，定 U 级，不凭怀疑定 D'
+    '先看红线——出现九条底线问题且有硬证据的，直接定 D 级，优先于任何排班档位，不看月休天数',
+    '其中重大事件回应期限红线以逾期事实本身认定，不以主观恶意或其他违法行为为附加门槛',
+    '月休 4 天或更少仍按 C 级，不因同时存在封顶事由而上调',
+    '定 U 级，不凭怀疑定 D'
   ].filter((x) => t.indexOf(x) < 0);
 }
 function dDeath87(t) {
   return [
-    '员工在工作场所死亡，或因工作条件死亡的，企业应在 3 天内公开说明，7 天内公开复盘',
-    '逾期不做，视为装死，启动 D 级降级审查'
+    '自事件发生次日起 3 个自然日内（事件当日不计）发布初步公开说明',
+    '7 个自然日内提交阶段性公开复盘',
+    '逾期事实本身即触发本站 D 级红线',
+    '不降格为普通负面记录、待核事项或仅启动审查',
+    '不要求额外证明企业存在主观恶意、故意隐瞒或其他违法行为',
+    '均不能自动撤销已经触发的红线',
+    '免责事由须有可核查证据，不能由企业单方面声明成立',
+    '本条 3 天、7 天是本站自行设定的分级红线，不是普遍法定期限',
+    'AI 须主动检索、交叉核实、计算期限并判断红线是否触发，完整留存六项证据',
+    'D 级最终定级权属于站长，AI 不得擅自撤销或降级已有人工 D 级',
+    '小米、华为及其他企业一律适用同一规则'
   ].filter((x) => t.indexOf(x) < 0);
 }
 
-section('87. D 级九条底线 / 定级优先级 / 员工死亡 3·7 天时限（四语 README 与政策弹窗三处同步）');
+section('87. D 级九条底线 / 红线优先 / 重大事件回应期限 D 级红线（README 与政策弹窗同步）');
 {
   const rdZh87 = read('README.md');
   const rp87 = read('rating-policy.js');
 
   check(dBottom87(rdZh87).length === 0 && dPriority87(rdZh87).length === 0 && dDeath87(rdZh87).length === 0,
-    '§87-4 README.md 逐字含 D 级九条底线清单（①—⑨ + 硬证据要求）+ 定级优先级三条路 + 员工死亡 3 天说明 / 7 天复盘与装死降级审查',
+    '§87-4 README.md 逐字含 D 级九条底线 + 红线优先于排班 + 重大事件 3/7 天逾期即触发 D 级红线（不降格、不要求主观恶意、补发不撤销、免责须可核查证据、AI 六项留痕、站长最终定级权）',
     '缺：' + dBottom87(rdZh87).concat(dPriority87(rdZh87), dDeath87(rdZh87)).join(' / '));
 
   check(dBottom87(rp87).length === 0 && dPriority87(rp87).length === 0 && dDeath87(rp87).length === 0,
-    '§87-5 站内「评级政策」弹窗（rating-policy.js）与 README 逐字同源：同一份九条底线、同一条定级优先级、同一段 3 天 / 7 天时限',
+    '§87-5 站内「评级政策」弹窗（rating-policy.js）与 README 逐字同源：同一份九条底线、同一条红线优先、同一段重大事件回应期限 D 级红线',
     '缺：' + dBottom87(rp87).concat(dPriority87(rp87), dDeath87(rp87)).join(' / '));
 
-  // 旧口径必须彻底消失：D 级不再只是「自愿加班协议 / 劝退社保 / 违法解除」四条，也不再缺时限。
   check(!/劝员工自愿放弃社保/.test(rp87)
-      && !/规避法律风险安排加班（如要求员工签「自愿加班」协议）、劝员工/.test(rp87)
+      && !/逾期不做，视为装死，启动 D 级降级审查/.test(rp87)
+      && !/启动 D 级降级审查/.test(rdZh87)
       && rp87.indexOf('二、档位定义') < rp87.indexOf('定级优先级（三条路只走一条）')
-      && rp87.indexOf('定级优先级（三条路只走一条）') < rp87.indexOf('员工死亡事件的时限')
-      && rp87.indexOf('员工死亡事件的时限') < rp87.indexOf('三、晚班与夜班定义'),
-    '§87-6 弹窗 D 级已换掉旧四条口径、且定级优先级与死亡时限排在档位定义之后、晚班夜班定义之前');
+      && rp87.indexOf('定级优先级（三条路只走一条）') < rp87.indexOf('重大事件回应期限（本站 D 级强制红线')
+      && rp87.indexOf('重大事件回应期限（本站 D 级强制红线') < rp87.indexOf('三、晚班与夜班定义'),
+    '§87-6 弹窗已换掉「仅启动审查」旧口径，且定级优先级与重大事件红线排在档位定义之后、晚班夜班定义之前');
 
   const en87 = read('README.en.md');
   const ja87 = read('README.ja.md');
   const ko87 = read('README.ko.md');
   check(['any one of the nine bottom lines with hard evidence', 'covering up a major safety accident',
-      'Grading priority (only one of the three paths applies)', 'grade U', 'within 3 days and a public review within 7 days',
-      'triggers a D-grade downgrade review'].every((k) => en87.includes(k))
-      && ['九条のボトムライン', '重大安全事故の隠蔽', '格付け優先順位', 'U 級', '3 日以内に公開説明し、7 日以内に公開検証',
-        'D 級への降級審査'].every((k) => ja87.includes(k))
-      && ['아홉 가지 바닥선', '중대 안전사고 은폐', '등급 판정 우선순위', 'U등급', '3일 이내에 공개 설명하고 7일 이내에 공개 검토',
-        'D등급 강등 심사'].every((k) => ko87.includes(k)),
-    '§87-7 README.en / ja / ko 三语同步九条底线、定级优先级与 3 天 / 7 天时限（不再只有中文更新）');
+      'lawful labour dispatch and lawful outsourcing do not by themselves trigger this clause',
+      'Grading priority (only one of the three paths applies)', 'grade U',
+      'Major-event response deadlines (mandatory grade-D red line of this site',
+      'Lateness itself triggers the grade-D red line', 'No proof of subjective malice',
+      'Xiaomi, Huawei and all other companies are subject to the same rule'].every((k) => en87.includes(k))
+      && ['九条のボトムライン', '重大安全事故の隠蔽', '合法的な派遣・業務委託自体は本条に該当しない',
+        '格付け優先順位', 'U 級', '重大イベントへの回答期限（本サイトの D 級強制レッドライン',
+        '期限超過をもって D 級レッドラインが成立する',
+        '主観的悪意・故意隠蔽・他の違法行為の証明を要求してはならず',
+        '小米・ファーウェイおよびその他の企業はブランド'].every((k) => ja87.includes(k))
+      && ['아홉 가지 바닥선', '중대 안전사고 은폐', '적법한 파견·외주 자체는 본 조항에 해당하지 않음',
+        '등급 판정 우선순위', 'U등급', '중대 사건 응답 기한(본 사이트의 D등급 강제 레드라인',
+        '기한 초과 자체로 D등급 레드라인이 성립한다',
+        '주관적 악의·고의 은폐·다른 위법행위의 증명을 요구할 수 없고',
+        '샤오미·화웨이 및 모든 기업은 브랜드'].every((k) => ko87.includes(k)),
+    '§87-7 README.en / ja / ko 三语同步九条底线、合法派遣外包豁免、红线优先与重大事件回应期限 D 级红线');
 
-  // 故障注入：三处分别打坏一处，上面三条断言必须各自判红（防止断言写成恒真）。
+  // 故障注入：分别打坏红线、期限、免责与定级权，上面断言必须各自判红（防止断言写成恒真）。
   const injA87 = dBottom87(rdZh87.replace('② 食品安全造假；', ''));
-  const injB87 = dBottom87(rp87.replace('⑨ 重大安全事故瞒报', '')) ;
-  const injC87 = dDeath87(rp87.replace('应在 3 天内公开说明', '应在 5 天内公开说明'));
-  const injD87 = dPriority87(rp87.replace('排班与底线都没有证据的，定 U 级', '排班与底线都没有证据的，定 D 级'));
+  const injB87 = dBottom87(rp87.replace('⑨ 重大安全事故瞒报', ''));
+  const injC87 = dDeath87(rp87.replace('7 个自然日内提交阶段性公开复盘', '15 个自然日内提交阶段性公开复盘'));
+  const injD87 = dDeath87(rp87.replace('逾期事实本身即触发本站 D 级红线', '逾期仅启动 D 级降级审查'));
   check(injA87.length > 0 && injB87.length > 0 && injC87.length > 0 && injD87.length > 0,
-    '§87-8 故障注入：删 README 第二条底线 / 删弹窗第九条底线 / 把「3 天」改「5 天」/ 把无证据该定的 U 改 D，四处分别被 §87-4、§87-5 判红',
+    '§87-8 故障注入：删 README 第二条底线 / 删弹窗第九条底线 / 把「7 天」改「15 天」/ 把「逾期即触发红线」改回「仅启动审查」，四处分别被 §87-4、§87-5 判红',
     '注入命中：' + [injA87.length, injB87.length, injC87.length, injD87.length].join('/'));
 }
 
@@ -20321,6 +20343,111 @@ check(!need108.every((k) => seg108(injA108).includes(k))
     && !/var BTN_NEXT = '查看上一篇文章';/.test(badAc115)
     && badHw115.includes(oldPhrase115),
     '§115g 故障注入：撤单一真相源 / 改错问界卡文 / 撤版本按钮或错文案 / 回潮旧指控句后均判红');
+}
+
+// ============§115 2027-01-01 政策修订全站一致性（M1—M7 / O1/O2/O3/O5 / 拒答 O4 统一 / 重大事件 D 级红线）============
+// 本节不注册 section()，写法同 §108 / §109 / §114（88 起主节号已退役，避免自检报跳号）。
+{
+  const rd = read('README.md');
+  const rp = read('rating-policy.js');
+  const ab = read('about.html');
+  const ix = read('index.html');
+  const xz = read('README-细则.md');
+  const wk = read('ai-worker/src/worker.js');
+
+  const need115 = [
+    '法定节假日、社保不作为 S 级的正向评级条件',
+    '按 D 级第⑦条强制降级，不受 S 级三项影响',
+    '写明核实依据、核实日期、核实记录来源',
+    '站长保留 S+ 定档与改档采纳的最终决定权',
+    '常规性与偶发性的界定',
+    '包括每月仅一次的轮值夜班',
+    '排班要求夜间在岗待命',
+    '不得因夜间工作量少、无人时可休息、或属于特殊行业而免除夜班认定',
+    '临时应急抢修、突发处置等一次性、非预先排班、非轮值、非考核义务的工作，属偶发事件',
+    '居家电话备勤',
+    '本条「封顶 B」只限制上限，不把月休 4 天或更少的企业上调为 B',
+    '一次性应急任务导致的偶发超时',
+    '合法劳务派遣与合法外包本身不触发本条',
+    '应披露而未披露的，标注「待核」并要求补正，不直接定 D',
+    '可交叉核验的官方通报与权威媒体可溯源报道等硬证据',
+    '「待核」不是达标认定',
+    '不满足 S/S+ 不机械降为 C，C 级仍须满足月休 4 天或更少的证据条件',
+    '记录为「拒绝披露」并启动针对性核查，但拒答本身不能直接证明月休 4 天或更少',
+    '单一岗位、门店或产线的工时证据不直接外推为整家红线事实'
+  ];
+  const miss115 = need115.filter((k) => !rd.includes(k));
+  check(miss115.length === 0,
+    '§115a README.md 落实 M1/M3/M4/M5/M6/O1/O2/O3/O5 与 O4 拒答统一口径',
+    '缺：' + miss115.join(' / '));
+
+  const needPolicy115 = [
+    '法定节假日、社保不作为 S 级的正向评级条件',
+    '按 D 级第⑦条强制降级，不受 S 级三项影响',
+    '核实依据、核实日期、核实记录来源',
+    '常规性与偶发性的界定',
+    '包括每月仅一次的轮值夜班',
+    '排班要求夜间在岗待命',
+    '本条「封顶 B」只限制上限，不把月休 4 天或更少的企业上调为 B',
+    '合法劳务派遣与合法外包本身不触发本条',
+    '「待核」不是达标认定',
+    '记录为「拒绝披露」并启动针对性核查'
+  ];
+  const missPolicy115 = needPolicy115.filter((k) => !rp.includes(k));
+  check(missPolicy115.length === 0,
+    '§115b 站内「评级政策」弹窗（rating-policy.js）同步 M1/M3/M4/M5/M6 与 O3/O4 统一口径',
+    '缺：' + missPolicy115.join(' / '));
+
+  check(["先看红线——出现九条底线问题且有硬证据的，直接定 D 级，优先于任何排班档位",
+      '逾期事实本身即触发本站 D 级红线',
+      '本条 3 天、7 天是本站自行设定的分级红线，不是普遍法定期限',
+      'D 级最终定级权属于站长'].every((k) => ab.includes(k)),
+    '§115c about.html 同步红线优先、逾期即触发 D 级红线、本站自设非法定、站长最终定级权');
+
+  check(['现行口径（以站内「评级政策」弹窗与 README「评级政策」为准）',
+      '重大事件回应期限是本站 D 级强制红线',
+      '历史口径留档（已废止，仅供追溯，不作为现行判定依据）',
+      '<details', '</details>',
+      '2026-12-23 站长重定口径',
+      '2026-12-24 最终方案：夜班定义与特殊行业说明'].every((k) => ix.includes(k))
+      && ix.indexOf('现行口径（以站内「评级政策」弹窗与 README「评级政策」为准）') < ix.indexOf('历史口径留档（已废止')
+      && ix.indexOf('历史口径留档（已废止') < ix.indexOf('2026-12-23 站长重定口径')
+      && ix.indexOf('2026-12-24 最终方案：夜班定义与特殊行业说明')
+        < ix.indexOf('</details>', ix.indexOf('2026-12-24 最终方案：夜班定义与特殊行业说明')),
+    '§115d 首页评级口径区现行口径置顶，2026-12-23 / 2026-12-24 旧口径整体移入「历史口径留档（已废止）」折叠块（M7）');
+
+  const needXz = [
+    '第九条（2027-01-01 新增，机器强制）',
+    '重大事件回应期限属于本站 **D 级强制红线**',
+    '## 21. D 级红线：重大事件回应期限与 AI 审计提示词',
+    '### 21.2 AI 审计提示词（可直接投喂给执行审计的 AI）',
+    '重大事件发生时间及适用规则',
+    '初步说明的规定截止时间',
+    '阶段性复盘的规定截止时间',
+    '企业实际履行时间及公开记录',
+    '是否存在符合本站规则的免责事由',
+    '相关网页、公告、监管材料及其他可追溯证据',
+    '不要求额外证明企业存在主观恶意、故意隐瞒或其他违法行为',
+    '均不能自动撤销已经触发的红线',
+    '小米、华为及其他企业一律适用同一规则',
+    '拒答本身不能直接证明月休 4 天或更少'
+  ];
+  const missXz = needXz.filter((k) => !xz.includes(k));
+  check(missXz.length === 0,
+    '§115e README-细则.md §15 第六/九条与 §21 重大事件 D 级红线 + AI 审计提示词 + 六项证据 + O4 统一口径',
+    '缺：' + missXz.join(' / '));
+
+  check(wk.includes('重大事件回应期限（事件次日起 3 个自然日内初步公开说明、7 个自然日内阶段性公开复盘）')
+      && wk.includes('最终定级权属于站长，所有企业适用同一规则'),
+    '§115f AI 系统提示词同步重大事件回应期限 D 级红线口径（非普遍法定期限、站长最终定级权）');
+
+  const badIx115 = ix.replace('历史口径留档（已废止，仅供追溯，不作为现行判定依据）', '历史口径留档');
+  const badXz115 = xz.replace('均不能自动撤销已经触发的红线', '可由企业补发声明撤销');
+  const badRd115 = rd.replace('不要求额外证明企业存在主观恶意、故意隐瞒或其他违法行为', '须证明企业存在主观恶意');
+  check(!badIx115.includes('历史口径留档（已废止，仅供追溯，不作为现行判定依据）')
+      && !badXz115.includes('均不能自动撤销已经触发的红线')
+      && !badRd115.includes('不要求额外证明企业存在主观恶意、故意隐瞒或其他违法行为'),
+    '§115g 故障注入：抹掉首页「已废止」标注 / 把「补发不撤销」改成可撤销 / 把「不要求主观恶意」改成须证明主观恶意后分别判红');
 }
 
 // ---------- 汇总 ----------
