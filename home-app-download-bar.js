@@ -33,9 +33,9 @@
   var QUARK_URL = 'https://pan.quark.cn/s/2b28e5c93b11';
   var LINKS = [
     { name: '百度网盘下载', href: BAIDU_URL, code: '6q78', qr: './assets/qr-baidu-v1000.png',
-      alt: '百度网盘扫码下载 双休购企业数据App（提取码 6q78）', qrLabel: '百度云扫码' },
+      alt: '百度网盘扫码下载 双休购企业数据App（提取码 6q78）', qrLabel: '百度网盘扫码' },
     { name: '夸克网盘下载', href: QUARK_URL, code: 'B87q', qr: './assets/qr-quark-v1000.png',
-      alt: '夸克网盘扫码下载 双休购企业数据App（提取码 B87q）', qrLabel: '夸克扫码' }
+      alt: '夸克网盘扫码下载 双休购企业数据App（提取码 B87q）', qrLabel: '夸克网盘扫码' }
   ];
   var STYLE_ID = 'sxg-app-download-bar-style';
   // 首页 Tailwind 是预编译产物，未包含补丁新用的若干工具类，故自带作用域 CSS，

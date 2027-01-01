@@ -694,7 +694,10 @@ check(byGrade2e('B级') === 36,
   const end = html.indexOf('// ==IMPORTED-CARDS-END==');
   const block = start >= 0 && end > start ? html.slice(start, end) : '';
   check(start >= 0, '自定义卡 leapmotor-card 存在', 'index.html 未发现 leapmotor-card');
-  check(/logo:\s*null/.test(block), '零跑卡 logo:null（文字徽标回退，无 PNG 资源）', 'leapmotor-card 块未含 logo:null');
+  check(/logo:\s*'\.\/assets\/logo\/leapmotor\.png\?v=1'/.test(block)
+      && exists('assets/logo/leapmotor.png'),
+    '零跑卡已补全真实官方 LOGO（assets/logo/leapmotor.png，不再使用文字徽标回退）',
+    'leapmotor-card 未挂真实 LOGO 或图片缺失');
   check(/grade:\s*'C级'/.test(block), '零跑卡 grade 锁定为 C 级', '实际 ' + (block.match(/grade:\s*'([^']+)'/)||[])[1]);
   check(/insertAfter:\s*'吉利汽车'/.test(block), '零跑卡 insertAfter 锁定为 吉利汽车（BYD 锚点已被吉利占用，共用会触发归位互抢判红）', 'leapmotor-card 块未发现 insertAfter 或值不符');
   check(/cardNoteTitle:\s*'站长备注（内容真实性存疑，请注意甄别）'/.test(block), '零跑卡备注标题含「内容真实性存疑，请注意甄别」', 'leapmotor-card 未挂免责标题');
@@ -1112,7 +1115,7 @@ check(impPyGrade.includes(NEW_GRADE_LINE) && !impPyGrade.includes(OLD_GRADE_LINE
 {
   const idxBad = html
     .replace(SP_INNER_2E2, '在 A 级基础上更严格')
-    .replace('<li><strong>B 级</strong>：月休 5 天；或月休 6 至 8 天，但被大小周、单双休轮换、单班超过 10 小时或整夜倒班封顶 B 级。B 级不是简单的“月休 5 至 7 天”。</li>', '<li><strong>B 级</strong>：月休 6-8 天</li>')
+    .replace('<li><strong>B 级</strong>：月休 5 天；或月休 6 至 8 天，但被大小周、单双休轮换、单班超过 10 小时或整夜倒班封顶 B 级。B 级不是简单的“月休 5 至 7 天”。B 级封顶只限制最高档位，不是独立的月休判据；月休 4 天或更少始终按 C 级，不得被 B 级封顶上调；月休 6 天以上（含 8 天以上）触发任一项封顶条件的，最高只能判 B 级。</li>', '<li><strong>B 级</strong>：月休 6-8 天</li>')
     .replace('<li><strong>C 级</strong>：月休 4 天或更少。须为符合覆盖范围的中国大陆全职正式员工且证据成立；C 级月休判据<strong>不要求额外证明「严重压榨」</strong>，但外包／派遣岗位、未经核实的二手排班不得直接作为正式员工 C 级定档依据。</li>', '<li><strong>C 级</strong>：月休不足 6 天</li>');
   check(!idxBad.includes(SP_INNER_2E2) && !/<li><strong>C 级<\/strong>：月休 4 天或更少/.test(idxBad)
     && !/<li><strong>B 级<\/strong>：月休 5 天/.test(idxBad),
@@ -17413,9 +17416,9 @@ section('78M. 评级政策弹窗按钮');
   const ball78 = read('mobile-fab-ball.js');
 
   check(exists('rating-policy.js')
-      && /<script defer src="\.\/rating-policy\.js\?v=11"><\/script>/.test(idx78)
+      && /<script defer src="\.\/rating-policy\.js\?v=12"><\/script>/.test(idx78)
       && idx78.indexOf('./rating-policy.js') < idx78.indexOf('./float-stack-scale.js'),
-    '§78M-a 挂载 rating-policy.js?v=11 且排在竖列补丁之前（按钮先建后搬）');
+    '§78M-a 挂载 rating-policy.js?v=12 且排在竖列补丁之前（按钮先建后搬）');
 
   check(/var BTN_ID = 'sxg-rating-policy-btn'/.test(rp78)
       && /var MODAL_ID = 'sxg-rating-policy-modal'/.test(rp78)
@@ -19182,11 +19185,11 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
     '分销联盟', '会员分现金', '24 小时内', '新用户分佣比例 20%', '老用户 10%',
     '现金奖励加倍', '打赏赞助', '完全自愿',
     'https://pan.baidu.com/act/web/activity/distribution?from=fileshare',
-    'id="baidu-sponsor-go"', '继续前往百度云',
+    'id="baidu-sponsor-go"', '继续前往百度网盘',
     'href="https://pan.baidu.com/s/1YseBAZ4r9h329T13XdkRNw"'];
   const miss103 = need103.filter(k => !modal103.includes(k));
   check(modal103.length > 0 && miss103.length === 0,
-    '§103-2 百度云弹窗按百度活动页口径披露返佣机制并标明「另一种打赏赞助」（含自愿声明、规则来源、确认跳转链接）',
+    '§103-2 百度网盘弹窗按百度活动页口径披露返佣机制并标明「另一种打赏赞助」（含自愿声明、规则来源、确认跳转链接）',
     '缺：' + miss103.join(' / '));
   check(/var modalId = link\.getAttribute\('data-modal-open'\)/.test(nt103)
       && /e\.preventDefault\(\);/.test(nt103)
@@ -20471,6 +20474,127 @@ check(!need108.every((k) => seg108(injA108).includes(k))
       && !badXz115.includes('均不能自动撤销已经触发的红线')
       && !badRd115.includes('不要求额外证明企业存在主观恶意、故意隐瞒或其他违法行为'),
     '§115g 故障注入：抹掉首页「已废止」标注 / 把「补发不撤销」改成可撤销 / 把「不要求主观恶意」改成须证明主观恶意后分别判红');
+}
+
+// ============§116 2027-01-01 评级政策定稿：A/B 唯一判定序、单条 C、双休口径、主体边界、拒答留痕、S+ 例外============
+{
+  const rp = read('rating-policy.js');
+  const rd = read('README.md');
+  const xz = read('README-细则.md');
+  const ix = read('index.html');
+  const ab = read('about.html');
+  const wk = read('ai-worker/src/worker.js');
+  const la = read('labor-ai.html');
+  const en = read('README.en.md');
+  const ja = read('README.ja.md');
+  const ko = read('README.ko.md');
+  const CORE = [rp, rd, xz, ix, ab, wk, la];
+
+  const ORDER116 = [
+    '① 先检查 D 级红线', '③ 月休 4 天或更少', '④ 月休 5 天',
+    '⑤ 月休 6 天以上', '⑥ 不触发'
+  ];
+  const MISS116 = CORE.map((t, i) => ORDER116.filter((k) => !t.includes(k)).join(' / '));
+  check(MISS116.every((m) => m === ''),
+    '§116a 政策弹窗 / README / 细则 / 首页 / about / AI Worker / AI 页同步六步唯一判定序（D 红线 → 月休 4 天 C → 月休 5 天 B → 月休 6 天以上先查 B 封顶 → 否则 S+/S/A）',
+    '缺：' + MISS116.map((m, i) => '#' + i + ':' + m).filter((s) => !s.endsWith(':')).join(' | '));
+
+  const grades116 = (rp.match(/\['[SABCDU+]+', '#[0-9a-f]{6}',/g) || []).map((m) => m.slice(2, m.indexOf("',")));
+  check(grades116.length === 7 && grades116.join(',') === 'S+,S,A,B,C,D,U'
+      && (rp.match(/\['C', '#be123c'/g) || []).length === 1
+      && !rp.includes("'月休 4 天或更少。'"),
+    '§116b 弹窗评级表仅保留一条完整 C 级定义，档位顺序为 S+ → S → A → B → C → D → U（删除重复 C 行）',
+    '实际档位：' + grades116.join(','));
+
+  const CAP116 = [
+    'B 级封顶只限制最高档位，不是独立的月休判据',
+    '不得被 B 级封顶上调',
+    '一次性应急任务导致的偶发超时按原政策处理'
+  ];
+  check(CAP116.every((k) => rp.includes(k) && rd.includes(k) && ix.includes(k) && ab.includes(k)),
+    '§116c A/B 封顶边界：封顶只限制最高档位、月休 4 天或更少不得上调、偶发超时不机械触发');
+  check(xz.includes('B 级封顶只限制最高档位，不是独立的月休判据')
+      && wk.includes('B 级封顶只限制最高档位、不是独立的月休判据')
+      && la.includes('B 级封顶只限制最高档位、不是独立的月休判据'),
+    '§116d 细则与两处 AI 政策文本同步 B 级封顶边界');
+
+  const WEEKEND116 = '不要求必须固定在周六、周日休息';
+  check(CORE.every((t) => t.includes(WEEKEND116))
+      && en.includes('rest days do not have to be fixed on Saturday and Sunday')
+      && ja.includes('必ず土曜・日曜に固定される必要はない')
+      && ko.includes('토요일·일요일에 고정될 필요는 없다'),
+    '§116e 全站与四语 README 统一明确双休按月休 8 天以上判定，不要求固定周六、周日，轮休不因此自动不达标');
+
+  const SPLUS116 = ['唯一例外授权条件', '站长核实强制定档', '尚未公开或无法公开的核实材料'];
+  check(CORE.every((t) => SPLUS116.every((k) => t.includes(k))),
+    '§116f S+ 站长核实强制定档为唯一例外：四项留痕、明确标注、未公开材料不得写成公开证据、AI 不得自行使用');
+
+  const REFUSE116 = [
+    '询问对象及其与企业的关系', '询问渠道及可追溯记录', '询问日期和具体问题',
+    '企业是否收到询问', '企业回复或未回复的情况', '后续核查动作及证据缺口'
+  ];
+  const refuseMiss = CORE.map((t, i) => REFUSE116.filter((k) => !t.includes(k)).join(' / '));
+  check(refuseMiss.every((m) => m === '')
+      && rp.includes('本站不为企业设定固定回复期限') && rd.includes('本站不为企业设定固定回复期限')
+      && xz.includes('本站不为企业设定固定回复期限') && ix.includes('本站不为企业设定固定回复期限')
+      && ab.includes('本站不为企业设定固定回复期限')
+      && wk.includes('本站不设固定回复期限') && la.includes('本站不设固定回复期限'),
+    '§116g 拒绝披露核查六项留痕要素齐备，不设固定回复期限、不直接转为负面评级证据',
+    '缺：' + refuseMiss.map((m, i) => '#' + i + ':' + m).filter((s) => !s.endsWith(':')).join(' | '));
+
+  const ENTITY116 = [
+    '企业名称、品牌名称或集团关联关系', '分公司不具有独立法人资格',
+    '不得仅凭集团宣传材料或关联关系'
+  ];
+  check(CORE.every((t) => ENTITY116.every((k) => t.includes(k))),
+    '§116h 评级主体与关联用工主体边界：按法人/合同/实际用工分别核实、分公司不当独立法人、禁止集团材料扩大适用');
+
+  const badRp116 = rp.replace('不得被 B 级封顶上调', '可被 B 级封顶上调');
+  check(badRp116 !== rp && !badRp116.includes('不得被 B 级封顶上调'),
+    '§116i 故障注入：将「不得被 B 级封顶上调」反写后 §116c 判红');
+}
+
+// ============§117 2027-01-01 网盘命名统一与缺失 LOGO 补全 / 统一设计============
+{
+  const bar117 = read('home-app-download-bar.js');
+  const notes117 = read('notes.html');
+  const check117a = a => a.includes("qrLabel: '百度网盘扫码'")
+    && a.includes("qrLabel: '夸克网盘扫码'")
+    && !a.includes('百度云扫码') && !a.includes('>夸克扫码<');
+  check(check117a(bar117)
+      && notes117.includes('<b>百度网盘扫码</b>') && notes117.includes('<b>夸克网盘扫码</b>')
+      && notes117.includes('>百度网盘<span class="apk-dl__code">提取码 643j</span>')
+      && !notes117.includes('百度云'),
+    '§117a 扫码卡与下载区统一「百度网盘 / 夸克网盘」命名（不再出现「百度云扫码」「夸克扫码」「百度云」）');
+
+  const cardLogos117 = [...html.matchAll(/logo:\s*'([^']+)'/g)].map(m => m[1]);
+  const cardPaths117 = cardLogos117.filter(p => p.startsWith('./assets/'));
+  const missAssets117 = [...new Set(cardPaths117)]
+    .filter(p => !exists(p.slice(2).split('?')[0]));
+  check(cardLogos117.length === 145 && !html.includes('logo: null,')
+      && missAssets117.length === 0,
+    '§117b 145 家自定义卡全部挂载本地 LOGO 资源（明文路径或 enc 容器），无 logo:null 文字回退、无缺失文件',
+    '实际 ' + cardLogos117.length + ' 个，缺失：' + missAssets117.join(' / '));
+
+  const PALETTE117 = ['#7C2D12','#4338CA','#334155','#1D4ED8','#0E7490','#7E22CE','#0369A1',
+    '#15803D','#B91C1C','#6D28D9','#C2410C','#0F766E','#A21CAF','#B45309','#BE185D',
+    '#9F1239','#047857','#4D7C0F','#57534E','#A16207'];
+  const fallback117 = {
+    'bozhi.svg': '#1D4ED8', 'kesheng.svg': '#0E7490',
+    'zhoujixiapu.svg': '#C2410C', 'huofuying.svg': '#B91C1C'
+  };
+  const fbOk117 = Object.entries(fallback117).every(([f, color]) => {
+    const s = read('assets/logo/' + f);
+    return PALETTE117.includes(color)
+      && s.includes('viewBox="0 0 96 96"') && s.includes('rx="22"') && s.includes('fill="' + color + '"')
+      && s.includes('stroke-opacity="0.24"') && s.includes('font-size="34"') && s.includes('font-weight="700"');
+  });
+  check(fbOk117,
+    '§117c 4 枚统一设计的缺失 LOGO（铂智/科盛/周记/火夫）沿用站内 20 色盘品牌色圆角字母标模板');
+
+  const badBar117 = bar117.replace("qrLabel: '百度网盘扫码'", "qrLabel: '百度云扫码'");
+  check(badBar117 !== bar117 && !check117a(badBar117),
+    '§117d 故障注入：把百度网盘扫码改回百度云扫码后 §117a 判红');
 }
 
 // ---------- 汇总 ----------

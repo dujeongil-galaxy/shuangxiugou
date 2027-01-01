@@ -174,8 +174,8 @@ function coloredPixels(png) {
     && qrs.every((img) => img.getAttribute('width') === '96' && img.getAttribute('height') === '96'
       && /提取码/.test(img.getAttribute('alt') || ''))
     && /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/.test(js)
-    && qrCards[0].textContent.includes('百度云扫码') && qrCards[0].textContent.includes('6q78')
-    && qrCards[1].textContent.includes('夸克扫码') && qrCards[1].textContent.includes('B87q'),
+    && qrCards[0].textContent.includes('百度网盘扫码') && qrCards[0].textContent.includes('6q78')
+    && qrCards[1].textContent.includes('夸克网盘扫码') && qrCards[1].textContent.includes('B87q'),
     qrCards.map((c) => c.textContent.trim()));
 
   console.log('\n--- 手机端压缩 / 桌面端双卡不变 ---');

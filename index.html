@@ -38,7 +38,7 @@
     <!-- preload 的 credentials 模式必须与真正的 <script crossorigin> / <link rel=stylesheet crossorigin>
          完全一致，否则浏览器认为是两个不同请求：主包 434KB 和 CSS 53KB 会各下载两遍（实测慢网多花 5 秒）。
          加 crossorigin 前请勿删——verify §33a 有断言。 -->
-    <link rel="preload" as="script" crossorigin href="https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/assets/index-YthXZ9eP.js?v=60" />
+    <link rel="preload" as="script" crossorigin href="https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/assets/index-YthXZ9eP.js?v=61" />
     <link rel="preload" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/assets/index-BgVofs0W.css" />
     <!-- 广告位四张设计图在首屏，提前预热：慢网下广告位被补丁插入时图已在缓存里，
          不会出现「卡片出来了图还是空的」那种半截状态（站长 2026-11-10）。
@@ -136,7 +136,7 @@
 }
     </script>
     <script src="./img-lazy.js?v=3"></script>
-    <script type="module" crossorigin src="https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/assets/index-YthXZ9eP.js?v=60"></script>
+    <script type="module" crossorigin src="https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/assets/index-YthXZ9eP.js?v=61"></script>
     <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/assets/index-BgVofs0W.css">
     <!-- 预加载关键补丁脚本（与 HTML 解析并行下载，减少隐私窗口无缓存时 RTT 等待） -->
     <link rel="preload" href="./custom-card-actions.js?v=25" as="script">
@@ -175,7 +175,7 @@
     <!-- 首页视频推荐弹窗（改完请把 ?v=N 的 N +1 防缓存） -->
     <link rel="stylesheet" href="./douyin-prompt.css?v=29">
     <!-- 移动端排版修复（须在主 CSS 之后：靠覆盖生效；改完请把 ?v=N 的 N +1） -->
-    <link rel="stylesheet" href="./mobile-fixes.css?v=36">
+    <link rel="stylesheet" href="./mobile-fixes.css?v=37">
     <!-- 顶部公告栏单行滚动（2026-11-15 取代手机端折叠）：改完请把 ?v=N 的 N +1 -->
     <link rel="stylesheet" href="./notice-marquee.css?v=4">
   <!-- 黑卡预隐藏（2026-11-10 站长反馈「先加载黑色卡片，然后才出现广告位」）：
@@ -5902,8 +5902,8 @@
         <ul style="margin:0 0 16px;padding-left:22px">
           <li><strong>S+ 级</strong>：全方位达标才给，以下六项必须全部满足，缺任何一项都不给 S+：① 月休 8 天；② 法定节假日齐全，包含年假及随工龄增加的年假；③ 五险一金齐全；④ 严格 8 小时、不加班；⑤ 无晚班，常规班次不得在 19:00 后仍在工作；⑥ 无夜班，常规班次不得覆盖 23:00 至次日 04:00 的任何一部分。</li>
           <li><strong>S 级</strong>：看三项——月休 8 天、严格 8 小时不加班、无夜班。19:00 至 23:00 的晚班不影响 S 级；法定节假日和五险一金不作 S 级要求。</li>
-          <li><strong>A 级</strong>：月休 6 天以上但不满足 S 级。晚班、偶尔加班不使 A 级再降档，但 B 级封顶规则仍适用。</li>
-          <li><strong>B 级</strong>：月休 5 天；或月休 6 至 8 天，但被大小周、单双休轮换、单班超过 10 小时或整夜倒班封顶 B 级。B 级不是简单的“月休 5 至 7 天”。</li>
+          <li><strong>A 级</strong>：月休 6 天以上但不满足 S 级。晚班、偶尔加班不使 A 级再降档，但 B 级封顶规则仍适用。月休 6 天以上还须不触发 B 级封顶条件（大小周／单双休轮换、制度性或常规单班超过 10 小时、班次主体覆盖 23:00—04:00 的整夜倒班）；触发任一项的按 B 级封顶，最高只能判 B 级。一次性应急任务导致的偶发超时按原政策处理，不机械触发 B 级封顶。</li>
+          <li><strong>B 级</strong>：月休 5 天；或月休 6 至 8 天，但被大小周、单双休轮换、单班超过 10 小时或整夜倒班封顶 B 级。B 级不是简单的“月休 5 至 7 天”。B 级封顶只限制最高档位，不是独立的月休判据；月休 4 天或更少始终按 C 级，不得被 B 级封顶上调；月休 6 天以上（含 8 天以上）触发任一项封顶条件的，最高只能判 B 级。</li>
           <li><strong>C 级</strong>：月休 4 天或更少。须为符合覆盖范围的中国大陆全职正式员工且证据成立；C 级月休判据<strong>不要求额外证明「严重压榨」</strong>，但外包／派遣岗位、未经核实的二手排班不得直接作为正式员工 C 级定档依据。</li>
           <li><strong>D 级</strong>：触碰九条红线且有硬证据，如以书面指令或制度安排规避法定用工与工时义务、食品安全造假、虐待动物、员工死亡后装死或重大事件逾越本站回应期限、欠薪跑路、使用童工或强迫劳动、克扣工资或不缴社保、打击报复举报员工、重大安全事故瞒报；重大事件回应期限逾期本身即触发 D 级红线，不以主观恶意或其他违法行为为附加门槛。该档位<strong>不由 AI 最终判定</strong>，AI 提交 D 级人工定级记录，仅由站长人工介入定级并逐条留档。</li>
           <li><strong>U 级</strong>：证据不足，或在中国大陆没有直接雇用的全职正式员工；本站不评级、不估算。</li>
@@ -5917,10 +5917,13 @@
           S 只看三项（月休 8 天以上 + 严格 8 小时不加班 + 无夜班，19:00 至 23:00 晚班不影响 S；法定节假日与社保不作 S 正向条件，但有硬证据证实不缴社保或克扣工资按 D 级第⑦条强制降级）；
           A 月休 6 天以上但不满足 S（晚班、偶尔加班不使 A 再降档，B 级封顶规则仍适用）；
           B 月休 5 天，或月休 6 至 8 天但被大小周／单双休轮换、单班超过 10 小时或整夜倒班封顶（封顶只限制上限，不把月休 4 天或更少上调为 B）；
-          <strong>C 仅要求符合覆盖范围的中国大陆全职正式员工月休 4 天或更少且证据成立，不要求额外证明「严重压榨」</strong>；外包／派遣岗位、二手传闻、未经核实的排班以及官方渠道被直接询问后拒答，均不得直接作为正式员工 C 级定档依据；
+          <strong>C 仅要求符合覆盖范围的中国大陆全职正式员工月休 4 天或更少且证据成立，不要求额外证明「严重压榨」</strong>；外包／派遣岗位、二手传闻、未经核实的排班以及官方渠道被直接询问后拒答，均不得直接作为正式员工 C 级定档依据；「拒绝披露」核查记录须载明询问对象及其与企业的关系、询问渠道及可追溯记录、询问日期和具体问题、企业是否收到询问、企业回复或未回复的情况、后续核查动作及证据缺口，本站不为企业设定固定回复期限，也不把拒绝披露直接转化为负面评级证据；
           D 为九条红线有硬证据即强制降级，红线优先于所有排班档位，该档位不由 AI 最终判定，仅由站长人工介入定级并逐条留档——其中<strong>重大事件回应期限是本站 D 级强制红线（非倡议、非法定期限）</strong>：员工在工作场所死亡、因工作条件死亡，以及涉及人员伤亡的重大安全事故等重大事件发生后，企业须自事件次日起 3 个自然日内发布初步公开说明、7 个自然日内提交阶段性公开复盘；逾期且无经核实成立的免责事由的，逾期事实本身即触发 D 级红线，不降格为普通负面记录或待核事项，不要求证明主观恶意、故意隐瞒或其他违法行为，事后补发说明、补交复盘或舆论热度下降均不能自动撤销已触发的红线，免责事由须有可核查证据且不得由企业单方面声明成立，AI 负责主动检索、交叉核实、计算期限、留存六项证据并提交 D 级人工定级记录，最终定级权属于站长；
           U 为证据不足，或在中国大陆没有直接雇用的全职正式员工，本站不评级、不估算；查不到不等于没有，不作负面推断。
           取消「特殊行业」分类、不设行业例外：晚班挡 S+，夜班挡 S 与 S+；所有企业同一把尺子。下文带 2026-12-23／2026-12-24 日期的沿革段仅为历史留档，已被本段取代，不得再作现行判定依据。
+        </p>
+        <p style="margin:0 0 16px;font-size:13px;color:#0f172a;background:#f8fafc;border-left:3px solid #0369a1;padding:10px 12px">
+          <strong>定级优先级（三条路只走一条，唯一判定顺序）</strong>：① 先检查 D 级红线，符合且有规定硬证据的直接进入 D 级；② 红线不成立时，检查实际月休天数；③ 月休 4 天或更少，且符合覆盖范围的中国大陆全职正式员工适用范围、证据成立的，判 C 级，不得因同时存在 B 级封顶条件而上调；④ 月休 5 天，判 B 级；⑤ 月休 6 天以上，先检查 B 级封顶条件——存在大小周或单双休轮换、存在制度性或常规单班超过 10 小时、存在班次主体覆盖 23:00—04:00 的整夜倒班，符合任一项，最高只能判 B 级；⑥ 不触发 B 级封顶条件时，再依据 S+、S、A 的各自完整条件判定。B 级封顶只限制最高档位，不是独立的月休判据；一次性应急任务导致的偶发超时按原政策处理，不机械触发 B 级封顶；A 级的晚班、偶尔加班规则与 S+、S 的加班、夜班规则均保持不变。<strong>双休的判定口径</strong>：本站以月休天数作为评级判据，月休 8 天以上满足双休的月休天数要求，不要求必须固定在周六、周日休息；轮休制度只要实际满足月休天数要求，不因休息日期不同而自动判定不达标；大小周、单双休轮换仍按 B 级封顶规则处理。<strong>S+ 站长核实强制定档例外</strong>：唯一例外授权条件是站长亲自核实并留下可追溯记录，须写明核实依据、核实日期、核实记录来源及待补公示项，明确标注「站长核实强制定档」，不得把尚未公开或无法公开的核实材料描述为已公开证据，不得免除实际达标要求，AI 不得自行使用，S+ 最终定档与改档采纳权仍属于站长。<strong>评级主体与关联用工主体边界</strong>：评级覆盖中国大陆范围内企业直接用工的全职正式员工；分公司、子公司及关联运营主体须根据实际法人关系、劳动合同主体及实际用工关系分别核实，不能仅因企业名称、品牌名称或集团关联关系推定所有关联主体员工均属同一评级范围；分公司不具有独立法人资格时按实际法人主体关系核实，不得当作独立法人；派遣、外包及第三方运营岗位单列披露，不直接决定品牌档位，核心岗位大面积派遣须按原政策注明；不得仅凭集团宣传材料或关联关系，将其他主体的排班证据扩大适用于品牌正式员工。
         </p>
         <details style="margin:0 0 16px;font-size:13px;color:#475569">
           <summary style="cursor:pointer;font-weight:700">历史口径留档（已废止，仅供追溯，不作为现行判定依据）</summary>
@@ -7150,7 +7153,7 @@
           id: 'netease-games-card',
           name: '网易游戏',
           company: '网易（杭州）网络有限公司（互娱 / 雷火事业群）',
-          logo: null,
+          logo: './assets/logo/netease-games.png?v=1',
           logoAlt: '网易游戏',
           workPolicy: '名义双休 / 研发期 906·006 单休，运营期 995；客服岗做五休二排休',
           overtime: '版本冲刺与发版期周末加班；客服三班倒含通宵班',
@@ -8494,6 +8497,8 @@
           id: 'geely-card',
           name: '吉利汽车',
           company: '浙江吉利控股集团（吉利汽车集团）',
+          logo: './assets/logo/geely.png?v=1',
+
           logoAlt: '吉利汽车',
           workPolicy: '集团加班打卡换双休 / 子公司上六休一',
           overtime: '日均加班约 2h / 子公司强制加班至 22:30',
@@ -9419,7 +9424,7 @@
           id: 'leapmotor-card',
           name: '零跑汽车',
           company: '零跑汽车有限公司',
-          logo: null,
+          logo: './assets/logo/leapmotor.png?v=1',
           logoAlt: '零跑',
           logoText: '零跑',
           workPolicy: '周末加班无调休/大小周历史；2026-05 私下调休与餐补规则',
@@ -9444,7 +9449,7 @@
           id: 'xiaomi-auto-card',
           name: '小米汽车',
           company: '小米汽车有限公司（小米集团汽车业务，工商主体未独立核实）',
-          logo: null,
+          logo: './assets/logo/xiaomi-auto.png?v=1',
           logoAlt: '小米汽车',
           logoText: '小米汽车',
           workPolicy: '研发/销售岗约双休；产线基地间分化——一厂上六休一、二厂上五休二、三厂传上四休三（2026-06 网传排班表）；另见 14 天白/夜轮换与上 13 休 1（月休 4-5 天）',
@@ -9469,7 +9474,7 @@
           id: 'gac-toyota-card',
           name: '广汽丰田',
           company: '广汽丰田汽车有限公司（广汽集团与丰田汽车合资整车企业）',
-          logo: null,
+          logo: './assets/logo/gac-toyota.ico?v=1',
           logoAlt: '广汽丰田',
           logoText: '广汽丰田',
           workPolicy: '研发/职能岗做五休二（招聘自述：5 天 8 小时、朝八晚五）；产线两班倒，2023 报道存在「欠班/补班」机制',
@@ -9494,7 +9499,7 @@
           id: 'hushangayi-card',
           name: '沪上阿姨',
           company: '沪上阿姨（上海）实业股份有限公司（品牌方）；门店用工主体多为加盟商／个体工商户，本页未逐一核实工商登记',
-          logo: null,
+          logo: './assets/logo/hushangayi.png?v=1',
           logoAlt: '沪上阿姨',
           workPolicy: '门店招聘口径：月休 2 天（多地 JD 写「每月带薪休息 2 天」「两天公休」「月休2天（不休换算工资）」）；非品牌总部统一制度',
           overtime: '门店班次常见 8:30–20:30（12 小时）或两班 7:00–17:30 / 12:00–22:30（各约 10 小时，含 1 小时休息）；部分 JD 写「加班另算」，未见官方加班费口径',
@@ -9518,7 +9523,7 @@
           id: 'chabupu-card',
           name: '茶瀑布',
           company: '沪上阿姨（上海）实业股份有限公司旗下独立子品牌；门店用工主体多为加盟个体工商户，本卡未逐一核实工商登记',
-          logo: null,
+          logo: './assets/logo/chabupu.png?v=1',
           logoAlt: '茶瀑布',
           workPolicy: '门店招聘口径：月休 2–4 天（不固定，2/3/4 天多口径并存）；站长西南地区线下门店核实为 3 天；未见总部统一作息公示',
           overtime: '常见两班倒、每班约 9 小时（部分 8 小时制或 10 小时含就餐）；重庆铜梁 JD 写周末与节假日正常上班、接受高峰期加班',
@@ -9542,7 +9547,7 @@
           id: 'xiaopeng-card',
           name: '小鹏汽车',
           company: '广州小鹏汽车科技有限公司（集团主体，未独立核实工商登记）',
-          logo: null,
+          logo: './assets/logo/xiaopeng.png?v=1',
           logoAlt: '小鹏汽车',
           workPolicy: '岗位分化：公司层面 2021-09 已取消大小周、恢复双休；工厂招聘 JD 仍写「大小周、月休 6 天」，研发/白领双休但常加班至 21 点',
           overtime: '公司设「周末加班餐补」侧面印证周末加班常态；生产一线招聘 JD 写每天 10–12 小时',
@@ -9564,7 +9569,7 @@
           id: 'wenjie-card',
           name: '问界（赛力斯）',
           company: '赛力斯集团股份有限公司（赛力斯代工；站长认定：问界属华为旗下鸿蒙智行品牌，未独立核实工商登记）',
-          logo: null,
+          logo: './assets/logo/wenjie.png?v=1',
           logoAlt: '问界（赛力斯）',
           workPolicy: '重庆沙坪坝区人社局回复：凤凰工厂生产/检验/配送/库管等岗实行综合计算工时，轮班+淡季集中调休，「平均每周至少休息一天」；无双休保障证据',
           overtime: '人社局口径单日工时基本控制在 11 小时内；多份一线招聘 JD 写 5 天 8 小时 + 加班费（劳务派遣发布）',
@@ -9588,7 +9593,7 @@
           id: 'jike-card',
           name: '极氪',
           company: '极氪智能科技有限公司（吉利控股旗下，未独立核实工商登记）',
-          logo: null,
+          logo: './assets/logo/jike.png?v=1',
           logoAlt: '极氪',
           workPolicy: '吉利体系内执行加班打卡：工作日加班做满可周末双休、未完成需周末补足；IT 岗匿名称双休相对有保障但强制打卡。属岗位分化 + 双休需兑换',
           overtime: '界面新闻转载报道称极氪员工「一年多要完成新车研发」；虎嗅引艾睿铂数据称吉利员工月加班 40–70 小时',
@@ -9610,7 +9615,7 @@
           id: 'aion-card',
           name: '广汽埃安',
           company: '广汽埃安新能源汽车股份有限公司（未独立核实工商登记）',
-          logo: null,
+          logo: './assets/logo/aion.png?v=1',
           logoAlt: '广汽埃安',
           workPolicy: '职能岗口径双休（9:00–18:00），一线生产岗两班/三班倒；2024 年多名员工反映取消加班费、到手工资降至少 10%。无全员双休官宣',
           overtime: '研发岗关键节点加班但称依法算加班费、调休平衡；一线 JD 写早班 7:30–16:15、中班 17:15–次日 2:05',
@@ -9632,7 +9637,7 @@
           id: 'shenlan-card',
           name: '深蓝汽车',
           company: '深蓝汽车科技有限公司（长安旗下，未独立核实工商登记）',
-          logo: null,
+          logo: './assets/logo/shenlan.png?v=1',
           logoAlt: '深蓝汽车',
           workPolicy: '企业公示口径「周末双休、弹性工作（08:30–18:00）」；生产端为综合工时、两班倒。职能/研发双休、产线综合工时',
           overtime: '南京长安（产深蓝 S07）校招 JD 写综合工时、8 小时制、按生产需要延班与休息日加班、两班倒、付法定加班工资；匿名员工称加班增至约 19 点但双休保留',
@@ -9654,7 +9659,7 @@
           id: 'lantu-card',
           name: '岚图',
           company: '岚图汽车科技有限公司（东风旗下，未独立核实工商登记）',
-          logo: null,
+          logo: './assets/logo/lantu.ico?v=1',
           logoAlt: '岚图',
           workPolicy: '一线生产岗多份招聘 JD 明确「上六休一」（8:00–20:30 约 12 小时），长白班或倒班；另有 JD 写 8:00–17:30 长白班。职能/研发口径称双休但无一手证据',
           overtime: '一线 JD 写补贴含加班费 1.5–3 倍；就业指导类文称东风岚图双休、加班较多、有加班费',
@@ -9676,7 +9681,7 @@
           id: 'wuling-card',
           name: '上汽通用五菱',
           company: '上汽通用五菱汽车股份有限公司（未独立核实工商登记）',
-          logo: null,
+          logo: './assets/logo/wuling.png?v=1',
           logoAlt: '上汽通用五菱',
           workPolicy: '官方招聘 JD：5 天 8 小时、加班每日不超 2.5 小时、每周至少保证休息一天、基本长白班（年底 2–3 个月倒班）；一线普工两班倒。研发/职能较规范，无全员双休官宣',
           overtime: '就业网整理称研发/职能接近大小周或双休，工厂制造/项目 SOP 非铁双休；一线 JD 加班费 1.5/2/3 倍',
@@ -9698,7 +9703,7 @@
           id: 'changan-qiyuan-card',
           name: '长安启源',
           company: '长安汽车（启源为其新能源品牌，未独立核实品牌主体工商登记）',
-          logo: null,
+          logo: './assets/logo/changan-qiyuan.png?v=1',
           logoAlt: '长安启源',
           workPolicy: '无「长安启源」品牌专门的一手作息公示；按长安汽车整体口径：员工评价「双休基本能保证」，但存在周六固定加班与周末偶尔加班，新车上市前加班明显',
           overtime: '有驾网职场文称长安整体 55% 准时下班、23% 周六固定加班、45% 周末偶尔加班；网友称研发双休、月加班 20–30 小时（网传未核实）',
@@ -9720,7 +9725,7 @@
           id: 'threesquirrel-card',
           name: '三只松鼠',
           company: '三只松鼠股份有限公司（总部：安徽芜湖）',
-          logo: null,
+          logo: './assets/logo/threesquirrel.png?v=1',
           logoAlt: '三只松鼠',
           workPolicy: '未核实（双休与工时口径暂无任何可采信公开证据）',
           overtime: '未核实',
@@ -9742,7 +9747,7 @@
           id: 'jd-waimai-card',
           name: '京东外卖',
           company: '京东外卖／京东秒送（平台与全职骑手用工）、达达集团（众包运力）',
-          logo: null,
+          logo: './assets/logo/jd-waimai.jpg?v=1',
           logoAlt: '京东外卖',
           workPolicy: '官方口径：全职骑手每月 4 天休息（可自行选择）；众包骑手接单制、无固定排班',
           overtime: '骑手日均在线普遍 10-12 小时；平台对连续接单设 4 小时熔断（2025-12 起国标）',
@@ -9764,7 +9769,7 @@
           id: 'bozhi-card',
           name: '铂智',
           company: '广汽丰田汽车有限公司（车型制造主体）；零售端为广汽丰田授权经销店与广汽商贸旗下 4S 店',
-          logo: null,
+          logo: './assets/logo/bozhi.svg?v=1',
           logoAlt: '铂智',
           workPolicy: '制造端：两班倒、单班 8:00-20:00、做六休一（月休 4 天）；销售端：4S 店接受晚间与周末工作',
           overtime: '制造端单班 12 小时、半月倒一次班；销售端周末与节假日常态在岗',
@@ -9786,7 +9791,7 @@
           id: 'kesheng-card',
           name: '江苏科盛汽车部件',
           company: '江苏科盛汽车部件有限公司（江苏丹阳丹北镇新桥工业园区；统一社会信用代码 91321181MA216YT524）',
-          logo: null,
+          logo: './assets/logo/kesheng.svg?v=1',
           logoAlt: '江苏科盛汽车部件',
           workPolicy: '未核实（双休与工时口径暂无任何可采信公开证据）',
           overtime: '未核实',
@@ -9810,7 +9815,7 @@
           id: 'zhoujixiapu-card',
           name: '周记虾铺',
           company: '周记虾铺（长沙市开福区金霞十号重建地，小吃快餐／夜宵）',
-          logo: null,
+          logo: './assets/logo/zhoujixiapu.svg?v=1',
           logoAlt: '周记虾铺',
           workPolicy: '未核实（营业时间 17:00–次日 05:00，未标注双休）',
           overtime: '未核实',
@@ -9834,7 +9839,7 @@
           id: 'huofuying-card',
           name: '火夫营石锅饭',
           company: '火夫营石锅饭（四川广安吾悦广场门店，小吃快餐／石锅饭）',
-          logo: null,
+          logo: './assets/logo/huofuying.svg?v=1',
           logoAlt: '火夫营石锅饭',
           workPolicy: '未核实（公开信息无排班／月休口径）',
           overtime: '未核实',
@@ -11711,7 +11716,7 @@
   <!-- 评级政策（2026-12-24 站长指令）：右侧竖列与手机 dock 新增一枚「评级政策」，
        点开弹窗直接在站内公示现行 S+/S/A/B/C/D/U 分级标准、夜班定义与判例，
        不依赖 GitHub README。排在 float-stack-scale.js 之前供竖列收编；窄屏由 dock 收编。 -->
-  <script defer src="./rating-policy.js?v=11"></script>
+  <script defer src="./rating-policy.js?v=12"></script>
   <!-- 华为做过的恶（2027-01-01 站长指令）：右侧竖列与手机 dock 新增一枚「华为做过的恶」，
        点击进入 zunjie-report.html 专题报道；位置在「友情链接」之下、「TOP」之上，
        双端同序；颜色 red-500 #EF4444（助手定，色板此前无红）。排在 float-stack-scale.js

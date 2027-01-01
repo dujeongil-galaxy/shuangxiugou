@@ -387,6 +387,10 @@ div[class*="border-t"][class*="bg-slate-50"] > div.flex.items-center.gap-2 {
   h1 {
     font-size: min(30px, 6.6vw);
   }
+  /* 2027-01-02：新 hero 品牌解释段 79 字在窄屏收至 13px，三行排满、不留「点温度。」孤行 */
+  [data-home-hero-copy] {
+    font-size: 13px;
+  }
 }
 
 /* 注：内容避让吸底广告条的 body padding-bottom 写在 liangpei-ad.css 的
