@@ -853,7 +853,7 @@ check(badDPage.length === 0,
   '若出现 D 级页必须附「人工干预记录」并写明站长介入（当前 5 家）',
   badDPage.join('；'));
 const bossPage = readFileSync(join(ROOT, 'brand', 'bosszhipin.html'), 'utf8');
-check(dBadgeRe.test(bossPage.replace('B 级', 'D 级 · 站长强制降级')) && !dBadgeRe.test(bossPage),
+check(dBadgeRe.test(bossPage.replace('B 级评级</span>', 'D 级 · 站长强制降级</span>')) && !dBadgeRe.test(bossPage),
   '★ 故障注入：给 BOSS直聘 页换回 D 徽标后 D 页检测应判红（防 0 家时断言恒真）');
 check(/D 级（站长人工介入，2026-11-02 设立/.test(html) && /不由 AI 判定|AI 不得自行判定/.test(html),
   'index.html 评级口径区声明 D 级存在、且明确「不由 AI 判定」',
@@ -1113,7 +1113,7 @@ check(impPyGrade.includes(NEW_GRADE_LINE) && !impPyGrade.includes(OLD_GRADE_LINE
   const idxBad = html
     .replace(SP_INNER_2E2, '在 A 级基础上更严格')
     .replace('<li><strong>B 级</strong>：月休 5 天；或月休 6 至 8 天，但被大小周、单双休轮换、单班超过 10 小时或整夜倒班封顶 B 级。B 级不是简单的“月休 5 至 7 天”。</li>', '<li><strong>B 级</strong>：月休 6-8 天</li>')
-    .replace('<li><strong>C 级</strong>：月休 4 天或更少。</li>', '<li><strong>C 级</strong>：月休不足 6 天</li>');
+    .replace('<li><strong>C 级</strong>：月休 4 天或更少。须为符合覆盖范围的中国大陆全职正式员工且证据成立；C 级月休判据<strong>不要求额外证明「严重压榨」</strong>，但外包／派遣岗位、未经核实的二手排班不得直接作为正式员工 C 级定档依据。</li>', '<li><strong>C 级</strong>：月休不足 6 天</li>');
   check(!idxBad.includes(SP_INNER_2E2) && !/<li><strong>C 级<\/strong>：月休 4 天或更少/.test(idxBad)
     && !/<li><strong>B 级<\/strong>：月休 5 天/.test(idxBad),
     '★ 故障注入：把口径区 S+ 条改回旧文案或把 B/C 档改回旧四档后新规断言判红');
@@ -8212,11 +8212,11 @@ section('21c. 首页滑到底部按钮');
         && !/已登录每小时 20|未登录减半为 10|20 次\/小时/.test(privacy24),
         '§21h-4 隐私页也只给统一一句话，不列具体额度档位',
         '隐私页写回档位 → 对外文档仍公开内部规则');
-      // §21h-10（2026-11-22 站长扩容）：AI 支持双休查询（引用本站 190 家数据快照）与找工作；
+      // §21h-10（2026-11-22 站长扩容）：AI 支持双休查询（引用本站 197 家数据快照）与找工作；
       // 三处快照（labor-ai / CF worker / 阿里云 worker）必须完全一致，防止某条线路答出的评级和站点不一致。
-      check(/【双休数据查询】/.test(la) && /收录 193 家企业/.test(la)
+      check(/【双休数据查询】/.test(la) && /收录 197 家企业/.test(la)
         && /BRAND_DATA_SNIPPET/.test(workerKv) && /BRAND_DATA_SNIPPET/.test(aliPrompt),
-        '§21h-10 页面与 Worker 都带「双休数据查询」能力（页面 193 家 + 两端 BRAND_DATA_SNIPPET）',
+        '§21h-10 页面与 Worker 都带「双休数据查询」能力（页面 197 家 + 两端 BRAND_DATA_SNIPPET）',
         '某条线路没带快照 → 同一个问题换个线路 AI 就答不出评级，体验不一致');
       check(/【求职与找工作】/.test(la)
         && /找工作相关的问题/.test(workerKv) && /找工作相关的问题/.test(aliPrompt),
@@ -8274,7 +8274,7 @@ section('21c. 首页滑到底部按钮');
         && cfSnap.split('\n').length === 193
         && cfSnap.includes('蜜雪冰城 (MIXUE)：C级')
         && cfSnap.includes('苹果 (Apple)：A级'),
-        '§21h-10 三处双休快照逐字一致且为 193 家（含蜜雪冰城 C 级、苹果 A 级样本）',
+        '§21h-10 三处双休快照逐字一致且为 193 行（覆盖 197 家企业，含蜜雪冰城 C 级、苹果 A 级样本）',
         '快照三处不一致或缺样本 → 用户在不同线路得到不同评级答案，或站点改档后 AI 仍旧口径');
       check(/双休率[0-9]+%/.test(cfSnap) && /下班[0-9]{1,2}:[0-9]{2}/.test(cfSnap),
         '§21h-10 快照含双休率与下班时间字段（AI 可答「XX 几点下班」）',
@@ -8294,7 +8294,7 @@ section('21c. 首页滑到底部按钮');
       {
         const slugLines = cfSnap.split('\n').filter(l => /｜页:[a-z0-9-]+$/.test(l));
         check(slugLines.length === 193,
-          '§21h-10a 193 行快照每行都带品牌页 slug（｜页:xxx）',
+          '§21h-10a 193 行快照（覆盖 197 家）每行都带品牌页 slug（｜页:xxx）',
           `只有 ${slugLines.length}/193 行带 slug → AI 无从给出品牌专属页链接`);
         // 抽查 slug 与真实品牌页文件一一对应（避免 slug 写错导致链接 404）
         const brandDir = 'brand';
@@ -15676,8 +15676,8 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   check(/2026-12-24 站长核实补充/.test(lxy) && /早九晚六、从来不加班/.test(lxy)
     && /法定节假日连休/.test(lxy) && /依法缴纳社保或五险一金亦已核实/.test(lxy)
     && /S 级改判 S\+ 级/.test(lxy)
-    && /五项全达标改判 S\+/.test(worker) && /五项全达标改判 S\+/.test(labor),
-    '§57q 陆喜依详情页与两处 AI 快照同步站长核实五项全达标改判 S+');
+    && /六项全达标改判 S\+/.test(worker) && /六项全达标改判 S\+/.test(labor),
+    '§57q 陆喜依详情页与两处 AI 快照同步站长核实六项全达标改判 S+（2027-01-01 口径）');
   check(/门店轮班、最晚 22:30 下班不符合「严格 8 小时不加班」/.test(worker)
     && /门店轮班、最晚 22:30 下班不符合「严格 8 小时不加班」/.test(labor),
     '§57r 两处 AI 快照同步星巴克排除 S+ 的新口径（轮班 + 严格 8 小时不加班，22:30 非夜班区间）');
@@ -17413,9 +17413,9 @@ section('78M. 评级政策弹窗按钮');
   const ball78 = read('mobile-fab-ball.js');
 
   check(exists('rating-policy.js')
-      && /<script defer src="\.\/rating-policy\.js\?v=10"><\/script>/.test(idx78)
+      && /<script defer src="\.\/rating-policy\.js\?v=11"><\/script>/.test(idx78)
       && idx78.indexOf('./rating-policy.js') < idx78.indexOf('./float-stack-scale.js'),
-    '§78M-a 挂载 rating-policy.js?v=10 且排在竖列补丁之前（按钮先建后搬）');
+    '§78M-a 挂载 rating-policy.js?v=11 且排在竖列补丁之前（按钮先建后搬）');
 
   check(/var BTN_ID = 'sxg-rating-policy-btn'/.test(rp78)
       && /var MODAL_ID = 'sxg-rating-policy-modal'/.test(rp78)

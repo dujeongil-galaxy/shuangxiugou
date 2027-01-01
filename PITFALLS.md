@@ -1,3 +1,13 @@
+## Windows 下 Python `open(p,'w')` 会把整个文件改成 CRLF，导致按 LF 写死的测试锚点判红（2027-01-01）
+
+**现象**：政策统一与 197 家展示修复后，`test-ai-reply-depth.cjs`、`test-ctrip-note.cjs`、`test-empty-state-sync.cjs` 判红，其中 AI 回复深度的故障注入「原地改写后原始 parts 被污染」放回 LF 锚点后根本没替换成功；`rating-policy.js` diff 显示 434 行全文件改动。
+
+**根因**：Git Bash / Windows 上 Python 默认 `open(path,'w')` 以文本模式写入并把 `
+` 转成 `
+`。仓库按 LF 存储，测试里的多行字符串锚点也是 LF。`git status` 反复提示 `CRLF will be replaced by LF the next time Git touches it` 就是信号。
+
+**修法**：所有 Python 写文件一律 `open(p,'w',encoding='utf-8',newline='\n')`；已误改的文件用二进制 `open(p,'rb').read().replace(b'\r\n', b'\n')` 一次性归一，不要靠 `git checkout` 丢改动。改完先 `git diff --stat` 看是否只剩预期行数，再跑全量 verify + CI。
+
 ## 政策弹窗断言里用 `sxrp-credo` 做章节顺序基准，会命中 CSS 里的同名类（2027-01-01）
 
 **现象**：给 `rating-policy.js` 新增第五至七章后，新写的顺序断言「第七章位置 < `sxrp-credo` 位置」判红，但弹窗 HTML 里的红字收束句明明在最后。
