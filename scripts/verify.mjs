@@ -664,7 +664,7 @@ const relockedU2e = locked2e
   .filter((c) => c.grade !== EXPECT_GRADE_2E[c.id])
   .map((c) => c.id + '=' + c.grade + '（应 ' + EXPECT_GRADE_2E[c.id] + '）');
 check(relockedU2e.length === 0,
-  '7 家银行 A 级 + BOSS直聘 B 级（2026-12-24 大小周封顶）+ 小米 C 级（2026-12-24 新规则：小米之家上六休一）+ 淘宝闪购 C 级（锁定，不得回退）',
+  '7 家银行 A 级 + BOSS直聘 B 级（2026-12-24 大小周封顶）+ 小米 C 级（2026-12-24 新规则：小米之家上六休一；与小米汽车 B 级不同卡）+ 淘宝闪购 C 级（锁定，不得回退）',
   relockedU2e.length ? relockedU2e.join(', ') : '锁定生效');
 check(locked2e.length === 11,
   '11 张锁定卡全部存在（删卡判红）', '实际 ' + locked2e.length);
@@ -677,8 +677,8 @@ check(locked2e.length === 11,
 check(byGrade2e('A级') === 41,
   '自定义卡 A 级共 41 张（2026-12-27 54 家复核后：7 家 A→C、7 家 A→B、3 家 A→U）',
   '实际 ' + byGrade2e('A级'));
-check(byGrade2e('C级') === 59,
-  '自定义卡 C 级共 59 张（2026-12-31 问界 C→D 后 60→59；2026-12-27 54 家复核后：A→C 7 家、B→C 2 家转入）',
+check(byGrade2e('C级') === 58,
+  '自定义卡 C 级共 58 张（2027-01-01 小米汽车按证据强度恢复 B 后 59→58；2026-12-31 问界 C→D 后 60→59）',
   '实际 ' + byGrade2e('C级'));
 // 2026-11-12 新增「零跑汽车」自定义卡（站长指令：新增品牌、证据链由联网核实公开报道；
 // 两条抖音短视频线索归属首页弹窗新版入口、不挂本卡证据链；备注栏必须注明内容存疑）。
@@ -1763,7 +1763,7 @@ if (cfgBlock) {
 }
 const CUSTOM_COUNT = customCards.length;
 check(CUSTOM_COUNT === 26 + IMPORTED_CARD_COUNT,
-  `自定义卡 ${CUSTOM_COUNT} 张（25 张手工 + ${IMPORTED_CARD_COUNT} 张导入；2026-11-02 批量导入，2026-11-03 增联通 B 级，2026-11-08 增陆喜依 S 级，2026-11-12 增广发银行/四川天府银行 A 级 + 零跑汽车 C 级，2026-11-13 增小米汽车（建卡 C 级、同日站长人工介入上调 B 级、2026-12-24 新规则复核改回 C 级）+ 广汽丰田 B 级，2026-11-19 增 8 家国产新能源车企，2026-11-20 增网易游戏 B 级）`);
+  `自定义卡 ${CUSTOM_COUNT} 张（25 张手工 + ${IMPORTED_CARD_COUNT} 张导入；2026-11-02 批量导入，2026-11-03 增联通 B 级，2026-11-08 增陆喜依 S 级，2026-11-12 增广发银行/四川天府银行 A 级 + 零跑汽车 C 级，2026-11-13 增小米汽车（建卡 C 级、同日站长人工介入上调 B 级、2026-12-24 新规则复核改回 C 级、2027-01-01 按证据强度恢复 B 级）+ 广汽丰田 B 级，2026-11-19 增 8 家国产新能源车企，2026-11-20 增网易游戏 B 级）`);
 
 // 2026-11-19：8 家国产新能源车企卡（紧跟时事建卡，站长定级 + 招聘 JD 标注来源采信）。
 // 锁定 id/档位/详情页，删卡、改档或漏页都判红；评级按公开证据口径，非本站实测。
@@ -15168,12 +15168,23 @@ section('51. 小米汽车卡公开报道备注');
   const xmNote = (xmBlock.match(/cardNote:\s*'([^']*)'/) || [, ''])[1];
   const xmTitle = (xmBlock.match(/cardNoteTitle:\s*'([^']*)'/) || [, ''])[1];
   check(xmStart >= 0, '小米汽车自定义卡存在', 'index.html 未发现 xiaomi-auto-card');
-  check(/grade:\s*'C级'/.test(xmBlock) && !/grade:\s*'B级'/.test(xmBlock),
-    '小米汽车现行 C 级（2026-12-24 新规则复核 B→C：整家由最差范围决定、一厂六休一全覆盖；换备注不改评级）',
-    'grade 不是 C级 → 与详情页 12-24 复核改档不一致');
-  check(!xmBlock.includes('⚠️ B 级 · 站长人工介入'),
-    '小米汽车卡面提示条不再写「B 级 · 站长人工介入」（12-24 复核改回 C 后的过期文案已清）',
-    'recommendText 仍是 B 级口径 → 12-24 复核未同步');
+  check(/grade:\s*'B级'/.test(xmBlock) && !/grade:\s*'C级'/.test(xmBlock),
+    '小米汽车现行 B 级（2027-01-01 按证据强度恢复 2026-11-13 站长人工介入口径：三份一手 JD 均为外包/派遣岗、一厂排班仅自媒体转述）',
+    'grade 不是 B级 → 与详情页 2027-01-01 按证据强度恢复 B 不一致');
+  check(/recommendText:.*B 级 · 双休不稳、证据待核/.test(xmBlock) && !/recommendText:.*C 级 · 避雷预警/.test(xmBlock),
+    '小米汽车卡面提示条为「B 级 · 双休不稳、证据待核」，不再写 C 级避雷预警',
+    'recommendText 仍是 C 级口径 → 2027-01-01 恢复 B 未同步');
+  check(xmNote.includes('一个真正有公信力的避雷网站，必须允许自己对不喜欢的企业也遵守同样的证据标准')
+    && xmBlock.includes('<strong>一个真正有公信力的避雷网站，必须允许自己对不喜欢的企业也遵守同样的证据标准。</strong>'),
+    '小米汽车卡备注与提示条均写明「公信力网站对不喜欢的企业也遵守同样证据标准」（加粗）',
+    '缺少证据标准一致性表述');
+  const xmDetail = exists('brand/xiaomi-auto.html') ? read('brand/xiaomi-auto.html') : '';
+  check(xmDetail.includes('C → B → C → B') && xmDetail.includes('2027-01-01')
+    && xmDetail.includes('三份一手 JD 均为劳务外包／派遣岗')
+    && xmDetail.includes('一厂排班目前也只有未经官方确认的自媒体转述')
+    && xmDetail.includes('一个真正有公信力的避雷网站，必须允许自己对不喜欢的企业也遵守同样的证据标准'),
+    '小米汽车详情页保留 C→B→C 历史改档记录，现行恢复 B 并写明外包/派遣岗与自媒体转述的证据边界',
+    '详情页证据链未按证据强度恢复 B 或漏掉历史留痕');
   check(xmNote.includes(XM_URL) && /中国经济网/.test(xmNote),
     '小米汽车卡备注写入中国经济网 SU7 智驾事故报道原文链接（站长 2026-12-15 指令）',
     '报道链接或来源缺失');
@@ -15638,7 +15649,7 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   check(/S\+ 级 · 1 家/.test(comp) && /S 级 · 5 家/.test(comp) && /A 级 · 55 家/.test(comp)
     && /background:#6d28d9">S\+<\/span><a href="\.\/brand\/luxiyi\.html"/.test(comp),
     '§57l companies.html S+ 1 家（陆喜依）、S 5 家、A 55 家（2026-12-27 54 家复核后）');
-  check(/1\/5\/55\/48\/74\/5/.test(idx)
+  check(/1\/5\/55\/49\/73\/5/.test(idx)
     && /brand\/starbucks\.html">Starbucks \(星巴克中国\)<\/a><\/strong>：A 级/.test(idx)
     && /brand\/starbucks\.html">Starbucks \(星巴克中国\)<\/a> —— A 级/.test(idx)
     && /brand\/starbucks\.html">Starbucks \(星巴克中国\)<\/a> —— A 级/.test(proj)
@@ -18771,9 +18782,9 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
     Object.entries(G).filter(([k, v]) => got103[k] !== v).map(([k, v]) => k + ':' + got103[k] + '≠' + v).join(', '));
   const dist103 = grades103.reduce((m, x) => { m[x[2]] = (m[x[2]] || 0) + 1; return m; }, {});
   check(dist103['S+'] === 1 && dist103.S === 5 && dist103.A === 55
-    && dist103.B === 48 && dist103.C === 74 && dist103.D === 5 && dist103.U === 9
+    && dist103.B === 49 && dist103.C === 73 && dist103.D === 5 && dist103.U === 9
     && grades103.length === 197,
-    '§81b 证据板分布 S+ 1 / S 5 / A 55 / B 48 / C 74 / D 5 / U 9（共 197 家；2026-12-31 华为终端+问界 C→D）',
+    '§81b 证据板分布 S+ 1 / S 5 / A 55 / B 49 / C 73 / D 5 / U 9（共 197 家；2027-01-01 小米汽车按证据强度 C→B）',
     JSON.stringify(dist103));
   // 每家降档品牌页必须写明 v2 处置依据与取证出处，不许只改字母
   const QUOTES = {
@@ -18874,10 +18885,10 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
   const comp103 = read('companies.html');
   const proj103 = read('projects.html');
   check(/S\+ 级 · 1 家/.test(comp103) && /S 级 · 5 家/.test(comp103)
-      && /A 级 · 55 家/.test(comp103) && /B 级 · 48 家/.test(comp103)
-      && /C 级 · 74 家/.test(comp103) && /D 级 · 5 家/.test(comp103)
+      && /A 级 · 55 家/.test(comp103) && /B 级 · 49 家/.test(comp103)
+      && /C 级 · 73 家/.test(comp103) && /D 级 · 5 家/.test(comp103)
       && /U 级 · 9 家/.test(comp103)
-      && /S\+ 1 家 · S 5 家 · A 55 家 · B 48 家 · C 74 家 · D 5 家 · U 9 家/.test(comp103)
+      && /S\+ 1 家 · S 5 家 · A 55 家 · B 49 家 · C 73 家 · D 5 家 · U 9 家/.test(comp103)
       && (proj103.match(/证据不足，现有 S 待核/g) || []).length >= 4,
     '§81h 榜单与项目页同步分组计数、统计与 4 家待核标注（2026-12-27 分布）');
 }
@@ -19706,8 +19717,8 @@ const dist91 = {
 };
 const distStr91 = ['S+', 'S', 'A', 'B', 'C', 'D'].map((k) => dist91[k]).join('/');
 const sum91 = ['S+', 'S', 'A', 'B', 'C', 'D', 'U'].reduce((a, k) => a + dist91[k], 0);
-check(distStr91 === '1/5/55/48/74/5' && dist91.U === 9 && dist91.total === 197 && sum91 === 197,
-  '§107-3a 真实数据统计锁定：S+ 1 / S 5 / A 55 / B 48 / C 74 / D 5 / U 9（共 197 家；2026-12-31 华为终端+问界 C→D 后 C 74 / D 5）',
+check(distStr91 === '1/5/55/49/73/5' && dist91.U === 9 && dist91.total === 197 && sum91 === 197,
+  '§107-3a 真实数据统计锁定：S+ 1 / S 5 / A 55 / B 49 / C 73 / D 5 / U 9（共 197 家；2027-01-01 小米汽车按证据强度恢复 B 后 B 49 / C 73）',
   '实际 S+/S/A/B/C/D=' + distStr91 + '，U=' + dist91.U + '，总 ' + dist91.total + ' 家，七档合计 ' + sum91);
 // 比对器：传入一份分布，返回与四处展示的差异（空数组=完全一致）
 const layoutDiff91 = (d) => {
