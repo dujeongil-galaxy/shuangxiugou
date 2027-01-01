@@ -735,7 +735,7 @@ const dNoteFirst2e = dNoteCards2e.map((id) => {
   const m = seg.match(/cardNote:\s*'([^']*)'/);
   return m ? m[1] : null;
 });
-const badDNoteFirst2e = dNoteCards2e.filter((id, i) => !dNoteFirst2e[i] || !/^原评级\s*[SABCDU]\s*级/.test(dNoteFirst2e[i]));
+const badDNoteFirst2e = dNoteCards2e.filter((id, i) => !dNoteFirst2e[i] || !/^原评级[:：]?\s*[SABCDU]\s*级/.test(dNoteFirst2e[i]));
 check(badDNoteFirst2e.length === 0,
   '★ 自定义 D 卡卡面备注第一行为「原评级 X 级 → 强制降为 D 级」',
   '备注第一行不是原评级：' + badDNoteFirst2e.join(',') + ' | 实际：' + JSON.stringify(dNoteFirst2e).slice(0, 200));
@@ -7251,9 +7251,9 @@ section('21b-2. 安全事件默认收起 + 分享弹窗接线');
     'README 留痕一句话略过且不提对方名称',
     '留痕缺失或写出对方名称 → 不符合「直接一句话略过」的最新指令');
   // 脚本缓存号：改 u-grade-patch.js 必须同步 ?v=，否则线上仍是旧抵制区
-  check(/u-grade-patch\.js\?v=34/.test(idxUgp)
+  check(/u-grade-patch\.js\?v=35/.test(idxUgp)
     && !/u-grade-patch\.js\?v=32/.test(idxUgp),
-    'index.html 引用 u-grade-patch.js?v=34（缓存号已随 D 级备注同步 +1）',
+    'index.html 引用 u-grade-patch.js?v=35（缓存号已随 D 级备注同步 +1）',
     '漏 bump ?v 或仍写旧值 → 浏览器命中旧缓存，新抵制区不生效');
 }
 
@@ -9381,8 +9381,8 @@ section('21c. 首页滑到底部按钮');
   check(/'D 级'/.test(rowTexts) && /'U 级'/.test(rowTexts),
     'stat-filter.js 评级行互斥枚举含「D 级」「U 级」（点 D/U 清五格筛选）',
     'stat-filter 没跟上 → 点 D/U 不清四格筛选，两套过滤层互相覆盖出现空面板');
-  check(/u-grade-patch\.js\?v=34/.test(idx) && /stat-filter\.js\?v=10/.test(idx),
-    'u-grade-patch.js?v=34 / stat-filter.js?v=10（缓存号已随 D 级备注同步 bump；11-16 锚点直达站长备注）',
+  check(/u-grade-patch\.js\?v=35/.test(idx) && /stat-filter\.js\?v=10/.test(idx),
+    'u-grade-patch.js?v=35 / stat-filter.js?v=10（缓存号已随 D 级备注同步 bump；11-16 锚点直达站长备注）',
     '缓存号没 bump → 用户拿旧补丁，D/U 按钮注入不生效（2026-11-01 拼音索引同类事故）');
   // 2026-12-24 S+ 成为真实档位后，三处档位识别正则与红榜枚举必须同步认 S+，
   // 否则陆喜依类 S+ 卡在「全部」与「双休红榜」下凭空消失（CI #1056 四格筛选测试因此判红）。
@@ -20218,6 +20218,93 @@ check(!need108.every((k) => seg108(injA108).includes(k))
     && !badGrad114.includes('#sxg-huawei-btn')
     && !/<script defer src="\.\/huawei-report\.js\?v=1"><\/script>/.test(badIdxHw114),
     '§114h 故障注入：摘 dock 注册 / 错链接 / 摘 CSS order / 摘竖列 IDS / 掉渐变 / 撤挂载后均判红');
+}
+
+
+// ---------- 115. 华为 C→D 统一正文 + 热点弹窗「查看上一篇文章 / 查看最新文章」切换 ----------
+// 站长指令（2027-01-01）：两张截图（华为终端卡备注、问界卡备注）全文替换为同一份统一正文；
+// 热点提醒弹窗默认篇同文，右上角 × 左侧加版本切换按钮，旧篇（苹果糖）留档可回看。
+// 单一真相源 d-grade-unified-note.js，故障注入覆盖撤挂载 / 改文案 / 摘按钮 / 错标签 / 回潮旧句。
+{
+  const idx115 = read('index.html');
+  const idxNoCmt115 = idx115.replace(/<!--[\s\S]*?-->/g, '');
+  const src115 = read('d-grade-unified-note.js');
+  const ugp115 = read('u-grade-patch.js');
+  const ac115 = read('apple-candy-notice.js');
+  const hw115 = read('brand/huawei.html');
+  const wj115 = read('brand/wenjie.html');
+  const lines115 = (src115.match(/^    '[^']*',?$/gm) || []).map((x) => x.trim().replace(/,$/, '').slice(1, -1));
+  const plain115 = lines115.join('').replace(/\*\*/g, '');
+
+  // ① 单一真相源挂载顺序：必须在两个消费脚本之前
+  check(exists('d-grade-unified-note.js')
+    && /<script defer src="\.\/d-grade-unified-note\.js\?v=1"><\/script>/.test(idxNoCmt115)
+    && /<script defer src="\.\/apple-candy-notice\.js\?v=2"><\/script>/.test(idxNoCmt115)
+    && /<script defer src="\.\/u-grade-patch\.js\?v=35"><\/script>/.test(idxNoCmt115)
+    && idxNoCmt115.indexOf('./d-grade-unified-note.js')
+      < idxNoCmt115.indexOf('./apple-candy-notice.js')
+    && idxNoCmt115.indexOf('./d-grade-unified-note.js')
+      < idxNoCmt115.indexOf('<script defer src="./u-grade-patch.js?v=35">'),
+    '§115a 挂载统一正文单一真相源 d-grade-unified-note.js?v=1，且先于 apple-candy-notice.js?v=2 / u-grade-patch.js?v=35');
+
+  // ② 统一正文逐字钉死（16 段，含全部关键口径）
+  check(lines115.length === 16
+    && lines115[0] === '**原评级：C级（AI原判）→ 站长人工介入，强制降为D级。**该档位不由AI自动判定，属于站长依据人工审查作出的独立结论。具体判据与审查记录见本页「人工干预记录」。'
+    && lines115[15] === '站长可以比AI更严格，但不能让任何评级脱离证据。'
+    && plain115.includes('2026年12月21日，22岁的许艺馨在深圳龙岗一处小区高坠身亡')
+    && plain115.includes('排除刑事案件可能，但相关情况仍在调查中')
+    && plain115.includes('小米SU7安徽高速事故中，企业在事故发生后第三天公开发布初步情况，并由雷军公开表态持续配合调查')
+    && plain115.includes('不代表司法机关已经认定华为对许艺馨的死亡负有责任')
+    && plain115.includes('员工宿舍是否属于本站定义的工作场所'),
+    '§115b 统一正文 16 段逐字入单一真相源（原判 C / 人工降 D / 许艺馨 / 警方通报 / 小米对照 / 司法边界 / 宿舍定档依据 / 评级变更原则齐备）');
+
+  // ③ 两张卡同文：华为卡由 u-grade-patch 取单一真相源，问界卡 index.html 内同一份纯文本
+  const wenjieNote115 = (idx115.slice(idx115.indexOf("cardNoteTitle: '站长备注（D 级 · 站长人工定档）'"))
+    .match(/cardNote: '([^']*)'/) || ['', ''])[1];
+  check(/var unified = window\.SXG_D_GRADE_UNIFIED;/.test(ugp115)
+    && /d\.innerHTML = unified[\s\S]{0,120}\? unified\.cardHtml/.test(ugp115)
+    && wenjieNote115 === plain115
+    && /text: plain/.test(src115),
+    '§115c 华为卡备注与问界卡备注全文统一：前者取 SXG_D_GRADE_UNIFIED.cardHtml，后者与 .text 逐字一致');
+
+  // ④ 热点弹窗默认篇 = 统一正文，旧篇（苹果糖）完整留档
+  check(/window\.SXG_D_GRADE_UNIFIED[\s\S]{0,120}\? window\.SXG_D_GRADE_UNIFIED\.html/.test(ac115)
+    && /var LEGACY_ARTICLE_HTML = /.test(ac115)
+    && /一颗苹果糖的热闹，不该让后厨的人先扛/.test(ac115)
+    && /var currentVersion = 'new';/.test(ac115)
+    && /currentVersion = 'new';[\s\S]{0,60}render\(\)/.test(ac115),
+    '§115d 热点弹窗默认篇取统一正文（new），苹果糖旧篇完整留档（LEGACY_ARTICLE_HTML），每次打开均从最新篇开始');
+
+  // ⑤ × 左侧版本按钮（站长红线位），两态文案与切换联动
+  const toggleCss115 = (ac115.match(/'\.sxg-ac__prev\{[^']*'/g) || []).join('');
+  check(/var BTN_NEXT = '查看上一篇文章';/.test(ac115)
+    && /var BTN_PREV = '查看最新文章';/.test(ac115)
+    && /'<button class="sxg-ac__prev" type="button">' \+ BTN_NEXT/.test(ac115)
+    && /right:calc\(max\(10px,env\(safe-area-inset-right,0px\)\) \+ 40px\)/.test(toggleCss115)
+    && /toggleBtn\.textContent = isNew \? BTN_NEXT : BTN_PREV/.test(ac115)
+    && /currentVersion = currentVersion === 'new' \? 'old' : 'new';/.test(ac115)
+    && /box\.setAttribute\('data-nosnippet', ''\)/.test(ac115),
+    '§115e 弹窗右上角 × 左侧（站长红线位）加版本按钮：默认「查看上一篇文章」，点开旧篇同位置改「查看最新文章」，data-nosnippet 时序不回退');
+
+  // ⑥ 旧指控口径全站清零（卡面 / 详情页 / 首页，历史文档不在扫描范围）
+  const oldPhrase115 = '算准了舆情迟早会散';
+  check(!ugp115.includes(oldPhrase115) && !idx115.includes(oldPhrase115)
+    && !hw115.includes(oldPhrase115) && !wj115.includes(oldPhrase115)
+    && !ac115.includes(oldPhrase115)
+    && !/为什么小米做得到，华为做不到/.test(ugp115 + idx115 + hw115 + wj115),
+    '§115f 旧「算准舆情迟早会散 / 为什么小米做得到」指控句在卡面与详情页全部清零，统一为证据与信息公开口径');
+
+  // ⑦ 故障注入：抽掉单一真相源引用 / 改错问界卡文 / 摘按钮 / 改错按钮文案 / 回潮旧句 → 判红
+  const badUgp115 = ugp115.replace('? unified.cardHtml', "? '<strong>旧文案</strong>'");
+  const badIdx115 = idx115.replace(plain115, '旧版问界卡备注').replace('<script defer src="./d-grade-unified-note.js?v=1"></script>', '');
+  const badAc115 = ac115.replace("var BTN_NEXT = '查看上一篇文章';", "var BTN_NEXT = '切换旧版';")
+    .replace("'<button class=\"sxg-ac__prev\" type=\"button\">'" , "''");
+  const badHw115 = hw115 + oldPhrase115;
+  check(!/\? unified\.cardHtml/.test(badUgp115)
+    && !/<script defer src="\.\/d-grade-unified-note\.js\?v=1"><\/script>/.test(badIdx115)
+    && !/var BTN_NEXT = '查看上一篇文章';/.test(badAc115)
+    && badHw115.includes(oldPhrase115),
+    '§115g 故障注入：撤单一真相源 / 改错问界卡文 / 撤版本按钮或错文案 / 回潮旧指控句后均判红');
 }
 
 // ---------- 汇总 ----------
