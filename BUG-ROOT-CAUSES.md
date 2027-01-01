@@ -7,6 +7,13 @@
 
 **别在这里堆改动明细**：逐批明细完整版在 [最近更新.md](./最近更新.md)，全量事实记录在 [CHANGELOG.md](./CHANGELOG.md)，失效模式在 [PITFALLS.md](./PITFALLS.md)。
 
+### 近期 bug 根因：顶栏「联系我们」为无 onClick 的裸 button，点击 null 无反应（2027-01-01 · 提交 `a5915f3f`）
+
+- **现象**：站长截图圈出顶栏「联系我们」（与「GitHub 仓库」「数据完全开源免责声明」同排），点击无任何反应，属 null 值死按钮。
+- **根因**：`assets/index-YthXZ9eP.js` 里该按钮是 `(0,A.jsx)(\`button\`,{className:\`hover:text-emerald-600\`,children:\`联系我们\`})`，既无 `onClick` 也无 `href`；全靠 `index.html` 的 `keywords` 关键词拦截在运行时替换成 `<a href=issueUrl>`。2026-11-09 批次 `12f3126` 按当时口径把「联系我们」移出 `keywords`，匹配链断开而 bundle 未动，于是按钮退化成死控件。
+- **修法**：不改压缩 bundle（多处断言锁「压缩 bundle 零改动」），把「联系我们」加回 `index.html` 的 `keywords` 数组，与其余顶栏按钮共用同一个 `issueUrl`（`https://github.com/dujeongil-galaxy/shuangxiugou/issues`）；`verify.mjs` §13h ③ 断言同步加词并改注释，锁住「顶栏无死按钮」。
+- **验证**：`node scripts/verify.mjs` 全绿；无头 Edge 本地真渲染 1440 视口确认该节点为 `<a href="https://github.com/dujeongil-galaxy/shuangxiugou/issues" target="_blank" rel="noopener noreferrer" class="hover:text-emerald-600 sxg-header-btn">`。
+
 ### 近期 bug 根因：小米汽车 12-24 复核改档（B→C）只落了一半，卡面与详情页口径打架（2027-01-01 · 提交 `a762bf79`）
 
 - **现象**：同一张小米汽车卡，右上角徽章「C 级 · 避雷预警」，下方橙条却写「B 级 · 站长人工介入（2026-11-13 C→B）」，访客无法判断现行档位（站长截图质问「到底 B 还是 C」）。

@@ -5,6 +5,11 @@
 - 实现（照抄 rating-policy.js 同族红线，不改压缩 bundle）：新增 huawei-report.js（<a href> 原生跳转，幂等建钮）；fab-dock.js ORDER/LABELS、float-stack-scale.js IDS/RAINBOW[12]/gradPairs/kidsArr/sizeTargets、mobile-fixes.css flex order（狗日的华为 12、TOP 顺移 13）双端同序注册；缓存号 fab-dock v=11、float-stack-scale v=14、mobile-fixes v=36；悬浮球菜单走 > *:not(#sxg-nav) 通配自动纳入。四语 README 顺序规则行同步加名。
 - verify：更新 §36q/§36s/§40w/§40w-2/§64d/§64w/§64x/§72j/§80a 九处既有断言（十三位→十四位、色板 12→13 档、渐变名单 11→12 颗），新增 §114 六项断言 + 故障注入（摘注册/错链接/摘 CSS order/摘 IDS/掉渐变/撤挂载判红）。全量 3264 项全绿。
 
+### fix(header)：顶栏「联系我们」null 值挂上 GitHub Issues（2027-01-01 · 提交 `a5915f3f`）
+- 站长截图指出顶栏「联系我们」点击无反应（null 值）。根因：bundle 里它是无 onClick / 无 href 的裸 `<button>`，运行期靠 `index.html` 的 `keywords` 拦截改写成 `<a href=issueUrl>`；2026-11-09 批次 `12f3126` 按当时口径把「联系我们」移出数组后匹配链断开。
+- 修法只改 `index.html`：把「联系我们」加回 `keywords`，复用既有 `issueUrl`（`https://github.com/dujeongil-galaxy/shuangxiugou/issues`），不动压缩 bundle；`verify.mjs` §13h ③ 同步加词并更新注释。
+- 校验：`node scripts/verify.mjs` 全绿；无头 Edge 1440 真渲染确认 `<a href="https://github.com/dujeongil-galaxy/shuangxiugou/issues" target="_blank" rel="noopener noreferrer">`。三处留痕（README 摘要 / BUG-ROOT-CAUSES 最新章节 / 最近更新顶部）已同步回填 `a5915f3f`。
+
 ### chore(test)：悬浮列测试对齐 14 组清单，修 CI「拼音搜索测试」作业红灯（2027-01-01 · 提交 `8f6e5198`）
 - `8b8b9ed4` 给悬浮列加第 14 枚「狗日的华为」按钮（友情链接之上、TOP 之下）后，`scripts/test-float-stack-scale.cjs` 仍按旧 13 组断言：夹具 DOM 缺 `sxg-huawei-btn` 导致脚本 14 项只归位 13 项、验收标记变 `partial`，「① 验收标记 ready」「③ 十三组清单」两项判红，CI「拼音搜索测试」作业（步骤「右侧竖列整合与 hover 放大测试」）自该提交起 failure。本地 `verify.mjs` 不含该 test 文件，所以推前全绿、CI 红——并行会话漏跑这个独立 test。
 - 修法只动测试：夹具补第 14 个按钮节点、`expect` 数组与双端顺序串插入 `sxg-huawei-btn`、三处「十三组」改「十四组」、`IDS.length === 14`；判据与故障注入一条未删。
