@@ -215,6 +215,11 @@
       desc: '—— 写给05后女生的隐私与消费观：晒证件只遮证号等于没遮，奶茶不要只要联名周边。晒驾驶证…',
     },
     {
+      href: 'https://dujeongil-galaxy.github.io/cross-border-etiquette-report/',
+      text: '当 手写中文提醒 遇上 跨服IP争议',
+      desc: '—— cross-border-etiquette-report',
+    },
+    {
       href: 'https://kaiyuanbang.cn/',
       text: '开源榜',
       desc: '中文开发者开源项目发现与选型参考，本站「双休购」已被收录；英文版 reporank.net 切换语言后为同一站点，故只挂一处',
@@ -268,6 +273,7 @@
     '宗教治国与女性地位': 'fl-cat-society',
     'HPV疫苗：家长签字拒绝后学校仍施压': 'fl-cat-society',
     '05后女生的隐私与消费观': 'fl-cat-society',
+    '当 手写中文提醒 遇上 跨服IP争议': 'fl-cat-data',
     '开源榜': 'fl-cat-tools',
   };
 
