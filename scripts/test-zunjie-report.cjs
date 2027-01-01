@@ -49,8 +49,8 @@ const tick = (ms) => new Promise((r) => setTimeout(r, ms));
 
   const text = doc.body.textContent;
   const h1 = doc.querySelector('h1');
-  check('标题按站长指令用《狗日的华为做过的恶》',
-    !!h1 && /狗日的华为做过的恶/.test(h1.textContent)
+  check('标题按站长指令用《“狗日的”华为做过的恶》',
+    !!h1 && /“狗日的”华为做过的恶/.test(h1.textContent)
     && !!h1.querySelector('.quoted'));
   check('全页无免责标注（站长指令撤掉）',
     !/未经独立核实|未经本站核实|不作事实认定|不构成事实认定|不代表本站立场|本站不下结论|本站不站队|待核实|立场说明|非本站立场/.test(text));

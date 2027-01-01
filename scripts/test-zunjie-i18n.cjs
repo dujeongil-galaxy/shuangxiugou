@@ -1,5 +1,5 @@
 /**
- * 《狗日的华为做过的恶》11 语独立 SEO 页面 DOM 验收（jsdom）。
+ * 《“狗日的”华为做过的恶》11 语独立 SEO 页面 DOM 验收（jsdom）。
  * 中文母版 zunjie-report.html 与 11 种外语各自独立 URL / hreflang /
  * canonical / og:url / 语言切换条（12 语全互指、当前页高亮），外语页另有独立
  * JSON-LD 与译文，并完整继承 14 条证据链与所有外链。

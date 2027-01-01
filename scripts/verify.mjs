@@ -13881,9 +13881,9 @@ section('38. QQ 浏览器 UA 拦截扩围 + 李跳跳微信文章存档');
     '跳转删掉仍全绿 → 强制跳转断言形同虚设');
 }
 
-// ---------- 39. 狗日的华为做过的恶专题（2026-11-20：外界批评观点汇编 + 网传视频存档） ----------
+// ---------- 39. “狗日的”华为做过的恶专题（2026-11-20：外界批评观点汇编 + 网传视频存档） ----------
 // 站长 2026-11-20 三次定稿：① 初版为踏板支架争议存档（中性标题）；
-// ② 追加指令：标题改用《狗日的华为做过的恶》，把外界批评观点（Evil Huawei / 知乎 /
+// ② 追加指令：标题改用《“狗日的”华为做过的恶》，把外界批评观点（Evil Huawei / 知乎 /
 //    维基百科「华为相关争议」）汇编进专题页，另附两个来源页面链接；
 // ③ 最终指令（02:00）：撤掉一切「未经本站核实 / 不代表本站立场 / 不构成事实认定 / 待核实」
 //    等本站擅自加的免责标注——站长明确「没说的不准写」，页面不留免责套话。
@@ -13897,9 +13897,9 @@ section('38. QQ 浏览器 UA 拦截扩围 + 李跳跳微信文章存档');
 
   check(zj.length > 3000 && /<html lang="zh-CN">/.test(zj)
       && /双休购专题报道/.test(zj)
-      && /狗日的华为做过的恶/.test(zj)
-      && /《<span class="quoted">狗日的华为做过的恶<\/span>》/.test(zj),
-    '§40a 专题页独立成页、标题按站长指令用《狗日的华为做过的恶》',
+      && /“狗日的”华为做过的恶/.test(zj)
+      && /《<span class="quoted">“狗日的”华为做过的恶<\/span>》/.test(zj),
+    '§40a 专题页独立成页、标题按站长指令用《“狗日的”华为做过的恶》',
     '标题缺失或书名号结构被改 → 站长指定标题未落地');
   check(/售价超百万豪车尊界V800被一脚踩断刹车踏板支架/.test(zj)
       && /到底是车子的问题还是测评员的问题/.test(zj)
@@ -20166,19 +20166,19 @@ check(!need108.every((k) => seg108(injA108).includes(k))
   const stack114 = read('float-stack-scale.js');
   const mf114 = stripCssComments(read('mobile-fixes.css'));
 
-  // ① 挂载：huawei-report.js?v=2 存在，排在 float-stack-scale.js 之前（先建钮再收编）
+  // ① 挂载：huawei-report.js?v=3 存在，排在 float-stack-scale.js 之前（先建钮再收编）
   check(exists('huawei-report.js')
-    && /<script defer src="\.\/huawei-report\.js\?v=2"><\/script>/.test(idxNoCmt114)
+    && /<script defer src="\.\/huawei-report\.js\?v=3"><\/script>/.test(idxNoCmt114)
     && idxNoCmt114.indexOf('./huawei-report.js') < idxNoCmt114.indexOf('./float-stack-scale.js')
     && exists('zunjie-report.html'),
-    '§114a 挂载 huawei-report.js?v=2 且排在竖列补丁之前（按钮先建后搬），专题页 zunjie-report.html 在位');
+    '§114a 挂载 huawei-report.js?v=3 且排在竖列补丁之前（按钮先建后搬），专题页 zunjie-report.html 在位');
 
   // ② 按钮本体：<a> 指向 ./zunjie-report.html，文案「华为做过的恶」，幂等建钮
   const btnOk114 = /var BTN_ID = 'sxg-huawei-btn'/.test(hw114)
     && /var HREF = '\.\/zunjie-report\.html'/.test(hw114)
     && /textContent = '华为做过的恶'/.test(hw114)
     && /a\.title = '华为做过的恶'/.test(hw114)
-    && /aria-label', '华为做过的恶（专题报道：狗日的华为做过的恶）'/.test(hw114)
+    && /aria-label', '华为做过的恶（专题报道：“狗日的”华为做过的恶）'/.test(hw114)
     && /document\.createElement\('a'\)/.test(hw114)
     && /if \(document\.getElementById\(BTN_ID\)\) return;/.test(hw114)
     && /href = HREF/.test(hw114);
@@ -20224,14 +20224,14 @@ check(!need108.every((k) => seg108(injA108).includes(k))
   const badCss114 = mf114.replace(/#sxg-fab-dock\s*>\s*#sxg-huawei-btn\s*\{\s*order:\s*12\s*!important/, '');
   const badIds114 = stack114.replace("'sxg-huawei-btn',", '');
   const badGrad114 = gradPairs114.replace(/[ ]*\[S \+ ' > #sxg-huawei-btn', RAINBOW\[12\]\],?/, '');
-  const badIdxHw114 = idxNoCmt114.replace('<script defer src="./huawei-report.js?v=2"></script>', '');
+  const badIdxHw114 = idxNoCmt114.replace('<script defer src="./huawei-report.js?v=3"></script>', '');
   const badLabel114 = hw114.replace("a.textContent = '华为做过的恶';", "a.textContent = '狗日的华为';");
   check(!orderAdjFn(badOrder114)
     && !/var HREF = '\.\/zunjie-report\.html'/.test(badHref114)
     && !/#sxg-fab-dock\s*>\s*#sxg-huawei-btn\s*\{\s*order:\s*12\s*!important/.test(badCss114)
     && !badIds114.includes("'sxg-huawei-btn'")
     && !badGrad114.includes('#sxg-huawei-btn')
-    && !/<script defer src="\.\/huawei-report\.js\?v=2"><\/script>/.test(badIdxHw114)
+    && !/<script defer src="\.\/huawei-report\.js\?v=3"><\/script>/.test(badIdxHw114)
     && !/textContent = '华为做过的恶'/.test(badLabel114),
     '§114h 故障注入：摘 dock 注册 / 错链接 / 摘 CSS order / 摘竖列 IDS / 掉渐变 / 撤挂载 / 旧按钮文案回潮后均判红');
 }
