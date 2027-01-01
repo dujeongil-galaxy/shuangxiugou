@@ -1,3 +1,11 @@
+## 跨零点发版：远端日期同步只回写 index.html、不碰 sitemap.xml，首推 CI 判红（2027-01-02）
+
+**现象**：远端自动日期同步提交把首页 `#site-version` 与 JSON-LD `dateModified` 推到次日（2027-01-02）后，紧接着的友链同步提交在 CI「站点一致性校验」#1204 判红：§109a（T4 lastmod 与 git 提交日期不一致：index.html → sitemap 2027-01-01 / git 2027-01-02）、§44t、§36y、§20g 一并报红，本地基于旧 HEAD 跑全量校验却是绿的。
+
+**根因**：跨零点后 git 提交日（北京时间）翻到次日，日期校验同时盯三处——`index.html` 的 `#site-version`、`dateModified`，以及 `sitemap.xml` 中首页与本次提交触及的固定页（如 `about.html`）`lastmod`。自动同步 bot 只回写 `index.html`，不碰 sitemap；而 sitemap 的 `lastmod` 取各文件最近一次 git 提交日期，一旦提交跨日就必然漂移。
+
+**修法**：发版前按 HEAD 的北京时间日期核对上述三处，把 `#site-version`、`dateModified` 与 `sitemap.xml` 中本次提交触及的固定页 `lastmod` 一并同步；提交后先 `git rebase origin/main` 并入远端 bot 的日期提交，再跑 `node scripts/verify.mjs` 全绿才推。本轮随 `23ae0744` 修复，CI 转绿。
+
 ## Windows 下 Python `open(p,'w')` 会把整个文件改成 CRLF，导致按 LF 写死的测试锚点判红（2027-01-01）
 
 **现象**：政策统一与 197 家展示修复后，`test-ai-reply-depth.cjs`、`test-ctrip-note.cjs`、`test-empty-state-sync.cjs` 判红，其中 AI 回复深度的故障注入「原地改写后原始 parts 被污染」放回 LF 锚点后根本没替换成功；`rating-policy.js` diff 显示 434 行全文件改动。
