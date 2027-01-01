@@ -654,8 +654,10 @@ const EXPECT_GRADE_2E = {
   'bosszhipin-card': 'B级',
   // 2026-11-03 新增：中国联通 B 级（站长线下核实一个城市，月休 8 天以上，见 brand/unicom.html）。
   'unicom-card': 'A级',
-  // 2026-11-05 新增：小米 B→A（爱企查公开知识条目「公司普遍每周双休」；原有线下销售岗单休备注保留）。
-  'xiaomi-card': 'C级',
+  // 2026-11-05 新增：小米 B→A；2026-11-13 站长人工下调 A→B；
+  // 2026-12-24 AI 新规复核曾改 B→C（适用范围及评级条件尚未充分证实，历史留痕）；
+  // 2027-01-01 站长授权按证据强度恢复 B，保留 A→B→C→B 全部历史与原始证据。
+  'xiaomi-card': 'B级',
   // 2026-11-12 新增：广发银行 / 四川天府银行 A 级（站长指令建卡，网点轮班周休 2 天，见 brand/guangfa.html、brand/tianfu.html）。
   'guangfa-card': 'A级', 'tianfu-card': 'A级',
 };
@@ -664,7 +666,7 @@ const relockedU2e = locked2e
   .filter((c) => c.grade !== EXPECT_GRADE_2E[c.id])
   .map((c) => c.id + '=' + c.grade + '（应 ' + EXPECT_GRADE_2E[c.id] + '）');
 check(relockedU2e.length === 0,
-  '7 家银行 A 级 + BOSS直聘 B 级（2026-12-24 大小周封顶）+ 小米 C 级（2026-12-24 新规则：小米之家上六休一；与小米汽车 B 级不同卡）+ 淘宝闪购 C 级（锁定，不得回退）',
+  '7 家银行 A 级 + BOSS直聘 B 级（2026-12-24 大小周封顶）+ 小米 B 级（2027-01-01 按证据强度恢复站长人工口径，12-24 B→C 仅作历史记录；与小米汽车 B 级不同卡）+ 淘宝闪购 C 级（锁定，不得回退）',
   relockedU2e.length ? relockedU2e.join(', ') : '锁定生效');
 check(locked2e.length === 11,
   '11 张锁定卡全部存在（删卡判红）', '实际 ' + locked2e.length);
@@ -677,9 +679,12 @@ check(locked2e.length === 11,
 check(byGrade2e('A级') === 41,
   '自定义卡 A 级共 41 张（2026-12-27 54 家复核后：7 家 A→C、7 家 A→B、3 家 A→U）',
   '实际 ' + byGrade2e('A级'));
-check(byGrade2e('C级') === 58,
-  '自定义卡 C 级共 58 张（2027-01-01 小米汽车按证据强度恢复 B 后 59→58；2026-12-31 问界 C→D 后 60→59）',
+check(byGrade2e('C级') === 57,
+  '自定义卡 C 级共 57 张（2027-01-01 小米按证据强度恢复 B 后 58→57；小米汽车按证据强度恢复 B 后 59→58；2026-12-31 问界 C→D 后 60→59）',
   '实际 ' + byGrade2e('C级'));
+check(byGrade2e('B级') === 36,
+  '自定义卡 B 级共 36 张（2027-01-01 小米按证据强度恢复 B 后 35→36；小米汽车按证据强度恢复 B 后 34→35）',
+  '实际 ' + byGrade2e('B级'));
 // 2026-11-12 新增「零跑汽车」自定义卡（站长指令：新增品牌、证据链由联网核实公开报道；
 // 两条抖音短视频线索归属首页弹窗新版入口、不挂本卡证据链；备注栏必须注明内容存疑）。
 // 以下断言锁定该卡的关键字段，防止后续误改档位/漏挂免责声明/误把短视频链挂进证据链。
@@ -9697,7 +9702,7 @@ section('21c. 首页滑到底部按钮');
   check(/门店性质/.test(xmDetail) && /原有备注保留/.test(xmDetail)
     && !/线下销售岗位单休」。/.test(xmDetail.replace(/（线下销售岗位单休）/g, '')),
     '§21p 详情页标明门店备注性质（2026-11-06 口径保留；11-13 下调后岗位分化成为 B 级依据的一部分）');
-  check(/recommendText: '⚠️ B 级 · 双休不稳（2026-11-13 站长要求下调）/.test(xmIndex) &&
+  check(/recommendText: '⚠️ B 级 · 双休不稳（2026-11-13 站长人工下调 A→B，2026-12-24 AI 复核 B→C 仅作历史记录，2027-01-01 恢复 B）/.test(xmIndex) &&
         /小米之家（官方授权直营店）上六休一[^']*客服轮班[^']*工厂倒班 12 小时/.test(xmIndex),
     '§21p 首页卡片红框与休息制度字段与详情页同口径');
   check(/aiqicha\.baidu\.com\/details\/ugknowledge\?id=f5fe5b856c9a6bcf251add4319e48490/.test(xmDetail) &&
@@ -15652,7 +15657,7 @@ section('56. Star 时间戳取真实值 + 档位不被兜底天数抬档 + VPN �
   check(/S\+ 级 · 1 家/.test(comp) && /S 级 · 5 家/.test(comp) && /A 级 · 55 家/.test(comp)
     && /background:#6d28d9">S\+<\/span><a href="\.\/brand\/luxiyi\.html"/.test(comp),
     '§57l companies.html S+ 1 家（陆喜依）、S 5 家、A 55 家（2026-12-27 54 家复核后）');
-  check(/1\/5\/55\/49\/73\/5/.test(idx)
+  check(/1\/5\/55\/50\/72\/5/.test(idx)
     && /brand\/starbucks\.html">Starbucks \(星巴克中国\)<\/a><\/strong>：A 级/.test(idx)
     && /brand\/starbucks\.html">Starbucks \(星巴克中国\)<\/a> —— A 级/.test(idx)
     && /brand\/starbucks\.html">Starbucks \(星巴克中国\)<\/a> —— A 级/.test(proj)
@@ -17460,6 +17465,23 @@ section('78M. 评级政策弹窗按钮');
       && !/GitHub/.test(rp78.split('不用翻 GitHub，')[1] || ''),
     '§78M-e 弹窗最前面为「为什么更新评级政策」完整观点、底部红字加粗收束句，只写新版政策不写日期与历史判例，除「不用翻 GitHub」外不依赖外部仓库');
 
+  // 2027-01-01 政策修订（证据强度 / 岗位适用范围 / 人工评级保护 / 禁止跨档机械降级）
+  check(/<h3>五、事实与规则分离、证据强度与岗位适用范围<\/h3>/.test(rp78)
+      && /<h3>六、逐项判定、禁止跨档机械降级与证据不足<\/h3>/.test(rp78)
+      && /<h3>七、AI 权限、人工评级保护与全站审计<\/h3>/.test(rp78)
+      && /最差岗位原则不等于最弱证据原则/.test(rp78)
+      && /标注「适用范围待核实」，不得自动纳入正式员工最差档位/.test(rp78)
+      && /未经独立核实的二手信息不得冒充企业正式制度/.test(rp78)
+      && /劳务外包、劳务派遣招聘信息即使写明上六休一/.test(rp78)
+      && /某项标准不达标，只能证明该项标准未达标，不能自动证明企业满足其他更低档位的全部判定条件/.test(rp78)
+      && /未经站长明确批准不得修改/.test(rp78)
+      && /D 级只由站长人工介入确定，受最高级别保护/.test(rp78)
+      && /审计期间禁止批量覆盖现行评级/.test(rp78)
+      && /不得把「单休但不压榨」改写成「严重压榨」/.test(rp78)
+      && rp78.indexOf('四、证据与改档') < rp78.indexOf('五、事实与规则分离')
+      && rp78.indexOf('七、AI 权限、人工评级保护与全站审计') < rp78.indexOf('class="sxrp-credo"'),
+    '§78M-e2 弹窗含 2027-01-01 政策修订五至七章：事实规则分离、岗位适用范围、证据强度、禁止跨档机械降级、人工评级保护、全站审计与不得改写事实');
+
   check(/data-sxg-rating-close/.test(rp78)
       && /t === m \|\| \(t && t\.getAttribute && t\.getAttribute\('data-sxg-rating-close'\)/.test(rp78)
       && /e\.key === 'Escape' \|\| e\.key === 'Esc'/.test(rp78)
@@ -18785,9 +18807,9 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
     Object.entries(G).filter(([k, v]) => got103[k] !== v).map(([k, v]) => k + ':' + got103[k] + '≠' + v).join(', '));
   const dist103 = grades103.reduce((m, x) => { m[x[2]] = (m[x[2]] || 0) + 1; return m; }, {});
   check(dist103['S+'] === 1 && dist103.S === 5 && dist103.A === 55
-    && dist103.B === 49 && dist103.C === 73 && dist103.D === 5 && dist103.U === 9
+    && dist103.B === 50 && dist103.C === 72 && dist103.D === 5 && dist103.U === 9
     && grades103.length === 197,
-    '§81b 证据板分布 S+ 1 / S 5 / A 55 / B 49 / C 73 / D 5 / U 9（共 197 家；2027-01-01 小米汽车按证据强度 C→B）',
+    '§81b 证据板分布 S+ 1 / S 5 / A 55 / B 50 / C 72 / D 5 / U 9（共 197 家；2027-01-01 小米汽车、小米按证据强度恢复 B）',
     JSON.stringify(dist103));
   // 每家降档品牌页必须写明 v2 处置依据与取证出处，不许只改字母
   const QUOTES = {
@@ -18888,12 +18910,12 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
   const comp103 = read('companies.html');
   const proj103 = read('projects.html');
   check(/S\+ 级 · 1 家/.test(comp103) && /S 级 · 5 家/.test(comp103)
-      && /A 级 · 55 家/.test(comp103) && /B 级 · 49 家/.test(comp103)
-      && /C 级 · 73 家/.test(comp103) && /D 级 · 5 家/.test(comp103)
+      && /A 级 · 55 家/.test(comp103) && /B 级 · 50 家/.test(comp103)
+      && /C 级 · 72 家/.test(comp103) && /D 级 · 5 家/.test(comp103)
       && /U 级 · 9 家/.test(comp103)
-      && /S\+ 1 家 · S 5 家 · A 55 家 · B 49 家 · C 73 家 · D 5 家 · U 9 家/.test(comp103)
+      && /S\+ 1 家 · S 5 家 · A 55 家 · B 50 家 · C 72 家 · D 5 家 · U 9 家/.test(comp103)
       && (proj103.match(/证据不足，现有 S 待核/g) || []).length >= 4,
-    '§81h 榜单与项目页同步分组计数、统计与 4 家待核标注（2026-12-27 分布）');
+    '§81h 榜单与项目页同步分组计数、统计与 4 家待核标注（2027-01-01 小米、小米汽车恢复 B 后分布）');
 }
 
 // ---------- 82. 上游仓库状态：目前仍公开、MIT 署名保留、维护相互独立（2026-12-25） ----------
@@ -19720,8 +19742,8 @@ const dist91 = {
 };
 const distStr91 = ['S+', 'S', 'A', 'B', 'C', 'D'].map((k) => dist91[k]).join('/');
 const sum91 = ['S+', 'S', 'A', 'B', 'C', 'D', 'U'].reduce((a, k) => a + dist91[k], 0);
-check(distStr91 === '1/5/55/49/73/5' && dist91.U === 9 && dist91.total === 197 && sum91 === 197,
-  '§107-3a 真实数据统计锁定：S+ 1 / S 5 / A 55 / B 49 / C 73 / D 5 / U 9（共 197 家；2027-01-01 小米汽车按证据强度恢复 B 后 B 49 / C 73）',
+check(distStr91 === '1/5/55/50/72/5' && dist91.U === 9 && dist91.total === 197 && sum91 === 197,
+  '§107-3a 真实数据统计锁定：S+ 1 / S 5 / A 55 / B 50 / C 72 / D 5 / U 9（共 197 家；2027-01-01 小米汽车、小米均按证据强度恢复 B）',
   '实际 S+/S/A/B/C/D=' + distStr91 + '，U=' + dist91.U + '，总 ' + dist91.total + ' 家，七档合计 ' + sum91);
 // 比对器：传入一份分布，返回与四处展示的差异（空数组=完全一致）
 const layoutDiff91 = (d) => {

@@ -4,7 +4,7 @@
 // 预期数字（v2 定版 196 家 + 2026-12-27 新增火夫营石锅饭，共 197 家）：
 //   badge 卡 198 张（197 家真实公司卡含陆喜依 S+ + 1 张虚拟对比黑榜卡），
 //   可见 197 张（虚拟卡由 sxg-vcard-gone class 隐藏）。
-//   红榜(S+1/S5/A55) 61 + 大小周(B49) 49 + 避雷(C73+D5) 78 + U 级 9（不在四格）= 197。
+//   红榜(S+1/S5/A55) 61 + 大小周(B50) 50 + 避雷(C72+D5) 77 + U 级 9（不在四格）= 197。
 //   D 级 5 张（奇瑞/周记虾铺/火夫营石锅饭/华为终端/问界，站长人工定档，计入避雷格）；BOSS直聘按大小周封顶 B，
 //   首页抵制立场文案仍保留。U 级 9 家由 u-grade-patch.js 在四格下方补出口说明，
 //   不参与四格筛选；sxg-d-note 有 D 卡时注入。
@@ -123,7 +123,7 @@ function click(box) {
       return !!b && /^U级\s*·\s*证据不足$/.test((b.textContent || '').trim());
     }),
     { badges: uCards.map((c) => { const b = c.querySelector('[data-sxg-ubadge]'); return b ? b.textContent.trim() : '(无)'; }) });
-  check('★ 四格下方有 U 级出口说明（9 家 U 不在四格，61+49+78+9=197）',
+  check('★ 四格下方有 U 级出口说明（9 家 U 不在四格，61+50+77+9=197）',
     (() => {
       const n = window.document.getElementById('sxg-u-note');
       return !!n && /另有\s*9\s*家/.test(n.textContent || '');
@@ -135,7 +135,7 @@ function click(box) {
   const okRed = s.visible.length === 61
     && s.visible.every((c) => { const t = tierOf(c); return t === 'S+' || t === 'S' || t === 'A'; })
     && s.hidden === s.total - 61;
-  check('点「双休红榜」→ 仅 S+/S/A 级可见（61 张 = S+1/S5/A55；61+49+78+9=197）', okRed,
+  check('点「双休红榜」→ 仅 S+/S/A 级可见（61 张 = S+1/S5/A55；61+50+77+9=197）', okRed,
     { visible: s.visible.length, hidden: s.hidden,
       tiers: [...new Set(s.visible.map((c) => tierOf(c)))] });
   check('红榜激活态写上 data-sxg-active', red.getAttribute('data-sxg-active') === '1');
@@ -149,15 +149,15 @@ function click(box) {
   // —— 大小周观察：只显示 B ——
   click(zhou);
   s = snapshot();
-  check('点「大小周观察」→ 仅 B 级可见（49 张，与四格修正后「大小周观察 49」一致：含 2027-01-01 小米汽车按证据强度 C→B 恢复）',
-    s.visible.length === 49 && s.visible.every((c) => tierOf(c) === 'B'),
+  check('点「大小周观察」→ 仅 B 级可见（50 张，与四格修正后「大小周观察 50」一致：含 2027-01-01 小米汽车、小米按证据强度恢复 B）',
+    s.visible.length === 50 && s.visible.every((c) => tierOf(c) === 'B'),
     { visible: s.visible.length, tiers: [...new Set(s.visible.map((c) => tierOf(c)))] });
 
-  // —— 避雷预警：显示 C + D（C73 + D5 = 78，奇瑞/周记虾铺/火夫营石锅饭/华为终端/问界 D 计入避雷格）——
+  // —— 避雷预警：显示 C + D（C72 + D5 = 77，奇瑞/周记虾铺/火夫营石锅饭/华为终端/问界 D 计入避雷格）——
   click(lei);
   s = snapshot();
-  check('点「避雷预警」→ C/D 级可见（78 张 = C 73 + D 5；61+49+78=188，另有 9 家 U 不在四格，合计 197）',
-    s.visible.length === 78 && s.visible.every((c) => ['C', 'D'].includes(tierOf(c))),
+  check('点「避雷预警」→ C/D 级可见（77 张 = C 72 + D 5；61+50+77=188，另有 9 家 U 不在四格，合计 197）',
+    s.visible.length === 77 && s.visible.every((c) => ['C', 'D'].includes(tierOf(c))),
     { visible: s.visible.length, tiers: [...new Set(s.visible.map((c) => tierOf(c)))] });
   const dInLei = s.visible.filter((c) => tierOf(c) === 'D');
   check('★ D 级卡 5 张（奇瑞/周记虾铺/火夫营石锅饭/华为终端/问界，站长人工定档，计入避雷格）',
@@ -234,7 +234,7 @@ function click(box) {
   (async () => {
     const cCards = [...window.document.querySelectorAll('div.bg-white.rounded-2xl.border')]
       .filter((c) => tierOf(c) === 'C');
-    check('前置：DOM 中 C 级卡 73 张（C 73 + D 5 = 避雷 78）', cCards.length === 73, cCards.length);
+    check('前置：DOM 中 C 级卡 72 张（C 72 + D 5 = 避雷 77）', cCards.length === 72, cCards.length);
     // 只摘 2 张代表性 C 卡（1 张自定义 + 1 张 React 原生）验证「卸载不改变手写常数」；
     // 一次摘全部 67 张会触发自定义卡自愈分批重建风暴（jsdom 下 MO 反复重入会拖垮测试），
     // C 总量已由上方前置断言钉死，不靠大规模卸载来凑回归。
@@ -246,10 +246,10 @@ function click(box) {
     });
     await new Promise((r) => setTimeout(r, 450));
     const lei2 = boxOf('避雷预警');
-    // 四格避雷数字是 bundle 手写常数经 rating-stats-patch 修正为 78（C 73 + D 5），
+    // 四格避雷数字是 bundle 手写常数经 rating-stats-patch 修正为 77（C 72 + D 5），
     // 搜索卸载卡不改变盒子数字
-    check('搜索过滤（C 卡被卸载）后避雷盒仍是修正常数 78',
-      lei2 && lei2.children[0].textContent === '78', lei2 && lei2.children[0].textContent);
+    check('搜索过滤（C 卡被卸载）后避雷盒仍是修正常数 77',
+      lei2 && lei2.children[0].textContent === '77', lei2 && lei2.children[0].textContent);
     // ⚠️ 恢复前先清掉「MO 自愈在卸载窗口期重建的同 id 新卡」：
     // removeChild 后 MutationObserver 会触发 insertAllCustomCards 重建自定义卡
     //（降级插列表末）。若直接把旧节点插回原位，DOM 里会出现同 id 两张卡。
