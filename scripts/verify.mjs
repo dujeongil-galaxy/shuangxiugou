@@ -5464,16 +5464,16 @@ if (exists('index.html') && exists('assets/index-YthXZ9eP.js')) {
         : '未能回溯到 button 起点，检查规则可能与 bundle 结构脱节');
   }
 
-  // ③ index.html 的关键词数组必须保住顶栏四个按钮的拦截词。
+  // ③ index.html 的关键词数组必须保住顶栏四个按钮的拦截词 + 「联系我们」。
   //    2026-11-09 手机端下拉菜单批次（12f3126「去掉联系我们的链接改写」）
-  //    已按站长要求把「联系我们」移出数组，页脚按钮不再被改写成链接。
-  //    旧断言仍硬要求该词，导致 CI 持续判红 —— 属于断言过期而非站点故障，
-  //    这里改为锁住真正的不变量：顶栏四个拦截词一个都不能少。
+  //    曾把「联系我们」移出数组，导致 bundle 里无 onClick 的裸 <button> 点击无反应；
+  //    2027-01-01 站长截图「这个联系我们是null值，挂上issue」要求恢复，
+  //    现与其余顶栏按钮共用同一个 issueUrl。
   const kwMatch = ih.match(/var\s+keywords\s*=\s*\[([^\]]*)\]/);
   const kwText = kwMatch ? kwMatch[1] : '';
-  check(!!kwMatch && ['提交爆料', '我来提供这家', '提交审核', '提供数据']
+  check(!!kwMatch && ['提交爆料', '我来提供这家', '提交审核', '提供数据', '联系我们']
       .every((k) => kwText.includes(k)),
-    'keywords 数组含顶栏四个按钮拦截词（页脚「联系我们」改写已按 2026-11-09 口径移除）',
+    'keywords 数组含顶栏四个按钮拦截词及「联系我们」（顶栏无死按钮）',
     kwMatch
       ? `数组内容为 [${kwText.trim()}] —— 缺任一词会让顶栏按钮退回原生 button`
       : '未找到 keywords 数组定义');

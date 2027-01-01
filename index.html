@@ -6353,7 +6353,10 @@
 
         // 「提供数据」保留在数组里：bundle 是压缩产物，若将来回滚到旧版本，
         // 旧文案仍能被拦截（不匹配就只是按钮没反应，不会出错）。
-        var keywords = ['提交爆料', '我来提供这家', '提交审核', '提供数据'];
+        // 2027-01-01 站长截图「这个联系我们是null值，挂上issue」：顶栏「联系我们」
+        // 在 bundle 里是无 onClick / 无 href 的裸 <button>，2026-11-09 曾被移出
+        // 拦截词导致点击无反应；现加回数组，与其余顶栏按钮共用同一个 issueUrl。
+        var keywords = ['提交爆料', '我来提供这家', '提交审核', '提供数据', '联系我们'];
         document.querySelectorAll('button').forEach(function(b) {
           // 已经是a标签就跳过
           if (b.tagName === 'A') return;
@@ -6364,7 +6367,7 @@
               a.target = '_blank';
               a.rel = 'noopener noreferrer';
               a.className = b.className + ' sxg-header-btn';
-              // 顶栏按钮改名；页脚「联系我们」已是目标文案，不受影响
+              // 顶栏按钮改名；「联系我们」一并改写成指向 issueUrl 的 <a>
               a.textContent = b.textContent.replace('提交爆料 / 推荐', '提交数据 / 申诉');
               b.replaceWith(a);
               break;
