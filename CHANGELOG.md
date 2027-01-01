@@ -1,3 +1,9 @@
+### feat(report)：专题页标题改为《“狗日的”华为做过的恶》，「狗日的」加中文引号（2027-01-01 · 提交 `85fc5448`）
+
+- 站长指令：专题页 = 「“狗日的”华为做过的恶」，沿用全站 §21b-3 口径（「狗日的」必须加中文弯引号 U+201C/U+201D，表明引用标题用词而非本站骂人）；悬浮按钮文案仍为「华为做过的恶」，不变。
+- 改法：`zunjie-report.html` 五处（title / og:title / twitter:title / JSON-LD name / h1 书名号内）全部加引号；`huawei-report.js?v=3` 注释与 aria-label 的专题全称同步；验证脚本与 CI 步骤名同步（`scripts/verify.mjs` §40a / §114a / §114b / §114h，`scripts/test-zunjie-report.cjs` 标题断言，`scripts/test-zunjie-i18n.cjs` 注释，`.github/workflows/verify.yml` 步骤名）。11 语种 SEO 页各自独立译文，不含中文原题，无需重生成。
+- 校验：`node scripts/verify.mjs` 3273 项全绿；`scripts/test-zunjie-report.cjs` 28/0、`scripts/test-zunjie-i18n.cjs` 126/0 全过。
+
 ### feat(dock)：悬浮按钮文案「狗日的华为」→「华为做过的恶」，桌面与手机双端同步（2027-01-01 · 提交 `b0fedccf`）
 
 - 站长指令：首页右侧悬浮列按钮文字改为「华为做过的恶」，手机版同步；专题页标题《狗日的华为做过的恶》与链接 `zunjie-report.html` 保持不动。
