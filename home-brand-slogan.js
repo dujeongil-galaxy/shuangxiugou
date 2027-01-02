@@ -15,8 +15,8 @@
   var STYLE_ID = 'sxg-brand-slogan-style';
   var SLOGAN = '双休不看宣传，看证据。';
   var SUBTITLE = '从企业评级到原始来源，让每一项判断都有据可查。';
-  var ANCHOR_TITLE = '双休购 · 让消费者与在职员工';
-  var ANCHOR_SUB = '打通司法仲裁公开事实';
+  var ANCHOR_TITLE = '用消费支持守规矩的企业';
+  var ANCHOR_SUB = '我们想做的事情其实很简单';
   // 首页 Tailwind 为预编译产物，补丁自带作用域样式，不依赖未输出的工具类。
   var CSS = [
     '[data-home-brand-slogan]{max-width:42rem;margin:0 auto;padding:2px 0;text-align:center}',

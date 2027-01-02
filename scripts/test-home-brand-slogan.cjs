@@ -24,9 +24,9 @@ function makeDom() {
     <div id="root">
       <section class="relative overflow-hidden">
         <div class="max-w-4xl mx-auto text-center space-y-5 relative">
-          <div class="badge">把老板考核你的 KPI，变成打工人考核老板的货币选票</div>
-          <h1 class="text-3xl sm:text-5xl lg:text-6xl font-black">双休购 · 让消费者与在职员工，<br><span>真正重新考核每一家企业</span></h1>
-          <p class="text-slate-600 text-sm sm:text-base">打通司法仲裁公开事实、ESG 报告、<strong>企业员工匿名工牌实测</strong> 与 <strong>消费者货币投票</strong>。</p>
+          <h1 class="text-3xl sm:text-5xl lg:text-6xl font-black">双休购<br><span>用消费支持守规矩的企业</span></h1>
+          <p class="text-slate-600 text-sm sm:text-base">我们想做的事情其实很简单，也很朴素：把那些愿意认真对待员工、尊重劳动者休息权、愿意遵守规则的企业，尽量清楚地展示出来，让每一次消费都多一点判断，也多一点温度。</p>
+          <p class="text-emerald-700 text-base sm:text-lg font-extrabold">为了双休，选择双休企业。</p>
           <div class="pt-4">额度区</div>
         </div>
       </section>
@@ -53,7 +53,7 @@ function evaluate(files) {
   // 1. 文案精确、挂载存在
   test('口号逐字原样', js.includes("var SLOGAN = '" + SLOGAN + "';"));
   test('副标题逐字原样', js.includes("var SUBTITLE = '" + SUBTITLE + "';"));
-  test('首页挂载补丁脚本', /<script defer src="\.\/home-brand-slogan\.js\?v=1"><\/script>/.test(idx));
+  test('首页挂载补丁脚本', /<script defer src="\.\/home-brand-slogan\.js\?v=2"><\/script>/.test(idx));
 
   // 2. 字号层级（桌面与手机两断点：口号 > 副标题）
   const sizes = [...js.matchAll(/font-size:(\d+)px/g)].map((m) => Number(m[1]));
@@ -115,7 +115,7 @@ const BASE = {
 const INJECTIONS = [
   ['口号改字（标点变动）', (f) => { f[SCRIPT] = f[SCRIPT].replace(SLOGAN, '双休不看宣传，看证据！'); }],
   ['副标题改字', (f) => { f[SCRIPT] = f[SCRIPT].replace(SUBTITLE, '从企业评级到原始来源，让每一项判断都有依据。'); }],
-  ['删首页挂载标签', (f) => { f['index.html'] = f['index.html'].replace(/<script defer src="\.\/home-brand-slogan\.js\?v=1"><\/script>/, ''); }],
+  ['删首页挂载标签', (f) => { f['index.html'] = f['index.html'].replace(/<script defer src="\.\/home-brand-slogan\.js\?v=2"><\/script>/, ''); }],
   ['口号字号不大于副标题', (f) => { f[SCRIPT] = f[SCRIPT].replace('font-size:22px', 'font-size:15px').replace('font-size:18px', 'font-size:13px'); }],
   ['删 MutationObserver 自愈', (f) => { f[SCRIPT] = f[SCRIPT].replace(/var observer = new MutationObserver/, 'var observer = null; var _unused = new MutationObserver'); }],
   ['删四语英文同步句', (f) => { f['README.en.md'] = f['README.en.md'].replace(/\*\*Two-day weekends are proven by evidence, not promises\.\*\*/, ''); }],
