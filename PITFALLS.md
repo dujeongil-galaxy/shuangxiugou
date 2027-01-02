@@ -1,3 +1,11 @@
+## 单一真相源正文按品牌清单无差别套用，导致非目标品牌卡串稿（2027-01-02）
+
+**现象**：奇瑞汽车卡最下方出现华为终端许艺馨事件整段统一正文，站长当场指出备注错挂。`d-grade-unified-note.js` 注释写明统一正文只服务「华为终端卡、问界卡、热点提醒弹窗默认篇」三处，但实际消费方 `u-grade-patch.js` 的 `makeDCardNote` 不分品牌一律取 `SXG_D_GRADE_UNIFIED.cardHtml`，而 `D_BRANDS` 含「奇瑞汽车 + 华为终端」两张 bundle 卡，奇瑞因此被串入华为个案正文。
+
+**根因**：`b7f586d7` 为做「华为卡 / 问界卡 / 弹窗三处同文」，把原来带 `brand === '华为终端'` 条件分支的备注函数改成无条件套用统一正文，漏掉了共用 `makeDCardNote` 的奇瑞汽车。
+
+**修法**：在 `makeDCardNote` 中仅对 `brand === '奇瑞汽车'` 置 `unified = null`，逐字恢复 `b7f586d7` 之前的通用人工干预备注；保留 `var unified = window.SXG_D_GRADE_UNIFIED;` 与 `d.innerHTML = unified ? unified.cardHtml : ...` 原结构，§115c 断言与故障注入无需改动。教训：单一真相源按品牌注入时，务必先核对调用方的品牌清单是否全部都是该正文的适用对象；通用文案与品牌专用正文不要合并到同一无分支入口。本轮随 `47642675` 修复。
+
 ## 跨零点发版：远端日期同步只回写 index.html、不碰 sitemap.xml，首推 CI 判红（2027-01-02）
 
 **现象**：远端自动日期同步提交把首页 `#site-version` 与 JSON-LD `dateModified` 推到次日（2027-01-02）后，紧接着的友链同步提交在 CI「站点一致性校验」#1204 判红：§109a（T4 lastmod 与 git 提交日期不一致：index.html → sitemap 2027-01-01 / git 2027-01-02）、§44t、§36y、§20g 一并报红，本地基于旧 HEAD 跑全量校验却是绿的。
