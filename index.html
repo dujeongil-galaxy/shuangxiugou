@@ -10043,9 +10043,28 @@
               sxgLocalNotes[sl].parentNode.removeChild(sxgLocalNotes[sl]);
             }
           }
+          // 2027-01-02：模板克隆污染兜底（与上面 SXG_CLONE_STRIP_NODES 同类）。
+          // 若模板恰好是一张已渲染过的自定义卡，它的推荐框 / 标签 / 档位徽章不带
+          // data-* 标记，会躲过剥离表：得物 / 哔哩哔哩 / 英伟达三张 U 卡曾因此残留
+          // 美宜佳的 C 级红框、「美宜佳」标签与 C 级徽章。这里按 class 骨架清掉，
+          // 后面统一按本卡 config 重建，不继承任何上一家品牌的内容。
+          var sxgTemplateBoxes = newCard.querySelectorAll('div[class*="text-emerald-900"][class*="rounded-xl"]');
+          for (var stb = 0; stb < sxgTemplateBoxes.length; stb++) {
+            if (sxgTemplateBoxes[stb].parentNode) {
+              sxgTemplateBoxes[stb].parentNode.removeChild(sxgTemplateBoxes[stb]);
+            }
+          }
+          var sxgTierBadges = [].filter.call(newCard.querySelectorAll('span.inline-flex'), function (e) {
+            return /^(S\+|[SABCDU])\s*级/.test((e.textContent || '').trim());
+          });
+          for (var stbi = 1; stbi < sxgTierBadges.length; stbi++) {
+            if (sxgTierBadges[stbi].parentNode) {
+              sxgTierBadges[stbi].parentNode.removeChild(sxgTierBadges[stbi]);
+            }
+          }
 
           // 校正评级徽章（兼容徽章里的 "X级 · 描述" 结构）
-          var badgeSpan = newCard.querySelector('span.inline-flex');
+          var badgeSpan = sxgTierBadges[0] || null;
           var gLetter = String(config.grade).replace('级', '').trim();
           if (gLetter === 'U') {
             // 2026-11-13：自定义卡 U 级。模板可能是任一档：S/A/B/C 模板自带
@@ -10233,9 +10252,14 @@
           if (descEl) descEl.textContent = config.desc;
           else diagWarn('自定义卡「' + config.name + '」找不到描述元素');
           // 改标签
-          var tags = newCard.querySelectorAll('.flex-wrap span');
+          var tagRow = newCard.querySelector('.flex.flex-wrap');
+          var tags = tagRow ? tagRow.querySelectorAll('span') : newCard.querySelectorAll('.flex-wrap span');
           for (var i = 0; i < config.tags.length; i++) {
             if (tags[i]) tags[i].textContent = config.tags[i];
+          }
+          // 模板标签比本卡多时，多余的不覆盖就会残留上一家品牌的标签（如「美宜佳」）
+          for (var ti = config.tags.length; ti < tags.length; ti++) {
+            if (tags[ti].parentNode) tags[ti].parentNode.removeChild(tags[ti]);
           }
           // 改点赞点踩数
           var voteBtns = newCard.querySelectorAll('.flex.items-center.gap-2 button span');
