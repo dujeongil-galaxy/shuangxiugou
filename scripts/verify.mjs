@@ -17341,9 +17341,9 @@ section('78L. 劳动维权弹窗按钮');
   const idxLr = read('index.html');
 
   check(exists('labor-rights.js')
-      && /<script defer src="\.\/labor-rights\.js\?v=3"><\/script>/.test(idxLr)
+      && /<script defer src="\.\/labor-rights\.js\?v=4"><\/script>/.test(idxLr)
       && idxLr.indexOf('./labor-rights.js') < idxLr.indexOf('./float-stack-scale.js'),
-    '§78L-a 挂载 labor-rights.js?v=3 且排在竖列补丁之前（按钮先建后搬）');
+    '§78L-a 挂载 labor-rights.js?v=4 且排在竖列补丁之前（按钮先建后搬）');
 
   check(/var BTN_ID = 'sxg-labor-rights-btn'/.test(lr78)
       && /var MODAL_ID = 'sxg-labor-rights-modal'/.test(lr78)
@@ -17352,9 +17352,12 @@ section('78L. 劳动维权弹窗按钮');
     '§78L-b 按钮 id / 弹窗 id / 文案「劳动维权」/ 全局入口齐备');
 
   // 隐私红线：绝不出现投诉帖链接、12345 帖、站长籍贯写成「成都人」；落款只写四川省 + 成都市渠道。
-  // 注意：ORGS 里「成都市人社局」天然含「成都市人」子串，扫身份前先摘掉数据块，别把机构名当籍贯误伤。
-  const lr78NoOrgs = lr78.replace(/var ORGS = \[[\s\S]*?\n  \];/, '');
-  check(!/ly\.scol\.com\.cn|4019552|问政四川/.test(lr78)
+  // 注意：ORGS 里「成都市人社局」天然含「成都市人」子串，2027-01-02 追加的来源说明里官方机构全称同理，
+  // 扫身份前先摘掉数据块与合法机构全称，别把机构名当籍贯误伤；「问政四川」平台名已获授权公开写明，
+  // 投诉帖域名 / 帖号仍禁止全文出现。
+  const lr78NoOrgs = lr78.replace(/var ORGS = \[[\s\S]*?\n  \];/, '')
+    .replace(/成都市人力资源和社会保障局/g, '');
+  check(!/ly\.scol\.com\.cn|4019552/.test(lr78)
       && !/成都人|成都市人|站长.{0,6}成都(?!市)/.test(lr78NoOrgs)
       && /站长来自四川省/.test(lr78)
       && /成都市的劳动维权/.test(lr78),
@@ -17401,6 +17404,19 @@ section('78L. 劳动维权弹窗按钮');
   check(!/站长来自四川省/.test(badPrivacyLr)
       && !badIdsLr.includes("'sxg-labor-rights-btn'"),
     '§78L-h 故障注入：落款改写成「成都」/ 从竖列清单摘除劳动维权后判红');
+
+  // 2027-01-02：弹窗末尾在原落款之后追加来源与致谢说明，原文一字不删。
+  const orig78i = '<p class="sxlr-note">站长来自四川省，目前先汇集成都市的劳动维权窗口与联系电话，供有需要的人参考；信息以各机构最新公布为准，建议拨打前先核实。</p>';
+  const note78i = '以上劳动维权咨询与投诉渠道信息，依据<strong>成都市人力资源和社会保障局</strong>在「问政四川」平台的正式答复及其提供的公开信息整理。感谢成都市人力资源和社会保障局对劳动者休息休假权益问题的关注，以及对劳动维权渠道提供的明确指引。本站对此表示诚挚感谢。（站长来自四川省，目前先汇集成都市的劳动维权窗口与联系电话，供有需要的人参考；信息以各机构最新公布为准，建议拨打前先核实。）';
+  const ok78i = "'<button type=\"button\" class=\"sxlr-ok\"";
+  const check78i = function (src) {
+    const a = src.indexOf(orig78i), b = src.indexOf(note78i), c = src.indexOf(ok78i);
+    return a > 0 && b > a && c > b;
+  };
+  check(check78i(lr78)
+      && !check78i(lr78.replace(note78i, ''))
+      && !check78i(lr78.replace(orig78i, '')),
+    '§78L-i 弹窗末尾原落款后追加来源与致谢说明，原文与追加段缺一即判红');
 }
 
 // ---------- 78M. 评级政策弹窗按钮（2026-12-24 站长指令，站内公示分级政策） ----------
