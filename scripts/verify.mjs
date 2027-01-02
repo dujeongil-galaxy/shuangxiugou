@@ -18404,8 +18404,8 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
       const idx96 = read('index.html');
 
       // ① 独立脚本挂载且 bump 缓存号（不动公益广告位 / 蚂蚁阿福位）
-      check(/<script defer src="\.\/netease-vip-banner\.js\?v=5"><\/script>/.test(idx96),
-        '§96a 首页挂载网易云邀请横幅脚本 v5（1 月卡口令/短链/截止时间已换血）',
+      check(/<script defer src="\.\/netease-vip-banner\.js\?v=6"><\/script>/.test(idx96),
+        '§96a 首页挂载网易云邀请横幅脚本 v6（2027-01-02 默认折叠小标签 + 1 月卡口令/短链/截止时间已换血）',
         '不挂载 → 横幅根本不出现；不 bump → 老访客命中 SW 旧缓存');
       check(/expireAt:\s*'2027-02-01T00:00:00\+08:00'/.test(nb96),
         '§96b 截止时间为北京时间 2027-02-01 00:00（+0800，绝对时区）',
@@ -18465,6 +18465,23 @@ section('80. 蚂蚁阿福吸底条首屏加载 / 版本号列底规则');
       check(!/width:min\(92vw,420px\)/.test(nb96),
         '§96k 旧 420px 小卡片宽度写法已清零',
         '旧样式残留会与长条冲突，视觉回退到被否掉的小卡片');
+
+      // ⑨ 默认折叠成小标签（2027-01-02 站长指令「浮层收敛」）：进站只露小药丸，
+      //    点击（切换钮或整条）展开成 §96j 的 1100px 通栏长条；折叠/展开/关闭
+      //    都会 syncLift，BGM 与右列避让实时跟随。
+      check(/root\.classList\.add\('nvb-folded'\)/.test(nb96)
+          && /\.nvb-folded \.nvb-sub,#'\s*\+\s*ROOT_ID \+ '\.nvb-folded \.nvb-actions\{display:none\}'/.test(nb96),
+        '§96l 横幅默认折叠（root 预置 nvb-folded，折叠态隐藏副标题与按钮组）',
+        '默认展开 → 底部 1100×54 常驻遮挡回潮，违背浮层收敛');
+      check(/function setFolded\(fold\)\s*\{[\s\S]{0,200}syncLift\(\)/.test(nb96)
+          && /toggle\.textContent = fold \? /.test(nb96)
+          && /setFolded\(!root\.classList\.contains\('nvb-folded'\)\)/.test(nb96),
+        '§96m 切换钮/整条点击可展开收起，几何变化后立即同步 lift',
+        '折叠展开不重算 lift → BGM/右列与新形态错位');
+      const badFold96 = nb96.replace("root.classList.add('nvb-folded');", "");
+      check(badFold96 !== nb96 && !/root\.classList\.add\('nvb-folded'\)/.test(badFold96),
+        '§96 故障注入：拆掉默认折叠后 §96l 应判红',
+        '注入后仍全绿 → 断言失效，等于没校验');
 
       // ⑧ 故障注入：把截止时间改成已过，isExpired 的绝对时间判据必须还成立
       const bad96 = nb96.replace('2027-02-01T00:00:00+08:00', '2020-01-01T00:00:00+08:00');

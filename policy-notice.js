@@ -51,6 +51,7 @@
        浅底上清楚可点（旧亮黄在浅底会消失，故一并改掉）。 */
     '  max-width:1100px;margin:0 auto;background:#fef3c7;color:#7f1d1d;',
     '  text-align:center;font-size:13px;line-height:1.6;font-weight:700;',
+    '  text-wrap:balance;',
     '  padding:8px 16px;border-bottom:1px solid #f59e0b;',
     '  position:relative;z-index:1;',
     '}',

@@ -38,7 +38,7 @@
     <!-- preload 的 credentials 模式必须与真正的 <script crossorigin> / <link rel=stylesheet crossorigin>
          完全一致，否则浏览器认为是两个不同请求：主包 434KB 和 CSS 53KB 会各下载两遍（实测慢网多花 5 秒）。
          加 crossorigin 前请勿删——verify §33a 有断言。 -->
-    <link rel="preload" as="script" crossorigin href="https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/assets/index-YthXZ9eP.js?v=65" />
+    <link rel="preload" as="script" crossorigin href="https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/assets/index-YthXZ9eP.js?v=66" />
     <link rel="preload" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/assets/index-BgVofs0W.css" />
     <!-- 广告位四张设计图在首屏，提前预热：慢网下广告位被补丁插入时图已在缓存里，
          不会出现「卡片出来了图还是空的」那种半截状态（站长 2026-11-10）。
@@ -136,7 +136,7 @@
 }
     </script>
     <script src="./img-lazy.js?v=3"></script>
-    <script type="module" crossorigin src="https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/assets/index-YthXZ9eP.js?v=65"></script>
+    <script type="module" crossorigin src="https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/assets/index-YthXZ9eP.js?v=66"></script>
     <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/dujeongil-galaxy/shuangxiugou@main/assets/index-BgVofs0W.css">
     <!-- 预加载关键补丁脚本（与 HTML 解析并行下载，减少隐私窗口无缓存时 RTT 等待） -->
     <link rel="preload" href="./custom-card-actions.js?v=25" as="script">
@@ -201,6 +201,85 @@
   <meta name="google-adsense-account" content="ca-pub-5270311938787209">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5270311938787209" crossorigin="anonymous"></script>
 <script src="./ua-guard.js?v=25"></script>
+<style id="sxgh-home-redesign">
+/* 首页本地重构（2027-01-02）：首屏单列置中 + 证据准则窄横幅 + 首屏下分段。字号收敛三档：大标题 / 区块标题 / 正文 */
+/* 独立前缀 sxgh- 避免与站点既有 sxg-btn-ghost 等样式冲突；容器 1024px，避开 ≥1440px 左侧固定推广卡（16+176px） */
+.sxgh-home-wrap{width:100%;max-width:960px;margin:0 auto}
+@media (max-width:1080px){.sxgh-home-wrap{padding-left:4px;padding-right:4px}}
+.sxgh-home-hero{background:linear-gradient(180deg,#f8fafc 0%,#f1f5f9 100%);padding-top:64px;padding-bottom:56px}
+.sxgh-hero-copy{text-align:center;min-width:0}
+.sxgh-hero-title{margin:0;font-size:clamp(2.5rem,4.4vw,3.5rem);line-height:1.1;font-weight:900;color:#0f172a;letter-spacing:-.01em}
+.sxgh-hero-title-accent{display:inline-block;margin-top:.14em;font-size:.74em;line-height:1.22;font-weight:800;background:linear-gradient(90deg,#059669 0%,#0d9488 55%,#10b981 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+.sxgh-hero-lead{margin:22px auto 0;font-size:1rem;line-height:1.9;color:#475569;max-width:33em}
+.sxgh-hero-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:28px}
+.sxgh-btn{display:inline-flex;align-items:center;justify-content:center;height:46px;padding:0 22px;border-radius:12px;font-size:.9375rem;font-weight:700;line-height:1;text-decoration:none;transition:background-color .18s ease,border-color .18s ease,color .18s ease;box-sizing:border-box}
+.sxgh-btn-primary{background:#059669;color:#fff;box-shadow:0 8px 20px rgba(5,150,105,.2)}
+.sxgh-btn-primary:hover{background:#047857;color:#fff}
+.sxgh-btn-ghost{background:#fff;color:#0f172a;border:1px solid #cbd5e1}
+.sxgh-btn-ghost:hover{border-color:#94a3b8;background:#f8fafc;color:#0f172a}
+.sxgh-evidence-card{margin-top:26px;background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;text-align:left}
+.sxgh-evidence-body{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;column-gap:14px;row-gap:6px;padding:14px 20px}
+.sxgh-evidence-mark{display:inline-block;width:26px;height:4px;border-radius:999px;background:#10b981;flex:0 0 auto}
+.sxgh-evidence-title{margin:0;font-size:1.0625rem;line-height:1.5;font-weight:800;color:#0f172a;letter-spacing:.01em}
+.sxgh-evidence-sub{margin:0;font-size:.9375rem;line-height:1.6;color:#64748b}
+.sxgh-evidence-strip{padding:10px 20px;background:#ecfdf5;border-top:1px solid #a7f3d0;color:#047857;font-size:.875rem;font-weight:700;text-align:center;letter-spacing:.02em}
+.sxgh-hero-disclaimer{margin:24px auto 0;font-size:.75rem;line-height:1.7;color:#64748b;text-align:center;max-width:46em}
+.sxgh-home-statements{background:#fff;padding-top:48px;padding-bottom:48px}
+.sxgh-compare-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.sxgh-compare-card{display:flex;align-items:flex-start;gap:16px;padding:24px;border:1px solid #e2e8f0;border-radius:16px;background:#fbfcfd}
+.sxgh-compare-card--worker{background:#fdfbf7;border-color:#efe6d8}
+.sxgh-compare-icon{flex:0 0 40px;width:40px;height:40px;border-radius:11px;background:#eef2f6;display:inline-flex;align-items:center;justify-content:center}
+.sxgh-compare-card--worker .sxgh-compare-icon{background:#f5ebda}
+.sxgh-compare-icon::before{content:"";display:block;width:20px;height:20px;background-color:#475569;-webkit-mask:var(--sxg-ico) center/contain no-repeat;mask:var(--sxg-ico) center/contain no-repeat}
+.sxgh-compare-card--consumer .sxgh-compare-icon::before{--sxg-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8h12l1 12H5L6 8z'/%3E%3Cpath d='M9 8a3 3 0 0 1 6 0'/%3E%3C/svg%3E")}
+.sxgh-compare-card--worker .sxgh-compare-icon::before{--sxg-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20.5 13.2A8.3 8.3 0 1 1 10.8 3.5a6.6 6.6 0 0 0 9.7 9.7z'/%3E%3C/svg%3E");background-color:#8a5a1e}
+.sxgh-compare-text{margin:0;font-size:1rem;line-height:1.8;font-weight:500;color:#334155}
+.sxgh-exposure-banner{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-top:18px;padding:22px 26px;border:1px solid #e2e8f0;border-radius:16px;background:linear-gradient(90deg,#f8fafc 0%,#eef2f6 100%)}
+.sxgh-exposure-text{margin:0;font-size:1.125rem;line-height:1.6;font-weight:700;color:#0f172a}
+.sxgh-exposure-link{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;height:42px;padding:0 20px;border-radius:11px;background:#059669;color:#fff;font-size:.875rem;font-weight:700;text-decoration:none;transition:background-color .18s ease;white-space:nowrap}
+.sxgh-exposure-link:hover{background:#047857;color:#fff}
+.sxgh-final-call{background:#fff;padding-bottom:56px}
+.sxgh-quote-card{max-width:880px;margin:0 auto;padding:26px 32px 26px 40px;border-radius:16px;background:#fffaf1;border:1px solid #f0e4cf;border-left:3px solid #d6b98c;position:relative}
+.sxgh-quote-card::before{content:"\201C";position:absolute;left:16px;top:6px;font-family:Georgia,"Times New Roman",serif;font-size:42px;line-height:1;color:#e2cba4;pointer-events:none}
+.sxgh-quote-text{margin:0;padding-left:24px;font-size:1.0625rem;line-height:1.9;font-weight:500;color:#57534e;text-align:left}
+@media (max-width:960px){
+  .sxgh-home-hero{padding-top:40px;padding-bottom:40px}
+  .sxgh-compare-grid{grid-template-columns:minmax(0,1fr)}
+  .sxgh-exposure-banner{flex-direction:column;align-items:flex-start;gap:16px;padding:22px}
+}
+@media (max-width:640px){
+  .sxgh-home-hero{padding-top:32px;padding-bottom:36px}
+  .sxgh-hero-title{font-size:2.25rem}
+  .sxgh-hero-lead{font-size:.9375rem;margin-top:18px}
+  .sxgh-hero-actions .sxgh-btn{flex:1 1 auto}
+  .sxgh-evidence-body{padding:12px 16px}
+  .sxgh-evidence-title{font-size:1rem}
+  .sxgh-home-statements{padding-top:36px;padding-bottom:36px}
+  .sxgh-compare-card{padding:20px;gap:14px}
+  .sxgh-exposure-text{font-size:1rem}
+  .sxgh-final-call{padding-bottom:40px}
+  .sxgh-quote-card{padding:22px 18px 22px 24px}
+  .sxgh-quote-text{padding-left:18px;font-size:1rem}
+}
+</style>
+<style id="sxg-fixed-avoid">
+/* 统一 fixed 避让（仅样式，不改业务逻辑）：固定层之间不叠、侧栏与底部浮层不压正文 */
+@media (min-width: 1280px){
+  /* 正文主列与吸顶标签条收进两侧固定层之间的 1024 安全区（与首页重构容器同宽、同左缘对齐） */
+  main.max-w-6xl, div.sticky.top-16 > .max-w-6xl{max-width:1024px}
+}
+@media (min-width: 641px){
+  /* 右侧竖列：底部取「常规位」与「会员横条顶边 + 10px 呼吸位」中的较大值
+     （--sxg-vip-banner-lift 由横条脚本发布：横条在=72px，关闭/过期=0px） */
+  #sxg-float-stack{bottom:max(calc(var(--sxg-bar-h, 0px) + 14px + env(safe-area-inset-bottom, 0px)), var(--sxg-vip-banner-lift, 0px)) !important}
+  /* 版本胶囊收窄为两行：右缘不动、左缘缩回列外（约 1221 → 1292），不再向左伸进正文列 */
+  #sxg-float-stack > #sxg-nav-ver{display:flex !important;align-items:center !important;justify-content:center !important;max-width:112px !important;height:auto !important;min-height:40px !important;padding:5px 10px !important;white-space:normal !important;text-align:center !important;line-height:1.25 !important}
+}
+@media (min-width: 761px){
+  /* 底部会员横条：与视口底之间留出系统安全区（移动端 6px 基准保持不变） */
+  #sxg-netease-vip-banner{bottom:calc(var(--sxg-bar-h, 0px) + 8px + env(safe-area-inset-bottom, 0px)) !important}
+}
+</style>
 </head>
   <body>
     <!-- 全屏加载遮罩：React 大包解析期间盖住整页（含顶部公告栏与下方证据链区块），
@@ -11513,7 +11592,7 @@
   <!-- 2026-12-15 网易云音乐黑胶会员邀请 · 底部通栏长条（独立脚本，不碰公益广告位/蚂蚁阿福）。
        活动信息集中在脚本 CONFIG；2027-01-01 00:00（+0800）自动失效，到点撤链接与口令、
        点击提示等待站长替换。换活动只改 CONFIG + 把这里 ?v=N 加 1。 -->
-  <script defer src="./netease-vip-banner.js?v=5"></script>
+  <script defer src="./netease-vip-banner.js?v=6"></script>
   <!-- 公益提醒弹窗脚本：2026-12-07 站长指令永久取消弹窗，脚本本体保留以便回退；
        两篇文章正文经 window.SXG_PUBLIC_NOTICE_ARTICLES 交给卡片备注栏补丁渲染。 -->
   <script defer src="./douyin-prompt.js?v=41"></script>

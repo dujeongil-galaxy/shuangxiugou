@@ -51,6 +51,8 @@
 
   function patch() {
     try {
+      // 重构后的首屏已把「双休不看宣传，看证据。」放进右栏证据卡，这里不再重复注入
+      if (document.querySelector('.sxgh-evidence-card')) return;
       var a = findAnchor();
       if (!a) return;
       ensureStyle();

@@ -87,6 +87,18 @@
         'font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;' +
         'animation:nvb-in .3s ease}' +
       '@keyframes nvb-in{from{opacity:0;transform:translate(-50%,14px)}to{opacity:1;transform:translate(-50%,0)}}' +
+      /* 2027-01-02 站长指令「浮层收敛」：默认折叠成小药丸标签，点击展开完整长条。
+         展开态（去掉 .nvb-folded）就是上面 §96j 钉死的 1100px 底部通栏长条，形态不变。 */
+      '#' + ROOT_ID + '.nvb-folded{width:auto;max-width:min(520px,calc(100vw - 32px));' +
+        'padding:7px 12px 7px 16px;border-radius:999px;gap:8px;cursor:pointer}' +
+      '#' + ROOT_ID + '.nvb-folded .nvb-sub,#' + ROOT_ID + '.nvb-folded .nvb-actions{display:none}' +
+      '#' + ROOT_ID + '.nvb-folded .nvb-title{font-size:13px}' +
+      '#' + ROOT_ID + ' .nvb-toggle{flex:0 0 auto;box-sizing:border-box;display:inline-flex;' +
+        'align-items:center;justify-content:center;min-height:30px;padding:0 12px;' +
+        'border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;' +
+        'border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.12);color:#fff;' +
+        'font-family:inherit;transition:filter .15s}' +
+      '#' + ROOT_ID + ' .nvb-toggle:hover{filter:brightness(1.12)}' +
       '#' + ROOT_ID + ' .nvb-copy{flex:1 1 auto;min-width:0;display:flex;align-items:center;' +
         'gap:10px;flex-wrap:wrap}' +
       '#' + ROOT_ID + ' .nvb-brand{flex:0 0 auto;display:inline-block;font-size:11px;font-weight:700;' +
@@ -175,6 +187,8 @@
   function build() {
     var root = document.createElement('div');
     root.id = ROOT_ID;
+    // 2027-01-02 站长指令：进站默认折叠，只露小药丸；点药丸或切换钮展开成长条。
+    root.classList.add('nvb-folded');
     // 搜索引擎摘要排除：口令/推广文本密集，别被 Bing/Google 挑去当摘要（同公益广告位教训）。
     root.setAttribute('data-nosnippet', '');
     root.setAttribute('aria-label', '网易云音乐会员领取横幅');
@@ -209,6 +223,29 @@
     sub.className = 'nvb-sub';
     sub.textContent = CONFIG.subtitle;
     copyWrap.appendChild(sub);
+
+    // 折叠/展开切换钮：折叠态只露「展开 ▴」，展开后变「收起 ▾」。
+    var toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'nvb-toggle';
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.setAttribute('aria-label', '展开或收起横幅');
+    toggle.textContent = '展开 \u25b4';
+    function setFolded(fold) {
+      root.classList.toggle('nvb-folded', fold);
+      toggle.textContent = fold ? '展开 \u25b4' : '收起 \u25be';
+      toggle.setAttribute('aria-expanded', fold ? 'false' : 'true');
+      syncLift(); // 折叠/展开改变横幅几何，BGM 与右列立即跟随
+    }
+    toggle.addEventListener('click', function (e) {
+      e.stopPropagation();
+      setFolded(!root.classList.contains('nvb-folded'));
+    });
+    root.appendChild(toggle);
+    // 折叠态点整条药丸也能展开（× 关闭不受影响）。
+    root.addEventListener('click', function (e) {
+      if (root.classList.contains('nvb-folded') && e.target !== close && !close.contains(e.target)) setFolded(false);
+    });
 
     var actions = document.createElement('div');
     actions.className = 'nvb-actions';
