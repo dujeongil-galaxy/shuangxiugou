@@ -1,3 +1,9 @@
+### fix(notes)：解锁随笔目录树点击直达对应小节（2027-01-02 · 提交 `f12b068b`）
+
+- 站长反馈点目录树后没跳到对应小节、停在错误位置。正文由 Worker 解密后经 `document.write` 整页替换，宿主页监听不进新文档；正文目录靠 `#sec-N` + `html { scroll-behavior: smooth }`，同 hash 再点会被浏览器忽略，长距离平滑滚动也易被打断或停在半途。
+- 只改 `notes.html`：在 `tryUnlock()` 写文档前注入一段目录直达补丁到正文末尾，由新文档自己执行——捕获阶段接管 `.toc__link`，按 `href` 锚点或目录文案匹配 `.wrap h2`，临时置 `scrollBehavior=auto` 后 `scrollIntoView({behavior:'instant',block:'start'})`，`history.replaceState` 同步 hash，目标加 `scroll-margin-top: 1.25rem`。正文内容与目录文案一字未动。
+- 校验：无头 Edge 模拟解锁后首节 / 尾节 / 同 hash 再点 / 页尾回跳四种场景目标均精确落在视口顶部 +20px；`node scripts/verify.mjs` 3316 项全绿。
+
 ### fix(cards)：全站品牌卡备注排查与模板克隆残留清理（2027-01-02 · 提交 `07cb6e5c`）
 
 - 按站长要求复查其余品牌卡有无同类备注串稿，并把本次修复说明记入 CHANGELOG。对线上首页全部 200 张品牌卡做了 DOM 真渲染扫描：15 张带「站长备注」的卡、2 张带 `[data-sxg-dnote]` 的卡、9 条品牌备注补丁标题正则，逐一核对归属。

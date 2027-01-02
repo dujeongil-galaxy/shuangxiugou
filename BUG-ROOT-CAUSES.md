@@ -7,6 +7,13 @@
 
 **别在这里堆改动明细**：逐批明细完整版在 [最近更新.md](./最近更新.md)，全量事实记录在 [CHANGELOG.md](./CHANGELOG.md)，失效模式在 [PITFALLS.md](./PITFALLS.md)。
 
+### 近期 bug 根因：解锁随笔目录树点击未跳到对应小节（2027-01-02 · 提交 `f12b068b`）
+
+- **现象**：站长反馈，点左侧目录树后没有跳到对应小节，而是停在页面靠后的错误位置（测评结果存档 / 附 AI 解读一带）。
+- **根因**：加密随笔正文由 `gate.read()` 取回后经 `document.write(html)` 整页替换，宿主页的点击监听不进新文档；正文自己的目录脚本按 `.wrap h2` 生成 `#sec-N` 锚点，但 `html { scroll-behavior: smooth }` 使锚点跳转走平滑动画，长距离（正文约 4.7 万 px）既容易被打断，也在 `location.hash` 已相同（再次点同一项）时被浏览器直接忽略，表现为「点了没跳 / 停在半路」。
+- **修法**：只改 `notes.html`，在 `tryUnlock()` 写文档前调 `sxgInjectTocFix(html)`，把一小段目录直达补丁注入正文 `</body>` 前由新文档自己执行：捕获阶段接管 `.toc__link` 点击，先按 `href` 锚点找目标，找不到再按目录文案（剔除 `.toc__date` 日期行）匹配 `.wrap h2` 的 `data-toc` 或标题；`preventDefault + stopImmediatePropagation`，临时把 `documentElement.style.scrollBehavior` 置为 `auto` 后 `scrollIntoView({behavior:'instant',block:'start'})` 并异步还原，`history.replaceState` 同步 hash，目标加 `scroll-margin-top: 1.25rem`。正文内容、目录文案与日期一字未动。
+- **验证**：本地无头 Edge 模拟站长本人解锁（`gate.read()` 返回明文），四种场景——点首节、点尾节、同 hash 再点首节、滚到页尾再点首节——目标 h2 均精确落在视口顶部 +20px（scrollY 641 / 45161 / 641 / 641）；`node scripts/verify.mjs` 3316 项全绿。
+
 ### 近期 bug 根因：自定义卡模板克隆残留，得物/哔哩哔哩/英伟达串入美宜佳备注（2027-01-02 · 提交 `07cb6e5c`）
 
 - **现象**：站长要求「其他品牌卡也查一遍，别漏了」后，对线上首页 200 张品牌卡做 DOM 真渲染扫描，发现得物、哔哩哔哩、英伟达三张 U 级卡同时出现「C级 · 避雷预警」第二枚徽章、「美宜佳」标签与美宜佳的「⚠️ C 级 · 无统一双休，轮班制+公开招聘月休 2-4 天（西南两地线下核实）」红框；美宜佳本体卡显示正常。
