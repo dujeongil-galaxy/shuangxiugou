@@ -794,6 +794,47 @@ Get-FileHash v2.0.1-build2026122619.apk</code></pre>
   })();
 </script>
 
+<script>
+  // 2027-01-02 站长反馈：解锁后的目录树点击没有跳到对应小节，停在错误位置。
+  // 正文由 gate.read() 拿到后经 document.write 整页替换，宿主事件监听不进新文档；
+  // 因此在写入前把一小段目录直达补丁注入正文末尾，由新文档自己执行。
+  // 每次点击 .toc__link 都按锚点或目录文案定位到对应 h2 并立即直达，
+  // 不依赖 hash 是否变化，也不受平滑滚动被打断影响。
+  function sxgInjectTocFix(html) {
+    if (typeof html !== 'string' ||
+        (html.indexOf('toc__link') === -1 && html.indexOf('tocList') === -1)) return html;
+    var patch = '<script>(function(){'
+      + 'function findTarget(a){'
+      + 'var href=a.getAttribute("href")||"";var id=href.charAt(0)==="#" ? href.slice(1) : "";'
+      + 'var el=id?document.getElementById(id):null;'
+      + 'if(el&&el.tagName==="H2")return el;'
+      + 'var li=a.parentNode;var date=li&&li.querySelector?li.querySelector(".toc__date"):null;'
+      + 'var label=(a.textContent||"").replace(/\\s+/g," ").trim();'
+      + 'if(date)label=label.replace((date.textContent||"").trim(),"").trim();'
+      + 'if(!label)return el;'
+      + 'var heads=document.querySelectorAll(".wrap h2");'
+      + 'for(var i=0;i<heads.length;i++){'
+      + 'var t=(heads[i].getAttribute("data-toc")||heads[i].textContent||"").replace(/\\s+/g," ").trim();'
+      + 'if(t===label||t.indexOf(label)===0||label.indexOf(t)===0)return heads[i];'
+      + '}return el;}'
+      + 'document.addEventListener("click",function(e){'
+      + 'var a=e.target&&e.target.closest?e.target.closest(".toc__link"):null;if(!a)return;'
+      + 'var target=findTarget(a);if(!target)return;'
+      + 'e.preventDefault();e.stopImmediatePropagation();'
+      + 'if(!target.id)target.id="sec-toc-"+document.querySelectorAll(".wrap h2").length;'
+      + 'target.style.scrollMarginTop="1.25rem";'
+      + 'try{history.replaceState(null,"","#"+target.id);}catch(err){}'
+      + 'var root=document.documentElement;var prev=root.style.scrollBehavior;'
+      + 'root.style.scrollBehavior="auto";'
+      + 'target.scrollIntoView({behavior:"instant",block:"start"});'
+      + 'setTimeout(function(){root.style.scrollBehavior=prev;},0);'
+      + '},true);})();<' + '/script>';
+    var idx = html.lastIndexOf('</body>');
+    if (idx === -1) return html + patch;
+    return html.slice(0, idx) + patch + html.slice(idx);
+  }
+</script>
+
 <!-- 返回顶部：本页解锁后正文很长，滚到底需要一键回顶。
      随笔页没有首页那条吸底广告，data-bottom="28" 覆盖掉 96px 的避让高度。 -->
 <script src="./top-button.js?v=4" data-bottom="28"></script>
@@ -984,6 +1025,7 @@ function authErrText(code, st) {
         // 这一行是唯一能拿到正文的地方：身份没通过就 reject，正文一个字节都没有。
         var html = await gate.read();
         if (typeof html !== 'string' || !html) throw { code: 'payload-unavailable' };
+        html = sxgInjectTocFix(html);
         document.open();
         document.write(html);
         document.close();
