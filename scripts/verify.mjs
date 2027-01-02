@@ -20597,6 +20597,45 @@ check(!need108.every((k) => seg108(injA108).includes(k))
     '§117d 故障注入：把百度网盘扫码改回百度云扫码后 §117a 判红');
 }
 
+// ============§118 2027-01-02 自定义卡 cloneNode 滚雪球防复发（站长指令）============
+// 07cb6e5c 修复现场：已渲染自定义卡的推荐框 / 标签 / 档位徽章不带 data-*，
+// 躲过 SXG_CLONE_STRIP_NODES，被选作下一张卡模板后滚雪球复制给得物 / B站 / 英伟达。
+// 这里钉死 index.html 的三类清理语句，并真跑 scripts/test-clone-snowball.cjs
+//（直接从 index.html 抽真实代码连续 4 轮滚雪球 + 5 组故障注入，jsdom 真 DOM）。
+{
+  const idx118 = read('index.html');
+  const wf118 = read('.github/workflows/verify.yml');
+  const test118 = 'scripts/test-clone-snowball.cjs';
+  const clean118 = idx118.slice(
+    idx118.indexOf('var newCard = templateCard.cloneNode(true);'),
+    idx118.indexOf('// 校正评级徽章'));
+  const tag118 = idx118.slice(idx118.indexOf('// 改标签'), idx118.indexOf('// 改点赞点踩数'));
+  check(!!clean118 && clean118.includes('cloneNode(true)')
+      && /var sxgTemplateBoxes\s*=\s*newCard\.querySelectorAll/.test(clean118)
+      && /for \(var stb\s*=\s*0/.test(clean118)
+      && /var sxgTierBadges\s*=\s*\[\]\.filter\.call/.test(clean118)
+      && /for \(var stbi\s*=\s*1/.test(clean118)
+      && /for \(var ti\s*=\s*config\.tags\.length;\s*ti\s*<\s*tags\.length;\s*ti\+\+\)/.test(tag118),
+    '§118a 自定义卡克隆清理三类无 data-* 模板残留（推荐框 / 多余档位徽章 / 多余标签）仍在位');
+  check(exists(test118) && !/本机专用/.test(read(test118).slice(0, 800))
+      && wf118.includes('node ' + test118),
+    '§118b 克隆滚雪球防复发回归测试存在且挂进 CI（§21o 同款）');
+  let r118 = null;
+  try {
+    r118 = spawnSync(process.execPath, [join(ROOT, test118)], {
+      cwd: ROOT, encoding: 'utf8', timeout: 60000,
+    });
+  } catch (e) { r118 = { status: -1, stdout: '', stderr: String(e) }; }
+  check(r118.status === 0,
+    '§118c 克隆滚雪球回归测试真跑通过（4 轮连续克隆零残留 + 5 组故障注入均判红）',
+    ((r118.stdout || '') + (r118.stderr || '')).slice(-400));
+  // 故障注入：抹掉 index.html 的推荐框清理循环后 §118a 必须判红
+  const broken118 = clean118.replace(/var sxgTemplateBoxes[\s\S]*?for \(var stb[\s\S]*?\n\s*\}/, '');
+  check(broken118 !== clean118
+      && !/for \(var stb\s*=\s*0/.test(broken118),
+    '§118d 故障注入：删掉推荐框 class 清理循环后 §118a 判红');
+}
+
 // ---------- 汇总 ----------
 console.log('\n' + '='.repeat(60));
 if (QUIET === false) {
